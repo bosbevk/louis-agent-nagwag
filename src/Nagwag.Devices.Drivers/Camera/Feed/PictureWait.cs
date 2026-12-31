@@ -1,5 +1,6 @@
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -19,6 +20,9 @@ internal sealed class PictureWait(WaitPurpose purpose, bool foundOpen, long aske
 
     /// <summary>What its caller waits for.</summary>
     public WaitPurpose Purpose => purpose;
+
+    /// <summary>Who the camera is opened for and is given every picture then, or none when nobody is.</summary>
+    public IPictureHolder? Holder { get; init; }
 
     /// <summary>Whether its caller may open the camera.</summary>
     public bool MayOpen => purpose is WaitPurpose.Proof or WaitPurpose.Opening;

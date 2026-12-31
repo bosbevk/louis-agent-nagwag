@@ -1,7 +1,6 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Packs.Watch.Health;
-using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -14,6 +13,7 @@ using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Pretend;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Movements.Keeping;
 using Nagwag.Packs.Watch.Tests.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
@@ -89,7 +89,7 @@ public sealed class WatchPackTests
     [Test]
     public async Task AVerdictOnAFailedReading_IsNotKeptWithThePhoto()
     {
-        var (keeper, recorded) = (new ListKeeper(), new List<WatchPhotoRead>());
+        var (keeper, recorded) = (new NotedPhotos(), new List<WatchPhotoRead>());
         var model = PretendModel.Saying("not the form");
         var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), () => model, ReadingLimits.Default,
             EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default, wakes: true)
@@ -117,22 +117,6 @@ public sealed class WatchPackTests
         var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel, ReadingLimits.Default,
             EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default);
         return [.. pack.Toolsets.Single(set => set.Name == WatchPack.View).CreateTools(null!)];
-    }
-
-    /// <summary>Lists what it is given to keep.</summary>
-    private sealed class ListKeeper : IPhotoKeeper
-    {
-        /// <summary>The photos.</summary>
-        public List<EyePhoto> Kept { get; } = [];
-
-        /// <summary>What was read in them.</summary>
-        public List<WatchPhotoRead> Reads { get; } = [];
-
-        /// <inheritdoc />
-        public void Keep(PhotoEvent during, EyePhoto photo) => Kept.Add(photo);
-
-        /// <inheritdoc />
-        public void NoteRead(WatchPhotoRead read) => Reads.Add(read);
     }
 
     /// <summary>A screen no test here ever shows a photo on.</summary>

@@ -71,27 +71,39 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
         if (fetched.Contents is not [BlobResourceContents picture] || picture.Uri != Address)
             throw new PhotoFailedException(PhotoFailure.NotAPhoto);
 
+        return TryRead(picture, Size, Said, Strip, TakenAt) ?? throw new PhotoFailedException(PhotoFailure.NotAPhoto);
+    }
+
+    /// <summary>The photo in these bytes; none when they aren't a whole JPEG of the size that was told.</summary>
+    /// <param name="picture">The bytes, as they travelled.</param>
+    /// <param name="size">How many the Eye said there are.</param>
+    /// <param name="said">The Eye's own sentence about it.</param>
+    /// <param name="strip">What it told of the strip under it.</param>
+    /// <param name="takenAt">When it says it took it.</param>
+    public static EyePhoto? TryRead(BlobResourceContents picture, long size, string said, StripReply? strip,
+        DateTimeOffset? takenAt)
+    {
         var jpeg = Decode(picture);
-        return jpeg.Length == Size && jpeg.Span.StartsWith(JpegStart) && jpeg.Span.EndsWith(JpegEnd)
-            ? new EyePhoto(jpeg, Said) { Strip = BelieveStrip(jpeg.Span), TakenAt = TakenAt }
-            : throw new PhotoFailedException(PhotoFailure.NotAPhoto);
+        return jpeg.Length == size && jpeg.Span.StartsWith(JpegStart) && jpeg.Span.EndsWith(JpegEnd)
+            ? new EyePhoto(jpeg, said) { Strip = Believe(strip, jpeg.Span), TakenAt = takenAt }
+            : null;
     }
 
     /// <summary>
     /// What the Eye told of the strip, unless it put one on whose rows and the photo's don't make this picture's own
     /// height. A wrong count would have the photo's lowest rows, and whoever lies there, passed over as ours.
     /// </summary>
-    private StripReply? BelieveStrip(ReadOnlySpan<byte> jpeg) =>
-        Strip is { Outcome: StripOutcome.PutOn } strip
+    private static StripReply? Believe(StripReply? told, ReadOnlySpan<byte> jpeg) =>
+        told is { Outcome: StripOutcome.PutOn } strip
         && JpegHead.FindHeight(jpeg) != (long)strip.PhotoRows + strip.StripRows
             ? null
-            : Strip;
+            : told;
 
     /// <summary>The Eye's words in this answer, cleaned, and no more than this many letters of them.</summary>
     private static string SaidIn(CallToolResult answer, int letters) => OutsideWords.Clean(
         string.Join(' ', answer.Content.OfType<TextContentBlock>().Select(text => text.Text)), letters);
 
-    /// <summary>The picture's bytes, which travel as text.</summary>
+    /// <summary>The picture's bytes, which travel as text; no bytes when that text holds none.</summary>
     private static ReadOnlyMemory<byte> Decode(BlobResourceContents picture)
     {
         try
@@ -100,7 +112,7 @@ internal sealed record TakenPicture(string Address, long Size, string Said)
         }
         catch (FormatException)
         {
-            throw new PhotoFailedException(PhotoFailure.NotAPhoto);
+            return ReadOnlyMemory<byte>.Empty;
         }
     }
 }

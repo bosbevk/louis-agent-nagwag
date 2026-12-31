@@ -304,7 +304,7 @@ public sealed class DeviceHostBuilder
         _web.Services.AddSingleton<ISensorLines>(services => presenceLines(StartAndStop.PinReleaseIn(services)));
         // The composition is handed down as a value, never put in the container: health serves its pretend parts, and
         // a device put together by hand has none.
-        _parts.Register(_web.Services, _composition?.PretendParts ?? []);
+        _parts.Register(_web.Services, _web.Configuration, _composition?.PretendParts ?? []);
 
         // Every tool call and every resource read passes a gate first, set by the parts the builder ends with.
         CallGates.Register(_web.Services, _web.Configuration, _parts);
@@ -326,6 +326,7 @@ public sealed class DeviceHostBuilder
         app.UseMiddleware<StartupGate>();
         // The names go in as one argument: bare, each would be taken for an argument of its own.
         app.UseMiddleware<OriginGuard>((object)LoopbackHosts);
+        FittedParts.CarryAnswers(app);
         app.MapMcp(McpPath);
         return new DeviceHost(app, _profile, _composition);
     }

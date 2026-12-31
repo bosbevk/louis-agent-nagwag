@@ -13,6 +13,18 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Arguments;
 internal sealed class StillArguments(StillSettings settings)
 {
     /// <summary>
+    /// How every usual picture looks, whichever program takes it: its size, its quality, how far it is turned and where
+    /// the lens is held.
+    /// </summary>
+    public IReadOnlyList<string> UsualLook =>
+    [
+        .. ForSize(new PixelSize(settings.Width, settings.Height)),
+        "--quality", Number(settings.Quality),
+        "--rotation", Degrees(settings.Mounting),
+        "--lens-position", HeldPosition()
+    ];
+
+    /// <summary>
     /// The arguments for this picture: no preview, its part of the view and its size, the quality, how far to turn it,
     /// its settle and its lens, its light and finish when it has its own, and the still to standard output with its
     /// metadata after it.

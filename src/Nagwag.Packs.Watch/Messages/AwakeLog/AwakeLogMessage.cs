@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
 
@@ -75,6 +76,31 @@ public enum AwakeLogMessage
     CountLeftOut,
 
     [Description("no verdict")] NoVerdict,
+
+    [Description("In the burst after the photo of {PhotoAtUtc} the Eye had no photo at {Missing} places ({Why}), and " +
+                 "{LeftOut} photos went to no model since newer ones came.")]
+    [Holes(typeof(PhotosLostHoles))]
+    PhotosLost,
+
+    [Description("With the burst after the photo of {PhotoAtUtc}, {Passed} numbers of the Eye's queue were passed " +
+                 "over, from before it began, after quiet, or while the camera opened.")]
+    [Holes(typeof(PassedOverHoles))]
+    PassedOver,
+
+    [Description("Of the event of {EventAtUtc} the photos lost were {Photos} ({Why}), the last at {AtUtc}.")]
+    [Holes(typeof(LostHoles))]
+    Lost,
+
+    [Description("Of the event of {EventAtUtc} photos may be lost that nobody can count, {Photos} of them known " +
+                 "({Why}), at {AtUtc}.")]
+    [Holes(typeof(LostHoles))]
+    MayBeLost,
+
+    [Description("no reason")] NoReason,
+
+    [Description("From {MovementAtUtc} the watch goes on with single photos: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Singles,
 
     [Description("nothing")] NoNews,
 

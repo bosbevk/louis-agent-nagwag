@@ -79,6 +79,10 @@ internal sealed class FrameStripRig
         CameraFrame photo, CancellationToken token = default, long? calledAt = null) =>
         Strip.PutOnAsync(photo, calledAt ?? Strip.NoteCall(), token).WaitAsync(Patience, CancellationToken.None);
 
+    /// <summary>Asks for the strip of a photo nobody waits for.</summary>
+    public Task<FrameWithStrip> PutOnIfFreeAsync(CameraFrame photo) =>
+        Strip.PutOnIfFreeAsync(photo, Strip.NoteCall(), CancellationToken.None).WaitAsync(Patience);
+
     /// <summary>
     /// Moves the clock to the end of the wait of a photo whose drawing has begun, two seconds unless told otherwise,
     /// and sees that it comes then and no sooner.

@@ -5,11 +5,13 @@ using LouisAgent.Core.Logging;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Keeping;
 using Nagwag.Bench.Cli.Messages.Keeping.Holes;
+using Nagwag.Bench.Cli.Photos.Keeping.Failures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
@@ -73,7 +75,18 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public Func<ILogger> FindLog { get; init; } = AgentLogging.For<KeptPhotos>;
 
     /// <inheritdoc />
-    public void Keep(PhotoEvent during, EyePhoto photo) => Queue(() => Write(during, photo));
+    public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
+    {
+        var kept = new TaskCompletionSource<LossCause?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return Queue(() => Write(during, photo, kept)) ? kept.Task : Task.FromResult<LossCause?>(LossCause.DiskSlow);
+    }
+
+    /// <inheritdoc />
+    public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses) => Queue(() =>
+    {
+        // An event with no photo on the disk has no folder either, and then only the log and the chat tell.
+        if (_open is { } open && open.At == during.At) open.Folder.NoteLost(losses);
+    });
 
     /// <inheritdoc />
     public void NoteRead(WatchPhotoRead read)
@@ -100,9 +113,13 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         await Task.WhenAny(_working, Task.Delay(LongestEnd));
     }
 
-    private void Queue(Action work)
+    /// <summary>Leaves this for the worker. False when too much waits already.</summary>
+    private bool Queue(Action work)
     {
-        if (!_waiting.Writer.TryWrite(work)) TellOnce();
+        if (_waiting.Writer.TryWrite(work)) return true;
+
+        TellOnce();
+        return false;
     }
 
     /// <summary>Does what waits, one thing after the other. Whatever goes wrong costs that one alone.</summary>
@@ -122,6 +139,21 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
     }
 
+    /// <summary>Writes this photo, and answers whoever waits for it either way.</summary>
+    private void Write(PhotoEvent during, EyePhoto photo, TaskCompletionSource<LossCause?> kept)
+    {
+        try
+        {
+            Write(during, photo);
+            kept.SetResult(null);
+        }
+        catch (Exception failure)
+        {
+            kept.SetResult(DiskFault.FindCause(failure));
+            throw;
+        }
+    }
+
     private void Write(PhotoEvent during, EyePhoto photo)
     {
         if (_open is not { } open || open.At != during.At || open.Folder.IsOver) _open = null;
@@ -129,7 +161,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         if (!_shelf.TryMakeRoom(photo.Jpeg.Length, _open?.Folder.Path))
         {
             _open = null;
-            if (!_shelf.TryMakeRoom(photo.Jpeg.Length, open: null)) throw new IOException();
+            if (!_shelf.TryMakeRoom(photo.Jpeg.Length, open: null)) throw DiskFault.MakeFull();
         }
 
         _open ??= (during.At, EventFolder.Create(_root,

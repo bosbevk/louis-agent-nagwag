@@ -10,7 +10,6 @@ using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
-using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 
@@ -33,7 +32,7 @@ internal sealed class CameraTrials(
     CameraStates states,
     PartCalls calls,
     HealthRegister register,
-    IOptions<CameraOptions> options,
+    TrialDeadline deadline,
     IOptions<RetriesOptions> retries,
     TimeProvider clock,
     StartupSignal signal,
@@ -42,6 +41,9 @@ internal sealed class CameraTrials(
 {
     /// <summary>The part a trial asks.</summary>
     private static readonly IReadOnlyList<DevicePart> Module = [DevicePart.CameraModule];
+
+    /// <summary>How long it gives a trial before it goes on without it.</summary>
+    public TimeSpan LongestTrial => deadline.Longest;
 
     // Whether the last look broke, so a streak of them is told once.
     private bool _looksBreak;
@@ -129,7 +131,7 @@ internal sealed class CameraTrials(
             {
                 // Held to the call's end, so the camera is never freed while the still's program may be running,
                 // but for one that runs past the deadline.
-                if (await calls.RunAsync(Module, owing.TakeTrialAsync, options.Value.CaptureDeadline,
+                if (await calls.RunAsync(Module, owing.TakeTrialAsync, LongestTrial,
                         CallerRelease.WhenTheCallEnds, joined.Token))
                     _trialsBreak = false;
                 return true;

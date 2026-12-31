@@ -384,8 +384,9 @@ cut the picture off, so ask again. Photos open only on Windows.
 
 ### Look back at what the watchman saw
 
-Every photo the watchman's AI is given while it watches is also kept on your PC, as it was taken, and stays after the
-chat ends. So is every photo you ask for. The chat says where as it starts:
+Every photo the Eye takes for the watchman is also kept on your PC, as it was taken, and stays after the chat ends. It is
+written the moment it comes in, before any AI looks at it. So is every photo you ask for. The chat says where as it
+starts:
 
 ```text
 Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
@@ -409,6 +410,20 @@ The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThem
 `quiet`, so then only the photos you ask for are kept. With `Pictures:GoToTheAi` off you can still ask to be shown a
 photo, which no AI gets, and that one is kept too. When a photo can't be written, on a full disk for example, the chat
 says so once and goes on.
+
+Photos of the watch can also get lost on their way, when the network is away for long for example. Once the movement is
+over the chat says how many and why, one line for each reason:
+
+```text
+3 photos were lost: the network was away for 12 seconds.
+```
+
+The line at the bottom, under what you type, counts them for the whole chat, beside what it cost: `Spent: R0,42 · Photos
+lost: 3 of 10, 70% success (network)`.
+
+When the Eye itself was started again nobody can count them, so it says `Photos may be missing: the Eye started again at
+18:40.` The event's `what-it-saw.json` has the same under `lost`. What the Eye took after you asked for `quiet` isn't
+fetched and doesn't count as lost.
 
 ### Let a photo open by itself
 

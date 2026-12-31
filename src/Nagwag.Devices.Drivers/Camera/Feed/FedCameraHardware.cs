@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
@@ -18,7 +19,7 @@ namespace Nagwag.Devices.Drivers.Camera.Feed;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stills, CameraHeat heat, FeedLimits limits,
-    TimeProvider clock) : ICameraHardware
+    TimeProvider clock) : ICameraHardware, IOpensForAHolder
 {
     private readonly MeasuredStills _stills = new(stills, heat);
     private readonly FedCameraState _state = new(port, stills, heat, limits, clock);
@@ -73,6 +74,16 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
         return still;
     }
 
+    /// <inheritdoc />
+    async Task<CameraStill> IOpensForAHolder.OpenAsync(IPictureHolder holder, CancellationToken cancellationToken)
+    {
+        var (_, still) = await JoinUntilGivenAsync(WaitPurpose.Opening, cancellationToken, holder);
+        return still;
+    }
+
+    /// <inheritdoc />
+    Task IOpensForAHolder.CloseAsync(IPictureHolder holder) => CloseAsync(_state.TakeRunToClose(holder));
+
     /// <summary>
     /// Gives a single still at rest, as it is asked for, or the open camera's next picture, which is always the usual
     /// one. It opens nothing, and never waits for a camera that is busy or was lost: it throws that instead.
@@ -96,9 +107,15 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// Closes the camera if it is open, and comes back only once its program is gone, or throws when it couldn't be
     /// ended. A proof or an opening that still waits, or that comes after, opens it again.
     /// </summary>
-    public async Task CloseAsync()
+    public Task CloseAsync() => CloseAsync(_state.TakeRunToClose());
+
+    /// <summary>
+    /// Ends this run, which counts for nobody any more, and comes back only once its program is gone; with none it only
+    /// makes sure that no earlier program is there still.
+    /// </summary>
+    private async Task CloseAsync(FeedRun? run)
     {
-        if (_state.TakeRunToClose() is not { } run)
+        if (run is null)
         {
             // Nothing is open, but an earlier program may still be there.
             if (HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
@@ -124,7 +141,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
     /// took a single still.
     /// </summary>
     private async Task<(FeedRun? Run, CameraStill Still)> JoinUntilGivenAsync(WaitPurpose purpose,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, IPictureHolder? holder = null)
     {
         // From here until it leaves no new single still goes before it.
         _state.CountOpeners(1);
@@ -133,7 +150,7 @@ public sealed class FedCameraHardware(ICameraFeedPort port, ICameraHardware stil
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var entry = _state.JoinOrOpen(purpose);
+                var entry = _state.JoinOrOpen(purpose, holder);
                 if (entry.InTheWay is { } inTheWay)
                     await inTheWay.WaitAsync(cancellationToken);
                 else if (entry.Joined is not { } joined)

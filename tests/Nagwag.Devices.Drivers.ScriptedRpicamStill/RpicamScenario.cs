@@ -4,8 +4,8 @@ namespace Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
 /// <summary>
 /// What the stand-in does once started, named by the test in an environment variable: a still, a failure, nothing,
-/// too much, junk, a hang, a flood of errors, a camera another process holds, a still with its metadata after it, or
-/// one it writes only when told.
+/// too much, junk, a hang, a flood of errors, a camera another process holds, a still with its metadata after it, one
+/// it writes only when told, an end when it is asked for one, or picture after picture until then.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum RpicamScenario
@@ -49,5 +49,19 @@ public enum RpicamScenario
     /// <summary>
     /// Waits until the test's cue file is there, then writes a whole JPEG, says that it finished, and exits cleanly.
     /// </summary>
-    [WireName("jpeg_on_cue")] JpegOnCue
+    [WireName("jpeg_on_cue")] JpegOnCue,
+
+    /// <summary>
+    /// Reads whole lines on its input until one starts with an x, writes that line back as it came, says that it
+    /// finished, and exits cleanly, as the camera's open program does when it is asked to end.
+    /// </summary>
+    [WireName("ends_when_asked")] EndsWhenAsked,
+
+    /// <summary>
+    /// Sends picture after picture until it is asked to end, then a few more, says that it finished, and exits cleanly.
+    /// </summary>
+    [WireName("feed")] Feed,
+
+    /// <summary>Sends picture after picture and never listens.</summary>
+    [WireName("deaf_feed")] DeafFeed
 }

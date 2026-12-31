@@ -24,6 +24,10 @@ public class DeviceListingSnapshotTests
     private const string FixedEyeGoldenFile =
         "tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json";
 
+    /// <summary>The golden file an Eye with fast photos on is held to.</summary>
+    private const string FastPhotosGoldenFile =
+        "tests/Nagwag.Devices.Service.Tests/Hosting/Fitting/Opening/FastPhotosListingSnapshot.json";
+
     /// <summary>How long a listing may take before the test gives up on it.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
@@ -57,6 +61,15 @@ public class DeviceListingSnapshotTests
         var listing = await SnapshotAsync("--Composition:Head=None");
 
         Golden.Match(FixedEyeGoldenFile, listing);
+    }
+
+    /// <summary>With fast photos on the device lists the watch's tool and its photos beside all the rest.</summary>
+    [Test]
+    public async Task WithFastPhotos_ItListsTheWatchToo_AsItsOwnGoldenFileHolds()
+    {
+        var listing = await SnapshotAsync("--CameraFeed:KeepOpen=True", "--CameraFeed:FastPhotos=True");
+
+        Golden.Match(FastPhotosGoldenFile, listing);
     }
 
     /// <summary>

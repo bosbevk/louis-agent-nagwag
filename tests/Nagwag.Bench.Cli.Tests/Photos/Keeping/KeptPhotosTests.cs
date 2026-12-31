@@ -1,15 +1,19 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Photos.Keeping;
+using Nagwag.Bench.Cli.Photos.Keeping.Failures;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Keeping;
 
@@ -41,10 +45,10 @@ public sealed class KeptPhotosTests : IDisposable
     {
         await using (var kept = Open())
         {
-            kept.Keep(Event(Began), Photo(1, 7, 8, 9));
+            _ = kept.KeepAsync(Event(Began), Photo(1, 7, 8, 9));
             kept.NoteRead(new WatchPhotoRead(Photo(1), WatchPhotoStage.Story, null, "a man at the gate", 1));
-            kept.Keep(Event(Began, NoticingSensors.Radar), Photo(2));
-            kept.Keep(Event(Began.AddHours(1)), Photo(3));
+            _ = kept.KeepAsync(Event(Began, NoticingSensors.Radar), Photo(2));
+            _ = kept.KeepAsync(Event(Began.AddHours(1)), Photo(3));
         }
 
         var first = Path.Combine(Root, "2026-12-31", "20-15-03");
@@ -73,7 +77,7 @@ public sealed class KeptPhotosTests : IDisposable
         for (var start = 0; start < 2; start++)
         {
             await using var kept = Open();
-            kept.Keep(Event(Began), Photo(1));
+            _ = kept.KeepAsync(Event(Began), Photo(1));
         }
 
         Assert.That(NamesIn(Path.Combine(Root, "2026-12-31")), Is.EqualTo(new[] { "20-15-03", "20-15-03-2" }));
@@ -94,7 +98,7 @@ public sealed class KeptPhotosTests : IDisposable
         var rights = before.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
 
         await using (var kept = Open(folder: isTheirOwnFolder ? theirs : ""))
-            kept.Keep(Event(Began), Photo(1));
+            _ = kept.KeepAsync(Event(Began), Photo(1));
 
         var root = isTheirOwnFolder ? theirs : Root;
         var folder = new DirectoryInfo(Path.Combine(root, "2026-12-31", "20-15-03"));
@@ -121,8 +125,8 @@ public sealed class KeptPhotosTests : IDisposable
 
         await using (var kept = Open(folder: Path.Combine(blocked, "events")))
         {
-            Assert.DoesNotThrow(() => kept.Keep(Event(Began), Photo(1)));
-            kept.Keep(Event(Began), Photo(2));
+            Assert.That(await kept.KeepAsync(Event(Began), Photo(1)), Is.EqualTo(LossCause.DiskFailed));
+            _ = kept.KeepAsync(Event(Began), Photo(2));
             Assert.That(() => _said.Count, Is.EqualTo(1).After(5000, 20));
         }
 
@@ -142,9 +146,9 @@ public sealed class KeptPhotosTests : IDisposable
     {
         await using (var kept = Open())
         {
-            kept.Keep(Event(Began), Photo(1));
-            kept.Keep(Event(Began) with { IsAskedFor = true }, Photo(2));
-            kept.Keep(Event(Began.AddHours(1), NoticingSensors.None) with { IsAskedFor = true }, Photo(3));
+            _ = kept.KeepAsync(Event(Began), Photo(1));
+            _ = kept.KeepAsync(Event(Began) with { IsAskedFor = true }, Photo(2));
+            _ = kept.KeepAsync(Event(Began.AddHours(1), NoticingSensors.None) with { IsAskedFor = true }, Photo(3));
         }
 
         Assert.Multiple(() =>
@@ -152,6 +156,35 @@ public sealed class KeptPhotosTests : IDisposable
             Assert.That(AskedForIn("20-15-03"), Is.EqualTo(new[] { false, true }));
             Assert.That(AskedForIn("21-15-03"), Is.EqualTo(new[] { true }));
         });
+    }
+
+    /// <summary>
+    /// Whoever keeps a photo hears once it is on the disk, or that the room for photos is full. What was lost stands
+    /// beside the event's photos, and an event kept without that is still read.
+    /// </summary>
+    [Test]
+    public async Task WhatBecomesOfAPhoto_IsSaid_AndWhatWasLostStandsInTheEvent()
+    {
+        var folder = Path.Combine(Root, "2026-12-31", "20-15-03");
+        await using (var kept = Open())
+        {
+            Assert.That(await kept.KeepAsync(Event(Began), Photo(1)), Is.Null);
+            Assert.That(File.Exists(Path.Combine(folder, "photo-1.jpg")), Is.True);
+            kept.NoteLost(Event(Began), [new PhotoLoss(LossCause.Network, 3, Began, TimeSpan.FromSeconds(12))]);
+        }
+
+        var file = Path.Combine(folder, "what-it-saw.json");
+        using var index = JsonDocument.Parse(await File.ReadAllTextAsync(file));
+        var lost = index.RootElement.GetProperty("lost")[0];
+        Assert.That((lost.GetProperty("cause").GetString(), lost.GetProperty("photos").GetInt64(),
+            lost.GetProperty("at").GetString()), Is.EqualTo(("network", 3L, "2026-12-31T18:15:03Z")));
+
+        var before = index.Deserialize<Dictionary<string, JsonElement>>()!;
+        before.Remove("lost");
+        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(before));
+        Assert.That(KeptEvent.Read(folder)?.Lost, Is.Empty);
+
+        Assert.That(DiskFault.FindCause(DiskFault.MakeFull()), Is.EqualTo(LossCause.DiskFull));
     }
 
     /// <summary>A disk that hangs holds up no look: what doesn't fit in the queue is let go, and said once.</summary>
@@ -168,16 +201,55 @@ public sealed class KeptPhotosTests : IDisposable
             isOver.Wait(TimeSpan.FromSeconds(30));
         };
         await File.WriteAllTextAsync(Path.Combine(_person, "Documents"), "");
-        kept.Keep(Event(Began), Photo(1));
+        _ = kept.KeepAsync(Event(Began), Photo(1));
         await hangs.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         var adding = Task.Run(() =>
         {
-            for (var number = 2; number < 200; number++) kept.Keep(Event(Began), Photo(number));
+            for (var number = 2; number < 200; number++) _ = kept.KeepAsync(Event(Began), Photo(number));
         });
 
         Assert.That(await Task.WhenAny(adding, Task.Delay(TimeSpan.FromSeconds(10))), Is.SameAs(adding));
+        Assert.That(await kept.KeepAsync(Event(Began), Photo(200)), Is.EqualTo(LossCause.DiskSlow));
         isOver.Set();
+    }
+
+    /// <summary>
+    /// Five minutes of a photo every half second, given in packets of six, are all kept, past the most of one folder.
+    /// Each packet is on the disk well before the next one would come.
+    /// </summary>
+    [Test]
+    public async Task FiveMinutesOfFastPhotos_AreAllKept()
+    {
+        const int packets = 100;
+        var jpeg = new byte[600_000];
+        var slowest = TimeSpan.Zero;
+        await using (var kept = Open())
+        {
+            for (var packet = 1; packet <= packets; packet++)
+            {
+                var began = Stopwatch.GetTimestamp();
+                for (var one = 5; one >= 0; one--) _ = kept.KeepAsync(Event(Began), Photo(packet * 6 - one, jpeg));
+                kept.NoteRead(new WatchPhotoRead(Photo(packet * 6), WatchPhotoStage.Action, null, "sits", 1));
+                while (CountPhotos() < packet * 6 && Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(3))
+                    await Task.Delay(1);
+                var took = Stopwatch.GetElapsedTime(began);
+                slowest = took > slowest ? took : slowest;
+            }
+        }
+
+        await TestContext.Out.WriteLineAsync($"The slowest packet took {slowest.TotalMilliseconds:0} ms.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(slowest, Is.LessThan(TimeSpan.FromSeconds(3)));
+            Assert.That(NamesIn(Path.Combine(Root, "2026-12-31")), Is.EqualTo(new[] { "20-15-03", "20-15-03-2" }));
+            Assert.That(CountPhotos(), Is.EqualTo(packets * 6));
+            Assert.That(_said, Is.Empty);
+        });
+
+        int CountPhotos() => Directory.Exists(Root)
+            ? Directory.EnumerateFiles(Root, "photo-*.jpg", SearchOption.AllDirectories).Count()
+            : 0;
     }
 
     /// <summary>The start's line says where, how long and how much, and nothing is made for it.</summary>

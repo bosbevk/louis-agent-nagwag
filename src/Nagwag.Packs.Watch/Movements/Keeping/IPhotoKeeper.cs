@@ -1,18 +1,25 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping;
 
 /// <summary>
-/// Keeps the photos a watch passes to the Looking agent, and those a person asks for. Whoever took one goes on right
-/// after each call, so neither may wait for a disk or throw.
+/// Keeps each photo of a watch as it comes in, and those a person asks for. None of the calls may wait for a disk or
+/// throw, since quiet can't begin while a photo is handed over.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public interface IPhotoKeeper
 {
-    /// <summary>Keeps this photo, as it was taken, with the event it belongs to. Each photo comes once.</summary>
-    void Keep(PhotoEvent during, EyePhoto photo);
+    /// <summary>
+    /// Keeps this photo, as it was taken, with the event it belongs to. Each photo comes once, and the answer comes
+    /// when it is on the disk, or with why it never will be.
+    /// </summary>
+    Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo);
 
     /// <summary>Keeps what the Looking agent read in a photo that was kept before.</summary>
     void NoteRead(WatchPhotoRead read);
+
+    /// <summary>Keeps which photos of this event were lost, and why.</summary>
+    void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses);
 }

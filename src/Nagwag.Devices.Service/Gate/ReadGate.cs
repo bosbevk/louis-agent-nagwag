@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Diagnostics;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Messages.Reads;
 using Nagwag.Devices.Service.Messages.Reads.Holes;
@@ -26,7 +27,7 @@ namespace Nagwag.Devices.Service.Gate;
 /// here to be refused.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
-public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
+public sealed class ReadGate(CameraStates states, CallPermissions permissions, ILogger<ReadGate> logger)
 {
     // Each resource by its exact contract name, as the tool gate finds a tool: no other case, and no alias.
     private static readonly FrozenDictionary<string, DeviceResource> ResourcesByName =
@@ -37,14 +38,19 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
         McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> next) =>
         async (read, cancellationToken) =>
         {
-            if (!IsLetThrough(read))
-                throw Refused(read);
+            var state = states.Current;
+            if (!IsLetThrough(read, state))
+                throw Refused(read, state);
 
             try
             {
-                return await next(read, cancellationToken);
+                var answer = await next(read, cancellationToken);
+
+                // A read may have waited for its turn, and a state that ended meanwhile takes its leave back.
+                var stateNow = states.Current;
+                return IsLetThrough(read, stateNow) ? answer : throw Refused(read, stateNow);
             }
-            // The SDK's own answers, such as its not-found and the one a resource gives, leave as they were thrown.
+            // The gate's own refusal and the SDK's answers, such as its not-found, leave as they were thrown.
             catch (McpException) when (!cancellationToken.IsCancellationRequested)
             {
                 throw;
@@ -62,11 +68,13 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
         };
 
     /// <summary>Whether this resource may be read while the camera is in this state.</summary>
-    public static bool Allows(DeviceResource resource, OperatingState state) =>
+    public bool Allows(DeviceResource resource, OperatingState state) =>
         (resource, state) switch
         {
             // A picture is read wherever its capture was let in; the state since doesn't take its link back.
             (DeviceResource.CameraFrame, _) => true,
+            // Anybody can write a watch's address, so its photos are read only where one may be asked for.
+            (DeviceResource.CameraWatchPhotos, _) => permissions.Allows(state, DeviceAction.CameraWatch),
             // The health is read in every state, Fault above all, where it says what went wrong.
             (DeviceResource.Health, _) => true,
             // The lights' reading only reports, from memory, so it is read in every state too.
@@ -75,26 +83,43 @@ public sealed class ReadGate(CameraStates states, ILogger<ReadGate> logger)
         };
 
     /// <summary>
-    /// A read goes on when nothing serves its address, so the SDK answers it, or when its resource's rule allows it.
+    /// A read goes on when nothing serves its address, so the SDK answers it, or when its resource's rule allows it in
+    /// this state.
     /// </summary>
-    private bool IsLetThrough(RequestContext<ReadResourceRequestParams> read)
+    private bool IsLetThrough(RequestContext<ReadResourceRequestParams> read, OperatingState state) =>
+        read.MatchedPrimitive is null || (TryFindResource(read, out var resource) && Allows(resource, state));
+
+    /// <summary>The resource this read's address was matched to, unless it is one the contract doesn't name.</summary>
+    private static bool TryFindResource(RequestContext<ReadResourceRequestParams> read, out DeviceResource resource)
     {
-        if (read.MatchedPrimitive is null)
-            return true;
+        resource = default;
 
         // Only a resource can match a read's address; anything else here has no rule.
         return read.MatchedPrimitive is McpServerResource matched
-               && ResourcesByName.TryGetValue(matched.ProtocolResourceTemplate.Name, out var resource)
-               && Allows(resource, states.Current);
+               && ResourcesByName.TryGetValue(matched.ProtocolResourceTemplate.Name, out resource);
     }
 
-    /// <summary>The SDK's own not-found for a read the gate won't let through, logged with its address.</summary>
-    private McpProtocolException Refused(RequestContext<ReadResourceRequestParams> read)
+    /// <summary>
+    /// The SDK's own not-found for a read the gate won't let through in this state, logged with its address.
+    /// </summary>
+    private McpProtocolException Refused(RequestContext<ReadResourceRequestParams> read, OperatingState state)
+    {
+        logger.LogWarning("{Warning}", RefusalInWords(read, state));
+        return ResourceNotFound.For(read.Params.Uri, read.Server.NegotiatedProtocolVersion);
+    }
+
+    /// <summary>Why the gate refused a read: the camera's state, or having no rule for it at all.</summary>
+    private static string RefusalInWords(RequestContext<ReadResourceRequestParams> read, OperatingState state)
     {
         var uri = read.Params.Uri;
+        if (TryFindResource(read, out var resource) && resource is DeviceResource.CameraWatchPhotos)
+        {
+            var notInThisState = new ReadStateRefusedHoles(uri, state.Wire());
+            return MessageText.Format(ReadMessage.ReadStateRefused, notInThisState);
+        }
+
         var noRule = new NoReadRuleHoles(uri);
-        logger.LogWarning("{Warning}", MessageText.Format(ReadMessage.NoReadRule, noRule));
-        return ResourceNotFound.For(uri, read.Server.NegotiatedProtocolVersion);
+        return MessageText.Format(ReadMessage.NoReadRule, noRule);
     }
 
     /// <summary>A read's failure as the device's own log keeps it: a part's by its code, any other cleaned.</summary>

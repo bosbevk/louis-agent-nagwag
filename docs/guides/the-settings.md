@@ -267,6 +267,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
 | `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. They go one by one, spread evenly over the packet, always with the newest | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `120` | `80` to `1000` |
+| `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
 
 The five `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
 what it finds go to the AI along with the photo. The chat shows what each of the two saw. When only one of them sees
@@ -274,14 +275,21 @@ somebody, you read that there may be a person, and the four `MaybePerson` rows s
 folder `spotter` beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says
 once that the person finder isn't working, and the watch goes on without it.
 
-The last two belong to a model, so any other profile may have them too, under its own name. They are blank for the
-others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while
-`Awake:ReadVisitActions` is `false`, as it ships, also in the five pairs below.
+The last three belong to a model, so any other profile may have them too, under its own name. The first two are blank for
+the others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while
+`Awake:ReadVisitActions` and `Awake:FastPhotos` are `false`, as they ship, also in the five pairs below.
+`PacketsAtOnce` works with `Awake:FastPhotos` only. It is `2` for `anthropic` and `sonnet`, which run in the cloud, and
+one where it is blank.
 
 `Awake:ReadVisitActions` is `false` by default. Set it to `true` to let the desktop watch ask what somebody is doing
 using up to six earlier captures from the same visit and the current photo. It uses photos already taken and the
 same permission to send them to the model. How large they go is
 [each model's own](#whether-the-ai-marks-your-photos) too.
+
+`Awake:FastPhotos` is `false` by default too. At `true` the Eye takes a photo every half second while the sensors notice
+something. The AI looks at them three seconds at a time, and each is kept on your PC as it comes in. `Awake:PhotoEvery`
+does nothing then. The Eye has to allow it as well, with `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos` in its own
+settings. When it doesn't, the chat says why and goes on with single photos.
 
 ### What looking may cost
 
@@ -491,9 +499,10 @@ else it doesn't start, and says how to write your no under the new name.
 
 ### The photos kept on your PC
 
-Each photo the AI is given while it watches is kept on your PC, a folder for each event, and so is each photo you ask
-for. [Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what
-is in one. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
+Each photo the Eye takes for the watch is kept on your PC the moment it comes in, before any AI looks at it, a folder for
+each event. So is each photo you ask for. When some don't make it to your disk, the chat says how many and why.
+[Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what is in
+such a folder. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
 `KeptPhotos:Gigabytes`, the oldest first. Both are among [the chat's numbers](#the-chats-numbers). Clearing only happens
 while the program runs.
 

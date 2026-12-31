@@ -10,6 +10,9 @@ internal sealed class RestSeeingFeedPort(ICameraFeedPort port, CameraHeat heat, 
     public bool HoldsAChild => port.HoldsAChild;
 
     /// <inheritdoc />
+    public Task EnsureVacantAsync(CancellationToken cancellationToken) => port.EnsureVacantAsync(cancellationToken);
+
+    /// <inheritdoc />
     public Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken)
     {
         seen.Add(heat.RestNow());

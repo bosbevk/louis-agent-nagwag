@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Spotting;
@@ -40,6 +41,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     /// <summary>What weighs the person finder against the model; none where the program has no finder.</summary>
     public PhotoJudge? Judge { get; init; }
 
+    /// <summary>Where the Eye's photos of every half second come from; none where nothing may look.</summary>
+    public StreamSource? Stream { get; init; }
+
     /// <summary>What the watch's photos go through on their way to the reader.</summary>
     public PassedPhotos Passed { get; init; } = new();
 
@@ -52,6 +56,7 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         return this with
         {
             Passed = passed,
+            Stream = photographer.Stream,
             // With a finder, the visit's first look asks who is there by itself, so a word before it would only be a
             // second opinion on the same photo.
             First = Judge is not null

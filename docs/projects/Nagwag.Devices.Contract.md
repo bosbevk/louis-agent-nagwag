@@ -5,7 +5,7 @@
 > keeps this contract is the pretend devices, [Nagwag.Devices.Emulators](Nagwag.Devices.Emulators.md), and the real
 > drivers, [Nagwag.Devices.Drivers](Nagwag.Devices.Drivers.md).
 
-![Nagwag.Devices.Contract at a glance: eight tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
+![Nagwag.Devices.Contract at a glance: nine tools' names, a camera on a two-axis mount that takes pictures and judges the scene's light, a presence sensor, a thermal sensor, a speaker and the one kind of finished sound, the infrared lights with their readings, each part's health, the camera's nine states and the siren's board's event flow, on the framework's wire names, every time written in UTC with a Z](diagrams/Nagwag.Devices.Contract.svg)
 
 It's a contracts library. It holds no behaviour of a device, only what the devices and their callers share, and it
 references nothing of Nagwag's. So a device, the brain and a test can each take it alone.
@@ -16,11 +16,12 @@ When two programs talk about a device, they have to agree on the words. What is 
 camera turn? What does a picture, a reading or a warm spot look like? This library answers those questions once, in
 C#, so nobody answers them twice and gets them different.
 
-Today it holds what eight tools need, and how every part of the camera says how it is doing. The story below starts
+Today it holds what nine tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on
 one and takes pictures, then the radar and heat sensor, the thermal sensor, the speaker and the infrared lights with
-the time every value carries, each part's health, the camera's nine states, and last what the siren's board tells the
-camera about its events. The table after it is the place to look things up.
+the time every value carries, each part's health, the camera's nine states, then what the siren's board tells the
+camera about its events, and last what is told of a watch and its photos. The table after it is the place to look
+things up.
 
 ## How it works
 
@@ -199,6 +200,25 @@ A camera also says whether it may keep a real camera module open between photos,
 never changes while the camera lives. It has a default on the interface, and that is yes: a camera that doesn't say counts
 as one that may. The device service refuses a start with such a camera beside the real sensors, as
 [its page](Nagwag.Devices.Service.md#1-starting-on-loopback-and-shut-until-its-checked) tells.
+
+A camera that can stay open can also be held open, so that one picture comes after another without a new start each time.
+That is `IStaysOpen`, in `Camera/Open/`, and it is meant for one owner inside the Eye's own service, never for a caller.
+The owner asks `CanStayOpen` first and then `OpenAsync`, which comes back once the first picture is there. What it gets is
+an `IOpenCamera`, one hold, and everything else is asked of that. So an owner that lets go of an old hold much too late
+never closes the camera somebody holds by then.
+
+The owner reads the pictures from `ReadPicturesAsync`, each with the moment it was really taken. At most ten wait, and
+then the oldest goes. It has to say `HoldOn` again and again, each time with the moment until which it wants the camera, a
+`SteadyMoment` on the steady clock. The camera closes by itself at that moment, or after 5 seconds without a word,
+whichever is first. So an owner that got stuck, or whose letting go was lost, can't keep the camera on, and a word that
+comes after the moment brings nothing back. An opening is given a moment too, and is called off at it. `LetGoAsync`
+closes it, and comes back once the camera's program is gone, or fails as the camera module after 7 seconds.
+
+A hold always ends with a reason. `Ended` gives an `OpenCameraEnd`: its owner asked or the device's state did, its owner
+fell silent, it got too warm, the camera was lost, or it was stopped. For the heat and a loss it carries the module's
+reason too. After any of them the camera isn't opened again for 30 seconds, and whoever asks hears `TooSoon` with the time
+left. Single photos may still be taken in that time. These four numbers are in `OpenCameraLimits`, in code, where no
+setting reaches them.
 
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
@@ -588,6 +608,45 @@ keeps each by its id.
 [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
 
+### 11. A watch: numbered photos, counted losses and one answer
+
+In a watch a program on another computer reads the photos the Eye takes, a few at a time. Two things must never be
+mixed up there: a photo that was lost, and an Eye that was started again. So each photo has a `KeptNumber` of two
+halves. One is a `StartName`, a random name the Eye's service draws as it starts. The other is the photo's place in
+that start, counted from 1. Nothing has to be saved for a number never to come twice. Two numbers of one start have an
+order, by `IsAfter`. Two numbers of different starts have none, and asking for it is refused, so a restart never reads
+as a loss. `IsFromSameStartAs` tells the two cases apart.
+
+Beside each photo go its `KeptFacts`: its number, when the camera took it, how old it was when it was read, by the Eye's
+steady clock, so a reader whose time of day differs still knows its age, how many bytes it is, how warm the camera was,
+which movement it belongs to, whether the camera had settled on the light, and the strip under it, so no reader takes
+those rows for what the camera saw. What isn't known is said. A temperature nobody could read is "not measured", and a movement
+nobody knows is none.
+
+A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one
+`GapReason` for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends.
+None of the reasons says that nobody was there. The count holds within one start only: photos nobody had read when the
+Eye's service starts again are lost, and no gap tells of them.
+
+A program that asks for a watch hears a `WatchReply`: a `WatchState`, the `WatchReason` it isn't open, and since when.
+Only `open` has no reason, and an answer that breaks that can't be made. When no sensor noticed anything, the reason is
+`no_sign` only while the radar's word counts. Otherwise it is `sensors_not_counted`, since somebody may be there
+unnoticed. When one sensor still notices something but alone had its time, it is `one_sensor_alone`. `SinceUtc` is the
+Eye's time of day, which can be set meanwhile, so it is no way to count how long something lasted.
+
+The tool `camera_watch` answers with that `WatchReply`. The photos come from the resource `camera_watch_photos`, whose
+addresses `KeptAddress` writes and reads: `nagwag://camera/<device>/watch` for all there are, and with `/<start>/<place>`
+behind it only the ones after that number. An answer begins with a `KeptGroupReply` as JSON: the start, the facts of each
+photo, the gaps, the last number it covers in `readUpTo`, to ask after next time, and the oldest photo still held. The
+photos follow in the same order, each under its name, the first address with `#<start>/<place>` behind it. Both sides
+write and read all of it by `WatchWire.Options`, which refuses a name that is missing or unknown. The rules behind them are
+in the device service, told in [its own doc](Nagwag.Devices.Service.md).
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), and by the rule of
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) that a device's limits live in its own code.
+That a watch may keep the camera open is approved by Louis on 31 December 2026, not in the record yet. That one sensor
+alone does so only within limits is approved by Louis on 26 December 2026, not in the record yet either.
+
 ## Structure
 
 This is the place to look things up.
@@ -596,9 +655,9 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `camera_capture_adjusted`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
+| `Tools/DeviceTool.cs` | The tools a device offers, each with the name it travels by: `camera_set_pan`, `camera_set_tilt`, `camera_capture_frame`, `camera_capture_adjusted`, `camera_watch`, `motion_get_presence`, `thermal_get_hotspots`, `audio_speak` and `infrared_set_illumination` |
 | `Tools/AnswerNote.cs` | How a value is written into an answer's `_meta` and read back, or nothing when it isn't exactly that value; `RefusalNote` and `FrameReply` both use it |
-| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `health` and `infrared` |
+| `Tools/DeviceResource.cs` | The resources a device serves for reading, each with the name it is listed under: `camera_frame`, `camera_watch_photos`, `health` and `infrared` |
 | `Tools/ToolRefusal.cs` | Why a call was refused, where a program may act on it: `state_refused`, `state_changed`, `too_soon` and `camera_busy` |
 | `Tools/RefusalNote.cs` | That code as it travels beside a refusal's words, under `nagwag/refusal` in the answer's `_meta`, with the whole seconds left, 1 to 60, under `nagwag/seconds-left`: `MetaOf(why, secondsLeft)` writes them, and `FindIn(meta)` and `FindSecondsIn(meta)` read each or give none |
 | `Aim/AngleRange.cs` | One axis's range of angles, from `MinDegrees` to `MaxDegrees`, that answers `Allows(degrees)`, `Nearest(degrees)` and `IsFixed`, whether the two are the same angle |
@@ -626,9 +685,18 @@ This is the place to look things up.
 | `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
 | `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
-| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
+| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time, or it still rests after it was held open |
+| `Camera/Open/IStaysOpen.cs` | A camera that can be held open: `CanStayOpen` and `OpenAsync(until, token)`, which gives the hold once its first picture is there |
+| `Camera/Open/IOpenCamera.cs` | One hold: `HoldOn(until)`, still wanted until that moment, with whether it is still held; `ReadPicturesAsync(token)`; `LetGoAsync(why)`; and `Ended`, why it ended |
+| `Camera/Open/LetGoWhy.cs` | What its owner lets go for: `Asked` or `State` |
+| `Camera/Open/OpenCameraEnd.cs` | Why a hold ended: `By` and, for the heat and a loss, the module's `Reason` |
+| `Camera/Open/OpenCameraEndedBy.cs` | `Asked`, `State`, `Silence`, `Heat`, `Lost` or `Stopped` |
+| `Camera/Open/OpenCameraLimits.cs` | 5 s without a word, 7 s for a closing, 30 s of rest after a hold, and ten pictures waiting; `FindLongestUntil(until, clock)`, how long a word holds the camera |
+| `Time/SteadyMoment.cs` | A moment on the steady clock, which setting the time of day never moves: `After`, `FindEarlier` and `FindTimeLeft(clock)`; one nobody made is long over |
+| `Kept/Reading/KeptAddress.cs` | Where a device's watch photos are read: `All`, `Template`, `WriteAfter(number)`, `WriteNameOf(number)` and `TryRead`, which takes only the one text an address has |
+| `Kept/Reading/KeptGroupReply.cs`, `WatchWire.cs` | What one read tells beside the photos: `Start`, `Pictures`, `Gaps`, `ReadUpTo` and `FirstHeld`; and the JSON options for all a watch answers |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
-| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, and `Reading`, its `PictureReading`; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
+| `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, `Reading`, its `PictureReading`, and `IsLightUnsettled`, whether an open camera gave it before its light had settled, which no reply says; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
 | `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
@@ -688,6 +756,14 @@ This is the place to look things up.
 | `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
 | `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion. In JSON it is that text, dashes and all, never the empty id |
 | `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Kept/StartName.cs` | The random name one start of the Eye's service goes by: `New()`, `IsValid` and its Guid's text. In JSON it is that text, dashes and all, never the empty one |
+| `Kept/KeptNumber.cs` | A watch photo's number: its `Start` and its `Place` there, from 1; `IsFromSameStartAs(other)`, and `IsAfter(other)`, refused across two starts |
+| `Kept/KeptFacts.cs` | What is told of one photo: `Number`, `TakenAtUtc`, `AgeMilliseconds`, `Bytes`, its strip included, `CameraCelsius`, a `MeasurementReply`, `Movement`, from 1 or none, `IsLightSettled`, and `Strip`, a `StripReply` |
+| `Kept/KeptGap.cs` | Numbers in a row without a photo, `First` to `Last`, with one `Reason`; `CountMissing()` counts both ends |
+| `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
+| `Camera/Watching/WatchReply.cs` | What a program that asks for a watch hears: its `State`, the `Reason` it isn't open, none exactly when it is, and `SinceUtc` |
+| `Camera/Watching/WatchState.cs` | `NotAllowed`, `Open`, `Slowed` or `Stopped`, each with the name it travels by |
+| `Camera/Watching/WatchReason.cs` | Why a watch isn't open: `Heat`, `HeatUnread`, `DeviceState`, `NotRenewed`, `NoSign`, `OneSensorAlone` or `SensorsNotCounted`, each with the name it travels by |
 
 ## Configuration
 
@@ -713,7 +789,7 @@ sample keeps both numbers, a reading not taken and the time, and reads back from
 `UtcTimeConverterTests` holds that a time is written with a `Z`, a time at another offset as the same instant with a
 `Z`, that a `Z` time reads back the same, and that `+00:00`, another offset, no offset, a lowercase `z`, a number and
 `null` are each refused; and `TimesAreWrittenZTests` that every time in the contract carries the converter.
-`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the eight travels by
+`DeviceToolTests` holds that every tool has a wire name that keeps the name rule, and that each of the nine travels by
 its own name, turning the camera as `camera_set_pan` and tilting it as `camera_set_tilt` among them.
 `DeviceResourceTests` holds the same of every
 resource, and that a camera's picture is listed as `camera_frame`, a device's health as `health` and the lights'
@@ -817,9 +893,18 @@ stand in for the other. `FlowInputTests` holds that an outcome and a control kee
 id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
 It holds that the outcomes are five and the controls two, each with the name written on it.
 
+`KeptNumberTests`, in `Kept/`, holds that a thousand starts give a thousand different first numbers, that numbers have
+an order within one start and none across two, that a number travels and comes back the same, and that seven texts that
+name no photo are refused. `KeptFactsTests` holds a photo's facts to their exact JSON, that what isn't known is said,
+that facts without the light, the age or the strip can't be read, that a gap counts both its ends and never runs
+backwards or into another start, and the reasons' nine names. `WatchReplyTests`, in `Camera/Watching/`, holds an answer to its exact
+JSON, that only an open watch has no reason, and the names of the states and the reasons. `KeptAddressTests` and
+`KeptGroupReplyTests`, in `Kept/Reading/`, hold a read's two addresses, that nothing else is taken for one, and the exact
+JSON of an answer. `SteadyMomentTests`, in `Time/`, holds that a moment never moves with the time of day.
+
 ## Limits and plans
 
-It holds eight tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
+It holds nine tools' names and five kinds of part: a camera, a presence sensor, a thermal sensor, a speaker and the
 infrared lights. The emulators have a pretend part for each of the first four, and a pretend hardware for the lights'
 driver. The drivers hold a real one for three: the camera, the presence sensor and the lights. The device service serves
 seven of the tools on the pretend parts by default, the camera's and the presence sensor's on their real drivers when a

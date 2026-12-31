@@ -79,7 +79,7 @@ left over in your shell still counts, and so can one another program set, such a
 prints the names only, never what they hold, and finds a name with `DOTNET_` or `ASPNETCORE_` in front too:
 
 ```bash
-sections='Bench|Camera|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop'
+sections='Bench|Camera|CameraFeed|CameraStill|Composition|Controller|Device|Health|Lights|OrderlyStop'
 sections="$sections|Presence|PresenceWiring|Qualification"
 env | grep -oiE "^((ASPNETCORE|DOTNET)_)?($sections)((__|:)[^=]*)?=" | tr -d '='
 ```
@@ -127,6 +127,15 @@ The 4 seconds are there so that a healthy photo is never killed at work. With th
 service: the camera then turns every still half way round. Photos taken before stay as they were, so write down when you
 changed it. A script you run on the Pi by hand needs `--rotation 180` of its own.
 
+## Keep the camera open
+
+`CameraFeed:KeepOpen` is off, and then the camera takes its photos one by one. Turned on, the camera's program may go on
+running between photos, `CameraFeed:PicturesPerSecond` a second, 2 unless set, from 2 to 10. It works with the pretend
+sensors alone, and it has never run on the Eye, so turn it on only for
+[the bench run made for it](../../hardware/eye/guides/run-the-bench-runner.md#hold-the-camera-open). Nothing keeps the
+camera open yet: the start and a trial open it for one picture and close it again. `CameraFeed:OpeningDeadline`, 20
+seconds, must be longer than 19. A change takes a restart.
+
 ## The three deadlines
 
 The service gives up on a call, on the start's proof of its parts and on its own stop, each after a deadline. With a
@@ -168,6 +177,9 @@ The service stops with an error that carries these words. Fix the setting it nam
 | `The setting … is …, and the real camera may need up to … for one still` | Raise the deadline it names, or lower the timeout it names |
 | `The setting Qualification:Deadline is …, and the real camera may need up to … for its first still` | Raise `Qualification:Deadline`, or lower `CameraStill:ColdTimeout` |
 | `The setting OrderlyStop:Deadline is …, and a real camera's stop may need up to …` | Raise `OrderlyStop:Deadline` |
+| `The setting … is outside what a camera that is kept open can take` | Put `CameraFeed:PicturesPerSecond` between 2 and 10, or the photo at 2304 by 1296 or smaller |
+| `The setting CameraFeed:OpeningDeadline is …, and a camera that is kept open may need up to …` | Raise `CameraFeed:OpeningDeadline` |
+| `The setting OrderlyStop:Deadline is …, and the program of a camera that is kept open may need up to …` | Raise `OrderlyStop:Deadline` |
 | `The camera's wait Camera:CaptureDeadline is …, and a wait must be from …` | Give a time longer than zero and no longer than about 49 days |
 | `The device service was given real drivers for these parts` | A real driver met an event flow that isn't the pretend one. The program as written gives the pretend one, so look at what was changed in `Program.cs` |
 
@@ -313,6 +325,7 @@ which checks who is asking, takes the switch out again.
 | `The camera stays switched on, though its program is gone` | `cannot_close` | Wait a minute first. Somebody else's quick program can cause this, and then it ends by itself. Look for a camera program the Eye doesn't know by name, such as a Python script, and stop it if you started it. If `camera_module` still says `cannot_close`, restart the whole Pi, and unplug it if it happens again |
 | `no whole picture` | `bad_readings` | What the program said, on the same line |
 | `whose own time is missing or can't be right` | `bad_readings` | Only a camera kept open gives it, which isn't fitted yet |
+| `had too little memory free for the camera's pictures` | `hardware_fault` | Only a camera that is kept open says it. Restart the Eye, and look at what else uses its memory |
 | `passed the most a still may weigh` | `bad_readings` | `CameraStill:JpegCapBytes`, or a lower `Quality`. What the program said, if anything, is on the same line |
 | `ran past its time` | `no_response` | What the program said, if anything, on the same line. Then `CameraStill:ColdTimeout`, `WarmTimeout` or `FocusTimeout`, and the deadline above it |
 

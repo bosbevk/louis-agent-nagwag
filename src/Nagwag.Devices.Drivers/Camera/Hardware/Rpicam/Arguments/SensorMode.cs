@@ -11,6 +11,11 @@ internal sealed record SensorMode(int Width, int Height, int BitDepth)
     /// </summary>
     public static SensorMode Full { get; } = new(4608, 2592, 10);
 
-    /// <summary>This way as the still utility reads it.</summary>
+    /// <summary>
+    /// The whole view with the pixels joined in fours, which an open camera is read in: it takes half the memory.
+    /// </summary>
+    public static SensorMode Joined { get; } = new(2304, 1296, 10);
+
+    /// <summary>This way as the camera programs read it, its pixels packed close together.</summary>
     public string ToArgument() => string.Create(CultureInfo.InvariantCulture, $"{Width}:{Height}:{BitDepth}");
 }

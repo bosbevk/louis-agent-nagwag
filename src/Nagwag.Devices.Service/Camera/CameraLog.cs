@@ -120,6 +120,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         null => (CameraMessage.StillFailed, LogLevel.Warning),
         CameraCause.StartFailed => (CameraMessage.StillStartFailed, LogLevel.Warning),
         CameraCause.ExitFailed => (CameraMessage.StillExitFailed, LogLevel.Warning),
+        CameraCause.NoCameraMemory => (CameraMessage.StillNoMemory, LogLevel.Warning),
         CameraCause.HeldElsewhere => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
         CameraCause.JpegInvalid => (CameraMessage.StillNotWhole, LogLevel.Warning),
         CameraCause.JpegOversized => (CameraMessage.StillOversized, LogLevel.Warning),

@@ -143,6 +143,7 @@ public sealed class SettingsPageTests
         ["MaybePerson:RecheckEvery"] = ReadFrom(MaybeLimits.RecheckEveryRange),
         ["MaybePerson:ToldAgainAfter"] = ReadFrom(MaybeLimits.ToldAgainAfterRange),
         ["MaybePerson:LinesEvery"] = ReadFrom(MaybeLimits.LinesEveryRange),
+        ["ModelPictures:gemma:PacketsAtOnce"] = ReadFrom(WakeLimits.PacketsAtOnceRange),
         ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
         ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),

@@ -48,8 +48,9 @@ public class CameraCompositionTests
         var tools = await client.ListToolsAsync();
         await ControllerRig.UntilAsync(() => flow.Attempts > 0, "The controller's open of the given flow");
 
-        Assert.That(tools.Select(tool => tool.Name),
-            Is.SupersetOf(Enum.GetValues<DeviceTool>().Select(tool => tool.Wire())));
+        // As shipped it serves every tool but the watch's, which needs a setting that is off.
+        var shipped = Enum.GetValues<DeviceTool>().Where(tool => tool is not DeviceTool.CameraWatch);
+        Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(shipped.Select(tool => tool.Wire())));
     }
 
     /// <summary>

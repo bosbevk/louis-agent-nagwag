@@ -47,6 +47,21 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
+    /// A photo every half second is off until a person sets it, and then no other pace asks the same camera.
+    /// </summary>
+    [Test]
+    public void FastPhotos_AreOffAtFirst_AndAreTheOnlyPaceOnceTheyAreOn()
+    {
+        var limits = ChatLimits.ReadFrom(Set(("FastPhotos", "true"), ("PhotoEvery", "00:00:03"))).Waking;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WakeLimits.Default.FastPhotos, Is.False);
+            Assert.That(limits, Is.EqualTo(WakeLimits.Default with { FastPhotos = true }));
+        });
+    }
+
+    /// <summary>
     /// A file from when the program itself held what looking cost still starts it, whatever those three say, and they
     /// change nothing. They are found, so the person can be told. Any other setting nobody has is refused as ever.
     /// </summary>

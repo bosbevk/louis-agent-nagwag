@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes.Signs;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
@@ -49,6 +50,21 @@ internal sealed class SignWords(TimeProvider clock)
     {
         var told = new ToldHoles(at, sentence);
         return new ChatText(MessageText.Format(AwakeUserText.Told, told)) { Voice = voice };
+    }
+
+    /// <summary>Why the watch goes on with single photos.</summary>
+    public static string Write(StreamTrouble why)
+    {
+        var reason = why switch
+        {
+            StreamTrouble.NotOffered => SignUserText.SinglesNotOffered,
+            StreamTrouble.OlderEye => SignUserText.SinglesOlderEye,
+            StreamTrouble.TooWarm => SignUserText.SinglesTooWarm,
+            StreamTrouble.WarmthUnread => SignUserText.SinglesWarmthUnread,
+            StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,
+            _ => SignUserText.SinglesNotAllowed
+        };
+        return MessageText.Format(reason);
     }
 
     /// <summary>Whom a look that found nothing new saw.</summary>

@@ -9,6 +9,7 @@ using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Feed;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 
@@ -28,9 +29,13 @@ public sealed class TrialInFaultTests
     private static readonly Type[] WhatTheRunnerTakes =
     [
         typeof(IProvesAgain), typeof(CameraWork), typeof(CameraStates), typeof(PartCalls), typeof(HealthRegister),
-        typeof(IOptions<CameraOptions>), typeof(IOptions<RetriesOptions>), typeof(TimeProvider), typeof(StartupSignal),
+        typeof(TrialDeadline), typeof(IOptions<RetriesOptions>), typeof(TimeProvider), typeof(StartupSignal),
         typeof(ILogger<CameraTrials>)
     ];
+
+    /// <summary>What its deadline is made with in turn, so nothing reaches the runner through it either.</summary>
+    private static readonly Type[] WhatItsDeadlineTakes =
+        [typeof(bool), typeof(IOptions<CameraOptions>), typeof(IOptions<CameraFeedOptions>)];
 
     /// <summary>
     /// A picture asked for while a trial is under way is refused at the gate, since the module stays down until the
@@ -178,15 +183,18 @@ public sealed class TrialInFaultTests
         await TrialRig.UntilAsync(() => scenario.Module.Condition == PartCondition.Ok, "The module let in again");
         Assert.That(scenario.Hardware.StillsStarted, Is.EqualTo(before + 1));
 
-        var taken = typeof(CameraTrials).GetConstructors().Single().GetParameters()
-            .Select(given => given.ParameterType);
         Assert.Multiple(() =>
         {
             Assert.That(scenario.Frames.Count, Is.Zero, "pictures kept");
             Assert.That(scenario.Ledger.Driving, Is.Null, "an event driving the camera");
             Assert.That(scenario.Ledger.Causes.Count, Is.Zero, "open causes");
             Assert.That(scenario.Lights.Asked, Is.EqualTo(new[] { "qualify", "qualified" }), "what the lights heard");
-            Assert.That(taken, Is.EqualTo(WhatTheRunnerTakes));
+            Assert.That(TakenBy(typeof(CameraTrials)), Is.EqualTo(WhatTheRunnerTakes));
+            Assert.That(TakenBy(typeof(TrialDeadline)), Is.EqualTo(WhatItsDeadlineTakes));
         });
     }
+
+    /// <summary>What a type is made with, in order.</summary>
+    private static IEnumerable<Type> TakenBy(Type made) =>
+        made.GetConstructors().Single().GetParameters().Select(given => given.ParameterType);
 }

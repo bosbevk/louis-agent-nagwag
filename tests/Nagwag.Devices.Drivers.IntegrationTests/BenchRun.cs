@@ -1,4 +1,5 @@
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Feed;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Measurements;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Vitals;
@@ -15,12 +16,16 @@ public sealed class BenchRun
     /// <summary>The device service's program, which a run may have beside it.</summary>
     internal const string ServiceProgram = "Nagwag.Devices.Service";
 
-    /// <summary>The programs whose memory a run writes down: this one, and the two it may have beside it.</summary>
+    /// <summary>
+    /// The programs whose memory a run writes down: this one, the service it may have beside it, and the camera's two,
+    /// for a still and for a camera that is kept open.
+    /// </summary>
     internal static IReadOnlyList<string> WatchedPrograms { get; } =
     [
         Path.GetFileName(Environment.ProcessPath)!,
         ServiceProgram,
-        Path.GetFileName(RpicamCameraHardware.Executable)
+        Path.GetFileName(RpicamCameraHardware.Executable),
+        Path.GetFileName(RpicamFeedPort.Executable)
     ];
 
     private readonly BenchGate _gate;

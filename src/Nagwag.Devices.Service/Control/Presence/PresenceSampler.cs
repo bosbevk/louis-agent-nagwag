@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Presence;
 using Nagwag.Devices.Service.Camera.Pace;
+using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
@@ -22,6 +23,7 @@ namespace Nagwag.Devices.Service.Control.Presence;
 /// what they say changed, stamped with the state the reading was taken in, each change one line on the log. A reading
 /// that fails is no evidence either way, and a run of them is reported on the register as sampling failing.
 /// </summary>
+/// <param name="watch">Hears every reading too, on an Eye whose camera a watch may keep open.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0017-the-camera-keeps-its-own-operating-state.md">decision record 0017: the camera keeps its own operating state</seealso>
 public sealed class PresenceSampler(
     IPresenceSensor presence,
@@ -34,7 +36,8 @@ public sealed class PresenceSampler(
     IOptions<ControllerOptions> options,
     IOptions<PresenceOptions> presenceOptions,
     TimeProvider clock,
-    ILogger<PresenceSampler> logger)
+    ILogger<PresenceSampler> logger,
+    WatchSenses? watch = null)
 {
     /// <summary>A sample that read nothing: no half counts, so it is nothing known, never nobody there.</summary>
     private static readonly PresenceReply NothingRead = new(null, null, [], [], []);
@@ -64,6 +67,7 @@ public sealed class PresenceSampler(
 
             // The edges read it first, so the sighting carries the number of its own visit.
             var changes = edges.Observe(ticket, takenAt, kept);
+            watch?.Read(kept, edges.Visit);
             var sighting = Sighting.SightingOf(kept, takenAt, edges.Visit);
             foreach (var change in changes)
             {

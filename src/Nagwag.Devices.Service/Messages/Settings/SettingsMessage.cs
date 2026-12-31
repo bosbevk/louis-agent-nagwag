@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Settings.Holes;
+using Nagwag.Devices.Service.Messages.Settings.Holes.Feed;
 using Nagwag.Devices.Service.Messages.Settings.Holes.Stills;
 
 namespace Nagwag.Devices.Service.Messages.Settings;
@@ -73,6 +74,43 @@ public enum SettingsMessage
         """)]
     [Holes(typeof(StillOutlastsStopHoles))]
     StillOutlastsStop,
+
+    [Description("""
+        The setting {Key} is outside what a camera that is kept open can take, which its driver holds in code and no
+        setting changes, so the device service did not start.
+        """)]
+    [Holes(typeof(FeedSettingOutsideLimitsHoles))]
+    FeedSettingOutsideLimits,
+
+    [Description("""
+        The setting CameraFeed:FastPhotos is on, and it needs a camera that may be kept open, but CameraFeed:KeepOpen is
+        off, so the device service did not start. Turn CameraFeed:KeepOpen on too, or CameraFeed:FastPhotos off.
+        """)]
+    FastPhotosWithoutKeepOpen,
+
+    [Description("""
+        The setting CameraFeed:FastPhotos is on, with a camera the device service doesn't know. A watch opens only the
+        device's own camera or the pretend one, so the device service did not start. Turn CameraFeed:FastPhotos off, or
+        set Composition:Camera to Real or Pretend.
+        """)]
+    FastPhotosOfAnUnknownCamera,
+
+    [Description("""
+        The setting {DeadlineKey} is {Deadline}, and a camera that is kept open may need up to {Longest} to prove
+        itself: the wait for the first reading of how warm the Pi is, the wait for an older camera program to go, the
+        opening, and the ending of its program. The deadline must be longer than that, or a working camera would be
+        marked down, so the device service did not start. Raise {DeadlineKey}.
+        """)]
+    [Holes(typeof(OpeningOutlastsDeadlineHoles))]
+    OpeningOutlastsDeadline,
+
+    [Description("""
+        The setting {DeadlineKey} is {Deadline}, and the program of a camera that is kept open may need up to {Longest}
+        to end, with the watch over the camera's heat after it. The deadline must be longer than that, or a camera still
+        being ended would be reported as a failed stop, so the device service did not start. Raise {DeadlineKey}.
+        """)]
+    [Holes(typeof(EndingOutlastsStopHoles))]
+    EndingOutlastsStop,
 
     [Description("""
         The device's id in the settings, Device:Id, must be a plain name: lowercase letters, digits and hyphens, at

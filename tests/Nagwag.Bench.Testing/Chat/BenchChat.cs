@@ -387,7 +387,9 @@ public sealed class BenchChat
             DisableDefaults = true
         };
         var builder = Host.CreateApplicationBuilder(bare);
-        builder.Configuration.AddJsonFile(BenchProgram.PathOf("appsettings.json"));
+        // The test's own go in first too, since its Eye may listen on another port than the committed one, and only
+        // that Eye may be asked for its tools.
+        builder.Configuration.AddJsonFile(BenchProgram.PathOf("appsettings.json")).AddInMemoryCollection(settings);
 
         var forThisTest = new Dictionary<string, string?>
         {
@@ -415,7 +417,7 @@ public sealed class BenchChat
                 agent.Provider(new ScriptedProvider(model));
                 // The rule named last is the one that counts.
                 if (policy is not null) agent.Approvals(policy);
-            }, hasNoMotors, LookSwitch.IsOn(builder.Configuration));
+            }, hasNoMotors, LookSwitch.IsOn(builder.Configuration), keeper: photos.Keeper);
         // Kept for a test that starts what the program starts beside its chat.
         builder.Services.AddSingleton(pack);
         return builder.Build();

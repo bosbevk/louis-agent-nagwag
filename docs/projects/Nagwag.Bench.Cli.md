@@ -745,8 +745,8 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 
 #### The photos of the watch
 
-What the woken AI looked at is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos` the
-moment it goes to the Looking agent, whether or not a reading comes of it. A photo you ask for is handed over the moment
+What the Eye took for the watch is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos`
+the moment it comes in, before any AI looks at it. A photo you ask for is handed over the moment
 it is here, also when no model reads it and for a single question. The chat's own copy still goes at `exit`, and this one
 stays. With your consent off or in quiet the watch looks at nothing, so then only what you ask for is kept. They go in
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
@@ -759,10 +759,19 @@ and then renamed, the index only once it is on the disk itself. Each event's fol
 storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
 the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
 
-Nothing of this may hold up a look. `KeptPhotos` only puts a photo in a queue of 32, and one worker writes beside the
-watch. A disk that fails or hangs costs those photos, and you hear once that not every photo can be kept. The log gets the
-kind of the fault alone, since its words may name a folder. The end of the program waits five seconds at most for what is
-still to be written.
+Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
+worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
+reads the Eye's queue can wait for a slow disk, up to five seconds, while the Eye holds the rest. A disk that fails or
+hangs for longer costs those photos, and you hear once that not every photo can be kept. The log gets the kind of the
+fault alone, since its words may name a folder.
+
+When a movement is over, `LossWords` writes a line for each reason photos of it were lost, such as "3 photos were lost: the
+network was away for 12 seconds." It looks like the chat's other lines about what is wrong, with a `!` and the time it is
+told in front, and it waits like them until you aren't typing. `NoteLost` puts
+the same in the event's index under `lost`, each with its reason, its number and its time. An event of which no photo
+came through has no folder, so then only the chat and the log have it.
+
+The end of the program waits five seconds at most for what is still to be written.
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
@@ -881,7 +890,10 @@ it was taken. Some looks are at full size all the same, one every `Awake:FullLoo
 them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
 stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
 such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-Both are blank for the paid models and `ollama`, which changes nothing for them.
+Both are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
+the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
+side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
+Manager agent.
 
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on
@@ -1004,6 +1016,27 @@ under *Configuration*.
 One line is never counted: the first one of a visit, which is what the sensors notice after they noticed nothing. It
 comes at once, also when no line is in hand. And once you have read of a movement, from that line or from the AI, no line
 of it comes later.
+
+#### The line at the bottom
+
+Under what you type stands one short line that stays, such as `Spent: R0,42`. It is what this chat cost since it opened,
+the chat, the Looking agent and the watchman together, and the requests that keep a model loaded too. It adds up the
+records the framework writes for every request, in the currency the chat shows costs in, and on models of your own it is
+`Spent: R0`. When a request's cost can't be known, because its model has no price or a paid answer was stopped, it says
+`Spent: at least R0,42`. With `Agent:UsageLedger` off nobody counts, and it says `Spent: not counted`. It only tells: no
+amount stops anything.
+
+The photos of the watch have a place beside it: `Photos: 10, none lost`, or `Photos lost: 3 of 10, 70% success
+(network)`, where the 10 has the lost ones in it, the percentage is rounded down and the last reason stands in brackets.
+When nobody can count them, as after the Eye was started again, it says `Photos may be missing`, and goes on saying so
+until the chat ends. It reads the watch's own count, the one the chat's lines on lost photos come from, so both tell of
+the same photos. The bar counts a photo as it comes, and the chat tells what was lost once the movement is over. In
+`quiet` no photo comes, so the count stands still. Before the first photo you see only the amount. In a narrow window
+the reason goes first, then the percentage, then the photos.
+
+It looks for a change once a second and is drawn again only for one. The framework takes it away while an answer comes
+in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
+pipe and a single question have no such line, and nothing else changes there.
 
 ### 14. The AI that is woken
 
@@ -1277,6 +1310,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
 | `Starting/Accepting/EyeYes.cs`, `YesGiver.cs` | Whose yes the Eye got, and the line the log says it in |
+| `Starting/Accepting/RefusedEye.cs` | What you read when the chat can't use the Eye's tools |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
@@ -1313,7 +1347,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto` and each `KeptReading` |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading` and what was lost |
+| `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
+| `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
 | `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
@@ -1329,6 +1365,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the models in use loaded while the chat is open: which are asked, the asking beside the chat, and what is asked |
+| `Bar/BottomBar.cs`, `SessionSpending.cs`, `BarWords.cs` | The line at the bottom of the chat: when it is drawn, what all agents spent, from the ledger's records, and its words, as many as the window has room for |
+| `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `WatchPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that reads the watch's own count |
+| `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
 | `Warming/PersonFinder.cs`, `FinderNews.cs`, `Messages/Finding/` | The program that finds people on the watch's photos, loaded once the chat is open, and what is told of it: each change in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
 | `Starting/Sections/Finding/SpotterOptions.cs`, `SpotterRanges.cs` | Where its files are and how it works, from `Spotter`: `ReadFrom(settings)`, `FindFolder(programsFolder)` and the limits |
@@ -1393,6 +1432,7 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
 | `ModelWarmth:<profile>:Warm` | `false`, `true` for `ollama` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
@@ -1413,6 +1453,7 @@ same command when the key is missing.
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
 | `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
+| `Awake:FastPhotos` | `false` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
@@ -1508,6 +1549,11 @@ over the program's own settings and under all others, and that a key in it stops
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking.
+`BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
+counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `WatchPhotoCountTests`
+holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests' `BenchCli/Awake/Fast/`, holds
+on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet` stops both, and that the line waits
+for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`, holds what you read of a refused Eye.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
 `PersonFinderTests` holds that the finder is loaded only where something looks, and that missing files cost one line in the

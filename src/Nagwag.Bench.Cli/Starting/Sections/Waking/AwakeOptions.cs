@@ -65,6 +65,12 @@ public sealed record AwakeOptions
     public bool ReadVisitActions { get; init; } = WakeLimits.Default.ReadVisitActions;
 
     /// <summary>
+    /// Whether the Eye takes a photo every half second while somebody moves, which the AI looks at three seconds at a
+    /// time. <see cref="PhotoEvery"/> does nothing then.
+    /// </summary>
+    public bool FastPhotos { get; init; } = WakeLimits.Default.FastPhotos;
+
+    /// <summary>
     /// How hard a model thinks for its looks and for the AI's turn, whatever its profile says. An agent's own effort
     /// goes before it.
     /// </summary>
@@ -113,6 +119,7 @@ public sealed record AwakeOptions
             WakeLimits.SameStepAgainAfterRange),
         SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
         SettingRule<AwakeOptions>.ForSwitch(nameof(ReadVisitActions)),
+        SettingRule<AwakeOptions>.ForSwitch(nameof(FastPhotos)),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
@@ -171,8 +178,10 @@ public sealed record AwakeOptions
         StillTryingEvery = StillTryingEvery,
         FullLookEvery = FullLookEvery,
         SameStepAgainAfter = SameStepAgainAfter,
-        PhotoEvery = PhotoEvery,
+        // The two would ask one camera at two paces.
+        PhotoEvery = FastPhotos ? TimeSpan.Zero : PhotoEvery,
         ReadVisitActions = ReadVisitActions,
+        FastPhotos = FastPhotos,
         VisitOverAfter = VisitOverAfter,
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,

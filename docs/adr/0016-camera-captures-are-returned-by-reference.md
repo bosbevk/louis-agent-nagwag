@@ -25,7 +25,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - On the computer the watch runs on, RF-DETR, a program that only finds where people, animals and things are, may look at the same photos. It sends nothing anywhere and keeps no photo, and when Louis turns photos off it gets none.
 - **It is on by default.** No tool of ours can change it, and the program says at its start which model it is and where it runs.
 - The chat's own AI gets only the answer. Never a name, and never anything about a face.
-- While a watch runs, its photos go to Louis's PC as they come. The brain stores each one on the PC's disk the moment it passes it to the Looking agent, in a folder only Louis's account can open. Louis sets how long they stay and how much room they may take, and the oldest go first. The Eye keeps them in its own memory only so that none is lost on the way, at most 12 MiB and never longer than ten minutes. None is written to the Eye's card. Photos Louis asks for in the chat are kept in the same folder, under the same limits.
+- While a watch runs, its photos go to Louis's PC as they come. The brain stores each one on the PC's disk the moment it comes in, before any agent looks at it, in a folder only Louis's account can open. Louis sets how long they stay and how much room they may take, and the oldest go first. The Eye keeps them in its own memory only so that none is lost on the way, at most 12 MiB and never longer than ten minutes. None is written to the Eye's card. Photos Louis asks for in the chat are kept in the same folder, under the same limits.
 
 Reading each picture alone for "an animal" in an armed area stays as [record 0006](0006-what-nagwag-may-do-alone.md) has it.
 
@@ -40,6 +40,12 @@ Reading each picture alone for "an animal" in an armed area stays as [record 000
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both", shown the sentence word for word):* the app's own limit on money and on the number of looks went out, and the limit is the one on his API account.
 
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both"):* the photos the Eye takes may go to the AI model Louis chose for the Looking agent, where the rule said the AI model Louis chose.
+
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes to both", with the words shown to him as they stand):* a watch's photos came in. The Eye's half is built and off by default, and the PC stores each photo as it comes in.
+
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes", shown the sentence word for word):* the photos Louis asks for in the chat came in.
+
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes change the record and build it"):* the brain stores each photo of a watch the moment it comes in, before any agent looks at it, where the rule said the moment it passes it to the Looking agent.
 
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both"):* RF-DETR, which looks at the same photos on the watch's own computer, came in.
 

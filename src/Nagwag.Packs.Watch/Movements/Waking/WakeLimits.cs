@@ -135,6 +135,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public bool ReadVisitActions { get; init; }
 
     /// <summary>
+    /// Whether the Eye takes a photo every half second while its sensors notice something, read three seconds at a time
+    /// beside the ordinary looks. An Eye that doesn't allow it is looked at with single photos.
+    /// </summary>
+    public bool FastPhotos { get; init; }
+
+    /// <summary>
     /// How many photos go to the model to say what somebody does, each on its own, spread evenly and with the newest
     /// among them. None: the earlier ones go as one collage, and the newest whole after it.
     /// </summary>
@@ -148,6 +154,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>What that may be set to. With less, what somebody does wouldn't fit in the form.</summary>
     public static AllowedRange<int> PacketAnswerTokensRange { get; } = new(80, 1000);
+
+    /// <summary>How many packets of the fast photos the model reads at once, the newest first.</summary>
+    public int PacketsAtOnce { get; init; } = 1;
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<int> PacketsAtOnceRange { get; } = new(1, 4);
 
     /// <summary>What that may be set to. How often its camera may take one, the Eye itself decides.</summary>
     public static AllowedRange<TimeSpan> PhotoEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(1));

@@ -37,6 +37,18 @@ internal sealed class StillMetadata
     /// <summary>The start of the line that names how many times the sensor raised its signal.</summary>
     private const string GainKey = "AnalogueGain=";
 
+    /// <summary>The start of the line that names how many times the picture was brightened after the sensor.</summary>
+    private const string DigitalGainKey = "DigitalGain=";
+
+    /// <summary>The start of the line that names the sensor's time, in nanoseconds since the board started.</summary>
+    private const string SensorTimeKey = "SensorTimestamp=";
+
+    /// <summary>The start of the line that names what the camera was doing about the light.</summary>
+    private const string LightStateKey = "AeState=";
+
+    /// <summary>The state of a camera that has settled on the light. It names others for one still looking.</summary>
+    private const string LightSettled = "2";
+
     /// <summary>The focus state of a lens that wasn't searching.</summary>
     private const string Idle = "0";
 
@@ -75,6 +87,24 @@ internal sealed class StillMetadata
         ReadNumber(TemperatureKey) is { } celsius && ThermometerRange.Includes(Thermometer.CameraChip, celsius)
             ? celsius
             : null;
+
+    /// <summary>
+    /// When the sensor's first row was exposed, in nanoseconds since the board started, or none when the text doesn't
+    /// say. That count never jumps when the clock is corrected.
+    /// </summary>
+    public long? SensorNanoseconds =>
+        long.TryParse(ValueOf(SensorTimeKey), NumberStyles.None, CultureInfo.InvariantCulture, out long since)
+            ? since
+            : null;
+
+    /// <summary>Whether the camera says that it has settled on the light. One that doesn't say hasn't.</summary>
+    public bool HasLightSettled => ValueOf(LightStateKey) is LightSettled;
+
+    /// <summary>
+    /// How much the camera made of the light: the exposure in microseconds times both gains, or none when one of them
+    /// is missing. It only says something beside the number of another picture.
+    /// </summary>
+    public double? Light => ReadWholeNumber(ExposureKey) * ReadNumber(GainKey) * ReadNumber(DigitalGainKey);
 
     /// <summary>
     /// What the camera says of its lens, read beside the focus this picture was asked for with, and of the part it

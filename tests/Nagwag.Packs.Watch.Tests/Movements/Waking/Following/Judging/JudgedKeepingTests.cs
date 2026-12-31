@@ -1,13 +1,14 @@
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Spotting;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 
 /// <summary>
-/// The person finder looks at a photo first, and then it is kept and goes to the reader. A finder that is broken or
-/// slow costs neither.
+/// A photo is kept as it comes in, then the person finder looks at it, and then it goes to the reader. A finder that is
+/// broken or slow costs neither.
 /// </summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class JudgedKeepingTests : IPhotoKeeper
@@ -16,18 +17,26 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
     private JudgeRig _rig = null!;
 
     /// <inheritdoc />
-    void IPhotoKeeper.Keep(PhotoEvent during, EyePhoto photo) =>
+    Task<LossCause?> IPhotoKeeper.KeepAsync(PhotoEvent during, EyePhoto photo)
+    {
         _before.Add((_rig.Finder.Asked.Count, _rig.Follow.Reader.Asks.Count));
+        return Task.FromResult<LossCause?>(null);
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
+    {
+    }
 
     /// <inheritdoc />
     void IPhotoKeeper.NoteRead(WatchPhotoRead read)
     {
     }
 
-    /// <summary>The finder was asked before the photo is kept, and the reader wasn't yet.</summary>
+    /// <summary>A photo asked for by itself is on the disk before the finder or the reader is asked about it.</summary>
     [TestCase(false)]
     [TestCase(true)]
-    public async Task APhoto_IsKeptAfterTheFinder_AndBeforeTheReader(bool isBroken)
+    public async Task ASinglePhoto_IsKept_BeforeTheFinderLooks(bool isBroken)
     {
         await using var rig = _rig = new JudgeRig(null, JudgeRig.Person);
         rig.Finder.Failure = isBroken ? new IOException() : null;
@@ -35,8 +44,9 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
 
         await rig.Follow.LookAsync();
 
-        Assert.That(_before, Is.EqualTo(new[] { (1, 0) }));
-        Assert.That(rig.Follow.Reader.Asks, Has.Count.EqualTo(2), "who is there, and all of it");
+        Assert.That(_before, Is.EqualTo(new[] { (0, 0) }));
+        Assert.That((rig.Finder.Asked.Count, rig.Follow.Reader.Asks.Count), Is.EqualTo((1, 2)),
+            "who is there, and all of it");
     }
 
     /// <summary>A finder that never answers holds a photo for its short wait and no longer.</summary>
@@ -53,6 +63,6 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         clock.Advance(waits);
         await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 2, "The look without the finder");
 
-        Assert.That(_before, Is.EqualTo(new[] { (1, 0) }));
+        Assert.That(_before, Is.EqualTo(new[] { (0, 0) }));
     }
 }

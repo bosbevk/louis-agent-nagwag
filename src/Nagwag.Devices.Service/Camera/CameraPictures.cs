@@ -91,7 +91,9 @@ internal sealed class CameraPictures(
             untilEnded.ThrowIfCancellationRequested();
             return new Taking.Taken(frame, camera.Aim);
         }
-        catch (CameraBusyException)
+        // A camera that is held open takes only its usual pictures. It could take this one by itself, so it is busy.
+        catch (Exception refusal) when (refusal is CameraBusyException ||
+                                        (PictureRequest.IsRefusedBy(refusal) && camera.Limits.Allows(request)))
         {
             // A picture ended meanwhile is answered as that, before the camera being busy.
             untilEnded.ThrowIfCancellationRequested();

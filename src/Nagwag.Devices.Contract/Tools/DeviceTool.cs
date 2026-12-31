@@ -21,6 +21,9 @@ public enum DeviceTool
     /// <summary>Takes one picture with settings of its own, which gives way when other work needs the camera.</summary>
     [WireName("camera_capture_adjusted")] CameraCaptureAdjusted,
 
+    /// <summary>Asks for the camera to be watched through for a while, which has to be asked again to go on.</summary>
+    [WireName("camera_watch")] CameraWatch,
+
     /// <summary>Reads the radar and the heat sensor, each on its own.</summary>
     [WireName("motion_get_presence")] MotionGetPresence,
 

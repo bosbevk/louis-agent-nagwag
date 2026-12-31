@@ -10,8 +10,8 @@ using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
-using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -26,6 +26,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// </summary>
 internal sealed class AwakeLog(ILogger log)
 {
+    /// <summary>The same log, for the bursts of photos and what was lost of them.</summary>
+    public BurstLog Bursts { get; } = new(log);
+
     /// <summary>Writes how a turn ended that ran to its end.</summary>
     public void Write(DateTimeOffset movementAt, AwakeLogMessage outcome)
     {
@@ -195,14 +198,6 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LetGoUnread, photos));
     }
 
-    /// <summary>Writes why a burst of stills ended and what it came to, in counts alone.</summary>
-    public void WriteBurst(DateTimeOffset photoAt, PacketEnd why, PacketTally tally)
-    {
-        var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
-            tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
-        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
-    }
-
     /// <summary>Writes what was made of who is in a photo, in fixed words and counts alone.</summary>
     public void WriteVerdict(DateTimeOffset photoAt, WatchVerdict made)
     {
@@ -233,7 +228,7 @@ internal sealed class AwakeLog(ILogger log)
     public void WriteAnotherEye() => Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.AnotherEye));
 
     /// <summary>Writes something, and takes whatever goes wrong with that.</summary>
-    private static void Guard(Action write)
+    internal static void Guard(Action write)
     {
         try
         {

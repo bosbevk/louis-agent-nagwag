@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
-using Nagwag.Devices.Contract.Camera.HeldBack;
+using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
@@ -8,13 +8,17 @@ using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat.Power;
 using Nagwag.Devices.Drivers.Camera.Heat.Watch;
+using Nagwag.Devices.Drivers.Camera.Holding;
 using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Camera.Searching;
+using Nagwag.Devices.Drivers.Camera.Taking;
 
 namespace Nagwag.Devices.Drivers.Camera;
 
@@ -28,7 +32,7 @@ namespace Nagwag.Devices.Drivers.Camera;
 /// still utility on the board run the very same code, and a port's failure reaches the device as the module's fault.
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWarmth, IStops
+public sealed class CameraDriver : ICamera, IStaysOpen, IQualifies, IProvesAgain, IReportsWarmth, IStops
 {
     /// <summary>All a camera without motors can face.</summary>
     private static readonly AimReach HomeAlone = new(new AngleRange(0, 0), new AngleRange(0, 0));
@@ -41,6 +45,10 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     private readonly CameraHeat _heat;
     private readonly CameraNotes _notes;
     private readonly AnotherProgramSearch _search;
+    private readonly StillTaker _taker;
+
+    // Who may hold it open, or none over a camera that only takes single stills.
+    private readonly CameraHolding? _holding;
     private readonly TimeProvider _clock;
 
     /// <summary>
@@ -63,6 +71,9 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         // open camera.
         _hardware = hardware.CanStayOpen ? hardware : new MeasuredStills(hardware, heat);
         _search = new AnotherProgramSearch(_hardware, heat, _state, _notes);
+        _taker = new StillTaker(_hardware, heat, _state, _notes, _search, _stopping.Token);
+        if (hardware.CanStayOpen && hardware is IOpensForAHolder opens)
+            _holding = new CameraHolding(opens, _taker, _state, _stamps, clock);
         _clock = clock;
     }
 
@@ -81,8 +92,17 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     /// <summary>Ends once the journal has been given every note made so far.</summary>
     internal Task NotesWritten => _notes.AllWritten;
 
-    /// <summary>How the camera stands now, by its port and its heat.</summary>
-    private CameraStanding Standing => CameraStanding.ReadFrom(_hardware, _heat);
+    /// <inheritdoc />
+    public bool CanStayOpen => _holding is not null;
+
+    /// <inheritdoc />
+    public async Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_holding is null) throw new NotSupportedException();
+
+        return await _holding.OpenAsync(until, cancellationToken);
+    }
 
     /// <summary>
     /// Has the camera's heat watched, gives its first reading 2 seconds at most, then takes one usual still and lets it
@@ -99,7 +119,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         using (var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token))
             await _watch.WaitForTheFirstRoundAsync(ended.Token);
         cancellationToken.ThrowIfCancellationRequested();
-        await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
+        await _taker.TakeAsync(_hardware.ProveAsync, cancellationToken);
     }
 
     /// <summary>
@@ -107,7 +127,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     /// program was in the way, or it was too hot or nobody could tell, and the camera is watched, has rested since and
     /// can be closed. Ask it in every state, since asking while it can't be closed is what starts the rest again.
     /// </summary>
-    public bool IsTrialDue => _state.IsTrialDue(Standing);
+    public bool IsTrialDue => _state.IsTrialDue(_taker.Standing);
 
     /// <summary>
     /// Looks for somebody else's program when a trial is due and, with none there and the heat allowing it, takes one
@@ -120,15 +140,15 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         if (!IsTrialDue) return false;
 
         // The port forgets a loss at the first good picture, which comes before this trial has come back.
-        NoteTrouble();
+        _taker.NoteTrouble();
         _state.KeepLoss(_hardware.Lost);
 
         // The look comes before the heat is asked, so whoever is in the way is seen to go while it is too warm too.
-        if (_search.Look() is not null || Standing.Allowed is not { MayProveItself: true } allowed)
+        if (_search.Look() is not null || _taker.Standing.Allowed is not { MayProveItself: true } allowed)
             return false;
 
         // Never through the refusal a capture meets: the module is down, and this still is the only way out of that.
-        await TakeStillAsync(_hardware.ProveAsync, cancellationToken);
+        await _taker.TakeAsync(_hardware.ProveAsync, cancellationToken);
         if (allowed.IsCoolingPhotoDue)
             _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.CoolingPhotoTaken));
         return true;
@@ -153,21 +173,20 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     public async Task<CameraFrame> CaptureAsync(PictureRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        NoteTrouble();
-        _state.ThrowIfDown(Standing);
+        _taker.ThrowIfDown();
 
         // Past its limits the driver refuses on its own: the still utility sends the lens anywhere without a word.
         if (!Limits.Allows(request))
             throw new ArgumentOutOfRangeException(nameof(request), request, null);
 
         var before = _clock.GetUtcNow();
-        var still = await TakeStillAsync(calledOff => _hardware.CaptureStillAsync(request, calledOff),
+        var still = await _taker.TakeAsync(calledOff => _hardware.CaptureStillAsync(request, calledOff),
             cancellationToken);
 
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
         var after = _clock.GetUtcNow();
-        return new CameraFrame(still.Jpeg, _stamps.StampOf(still, before, after), still.Reading);
+        return still.ToFrame(_stamps.StampOf(still, before, after));
     }
 
     /// <summary>
@@ -177,8 +196,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
     public async Task<SceneLight> ReadSceneLightAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        NoteTrouble();
-        _state.ThrowIfDown(Standing);
+        _taker.ThrowIfDown();
         return SceneLight.Unknown;
     }
 
@@ -190,8 +208,8 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
 
         // The health round comes whether or not anybody asks for a picture, so a trouble is soon noted. Only a log that
         // is stuck may lose that note, and the answer below says the trouble all the same.
-        NoteTrouble();
-        return Task.FromResult<IReadOnlyList<PartHealth>>([_state.Health(Standing)]);
+        _taker.NoteTrouble();
+        return Task.FromResult<IReadOnlyList<PartHealth>>([_state.Health(_taker.Standing)]);
     }
 
     /// <inheritdoc />
@@ -282,66 +300,4 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         _state.MarkUnreaped();
         return false;
     }
-
-    /// <summary>
-    /// Takes one still through the port, as a proof or a capture, called off by the caller or the stop, and keeps what
-    /// it shows of the module; a failure the port names reaches the caller as the module's fault. A camera that is too
-    /// hot or can't be closed refuses it, and so does a slowed one when it comes too soon, which is no failure.
-    /// </summary>
-    private async Task<CameraStill> TakeStillAsync(Func<CancellationToken, Task<CameraStill>> takeAsync,
-        CancellationToken cancellationToken)
-    {
-        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Exception? refused = null;
-        CameraStill still;
-        bool hasCleared;
-        _state.Enter(ended.Task, Standing);
-        try
-        {
-            // Asked here for every still, since a start asks nothing before it and the heat may have changed since a
-            // caller or a trial was let in.
-            Standing.ThrowIfItMayTakeNoStill();
-            using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-            still = await takeAsync(bounded.Token);
-
-            // One that comes back after its call-off is thrown away before this, so what is kept here proves the
-            // module, whatever ends later.
-            hasCleared = _state.KeepStill();
-            _notes.ForgetFailures();
-        }
-        catch (Exception refusal)
-            when (refusal is CameraHeldBackException or CameraBusyException or PartFailedException
-                  || PictureRequest.IsRefusedBy(refusal))
-        {
-            // The camera is stopped or held back by its heat, busy, can't be closed, or can't take such a picture. No
-            // still was taken, so nothing is kept of it and no rest between two photos begins.
-            refused = refusal;
-            if (refusal is CameraHeldBackException) throw _state.RefuseAfterAClosing(Standing);
-            throw;
-        }
-        catch (CaptureFailedException failed)
-        {
-            // Kept before it is noted, so whoever reads the note finds the module down.
-            _state.KeepFailure(failed);
-            _search.HearIfItCantClose(failed);
-            NoteTrouble();
-            _notes.WriteFailedStill(failed);
-
-            // Another program's name is told in that one note, and goes no further.
-            string? said = failed.Program is null ? failed.Detail : null;
-            throw new PartFailedException(DevicePart.CameraModule, failed.Reason, said);
-        }
-        finally
-        {
-            _state.Leave(ended.Task, refused);
-            ended.SetResult();
-        }
-
-        // Told only now, so whoever reads it finds the camera proved.
-        if (hasCleared) _notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.ModuleProvedAgain));
-        return still;
-    }
-
-    /// <summary>Notes what the port and the heat tell of now that lasts, each once.</summary>
-    private void NoteTrouble() => _notes.WriteTrouble(_hardware.Lost, _heat.IsLeftOn);
 }

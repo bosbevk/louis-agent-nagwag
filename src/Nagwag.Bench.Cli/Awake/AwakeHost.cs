@@ -9,7 +9,9 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -31,6 +33,7 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, SayLine say, 
     private readonly AwakePrompt _prompt = new(clock);
     private readonly AwakeWords _words = new(clock);
     private readonly SignWords _signs = new(clock);
+    private readonly LossWords _losses = new(clock);
     private readonly PhotoBlocks _blocks = new(say, clock);
 
     /// <summary>Whether somebody was seen since it was last said that it is quiet.</summary>
@@ -49,6 +52,12 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, SayLine say, 
         if (sign.Kind is SignKind.StillThere or SignKind.QuietAgain) say(line, offer: null);
         else pass(line);
     }
+
+    /// <inheritdoc />
+    public void TellSingles(StreamTrouble why) => sayBeside(SignWords.Write(why));
+
+    /// <inheritdoc />
+    public void TellLost(PhotoLoss loss) => say(_losses.Write(loss), offer: null);
 
     /// <inheritdoc />
     public void BeginTurn() => agent.BeginTurn();

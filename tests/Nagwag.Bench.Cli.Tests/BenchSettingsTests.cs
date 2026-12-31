@@ -32,6 +32,7 @@ public sealed class BenchSettingsTests
     private static readonly Dictionary<DeviceTool, string> LeftOut = new()
     {
         [DeviceTool.CameraCaptureAdjusted] = "our own photo tools are to ask for it, never the agent straight",
+        [DeviceTool.CameraWatch] = "the watch in our own code is to ask for it, never the agent straight",
         [DeviceTool.InfraredSetIllumination] = "the Eye's lights are to change, and their new tool joins then"
     };
 

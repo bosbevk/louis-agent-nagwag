@@ -35,6 +35,9 @@ internal sealed class HeldEndFeedPort(TimeProvider clock) : ICameraFeedPort
     public void LetEndsGo() => _heldEnd?.TrySetResult();
 
     /// <inheritdoc />
+    public Task EnsureVacantAsync(CancellationToken cancellationToken) => _port.EnsureVacantAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken)
     {
         var feed = await _port.OpenAsync(cancellationToken);

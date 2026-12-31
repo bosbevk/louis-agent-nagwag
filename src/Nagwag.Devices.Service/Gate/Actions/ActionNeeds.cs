@@ -17,6 +17,8 @@ public static class ActionNeeds
         {
             DeviceAction.CameraCaptureFrame or DeviceAction.CameraCaptureAdjusted =>
                 [Part(DevicePart.CameraModule), Part(DevicePart.FrameStore)],
+            // Asking for a watch takes no photo, and its own answer says what stands in the way.
+            DeviceAction.CameraWatch => [],
             DeviceAction.CameraSetPan or DeviceAction.CameraSetTilt => [Part(DevicePart.HeadPosition)],
             DeviceAction.MotionGetPresence => [new CapabilityRule(IPresenceSensor.Parts)],
             DeviceAction.ThermalGetHotspots => [Part(DevicePart.ThermalSensor)],

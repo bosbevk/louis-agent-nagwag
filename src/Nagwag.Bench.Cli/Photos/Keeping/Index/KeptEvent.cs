@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos.Losing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 
@@ -10,7 +11,7 @@ namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 /// <param name="NoticedBy">The sensors that noticed it.</param>
 /// <param name="LookingModel">The model that read the photos.</param>
 /// <param name="ManagerModel">The model that talks with the person.</param>
-/// <param name="Photos">The photos, in the order they went to the Looking agent.</param>
+/// <param name="Photos">The photos, in the order they came in.</param>
 internal sealed record KeptEvent(
     [property: JsonConverter(typeof(UtcTimeConverter))]
     DateTimeOffset StartedAt,
@@ -24,6 +25,12 @@ internal sealed record KeptEvent(
 
     /// <summary>The file it is written to first, so a write that breaks off never leaves half of one.</summary>
     public const string SavingName = $"{FileName}.saving";
+
+    /// <summary>
+    /// The photos that were lost, by their reason. An event kept before these were counted says nothing of them, and
+    /// still has to be found to be cleared away.
+    /// </summary>
+    public IReadOnlyList<PhotoLoss> Lost { get; init; } = [];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -58,7 +65,10 @@ internal sealed record KeptEvent(
         {
             var read = JsonSerializer.Deserialize<KeptEvent>(bytes, Json);
             // The serializer lets a null into a list, and a person may have changed the file.
-            return read?.Photos.Any(photo => photo is null) is false ? read : null;
+            return read is not null && read.Photos.All(photo => photo is not null) &&
+                   read.Lost.All(loss => loss is not null)
+                ? read
+                : null;
         }
         catch (JsonException)
         {
