@@ -27,9 +27,13 @@ internal sealed class ReadingWords(Func<DateTimeOffset, string> tellTime)
     };
 
     /// <summary>The words of a reading, apart for each person, thing and step.</summary>
-    public static IEnumerable<string> ListPieces(KeptReading reading) =>
+    /// <param name="reading">The reading.</param>
+    /// <param name="onlySure">Whether somebody who may be no person is left out.</param>
+    public static IEnumerable<string> ListPieces(KeptReading reading, bool onlySure = false) =>
     [
-        .. (reading.Story?.Persons ?? []).Select(person => person.ToWords()),
+        .. from person in reading.Story?.Persons ?? []
+        where !(onlySure && person.MayBeAnimal)
+        select person.ToWords(),
         .. (reading.Story?.Others ?? []).Select(other => other.ToWords()),
         .. (reading.Steps ?? []).Select(step => $"{step.Did} {step.What}"),
         // With the whole answer there, its words are in the pieces above, but for these.

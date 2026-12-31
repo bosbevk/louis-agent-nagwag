@@ -149,6 +149,7 @@ public sealed class WatchPack : IAgentPack
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _passed = new PassedPhotos(_opener.Newest) { OverAfter = waking.VisitOverAfter };
         _makeReader = () => PictureReader.For(readingModel, readingLimits, sight, refusalOf);
+        var keepForQuestion = wakes && readingModel is not null && sight != PictureSight.No;
         PackToolset[] all =
         [
             new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
@@ -158,7 +159,7 @@ public sealed class WatchPack : IAgentPack
                     new PhotoTools(photographer, screen,
                         new PhotoReading(_makeReader(), screen, tryTakeReading, _people, sight), _opener)
                     {
-                        KeepForQuestion = wakes && readingModel is not null && sight != PictureSight.No
+                        KeepForQuestion = keepForQuestion
                     }
                 ],
                 ToolTypes: [typeof(PhotoTools)]),
@@ -178,7 +179,7 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(HealthTools)]),
             ToldToolset.Make(Told, wakes, watches, () => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(),
                 tryTakeReading, sight, _opener)),
-            EventTools.MakeSet(Events, () => _passed.Keeper?.Events),
+            EventTools.MakeSet(Events, () => _passed.Keeper, _opener, findMessage, keepForQuestion),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,

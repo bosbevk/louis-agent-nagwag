@@ -23,6 +23,9 @@ namespace Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, string Colour, string Clothing,
     string Hat, string Shoes, string Carries, string Posture, string Spot, KeptBox? Box, string Does, string? Holds)
 {
+    /// <summary>What stands behind the words of somebody who may be no person, in the form's own way.</summary>
+    private const string Unsure = "may_be_an_animal";
+
     /// <summary>What is kept of them.</summary>
     public static KeptPerson Of(StoryPerson person, string? name)
     {
@@ -34,5 +37,6 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
 
     /// <summary>All the words about them in one text, to look for some in.</summary>
     public string ToWords() =>
-        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds);
+        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds,
+            MayBeAnimal ? Unsure : null);
 }

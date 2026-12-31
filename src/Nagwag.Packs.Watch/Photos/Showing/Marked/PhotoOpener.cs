@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
+
 namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 /// <summary>
@@ -25,6 +27,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// <summary>What the photo the person opened last is found by; none until they opened one.</summary>
     public Guid? LastId => Volatile.Read(ref _last)?.Id;
 
+    /// <summary>Whether several photos opened last, together, so none of them is "the last one".</summary>
+    internal bool HasSeveralOpen => Volatile.Read(ref _last) is { IsOfSeveral: true };
+
     /// <summary>The last opening and its original when the person's own still may be read again.</summary>
     internal (Guid? Id, EyePhoto? Original) LastOpened()
     {
@@ -45,9 +50,16 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     public Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken) =>
         OpenAsync(id, findNow, cancellationToken, keepForQuestion: false);
 
-    /// <summary>Also keeps the original of a successfully opened on-demand still until the next opening.</summary>
+    /// <summary>Also keeps the original of a successfully opened photo until the next opening.</summary>
+    /// <param name="id">What the photo is found by.</param>
+    /// <param name="findNow">Gives it as it is now.</param>
+    /// <param name="cancellationToken">A person's stop.</param>
+    /// <param name="keepForQuestion">Whether the person may ask about it next.</param>
+    /// <param name="isOfThisChat">
+    /// Whether the Eye took it in this chat. One of an earlier day is never the newest there is.
+    /// </param>
     internal async Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken,
-        bool keepForQuestion)
+        bool keepForQuestion, bool isOfThisChat = true)
     {
         var opening = new Opening(id);
         // Nothing opens over the photo they ask for now.
@@ -56,7 +68,7 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         try
         {
             var photo = findNow();
-            Newest.Note(photo);
+            if (isOfThisChat) Newest.Note(photo);
             var marked = await TryShowMarkedAsync(photo, cancellationToken);
             var whyNot = marked ? null : await screen.ShowAsync(photo.Photo, cancellationToken);
             if (whyNot is not null) return new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
@@ -69,6 +81,19 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         {
             opening.End(isBare);
         }
+    }
+
+    /// <summary>Opens these together, or says no. Then the photo before them is still the last.</summary>
+    internal async Task<bool> TryOpenSeveralAsync(IReadOnlyList<PagePhoto> photos, CancellationToken stop)
+    {
+        // No marks follow over the photos they ask for now.
+        Volatile.Read(ref _last)?.Pass();
+        if (!await screen.TryShowSeveralAsync(photos, stop)) return false;
+
+        var opening = new Opening(Guid.NewGuid()) { IsOfSeveral = true };
+        opening.End(isBare: false);
+        Interlocked.Exchange(ref _last, opening)?.Pass();
+        return true;
     }
 
     /// <summary>
@@ -136,6 +161,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
 
         /// <summary>What that photo is found by.</summary>
         public Guid Id => id;
+
+        /// <summary>Whether it was of several photos together.</summary>
+        public bool IsOfSeveral { get; init; }
 
         /// <summary>The original, held only by this opening and never taken from its marked copy.</summary>
         public EyePhoto? Original

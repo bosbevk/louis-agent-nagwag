@@ -42,6 +42,22 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
             select new SeenPiece(TellTime(photo.TakenAt), words));
     }
 
+    /// <summary>
+    /// What was read on one photo, a piece for each person and thing, so words of two people are never taken for one's.
+    /// </summary>
+    /// <param name="photo">The photo.</param>
+    /// <param name="onlySure">Whether somebody who may be no person is left out.</param>
+    public static IEnumerable<string> ListPieces(KeptPhoto photo, bool onlySure)
+    {
+        // A reading that is only a sentence may name several people in it, so the whole answer goes before it.
+        var hasWhole = photo.IsReadInFull();
+        return from reading in photo.Readings
+               where !hasWhole || reading.Story is not null || reading.Steps is not null
+               from words in ReadingWords.ListPieces(reading, onlySure)
+               where !string.IsNullOrWhiteSpace(words)
+               select words.ReplaceLineEndings("; ").Trim();
+    }
+
     /// <summary>All of it, line by line.</summary>
     public IEnumerable<string> TellAll()
     {
@@ -92,6 +108,7 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
 
     private string TellTime(DateTimeOffset at) => TellTime(ToLocal(at));
 
-    private static string TellTime(DateTime local) =>
+    /// <summary>A time as the person's clock had it, with its day.</summary>
+    internal static string TellTime(DateTime local) =>
         local.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 }

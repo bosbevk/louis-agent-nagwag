@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Globalization;
 using LouisAgent.Abstractions.Tools;
+using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -18,10 +20,7 @@ public sealed class ToldPhotoTools(WatchNotes notes, Func<string?> findMessage)
     /// <summary>Held while a photo is opened, since a model may ask for the same one twice at once.</summary>
     private readonly SemaphoreSlim _opening = new(1, 1);
 
-    /// <summary>The numbers whose photo opened for the message below.</summary>
-    private readonly HashSet<int> _opened = [];
-
-    private string? _message;
+    private readonly OncePerMessage _opened = new(findMessage);
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
@@ -42,14 +41,12 @@ public sealed class ToldPhotoTools(WatchNotes notes, Func<string?> findMessage)
         await _opening.WaitAsync(cancellationToken);
         try
         {
-            var message = findMessage();
-            if (message is null || message != _message) _opened.Clear();
-            _message = message;
-            if (_opened.Contains(number)) return ToldPhotoWords.OpenAlready(note);
+            var which = number.ToString(CultureInfo.InvariantCulture);
+            if (_opened.Has(which)) return ToldPhotoWords.OpenAlready(note);
 
             var shown = (await notes.TryShowAsync(number, cancellationToken)).How;
             // One that didn't open may be asked for again.
-            if (shown is not ShownPhoto.NotShown) _opened.Add(number);
+            if (shown is not ShownPhoto.NotShown) _opened.Note(which);
             return ToldPhotoWords.Answer(note, shown);
         }
         finally

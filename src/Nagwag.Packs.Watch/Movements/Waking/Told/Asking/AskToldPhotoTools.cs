@@ -3,7 +3,10 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.AskToldTool;
 using Nagwag.Packs.Watch.Messages.AskToldTool.Holes;
+using Nagwag.Packs.Watch.Messages.EventTool;
 using Nagwag.Packs.Watch.Messages.ViewTool;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
@@ -63,7 +66,9 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
             """)]
         string question,
         [Description("The number that stands before what you told. Leave it out for the photo they opened last.")]
-        int number = 0, CancellationToken cancellationToken = default)
+        int number = 0,
+        [Description("A kept event's name. The number is then the photo's in that event.")]
+        string eventName = "", CancellationToken cancellationToken = default)
     {
         if (reader is null)
         {
@@ -76,6 +81,11 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
             return MessageText.Format(AskToldToolMessage.NoQuestion);
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (!string.IsNullOrWhiteSpace(eventName))
+            return await ReadKeptAsync(reader, eventName, number, asked, cancellationToken);
+        if (number == 0 && Opener is { HasSeveralOpen: true })
+            return MessageText.Format(AskToldToolMessage.SeveralOpen);
+
         var (lastId, original) = number == 0 ? Opener?.LastOpened() ?? default : default;
         if (original is not null)
             return await ReadAsync(reader, original, notes.TimeOfStill(original.TakenAt), asked, cancellationToken);
@@ -90,6 +100,21 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
 
         if (kept is null) return MessageText.Format(AskToldToolMessage.LetGo, new LetGoHoles(note.Number, note.At));
         return await ReadAsync(reader, kept.Photo, note.At, asked, cancellationToken);
+    }
+
+    /// <summary>Reads one photo of a kept event, also of an earlier start, or says why there is none.</summary>
+    private async Task<string> ReadKeptAsync(PictureReader allowedReader, string eventName, int number,
+        PictureQuestion asked, CancellationToken stop)
+    {
+        if (notes.Keeper?.Pictures is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
+        // Without a number it would be every photo of that event, and only one is read.
+        if (number < 1) return MessageText.Format(KeptPhotoMessage.NoSuchPhoto);
+
+        // On a thread of its own, since a slow disk would hold up the chat.
+        var found = await Task.Run(() => pictures.Find(PhotoSearch.ForOne(eventName, number), stop), stop);
+        return found.Photos is [var one]
+            ? await ReadAsync(allowedReader, one.Photo, one.At, asked, stop)
+            : KeptPhotoWords.TellNone(found, isForOne: true);
     }
 
     /// <summary>Reads one selected original under the same allowance, regardless of how it was opened.</summary>

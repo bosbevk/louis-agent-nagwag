@@ -306,7 +306,8 @@ own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView
 and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets two more, `ShowToldPhoto`, which
 opens the photo of something you were told, as section 14 tells, and `AskToldPhoto`, which has that photo read again for
 what you ask about the picture. With `FindEvents` and `ReadEvent` it looks things up in the events kept on your PC, also
-those of before this chat, as [the photos of the watch](#the-photos-of-the-watch) tells. One more is the framework's own,
+those of before this chat, and `ShowKeptPhotos` opens photos of them for you, as [the photos of the
+watch](#the-photos-of-the-watch) tells. One more is the framework's own,
 a clock called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
 reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
 take their tools out too, as told below.
@@ -733,7 +734,8 @@ counts as none, since the folder you happen to be in would complete it. The prog
 
 A photo's name is ours, such as `photo-20261224T201500Z-0123456789abcdef.jpg`: the time in UTC and sixteen letters of
 chance. Nothing the Eye says is in it. A copy with the AI's marks is kept beside its photo, under the same name with
-`-marked` before `.jpg`, and comes and goes with it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
+`-marked` before `.jpg`, and comes and goes with it. A page of several kept photos starts with `photos-` and ends in
+`.html`. A write that fails halfway, on a full disk for example, leaves no half photo behind.
 
 The photos go when the chat ends. A single question is over before your viewer has even opened the photo, so there it stays
 until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off. If you
@@ -780,6 +782,15 @@ The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptE
 alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
 folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
 written or removed through it.
+
+Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
+with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
+match. `PhotoPick` then takes the newest twelve at most, and one or two for each half minute of an event. What it leaves
+out is counted, and so are the photos never read in full and those that were lost, since neither can be found by words.
+One photo opens as any other does, with its marks. Several open together on one page in your browser, oldest first, each
+under its own day and time. `PhotoPage` writes that page with the pictures inside it. Its own rules let it load nothing,
+and it stands in the private folder of section 11 and goes with the chat. The agent hears the list in words, never a
+picture. It is a match by what was read of the clothes and the rest, so photos of different events may show different people.
 
 An event may have its scene beside it. `scene.json` goes along with the words. `scene-for-model.svg` is given only when
 the agent asks for the drawing, and `SimpleDrawing` first makes it anew from the figures, the ways and the lines of words,
@@ -1294,7 +1305,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `SceneFile`, the names of the scene's files |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox` |
-| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; and in `Scenes/`, `KeptScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, and `PhotoPick`, which of them open; and in `Scenes/`, `KeptScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
@@ -1302,6 +1313,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/PhotoPage.cs` | The page that shows several kept photos together, each under its day and time |
 | `Photos/Viewing/OpenedWords.cs` | What the person reads beside a photo that opened: what has no mark on it, and the line for marks that came later |
 | `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
@@ -1577,7 +1589,8 @@ can open it, and that a disk that fails or hangs holds up no look, `EventFolderT
 behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and `KeptEventsPrivacyTests` that no photo, path or street behind the drawing goes with the words, that nothing outside
-the folder is read, and that nothing is written. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
+the folder is read, and that nothing is written. `KeptPicturesTests` holds which kept photos open for which words, and that
+no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
 agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
 with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a

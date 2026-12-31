@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Viewing;
 
@@ -312,6 +313,25 @@ public sealed class ViewerPhotoScreenTests
         var said = await screen.ShowAsync(Photo, CancellationToken.None);
 
         Assert.That(said, Is.Null);
+    }
+
+    /// <summary>Several photos in an answer get one line, and a kept one alone none about its strip.</summary>
+    [TestCase(true, "The photos are on your screen, each under its day and time.")]
+    [TestCase(false, "I couldn't open those photos here.")]
+    public async Task KeptPhotos_GetTheirOwnLine(bool opens, string line)
+    {
+        using var photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
+        var notes = new StringWriter();
+        var screen = new ViewerPhotoScreen(photos, new NotedViewer { Takes = opens }, () => notes);
+        var kept = Photo with { IsKept = true };
+        await screen.ShowAsync(kept, CancellationToken.None);
+
+        bool isOpen;
+        using (UsageScope.Begin(session: "chat", turn: 1))
+            isOpen = await screen.TryShowSeveralAsync([new PagePhoto(kept, "one")], CancellationToken.None);
+
+        Assert.That(isOpen, Is.EqualTo(opens));
+        Assert.That(notes.ToString().Trim(), Is.EqualTo(line));
     }
 
     /// <summary>What the console's stream is once nobody reads it any more: every write fails.</summary>

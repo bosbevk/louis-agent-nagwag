@@ -1,6 +1,7 @@
 using LouisAgent.Core.Agent.Approvals;
 using LouisAgent.Core.Agent.Tools;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Eye;
@@ -80,8 +81,7 @@ public class TypedCommandTests
         // What was shown before each line he typed, the first piece being the opening.
         var pieces = shown.Split(Prompt);
         var expected = model.Offered.Select(tool => (HeadingOf(tool), tool)).ToList();
-        Assert.That(expected, Has.Count.EqualTo(12),
-            "Six of the Eye's tools, the photo, the view, the warmth, the two for kept events and the clock.");
+        Assert.That(expected, Has.Count.EqualTo(OfferedTools.All.Count));
         Assert.Multiple(() =>
         {
             Assert.That(ReadList(pieces[1]), Is.EquivalentTo(expected), shown);

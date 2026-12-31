@@ -41,6 +41,7 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
         nameof(ClockTools.GetToday), nameof(PhotoTools.ShowPhoto), nameof(ViewTools.DescribeView),
         nameof(HealthTools.ReadEyeHealth), nameof(ToldPhotoTools.ShowToldPhoto),
         nameof(AskToldPhotoTools.AskToldPhoto), nameof(EventTools.FindEvents), nameof(EventTools.ReadEvent),
+        nameof(KeptPhotoTools.ShowKeptPhotos),
         .. Reads.Select(tool => ServerToolName.Of(server, tool.Wire()))
     ];
 

@@ -1,3 +1,4 @@
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Storage.Closing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Finding;
@@ -25,6 +26,9 @@ internal sealed record EventPlace(EventName Name, string Path)
                 .SelectMany(ListDay).OrderBy(one => one.Name.Began).ThenBy(one => one.Name.Number)
         ];
     }
+
+    /// <summary>The event's index; none when it can't be read or is damaged.</summary>
+    public KeptEvent? ReadIndex() => Try(() => KeptEvent.Read(Path));
 
     /// <summary>What this look at the disk gives; none when the disk refuses it, which costs only that look.</summary>
     public static T? Try<T>(Func<T?> look) where T : class

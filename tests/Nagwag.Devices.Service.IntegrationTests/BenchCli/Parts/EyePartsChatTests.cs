@@ -7,6 +7,7 @@ using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
@@ -43,12 +44,7 @@ public class EyePartsChatTests
         {
             await chat.CallAsync(EyeCall.Presence);
 
-            var offered = new[]
-            {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence", "FindEvents",
-                "ReadEvent"
-            };
-            Assert.That(chat.Offered, Is.EquivalentTo(offered));
+            Assert.That(chat.Offered, Is.EquivalentTo(OfferedTools.OfAFixedEye));
         });
     }
 

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -31,4 +32,7 @@ public interface IPhotoKeeper
 
     /// <summary>What was kept, for whoever looks something up in it; none where that can't be done.</summary>
     IKeptEvents? Events => null;
+
+    /// <summary>The photos that were kept, for the person's screen and the Looking agent; none likewise.</summary>
+    IKeptPictures? Pictures => null;
 }

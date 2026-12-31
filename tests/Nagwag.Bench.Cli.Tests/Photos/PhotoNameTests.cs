@@ -68,5 +68,8 @@ public sealed class PhotoNameTests
     [TestCase("photo-20261224T201500Z-0123456789abcdef-marked.jpg", true)]
     [TestCase("photo-20261224T201500Z-0123456789abcdef-marked-marked.jpg", false)]
     [TestCase("photo-20261224T201500Z-marked.jpg", false)]
+    [TestCase("photos-20261224T201500Z-0123456789abcdef.html", true)]
+    [TestCase("photos-20261224T201500Z-0123456789abcdef.jpg", false)]
+    [TestCase("photo-20261224T201500Z-0123456789abcdef.html", false)]
     public void AName_IsOursOnlyWhole(string name, bool ours) => Assert.That(PhotoName.IsOurs(name), Is.EqualTo(ours));
 }

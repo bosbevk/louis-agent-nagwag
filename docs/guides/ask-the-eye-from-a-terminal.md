@@ -375,6 +375,13 @@ Tuesday evening?" It looks them up and reads the words that were kept. It gets n
 Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
 kept then.
 
+Ask to see them too, such as "show me all photos of the one with the blue shirt". One photo opens in your picture viewer.
+Several open together in your browser, each under its day and time, twelve at most, and the chat says how many more there
+are. They are found by what was read of the clothes and the rest, never by a face, so they may be different people. A
+photo that was never read in full can't be found this way, and the chat says how many of those there are. Ask about one of
+them, such as "what does the man hold?", and that photo goes to the model that reads your photos, as with any other
+question about a picture.
+
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
 Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an

@@ -2,6 +2,7 @@ using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
@@ -32,13 +33,7 @@ public class BenchReadsTests
         {
             await chat.CallAsync(EyeCall.Presence);
 
-            var offered = new[]
-            {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
-                "eye_thermal_get_hotspots", "eye_camera_capture_frame", "eye_camera_set_pan", "eye_camera_set_tilt",
-                "eye_audio_speak", "FindEvents", "ReadEvent"
-            };
-            Assert.That(chat.Offered, Is.EquivalentTo(offered));
+            Assert.That(chat.Offered, Is.EquivalentTo(OfferedTools.All));
         });
     }
 

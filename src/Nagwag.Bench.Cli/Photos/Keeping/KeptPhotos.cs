@@ -7,11 +7,13 @@ using Nagwag.Bench.Cli.Messages.Keeping;
 using Nagwag.Bench.Cli.Messages.Keeping.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Failures;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -113,6 +115,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 
     /// <inheritdoc />
     public IKeptEvents Events => new KeptEvents(_root, _clock);
+
+    /// <inheritdoc />
+    public IKeptPictures Pictures => new KeptPictures(_root, _clock);
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
     public string Describe()

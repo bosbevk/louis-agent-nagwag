@@ -1,10 +1,15 @@
+using System.Globalization;
 using System.Text;
 using Nagwag.Bench.Cli.Photos.Keeping;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
@@ -41,6 +46,33 @@ internal sealed class WrittenEvents : IDisposable
 
     /// <summary>What a test looks things up in, in a new start of the program.</summary>
     public IKeptEvents Events => new KeptEvents(Root, new TwoHoursAhead(Began.AddDays(1)));
+
+    /// <summary>What a test finds photos in, likewise.</summary>
+    public IKeptPictures Pictures => new KeptPictures(Root, new TwoHoursAhead(Began.AddDays(1)));
+
+    /// <summary>
+    /// Plants an event of the last day of the year with a photo at each of these seconds after it began, which all
+    /// show these people.
+    /// </summary>
+    public void PlantPhotos(string time, IReadOnlyList<int> seconds, params KeptPerson[] people)
+    {
+        var began = DateTimeOffset.ParseExact($"2026-12-31 {time} +02:00", "yyyy-MM-dd HH-mm-ss zzz",
+            CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
+        var reading = new KeptReading(WatchPhotoStage.Story, began, people.Length, "said")
+        {
+            Story = new KeptStory(people, [], "", "", MayBeMore: false, WordsLeftOut: false)
+        };
+        KeptPhoto[] photos =
+            [.. seconds.Select(at => new KeptPhoto("../../x.jpg", began.AddSeconds(at), false, [reading]))];
+        var folder = Plant("2026-12-31", time, "");
+        new KeptEvent(began, NoticingSensors.Radar, "looker", "manager", photos).Write(folder, isFirst: false);
+        for (var number = 1; number <= photos.Length; number++)
+            File.WriteAllText(Path.Combine(folder, $"photo-{number}.jpg"), PhotoBytes);
+    }
+
+    /// <summary>Somebody who wears this.</summary>
+    public static KeptPerson Wearing(string colour, string clothing, bool mayBeAnimal = false) =>
+        new(null, "man", mayBeAnimal, colour, clothing, "none", "boots", "nothing", "standing", "left", null, "", null);
 
     /// <summary>The folder goes, with whatever a test left in it.</summary>
     public void Dispose() => Directory.Delete(_person, recursive: true);

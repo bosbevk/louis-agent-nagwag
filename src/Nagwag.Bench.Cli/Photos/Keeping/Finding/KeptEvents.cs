@@ -2,7 +2,6 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Keeping.Events;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding.Scenes;
-using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Telling;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 
@@ -31,7 +30,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         foreach (var place in places.Reverse())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (ReadIndex(place) is not { } kept)
+            if (place.ReadIndex() is not { } kept)
             {
                 // How long it went on isn't known then, only when it began.
                 if (search.Covers(place.Name.Began, place.Name.Began)) unreadable++;
@@ -75,7 +74,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
                 : EventLines.Of(EventLookUp.NoDrawing);
         }
 
-        if (ReadIndex(place) is not { } kept) return EventLines.Of(EventLookUp.CantBeRead);
+        if (place.ReadIndex() is not { } kept) return EventLines.Of(EventLookUp.CantBeRead);
 
         return new EventLines(EventLookUp.Read,
             [.. new EventWords(kept, clock.LocalTimeZone).TellAll(), TellScene(place.Path)]);
@@ -89,7 +88,4 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         var scene = new JustWordsHoles(json);
         return MessageText.Format(EventWordsText.Scene, scene);
     }
-
-    /// <summary>The event's index; none when it can't be read or is damaged.</summary>
-    private static KeptEvent? ReadIndex(EventPlace place) => EventPlace.Try(() => KeptEvent.Read(place.Path));
 }

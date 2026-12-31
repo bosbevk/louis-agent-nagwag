@@ -74,7 +74,10 @@ internal sealed class EventFolder
     public void Add(EyePhoto photo, PhotoEvent during)
     {
         var number = _index.Photos.Count + 1;
-        var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, []);
+        var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, [])
+        {
+            Strip = KeptStrip.Of(photo.Strip)
+        };
         var before = _index;
         // Named before it is there, so the cleaning knows each photo of ours even after a crash in between.
         Write(before with { NoticedBy = before.NoticedBy | during.By, Photos = [.. before.Photos, kept] });
