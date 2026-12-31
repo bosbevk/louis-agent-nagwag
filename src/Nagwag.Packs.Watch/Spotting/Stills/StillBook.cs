@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Tracks;
@@ -5,35 +6,40 @@ using Nagwag.Packs.Watch.Spotting.Tracks;
 namespace Nagwag.Packs.Watch.Spotting.Stills;
 
 /// <summary>
-/// Has the spotter look at each photo of a visit once, whoever asks for it, and keeps the last answers, never a photo.
-/// Whoever asks sees to it that photos may be looked at now.
+/// Has the spotter look at each photo once, whoever asks for it, and keeps the answer with that photo for as long as
+/// anybody else keeps the photo. Whoever asks sees to it that photos may be looked at now.
 /// </summary>
 /// <param name="spotter">What looks. It is somebody else's to let go.</param>
 /// <param name="tracker">Follows people and animals from still to still.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
 {
-    /// <summary>How many answers are kept: a packet's stills, twice over.</summary>
-    private const int MostKept = 14;
-
     /// <summary>Held for each change of what is kept, and while the tracker follows, one at a time.</summary>
     private readonly Lock _gate = new();
 
     /// <summary>One photo at a time is looked at, in the order they were asked for.</summary>
     private readonly SemaphoreSlim _turn = new(1, 1);
 
-    private readonly List<KeyValuePair<long, Task<StillFinds>>> _looks = [];
+    /// <summary>
+    /// The look at each photo, by the photo's identity. It keeps no photo in memory, and lets an answer go with the
+    /// last copy of its photo, so one that waits long to be read still has its own.
+    /// </summary>
+    private readonly ConditionalWeakTable<object, Task<StillFinds>> _looks = [];
+
+    /// <summary>The looks of this visit that aren't over yet.</summary>
+    private readonly List<Task> _running = [];
+
     private int _visit;
     private bool _hasTriedAll;
 
-    /// <summary>A new visit begins, and nothing of the one before says anything of it.</summary>
+    /// <summary>A new visit begins, and nobody of the one before is followed into it.</summary>
     public void BeginVisit()
     {
         lock (_gate)
         {
             _visit++;
             _hasTriedAll = false;
-            _looks.Clear();
+            _running.Clear();
             tracker.Clear();
         }
 
@@ -64,8 +70,8 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     {
         lock (_gate)
         {
-            var look = _looks.Find(look => look.Key == photo.CaptureSequence).Value;
-            return look is { IsCompletedSuccessfully: true } ? look.Result : null;
+            var isKnown = _looks.TryGetValue(photo.Identity, out var look);
+            return isKnown && look!.IsCompletedSuccessfully ? look.Result : null;
         }
     }
 
@@ -77,7 +83,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     {
         lock (_gate)
         {
-            if (!stop.IsCancellationRequested && _looks.TrueForAll(look => look.Value.IsCompleted))
+            if (!stop.IsCancellationRequested && _running.TrueForAll(look => look.IsCompleted))
                 _ = FindOrStart(photo, stop);
         }
     }
@@ -106,14 +112,13 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     {
         lock (_gate)
         {
-            var at = _looks.FindIndex(look => look.Key == photo.CaptureSequence);
-            if (at >= 0 && !_looks[at].Value.IsCanceled) return _looks[at].Value;
+            if (_looks.TryGetValue(photo.Identity, out var known) && !known.IsCanceled) return known;
 
-            if (at >= 0) _looks.RemoveAt(at);
-            if (_looks.Count == MostKept) _looks.RemoveAt(0);
             var visit = _visit;
             var started = Task.Run(() => SpotAsync(photo, visit, stop), CancellationToken.None);
-            _looks.Add(new(photo.CaptureSequence, started));
+            _looks.AddOrUpdate(photo.Identity, started);
+            _running.RemoveAll(look => look.IsCompleted);
+            _running.Add(started);
             return started;
         }
     }

@@ -70,9 +70,14 @@ public sealed class JudgedLookTests
         clock.Advance(waits);
         await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 2, "The look without the finder");
         // The find comes while the model still reads, so nothing of the turn's own end plays a part.
+        (rig.Finder.TakesToLook, var next) = (TimeSpan.Zero, new EyePhoto(new byte[1], ""));
         clock.Advance(takes - waits);
-        var photo = new EyePhoto(new byte[1], "") { CaptureSequence = rig.Finder.Asked[0] };
-        await rig.Follow.Rig.UntilAsync(() => rig.Book.FindDone(photo) is not null, "The late find");
+        await rig.Follow.Rig.UntilAsync(() =>
+        {
+            // Nothing is looked at beside a look that still runs, so once this one is, the late find is there.
+            rig.Book.LookBeside(next, CancellationToken.None);
+            return rig.Book.FindDone(next) is not null;
+        }, "The late find");
         answer.SetResult();
         await rig.Follow.UntilEndedAsync("nothing new", times: 1);
 

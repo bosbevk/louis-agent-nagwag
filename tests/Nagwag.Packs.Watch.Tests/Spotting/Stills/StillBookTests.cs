@@ -19,6 +19,7 @@ public sealed class StillBookTests
     private static readonly SpottedBox Person = new(SpottedKind.Person, new ViewArea(0.1, 0.1, 0.2, 0.5), 0.8);
 
     private readonly FakeTimeProvider _clock = new();
+    private readonly Dictionary<long, EyePhoto> _photos = [];
 
     /// <summary>Two who ask for one photo share one look.</summary>
     [Test]
@@ -135,17 +136,22 @@ public sealed class StillBookTests
         Assert.That(spotter.Asked, Is.EqualTo(new[] { 1L, 4L }));
     }
 
-    /// <summary>Of a visit that is over nothing is known in the next.</summary>
+    /// <summary>
+    /// An answer stays with its photo, and with a marked copy of it, however many come after it, since a packet may
+    /// wait long to be read. In a new visit the spotter begins anew.
+    /// </summary>
     [Test]
-    public async Task ANewVisit_ForgetsTheOneBefore()
+    public async Task AnAnswer_StaysWithItsPhoto()
     {
         var spotter = new PretendSpotter(_clock) { Boxes = [Person] };
         var book = Keep(spotter);
-        await LookAsync(book, 1);
+        var first = await LookAsync(book, 1);
+        for (var number = 2; number <= 40; number++) await LookAsync(book, number);
 
         book.BeginVisit();
 
-        Assert.That((book.FindDone(Photo(1)), spotter.Forgotten), Is.EqualTo(((StillFinds?)null, 1)));
+        Assert.That(book.FindDone(Photo(1) with { Said = "a copy" }), Is.SameAs(first));
+        Assert.That(spotter.Forgotten, Is.EqualTo(1));
     }
 
     private static SpotterCare CareOf(StillFinds finds) => ((Spotted)finds.Answer).Care;
@@ -155,9 +161,15 @@ public sealed class StillBookTests
     private Task<StillFinds> LookAsync(StillBook book, long number) =>
         book.LookAsync(Photo(number), CancellationToken.None).WaitAsync(SpotterPhotos.Patience);
 
-    private EyePhoto Photo(long number) => new(new byte[] { 1 }, "")
+    /// <summary>The photo with this number, the same one each time.</summary>
+    private EyePhoto Photo(long number)
     {
-        CaptureSequence = number,
-        AskedAt = _clock.GetTimestamp()
-    };
+        if (_photos.TryGetValue(number, out var known)) return known;
+
+        return _photos[number] = new EyePhoto(new byte[] { 1 }, "")
+        {
+            CaptureSequence = number,
+            AskedAt = _clock.GetTimestamp()
+        };
+    }
 }

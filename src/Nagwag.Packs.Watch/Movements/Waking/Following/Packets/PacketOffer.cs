@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
 
@@ -14,6 +15,12 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 internal sealed record PacketOffer(EyePhoto First, BurstStills Stills, DateTimeOffset MovementAt, long EventAt,
     Func<bool> SensorsQuiet, CancellationToken Quiet)
 {
+    /// <summary>
+    /// Who is there in the visit the burst begins in, which all its packets count for; none where no person finder
+    /// looks.
+    /// </summary>
+    public VisitVerdicts? Visit { get; init; }
+
     /// <summary>Whether something outside the burst ended it, so another may take its place.</summary>
     public bool IsCalledOff() => Quiet.IsCancellationRequested || Stills.StoppedFor is not null;
 }

@@ -1645,8 +1645,9 @@ A model misses somebody at times, and at times it counts a cat as a person. So a
 of the watch: the spotter, on your own computer. What the two make of a photo decides what you are told, and goes to the
 log, and to the test recording when you started one.
 
-`StillBook` has the spotter look at each photo of a visit once, whoever asks, and keeps the last 14 answers, never a
-photo. A look waits for its answer for `SpotLimits.LookWaits`, a second as it ships, and then goes on without it. A
+`StillBook` has the spotter look at each photo once, whoever asks. The answer stays with its photo, and with a copy of it
+that got marks, for as long as anybody keeps that photo. So a packet that waits long to be read still has its answers,
+and the book itself keeps no photo. A look waits for its answer for `SpotLimits.LookWaits`, a second as it ships, and then goes on without it. A
 packet waits half a second for its last still. No still ever waits for the spotter. The first photo of a visit that the
 spotter tries is gone through piece by piece, and each later one gets a quick look, also when that first try failed.
 
@@ -1680,6 +1681,17 @@ both saw earlier in the visit stays a person when the spotter misses them later.
 while the model still reads counts at once. One that comes only after the verdict can raise it, never lower it, and one
 that comes after the turn itself has ended is lost. The line in the log also says on how many photos the spotter saw
 something too faint or too cut off for a box, which changes no verdict.
+
+Answers don't always come in the order of their photos, since a packet can be read after a newer look. So each verdict is
+written down with its own photo's time, and only the newest photo says who is there now. An older one changes neither how
+many both saw nor who may be there. Older and newer go by this computer's own steady clock, when the photo was asked for,
+because the Eye's clock can be set back.
+
+All of that is kept for each visit apart, in `VisitVerdicts`. A burst gets the one of its visit when it begins, and all
+its packets count there. When such a packet is read after its visit is over, it touches nothing of the new one. The
+spotter doesn't look for it any more either, since its time is for the visit that goes on. What it found by then still
+counts, and a photo it never got to is "not looked", which isn't the same as seeing nobody. Such a verdict is in the log,
+but no maybe of a visit that is over is told any more.
 
 The verdict decides what is left of the full description. `JudgedReading` takes everybody out of it when nobody is there,
 or when somebody only may be, with their clothes, their number and every text that speaks of a person. Animals, vehicles
@@ -1914,13 +1926,13 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo of a visit, and `StillFinds`, what was found on one |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it, and `StillFinds`, what was found on one |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
 | `Photos/Cutting/SpotCloseUp.cs` | Cuts the square round one place |
-| `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look, weighs the two and writes it down; `CloseUpChoice`, which places go along |
+| `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |
@@ -2351,7 +2363,9 @@ once when it ends, that it stops at the cap and says so, and that nothing goes u
 `Nagwag.Packs.Watch.Testing`, holds what every spotter does, and `PretendSpotterTests` runs it over the pretend one.
 
 What the two are made of is held in `Spotting/Verdicts/`: the whole table, and that no answer is ever nobody.
-`StillBookTests` holds one look for each photo and that a hanging one is left. `JudgedLookTests` and `JudgedPacketTests`,
+`StillBookTests` holds one look for each photo, that a hanging one is left, and that an answer stays with its photo.
+`PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
+`PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`,
 in `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
 raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
 that a second one only it counts is a doubt. `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo

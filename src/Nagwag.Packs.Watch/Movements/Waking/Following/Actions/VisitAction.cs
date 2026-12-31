@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Messages.Doing;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
@@ -61,9 +62,15 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// Reads a packet's question. None when the model can't tell; a read that fails goes on as a failure, so whoever
     /// asked for it knows.
     /// </summary>
+    /// <param name="story">The visit's reader.</param>
+    /// <param name="packet">The packet.</param>
+    /// <param name="question">What is asked about it.</param>
+    /// <param name="stop">What ends it.</param>
+    /// <param name="visit">Who is there in the visit its burst began in; left out, the one that goes on.</param>
     public Task<DoingReading?> ReadPacketAsync(StoryLook story, VisitPacket packet, DoingQuestion question,
-        CancellationToken stop) =>
-        ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question, stop);
+        CancellationToken stop, VisitVerdicts? visit = null) =>
+        ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question, stop,
+            visit);
 
     /// <summary>
     /// The room for an answer, thinking counted in, which is never longer than the person's words may wait.
@@ -79,11 +86,11 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
-        EyePhoto current, DoingQuestion made, CancellationToken stop)
+        EyePhoto current, DoingQuestion made, CancellationToken stop, VisitVerdicts? visit = null)
     {
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
-        var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop);
+        var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop, visit);
         var question = story.MakeSmaller(made) with { CloseUps = judged.CloseUps };
         // A question that is too big never goes out, so none of its photos counts as given to the Looking agent.
         if (!story.Allows(question)) throw new ReadingFailedException(ReadingFailure.TooBig);

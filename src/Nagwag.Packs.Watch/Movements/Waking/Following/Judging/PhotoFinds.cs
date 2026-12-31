@@ -10,10 +10,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 /// <param name="Photo">The newest photo of the question, which the verdict is about.</param>
 /// <param name="Finder">What it says of people.</param>
 /// <param name="CloseUps">What goes along to be judged one by one.</param>
-/// <param name="Maybes">Those who may be there in the visit it was asked in.</param>
+/// <param name="Visit">Who is there in the visit the photos are of.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOnlyList<CloseUp> CloseUps,
-    MaybePeople Maybes)
+    VisitVerdicts Visit)
 {
     /// <summary>What was found on the newest photo; none when the question went out before it was.</summary>
     public StillFinds? Newest { get; init; }

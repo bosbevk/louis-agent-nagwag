@@ -1,0 +1,112 @@
+using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Spotting.Maybe;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+
+/// <summary>
+/// Who is there in one visit, by all the verdicts on its photos: how many both saw, and who only may be there. A
+/// question keeps the one of its own visit, however late its answer comes.
+/// </summary>
+/// <param name="limits">How long whoever may be there is looked at, and how often that is told.</param>
+/// <param name="clock">The steady time.</param>
+internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
+{
+    /// <summary>Held for each verdict, since a burst's answers come beside the looks'.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>The most people that the finder and a model both saw in one photo.</summary>
+    private int _confirmed;
+
+    /// <summary>When the newest photo with a verdict was asked for and taken; neither before the first.</summary>
+    private (long? AskedAt, DateTimeOffset? TakenAt) _newest;
+
+    /// <summary>Those who may be there.</summary>
+    public MaybePeople Maybes { get; } = new(limits, clock);
+
+    /// <summary>
+    /// The verdict on a model's answer: how many are sure, and how many more only one of the two saw. It says from
+    /// then on who is there, unless a newer photo said so already.
+    /// </summary>
+    public Judgement Judge(PhotoFinds finds, ModelOpinion model)
+    {
+        lock (_gate)
+        {
+            var judged = Weigh(finds, model);
+            if (IsOlder(finds.Photo)) return judged;
+
+            _confirmed = CountConfirmed(judged, finds.Finder);
+            // A look that nobody could say anything of takes no other photo's place.
+            if (judged.Look.Verdict is not null) _newest = (finds.Photo.AskedAt, finds.Photo.TakenAt);
+            Maybes.Take(judged.Look);
+            return judged;
+        }
+    }
+
+    /// <summary>A verdict that finds raised after it was given says who is there too, when it is the newest.</summary>
+    public void Raise(PhotoFinds finds, WeighedLook look)
+    {
+        lock (_gate)
+        {
+            if (!IsOlder(finds.Photo)) Maybes.Take(look);
+        }
+    }
+
+    /// <summary>Somebody counted this many people in a photo that was judged already.</summary>
+    public void NoteMore(PhotoFinds finds, WeighedLook look, int counted)
+    {
+        lock (_gate)
+        {
+            if (!IsOlder(finds.Photo)) Maybes.NoteMore(look, counted);
+        }
+    }
+
+    /// <summary>Whether a newer photo than this one was judged already.</summary>
+    private bool IsOlder(EyePhoto photo) => (photo, _newest) switch
+    {
+        // This computer's steady clock comes first, since an Eye's may be set back.
+        ({ AskedAt: { } asked }, { AskedAt: { } newest }) => asked < newest,
+        ({ TakenAt: { } taken }, { TakenAt: { } newest }) => taken < newest,
+        _ => false
+    };
+
+    private Judgement Weigh(PhotoFinds finds, ModelOpinion model)
+    {
+        var finder = finds.Finder;
+        var verdict = PersonJudge.Judge(finder.Said, model.Said);
+        // Somebody both saw earlier in the visit is still there when only the finder misses them.
+        if (_confirmed > 0 && (finder.Said, model.Said) is (SpotterSaid.None, ModelSaid.Person))
+            verdict = PersonVerdict.Person;
+
+        var sure = (verdict, finder.Said) switch
+        {
+            (not PersonVerdict.Person, _) => 0,
+            (_, SpotterSaid.NotLooked) => model.People,
+            _ => Math.Min(model.People, Math.Max(finder.People, _confirmed))
+        };
+        var maybes = sure == 0 || finder.Said is SpotterSaid.NotLooked
+            ? 0
+            : Math.Max(finder.People, model.People) - sure;
+        var written = new WatchVerdict(finder.Said, model.Said, verdict, maybes, model.Beside, finds.CloseUps.Count)
+        {
+            TooFaint = finder.TooFaint
+        };
+        return new Judgement(written, finds.Weigh(verdict, model, sure));
+    }
+
+    /// <summary>How many both saw, now that this was judged.</summary>
+    private int CountConfirmed(Judgement judged, SpotterOpinion finder)
+    {
+        var look = judged.Look;
+        return (look.Verdict, finder.Said) switch
+        {
+            (PersonVerdict.Person, SpotterSaid.Person) when finder.People == look.Counted => look.Sure,
+            (PersonVerdict.Person, SpotterSaid.Person) => Math.Max(_confirmed, look.Sure),
+            // Both saw them go, so from here on one of the two alone makes nobody sure again.
+            (PersonVerdict.Nobody, SpotterSaid.None) => 0,
+            _ => _confirmed
+        };
+    }
+}

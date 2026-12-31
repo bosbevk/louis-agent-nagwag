@@ -29,15 +29,18 @@ internal sealed class JudgedPacket
     /// <param name="earlier">The photos it was made from.</param>
     /// <param name="current">The newest photo, which a collage leaves without a number.</param>
     /// <param name="stop">What calls it off.</param>
+    /// <param name="visit">Who is there in the visit the photos are of; left out, that is the one that goes on.</param>
     public static async Task<JudgedPacket> FindAsync(StoryLook story, DoingQuestion question,
-        IReadOnlyList<VisitPhoto> earlier, EyePhoto current, CancellationToken stop)
+        IReadOnlyList<VisitPhoto> earlier, EyePhoto current, CancellationToken stop, VisitVerdicts? visit = null)
     {
         var photos = earlier.ToDictionary(photo => (long)photo.Number, photo => photo.Photo);
         var sent = question.Photos.Where(photo => photos.ContainsKey(photo.Number))
             .Select(photo => new SentPhoto(photo.Number, photos[photo.Number])).ToList();
         sent.Add(new SentPhoto(question.Way is DoingWay.Separate ? question.Photos[^1].Number : null, current));
 
-        var finds = story.Judge is { } judge ? await judge.FindInPacketAsync(sent, stop) : null;
+        var finds = story.Judge is { } judge
+            ? await judge.FindInPacketAsync(sent, visit ?? judge.Visit, stop)
+            : null;
         return new JudgedPacket(story.Judge, finds, verdict => story.RecordTestRead?.Invoke(
             new WatchPhotoRead(current, WatchPhotoStage.Action, null, null) { Verdict = verdict }), stop);
     }

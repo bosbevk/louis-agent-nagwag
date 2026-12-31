@@ -98,7 +98,10 @@ internal sealed class AwakePackets
 
             var offer = new PacketOffer(photo, new BurstStills(photo, _clock), movementAt, eventAt,
                 () => Volatile.Read(ref _sensorStops) != sensorStops ||
-                      _teller.Signs.Sensors is not SensorsNow.Notices, packetQuiet);
+                      _teller.Signs.Sensors is not SensorsNow.Notices, packetQuiet)
+            {
+                Visit = story.Judge?.Visit
+            };
             runner.Offer(offer);
         }
     }

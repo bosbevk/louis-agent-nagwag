@@ -103,7 +103,7 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
             parts.Host.BeginTurn();
             try
             {
-                await action.ReadPacketAsync(story, packet, question, token).ConfigureAwait(false);
+                await action.ReadPacketAsync(story, packet, question, token, offer.Visit).ConfigureAwait(false);
                 burst.Tally.NoteRead();
             }
             catch (Exception failure)

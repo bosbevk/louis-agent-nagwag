@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -33,7 +34,9 @@ internal sealed class PacketBurstRig : IAsyncDisposable
     /// <param name="checkpoints">The most packets of a burst.</param>
     /// <param name="freshFor">How long a sighting stands, in seconds.</param>
     /// <param name="turnSeconds">The longest a turn may take, and the stills of a burst with it.</param>
-    public PacketBurstRig(int checkpoints = 3, int freshFor = 300, int turnSeconds = 60)
+    /// <param name="judge">What has a person finder look first; left out, the reader looks alone.</param>
+    public PacketBurstRig(int checkpoints = 3, int freshFor = 300, int turnSeconds = 60,
+        Func<AwakeRig, PhotoJudge>? judge = null)
     {
         var limits = WakeLimits.Default with
         {
@@ -46,7 +49,8 @@ internal sealed class PacketBurstRig : IAsyncDisposable
             _observed.Enqueue(photo);
             return Detector(photo, stop);
         });
-        Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, packetInput: input);
+        Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, packetInput: input,
+            judge: judge);
     }
 
     /// <summary>The watch, its camera and its reader.</summary>

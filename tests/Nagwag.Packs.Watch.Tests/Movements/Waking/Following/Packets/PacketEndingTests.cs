@@ -1,6 +1,13 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Tracks;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets;
@@ -36,6 +43,33 @@ public sealed class PacketEndingTests
             Assert.That(rig.Ends.Single(), Does.StartWith(refused ? "ended: the camera" : "ended: its time was up")
                 .And.Contain("packets read: 2, failed: 0"));
         });
+    }
+
+    /// <summary>What a packet shows counts for the visit its burst began in, though that may be over by then.</summary>
+    [Test]
+    public async Task APacketReadInTheNextVisit_CountsForItsOwn()
+    {
+        PhotoJudge judge = null!;
+        await using var rig = new PacketBurstRig(checkpoints: 40, judge: made =>
+        {
+            var finder = new PretendSpotter(made.Clock) { Boxes = [JudgeRig.Person] };
+            var book = new StillBook(finder, new LocalTracker(new TrackLimits(), made.Clock));
+            return judge = new PhotoJudge(book, SpotLimits.Default, new AwakeLog(made.Log), made.Clock);
+        });
+        var release = HoldPackets(rig);
+        rig.Follow.ShowCount(0);
+        await rig.MoveAsync();
+        var before = judge.Visit;
+        await rig.PassAsync(6);
+        await rig.UntilAskedAsync(3);
+
+        judge.BeginVisit();
+        await rig.PassAsync(6);
+        await EndTheStillsAsync(rig, refused: true);
+        release.SetResult(PacketBurstRig.Sits);
+        await rig.UntilBackAsync();
+
+        Assert.That((before.Maybes.IsAny, judge.Maybes.IsAny), Is.EqualTo((true, false)));
     }
 
     /// <summary>A reader that never answers holds the watch for no longer than its bound.</summary>
