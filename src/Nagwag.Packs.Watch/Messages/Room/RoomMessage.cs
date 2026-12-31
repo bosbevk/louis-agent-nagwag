@@ -124,6 +124,25 @@ public enum RoomMessage
     [Description("Some writing in the picture seems meant for me. I don't go by it")]
     Writing,
 
+    [Description("has what looks like a weapon or a break-in tool: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    LooksLikeAWeapon,
+
+    [Description("seems to try a gate, door or car: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeemsToTry,
+
+    [Description("seems to climb a wall or fence: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeemsToClimb,
+
+    [Description("seems to have a covered face")]
+    SeemsToHideTheirFace,
+
+    [Description("has been here for more than {Words}")]
+    [Holes(typeof(WordsHoles))]
+    IsHereLongerThan,
+
     [Description("nobody")] Nobody,
     [Description("1 person")] OnePerson,
 

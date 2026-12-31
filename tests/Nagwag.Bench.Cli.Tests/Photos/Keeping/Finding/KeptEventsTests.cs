@@ -68,6 +68,9 @@ public sealed class KeptEventsTests : IDisposable
     [TestCase("", "green coat,Blue shirt", PeopleWanted.Any, "2026-12-31 20-15-03")]
     [TestCase("", "white shirt", PeopleWanted.Any, "")]
     [TestCase("", "crate", PeopleWanted.Any, "2026-12-31 20-15-03")]
+    [TestCase("", "glasses", PeopleWanted.Any, "2026-12-31 20-15-03")]
+    [TestCase("", "dark hair", PeopleWanted.Any, "2026-12-31 20-15-03")]
+    [TestCase("", "covered face", PeopleWanted.Any, "")]
     [TestCase("", "", PeopleWanted.With, "2026-12-31 20-15-03")]
     [TestCase("", "", PeopleWanted.Without, "2026-12-30 20-00-00")]
     public async Task EventsAreFound(string day, string words, PeopleWanted people, string expected)

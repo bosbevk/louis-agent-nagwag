@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -28,7 +29,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
 /// <summary>
 /// A look the program begins by itself: the turn's one photo, read in the short form and held against all that is
-/// known of the visit. It is one request to a model, and wakes nobody.
+/// known of the visit. It is one request to a model, now and then a second about one person's hands, and wakes nobody.
 /// </summary>
 /// <param name="turn">The turn that runs. It gets the photo, so the AI's questions are about that same one.</param>
 /// <param name="photographer">What takes the photo.</param>
@@ -53,6 +54,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     private readonly LookSizes _sizes = new(limits.FullLookEvery, clock);
 
+    private readonly VisitHands _hands = new(reader, limits.HandsEvery, clock);
+
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
 
@@ -66,7 +69,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
 
     /// <summary>All that is known of the visit.</summary>
-    public VisitRoom Room { get; private set; } = new(people, RoomFor(limits));
+    public VisitRoom Room { get; private set; } = new(people, RoomFor(limits, clock));
 
     /// <summary>The photos of the visit, those that no model read too.</summary>
     public VisitPhotos Photos { get; } = new(limits.PhotosKept, limits.PhotoBytes, isTold ?? (_ => false), clock);
@@ -92,8 +95,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public int BeginVisit()
     {
         Pace.Burst?.Stop(PacketEnd.AnotherVisit);
-        Room = new VisitRoom(people, RoomFor(limits));
+        Room = new VisitRoom(people, RoomFor(limits, clock));
         _sizes.BeginVisit();
+        _hands.BeginVisit();
         return Photos.BeginVisit();
     }
 
@@ -192,7 +196,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
-        return new AskedPhoto(photo, at, listed, others, reading, skipped);
+        var closer = await _hands.LookCloserAsync(photo, reading, _thinking, stop);
+        stop.ThrowIfCancellationRequested();
+        return new AskedPhoto(photo, at, listed, others, closer, skipped);
     }
 
     /// <summary>Holds what a model read in a photo against all that is known of the visit.</summary>
@@ -237,9 +243,14 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
     }
 
-    /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>
-    private static RoomLimits RoomFor(WakeLimits limits) =>
-        RoomLimits.Default with { SameStepAgainAfter = limits.SameStepAgainAfter };
+    /// <summary>
+    /// How much of a visit is remembered, with what a person set for a step made again and for the warnings.
+    /// </summary>
+    private static RoomLimits RoomFor(WakeLimits limits, TimeProvider clock) => RoomLimits.Default with
+    {
+        SameStepAgainAfter = limits.SameStepAgainAfter,
+        AtOnce = limits.AtOnce with { Zone = clock.LocalTimeZone }
+    };
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);
 }

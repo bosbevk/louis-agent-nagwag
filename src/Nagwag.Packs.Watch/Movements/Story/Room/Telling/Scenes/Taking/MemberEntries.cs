@@ -21,6 +21,7 @@ internal static class MemberEntries
                 ? known
                 : PersonWord.Person,
             Looks = member.Last.Looks,
+            Details = member.Last.Details,
             Posture = member.Last.Posture,
             Does = member.Last.Does,
             Hands = HandsOf(member.Last)

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
@@ -18,6 +19,9 @@ public sealed record StoryPerson(DescribedPerson Seen, StorySpot Spot, ViewArea?
 {
     /// <summary>How they hold themselves.</summary>
     public PersonPosture Posture => Seen.Posture;
+
+    /// <summary>Their hair, what is on their face and how old they look.</summary>
+    public PersonDetails Details { get; init; } = PersonDetails.NotSeen;
 
     /// <summary>That it is somebody, for a log say, and nothing of them.</summary>
     public override string ToString() => nameof(StoryPerson);

@@ -13,8 +13,12 @@ public sealed class EmptyLooksTests
     /// <summary>The longest pause, a length nothing else here waits.</summary>
     private const int Longest = 13;
 
-    private static readonly WakeLimits Limits =
-        WakeLimits.Default with { LongestPause = TimeSpan.FromSeconds(Longest) };
+    /// <summary>Each answer here is a whole look, so no hands are asked about.</summary>
+    private static readonly WakeLimits Limits = WakeLimits.Default with
+    {
+        LongestPause = TimeSpan.FromSeconds(Longest),
+        HandsEvery = TimeSpan.Zero
+    };
 
     /// <summary>
     /// After the look for the movement and three more, the next waits two seconds, then five, and from there on the

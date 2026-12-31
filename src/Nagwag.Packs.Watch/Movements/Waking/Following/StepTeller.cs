@@ -44,6 +44,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
 
+    /// <summary>Whether a warning is among it, which waits for nobody's words.</summary>
+    public bool HasWarning => ListDue().Exists(step => step.IsWarning);
+
     /// <summary>
     /// The call the AI is woken with, with the scene of the visit and what the program told of the look until now.
     /// </summary>

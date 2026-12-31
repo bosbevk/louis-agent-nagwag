@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -132,7 +133,13 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             IsSomebodyElse = isElse,
             Posture = _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), PersonPosture.CannotTell)
         };
-        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds));
+        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds)
+        {
+            Details = new PersonDetails(
+                _fields.ReadChoice(entry, NameOf(nameof(Person.Hair)), HairKind.CannotTell),
+                _fields.ReadChoice(entry, NameOf(nameof(Person.Face)), FaceKind.CannotTell),
+                _fields.ReadChoice(entry, NameOf(nameof(Person.Age)), AgeKind.CannotTell))
+        });
     }
 
     private void ReadOther(JsonElement entry, bool isInItsList)
@@ -189,7 +196,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     /// The form's own choice for what somebody carries, by which they may be known again. What it has no word for is
     /// something else.
     /// </summary>
-    private static CarriedThing CarriedOf(string? holds)
+    public static CarriedThing CarriedOf(string? holds)
     {
         if (holds is null) return CarriedThing.CannotTell;
         if (holds.Length == 0) return CarriedThing.Nothing;

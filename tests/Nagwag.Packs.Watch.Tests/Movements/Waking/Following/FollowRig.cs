@@ -58,7 +58,11 @@ internal sealed class FollowRig : IAsyncDisposable
         Func<AwakeRig, StreamSource>? stream = null)
     {
         Reader = new PretendModel(_ => _answer());
-        var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        // Its answers are whole looks, so no hands are asked about unless a test's own limits say so.
+        var limits = (most ?? WakeLimits.Default with { HandsEvery = TimeSpan.Zero }) with
+        {
+            WordsWithin = TimeSpan.FromSeconds(wordsWithin)
+        };
         Func<AwakeRig, FirstLook>? first = firstWord is null
             ? null
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),

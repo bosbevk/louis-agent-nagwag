@@ -1130,7 +1130,9 @@ look the program begins by itself is read in it, whatever the model, while `Desc
 is about the newest. First comes how many people there are. Then each person has a place, a
 posture from a fixed list, what they do in a few words, what they hold and what they wear. Each animal, each vehicle and
 each thing that matters has a shorter entry of its own. Two short lines at the end say what stands open or changed and
-what can't be seen. When somebody or something is known already, both lists go along, and the reader says of each whether
+what can't be seen. Of a person it also asks for their hair, whether they wear glasses or have the face covered, and how
+old they look, each a fixed word with "can't tell" among them. `PersonDetails` holds those. They help you find somebody
+again, and never decide who somebody is. When somebody or something is known already, both lists go along, and the reader says of each whether
 it is on them, as it does in the long form. The story so far goes along too. The story and the lists each stand in a
 frame, there are no tools, and the model isn't asked to think. It is asked to write the form on one line, since each space
 and line break it adds takes time too. An answer gets 1,200 tokens, and as long as any
@@ -1144,6 +1146,18 @@ with nothing in it, is refused. `FormFault` then says which, in a fixed word tha
 A count of 0 is an answer: nobody is there. An answer whose count says nothing and that lists nothing either is never
 taken for nobody. For such a one `FormShape` adds to the log what the form held, by our own names of its fields, the kind
 of each value and how many or how long, such as `people null, persons array 0`.
+
+#### What is in somebody's hands
+
+Hands are small in a whole photo, so they get a question of their own. `VisitHands` asks it after the short form, about
+one person, on a close-up of them alone that is drawn up to 896 pixels on its longest side. Whoever just came goes first,
+and then whoever was asked about longest ago. `WakeLimits.HandsEvery` is the least time between two such questions, ten
+seconds, and none turns them off. It needs a place for the person, so a model that gives no places is never asked.
+
+The answer says whether the hands can't be seen, hold something or are empty, what the thing is and what bag there is.
+Only this question may say that hands are empty: while it is on, an empty answer from the whole photo counts as not seen.
+The question has no tools and room for 90 tokens. It gets five seconds, and an answer that is late, broken or missing
+costs the look nothing else. It isn't asked of a picture with writing meant for the reader.
 
 #### The room it remembers
 
@@ -1172,6 +1186,14 @@ gone or unsure, more people, and writing meant for the reader.
 Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
 wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
 marked `IsRepeat`: it stays in the story, but no AI is woken for it alone.
+
+Five things are a warning, a step you read at once even while the program waits for the AI's words: what looks like a
+weapon or a break-in tool, somebody who tries a gate, a door or a car, somebody who climbs a wall or a fence, a covered
+face at night, and somebody who is there for more than two minutes. The program decides that, not the model. `WarningWords`
+holds the words it looks for in what the model said they hold and do, `AtOnceList` says by the clock when it is night, and
+the room counts the minutes from when they came. In doubt it warns, so a hammer or a family member who opens the door gives
+a warning too. Each comes once of a person while they stay, and `AtOnceList` can turn each off. The minutes are looked at
+when a look ends, so somebody whom no sensor notices any more is told of at the next look.
 
 One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
@@ -1203,9 +1225,10 @@ don't all fit, it says that some are left out.
 When the AI is woken after a look, its message ends with the scene of the visit, inside a frame for outside words.
 `VisitRoom.TakeScene` makes one from what the room remembers, and `SceneTaker` keeps the ids, so whoever was P1 is P1 in
 every scene of that visit. Who came, went or was counted is the program's own word. How somebody stands and what they do
-is the Looking agent's. People who were counted and not pointed out are maybes, three at most. When a picture has writing
-meant for the reader, the scene says that there is some and none of its words. Until the program measures places, how
-somebody moved is "not known".
+is the Looking agent's, and so are their hair, face and age. Each of those that wasn't seen is said to be not seen, and a
+thing in the hands only "looks like" what the model called it. People who were counted and not pointed out are maybes,
+three at most. When a picture has writing meant for the reader, the scene says that there is some and none of its words.
+Until the program measures places, how somebody moved is "not known".
 
 The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
 before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
@@ -1831,6 +1854,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
+| `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`; and `Warnings`, which finds what is new of it |
+| `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
+| `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
 | `Movements/Story/Room/Members/Parked/`, `Doubts/` | Whether a vehicle only stands there, `ParkedWords`; and whether somebody may be there who wasn't pointed out, `MaybeSomebody` |
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
@@ -2114,6 +2140,9 @@ it, holds that somebody without a number is told of at once, and that their stor
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
 `FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
+`WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't, once each. `VisitHandsTests`,
+in `Movements/Waking/Following/Hands/`, holds who is asked about and when, that the close-up shows them alone, what each
+answer says they hold, and that a warning waits for nobody's words.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no

@@ -27,6 +27,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>When each of their steps of late was news.</summary>
     private readonly Dictionary<(StepKind, string), DateTimeOffset> _news = [];
 
+    /// <summary>What was warned of since they came.</summary>
+    private readonly HashSet<StepKind> _warned = [];
+
     /// <summary>
     /// How they last clearly looked, part by part; none for an animal or a thing. A look that misses them changes
     /// nothing of it.
@@ -56,6 +59,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 
     /// <summary>When they were first seen.</summary>
     public DateTimeOffset Since { get; } = since;
+
+    /// <summary>When they came this time, which is later than the first when they went and came back.</summary>
+    public DateTimeOffset HereSince { get; private set; } = since;
 
     /// <summary>When they were last seen.</summary>
     public DateTimeOffset LastSeenAt { get; private set; } = since;
@@ -104,6 +110,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         if (stood && !Stands) _done.Clear();
         var steps = Presence is Presence.Here ? Compare(now) : [(StepKind.CameBack, StateWords.Tell(now))];
         NoteDone(now.Does);
+        if (Presence is not Presence.Here) HereSince = at;
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
         return steps;
@@ -138,6 +145,8 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         foreach (var step in waited._steps) Note(step, most);
         _done.Clear();
         _done.AddRange(waited._done);
+        _warned.UnionWith(waited._warned);
+        if (Presence is not Presence.Here) HereSince = waited.HereSince;
         (Last, LastSeenAt, Presence, Missed) = (waited.Last, waited.LastSeenAt, Presence.Here, 0);
     }
 
@@ -168,6 +177,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         (WasDoubted, Missed) = (false, 0);
         _done.Clear();
         _news.Clear();
+        _warned.Clear();
         return Presence is Presence.SeenLeaving ? StepKind.Left : StepKind.LostSight;
     }
 
@@ -185,6 +195,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         foreach (var (old, _) in _news.Where(one => at - one.Value >= sameAfter).ToList()) _news.Remove(old);
         return _news.TryAdd((kind, kind is StepKind.Does ? ComparedWords.FirstOf(words) : words), at);
     }
+
+    /// <summary>Whether this warning is the first of its kind since they came, which it is once.</summary>
+    public bool WarnOnce(StepKind kind) => _warned.Add(kind);
 
     /// <summary>Keeps a step of theirs: the first of all, and then the newest.</summary>
     public void Note(RoomStep step, int most)

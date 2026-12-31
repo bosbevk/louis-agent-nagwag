@@ -20,7 +20,12 @@ public sealed class SignOfLifeTests
 {
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(14);
 
-    private static readonly WakeLimits Limits = WakeLimits.Default with { NextLookAfter = Between };
+    /// <summary>Each answer here is a whole look, so no hands are asked about.</summary>
+    private static readonly WakeLimits Limits = WakeLimits.Default with
+    {
+        NextLookAfter = Between,
+        HandsEvery = TimeSpan.Zero
+    };
 
     /// <summary>Looks with nothing new give at most one line in 15 seconds, so one at every other of them.</summary>
     [Test]

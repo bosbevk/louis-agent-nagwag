@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Scene;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
 
@@ -22,8 +23,11 @@ internal sealed record SceneHands(bool AreSeen, string Thing)
     {
         if (!AreSeen) return MessageText.Format(SceneMessage.HandsNotSeen);
 
-        return Thing.Length == 0
-            ? MessageText.Format(SceneMessage.HandsEmpty)
-            : Parts.SceneWords.TakeOrNotSeen(Thing, letters);
+        if (Thing.Length == 0) return MessageText.Format(SceneMessage.HandsEmpty);
+
+        var thing = SceneWords.Take(Thing, letters);
+        return thing.Length == 0
+            ? MessageText.Format(SceneMessage.NotSeen)
+            : SceneWords.Fill(SceneMessage.ThingLooksLike, thing);
     }
 }

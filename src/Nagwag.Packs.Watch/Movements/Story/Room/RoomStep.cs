@@ -18,7 +18,7 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
 
     /// <summary>
     /// Whether the person has to hear of it whatever an AI makes of it: a person, an animal or a vehicle new, gone or
-    /// unsure, more people, and writing meant for the reader.
+    /// unsure, more people, a warning, and writing meant for the reader.
     /// </summary>
     public bool MustBeTold { get; init; }
 
@@ -29,12 +29,17 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     public bool IsRepeat { get; init; }
 
     /// <summary>
-    /// Whether it matters enough to ask the person once more if they want to see: a person came, or more people are
-    /// counted.
+    /// Whether it matters enough to ask the person once more if they want to see: a person came, more people are
+    /// counted, or it is a warning.
     /// </summary>
     public bool AsksAgain =>
-        // A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
-        Kind is StepKind.MorePeople || (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+        // A listed thing seen or seen again belongs here too once the program knows it.
+        IsWarning || Kind is StepKind.MorePeople ||
+        (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+
+    /// <summary>Whether the program warns of it by itself, and waits for no AI's words.</summary>
+    public bool IsWarning => Kind is StepKind.HasAWeapon or StepKind.TriesToGetIn or StepKind.Climbs
+        or StepKind.CoversTheirFace or StepKind.StaysLong;
 
     /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";

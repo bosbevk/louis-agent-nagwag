@@ -60,6 +60,9 @@ public sealed record AwakeOptions
     /// <summary>How long after a step the same one of the same person wakes the AI again.</summary>
     public TimeSpan SameStepAgainAfter { get; init; } = WakeLimits.Default.SameStepAgainAfter;
 
+    /// <summary>How long after a question about one person's hands the next may be asked; none for no such.</summary>
+    public TimeSpan HandsEvery { get; init; } = WakeLimits.Default.HandsEvery;
+
     /// <summary>How often the Eye takes a photo while the sensors notice something; none for one at a time.</summary>
     public TimeSpan PhotoEvery { get; init; } = WakeLimits.Default.PhotoEvery;
 
@@ -123,6 +126,7 @@ public sealed record AwakeOptions
             WakeLimits.FullLookEveryRange),
         SettingRule<AwakeOptions>.For(nameof(SameStepAgainAfter), options => options.SameStepAgainAfter,
             WakeLimits.SameStepAgainAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(HandsEvery), options => options.HandsEvery, WakeLimits.HandsEveryRange),
         SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
         SettingRule<AwakeOptions>.ForSwitch(nameof(ReadVisitActions)),
         SettingRule<AwakeOptions>.ForSwitch(nameof(FastPhotos)),
@@ -185,6 +189,7 @@ public sealed record AwakeOptions
         StillTryingEvery = StillTryingEvery,
         FullLookEvery = FullLookEvery,
         SameStepAgainAfter = SameStepAgainAfter,
+        HandsEvery = HandsEvery,
         // The two would ask one camera at two paces.
         PhotoEvery = FastPhotos ? TimeSpan.Zero : PhotoEvery,
         ReadVisitActions = ReadVisitActions,

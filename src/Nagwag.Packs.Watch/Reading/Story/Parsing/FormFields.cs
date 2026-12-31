@@ -42,14 +42,16 @@ internal sealed class FormFields
             return null;
         }
 
-        var word = text.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
+        var word = Flatten(text);
         foreach (var choice in Enum.GetValues<T>())
         {
-            if (choice.Wire() == word) return choice;
+            if (Flatten(choice.Wire()) == word) return choice;
         }
 
         Note(FormFault.WordNotOnTheList);
         return null;
+
+        static string Flatten(string said) => said.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
     }
 
     /// <summary>The whole number by this name, also when it is written as a text; none for anything else.</summary>

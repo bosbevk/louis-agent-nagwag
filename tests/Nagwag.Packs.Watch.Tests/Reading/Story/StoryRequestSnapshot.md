@@ -13,9 +13,14 @@ kind: man, woman or child when the picture shows it clearly, otherwise person.
 spot: whether that is on the left, in the middle or on the right of the picture.
 posture: how they hold themselves. Say bent_down for bending, crouching or kneeling, and leaving only when
 they are on their way out of the picture.
-does: what they do, in at most six words, the verb first, such as "opens a drawer".
+does: what they do, in at most six words, the verb first, such as "opens a drawer". When they try a gate, a
+door or a car, or climb a wall or a fence, say that.
 holds: what they hold or carry, in at most four words. Leave it empty when their hands are clearly empty.
 clothing, colour, hat, shoes: what they wear, and its main colour.
+hair: its length and shade, or bald. Under a hat or a hood that hides it, cannot_tell.
+face: covered_face when a mask or a cloth hides it, glasses when they wear those, otherwise bare_face. A helmet
+or a cap is no covered face.
+age: how old they look.
 
 others: each animal and each vehicle, and only those things that matter to what happens, such as what somebody
 put down. Leave out what belongs in the place, such as its furniture.
@@ -202,6 +207,38 @@ Fill in the form about the newest picture.
               "barefoot",
               "cannot_tell"
             ]
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "short_dark_hair",
+              "short_light_hair",
+              "short_grey_hair",
+              "long_dark_hair",
+              "long_light_hair",
+              "long_grey_hair",
+              "bald",
+              "cannot_tell"
+            ]
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "bare_face",
+              "glasses",
+              "covered_face",
+              "cannot_tell"
+            ]
+          },
+          "age": {
+            "type": "string",
+            "enum": [
+              "child",
+              "teenager",
+              "adult",
+              "old",
+              "cannot_tell"
+            ]
           }
         },
         "required": [
@@ -216,7 +253,10 @@ Fill in the form about the newest picture.
           "clothing",
           "colour",
           "hat",
-          "shoes"
+          "shoes",
+          "hair",
+          "face",
+          "age"
         ],
         "additionalProperties": false
       }

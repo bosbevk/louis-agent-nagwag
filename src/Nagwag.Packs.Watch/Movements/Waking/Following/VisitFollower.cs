@@ -81,7 +81,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         // Quiet may have come as the look ended, and then nobody is told or woken.
         stop.ThrowIfCancellationRequested();
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
-        if (!waitsForWords && needsWords) steps.TellDue(movementAt, call.Moved);
+        if (needsWords && (!waitsForWords || steps.HasWarning)) steps.TellDue(movementAt, call.Moved);
         var waitStarted = clock.GetTimestamp();
         var action = look.Seen.Seen is { } photo && !teller.Money.IsOutOfCredit
             ? await Action.ReadAsync(story, photo, stop)

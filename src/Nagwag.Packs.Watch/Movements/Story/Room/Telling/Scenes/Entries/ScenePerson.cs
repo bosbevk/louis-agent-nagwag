@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries.Words;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds.Placing;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 
@@ -19,6 +20,9 @@ internal sealed record ScenePerson(SceneId Id, SceneCertainty Certainty, SceneSe
     /// <summary>What they wear; none when that wasn't seen.</summary>
     public PersonLooks? Looks { get; init; }
 
+    /// <summary>Their hair, what is on their face and how old they look.</summary>
+    public PersonDetails Details { get; init; } = PersonDetails.NotSeen;
+
     /// <summary>How they hold themselves.</summary>
     public PersonPosture Posture { get; init; } = PersonPosture.CannotTell;
 
@@ -34,7 +38,7 @@ internal sealed record ScenePerson(SceneId Id, SceneCertainty Certainty, SceneSe
     /// <inheritdoc />
     public IReadOnlyList<SceneField> TellFields(Func<DateTimeOffset, string> tellTime, SceneLimits limits)
     {
-        var looks = LooksWords.Tell(Word, Looks);
+        var looks = LooksWords.Tell(Word, Looks, Details);
         var seems = SceneWords.TakeOrNotSeen($"{Posture.Tell()}, {Does}", limits.WordsLetters);
         return
         [

@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
+
 namespace Nagwag.Packs.Watch.Movements.Story.Room;
 
 /// <summary>How much of a visit is remembered, so one of many hours grows no larger than a short one.</summary>
@@ -17,4 +19,7 @@ public sealed record RoomLimits(int Members, int Steps, int Untold, int Told, in
     /// How long after a step was news the very same one of the same person is news again. None: it always is.
     /// </summary>
     public TimeSpan SameStepAgainAfter { get; init; } = TimeSpan.Zero;
+
+    /// <summary>What the person is warned of at once.</summary>
+    public AtOnceList AtOnce { get; init; } = AtOnceList.Default;
 }

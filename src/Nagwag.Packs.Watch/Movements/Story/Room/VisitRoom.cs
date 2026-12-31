@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
@@ -247,6 +248,8 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
                 Note(member, at, kind, words, kind is StepKind.CameBack && member.Matters);
         }
 
+        foreach (var (kind, words) in Warnings.Find(member, now, at, limits.AtOnce))
+            Note(member, at, kind, words, mustBeTold: true);
         // One that waits to be said has not been doubted yet, so it is weighed again at the next look.
         member.WasDoubted |= isUnsure && !member.IsDoubtWaiting;
         return member;
@@ -279,11 +282,6 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     private void Forget()
     {
         while (_members.Count > limits.Members)
-        {
-            _members.Remove(_members
-                .OrderBy(one => one.Presence is Presence.Here)
-                .ThenBy(one => one.LastSeenAt)
-                .First());
-        }
+            _members.Remove(_members.MinBy(one => (one.Presence is Presence.Here, one.LastSeenAt))!);
     }
 }

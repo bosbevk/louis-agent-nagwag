@@ -13,8 +13,8 @@ internal sealed class WokenLane
     /// <summary>What it says in its first turn.</summary>
     public const string Said = "Man 1 sits at the desk, hands behind his head.";
 
-    /// <summary>What it says in each later one.</summary>
-    public const string SaidNext = "Man 1 climbs through the window.";
+    /// <summary>What it says in each later one, which is more than the program's own warning says.</summary>
+    public const string SaidNext = "Man 1 climbs through the window and knocks over the lamp.";
 
     private readonly ConcurrentQueue<string> _asked = new();
     private readonly TaskCompletionSource _sign = new(TaskCreationOptions.RunContinuationsAsynchronously);

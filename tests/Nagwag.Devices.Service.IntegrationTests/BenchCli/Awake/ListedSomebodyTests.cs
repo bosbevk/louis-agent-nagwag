@@ -116,6 +116,34 @@ public class ListedSomebodyTests
     }
 
     /// <summary>
+    /// A knife that only the close-up of his hands shows is told of by the program, though the AI says nothing is new.
+    /// </summary>
+    [Test]
+    public async Task AKnifeInHisHands_IsToldAtOnce()
+    {
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddWords(OneMan(box: "100,100,300,600"));
+        model.AddWords("""{"hands":"holds something","thing":"knife","bag":"not seen"}""");
+        model.AddReply(End("NothingNew", ""));
+        var settings = Switches();
+        settings[HandsEvery] = "00:00:10";
+
+        await BenchChat.RunAsync(model, settings, photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains("break-in tool: knife")), "The warning",
+                () => string.Join(" | ", woken.Lines));
+
+            Assert.That(model.Requests.All[1].Parts["tools"], Is.Empty, "the close-up goes to the reader");
+        });
+    }
+
+    /// <summary>
     /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
     /// was taken, and the person reads that nobody could be pointed at. They also read it when more people were counted
     /// than have a box.

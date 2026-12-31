@@ -150,6 +150,27 @@ public enum SceneMessage
     [Description("something on the head")] SomeHat,
     [Description("feet not seen")] FeetNotSeen,
 
+    [Description("hair, face and age not seen")]
+    DetailsNotSeen,
+
+    [Description("hair not seen")] HairNotSeen,
+    [Description("face not seen")] FaceNotSeen,
+
+    [Description("no glasses, face not covered")]
+    NothingOnTheFace,
+
+    [Description("glasses")] Glasses,
+    [Description("face covered")] CoveredFace,
+    [Description("age not seen")] AgeNotSeen,
+
+    [Description("age as it looks {Words}")]
+    [Holes(typeof(SceneWordsHoles))]
+    AgeAsItLooks,
+
+    [Description("looks like {Words}")]
+    [Holes(typeof(SceneWordsHoles))]
+    ThingLooksLike,
+
     [Description("carries {Words}")]
     [Holes(typeof(SceneWordsHoles))]
     Carries,

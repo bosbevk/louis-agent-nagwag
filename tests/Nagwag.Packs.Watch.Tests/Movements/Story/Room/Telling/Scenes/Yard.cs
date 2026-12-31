@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds.Reading;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -64,6 +65,7 @@ internal static class Yard
             Word = PersonWord.Man,
             Looks = new PersonLooks(ClothingKind.Jacket, ClothingColour.Red, HatKind.Cap, ShoeKind.CannotTell,
                 CarriedThing.CannotTell),
+            Details = new PersonDetails(HairKind.CannotTell, FaceKind.Glasses, AgeKind.Adult),
             Posture = PersonPosture.BentDown,
             Does = "looks under the bench"
         };
