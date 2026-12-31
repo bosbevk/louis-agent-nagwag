@@ -17,6 +17,17 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
         InRoom.Untold.Any(step => step.At == InRoom.At && (step.MustBeTold || !step.IsRepeat));
 
     /// <summary>
+    /// Whether its photo clearly shows nobody and no animal, and nothing else that is new, moved or newly in doubt. A
+    /// doubt that may be about a person is never old.
+    /// </summary>
+    public bool ShowsNothing =>
+        InRoom is
+        {
+            MissesSomebody: false, IsAsBefore: true, MayHoldAPerson: false,
+            Reading: { Count: 0, MostPeople: 0, WritingToYou: false, MayBeMore: false, Faults.Count: 0 }
+        } && !InRoom.Reading.Others.Any(other => other.IsAnimal);
+
+    /// <summary>
     /// Whether there is something an AI may have to tell. What it once found not worth telling isn't asked again, and
     /// neither is what somebody does over and over.
     /// </summary>

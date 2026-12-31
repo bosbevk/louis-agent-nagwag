@@ -83,6 +83,8 @@ public sealed class TypedProgram : IAsyncDisposable
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
         Force(start, "LOCALAPPDATA", personsData);
+        // Each start clears away kept events that are too old, so it never looks at the person's own.
+        Force(start, "KeptPhotos:Folder", Path.Combine(personsData, "events"));
         // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
         Force(start, EventPhotoSwitch.Setting, "false");
         // No line of its own to the person's Eye: the lines typed go to the address above and nowhere else.

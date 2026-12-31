@@ -127,7 +127,7 @@ internal sealed class WatchTestRecording : IAsyncDisposable
         var earlier = action?.Prior.Select(tile => tile.Photo) ?? [];
         var newPhotos = earlier.Append(read.Photo).DistinctBy(photo => photo.CaptureSequence)
             .Where(photo => !_frames.ContainsKey(photo.CaptureSequence)).ToArray();
-        var wanted = _imageBytes + newPhotos.Sum(photo => (long)photo.Jpeg.Length) + (action?.Collage.Length ?? 0);
+        var wanted = _imageBytes + newPhotos.Sum(photo => (long)photo.Jpeg.Length) + (action?.Collage?.Length ?? 0);
         if (_readingCount >= MostReadings || _frames.Count + newPhotos.Length > _mostFrames ||
             wanted > _mostBytes) return false;
 
@@ -182,8 +182,8 @@ internal sealed class WatchTestRecording : IAsyncDisposable
             markedName);
         if (read.Action is not { } action) return reading;
 
-        var collage = stem + "-collage.jpg";
-        images.Add(new WatchTestImage(collage, action.Collage));
+        var collage = action.Collage is null ? null : stem + "-collage.jpg";
+        if (action.Collage is { } drawn) images.Add(new WatchTestImage(collage!, drawn));
         var prior = action.Prior.Select(tile => new WatchTestTile(tile.Photo.CaptureSequence, tile.TileNumber));
         return reading with { Action = new WatchTestCollage(collage, [.. prior], action.Failure) };
     }

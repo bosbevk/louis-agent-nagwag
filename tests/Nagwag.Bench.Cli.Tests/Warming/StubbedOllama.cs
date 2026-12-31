@@ -22,12 +22,15 @@ namespace Nagwag.Bench.Cli.Tests.Warming;
 /// <seealso href="https://docs.ollama.com/faq">Ollama: preload a model with an empty request, and keep_alive</seealso>
 internal sealed class StubbedOllama : HttpMessageHandler, ILlmProvider, IModelFailures
 {
-    private const string Loaded = """
-        {"model":"qwen3:4b-instruct-2507-q4_K_M","created_at":"2026-01-01T00:00:00Z",
+    private readonly ConcurrentQueue<(string Path, string Body)> _asked = new();
+
+    /// <summary>The model it says it loaded.</summary>
+    public string Model { get; init; } = "qwen3:4b-instruct-2507-q4_K_M";
+
+    private string Loaded => $$"""
+        {"model":"{{Model}}","created_at":"2026-01-01T00:00:00Z",
         "message":{"role":"assistant","content":""},"done":true,"done_reason":"load"}
         """;
-
-    private readonly ConcurrentQueue<(string Path, string Body)> _asked = new();
 
     /// <summary>
     /// Whether it answers that it is too busy, and names that a busy moment, as a paid provider does, which the

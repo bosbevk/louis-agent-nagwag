@@ -108,13 +108,12 @@ public sealed class OfferLineTests
     }
 
     /// <summary>
-    /// The log calls only a failure that nobody can say what moved. That he sees again, can look again or is near the
-    /// day's most has a name of its own.
+    /// The log calls only a failure that nobody can say what moved. That he sees again or can look again has a name of
+    /// its own.
     /// </summary>
     [TestCase(NoLook.EyeAway, "why nobody can say what moved")]
     [TestCase(NoLook.SeesAgain, "that he can see again")]
     [TestCase(NoLook.CreditBack, "that he can look again")]
-    [TestCase(NoLook.DayNearlyFull, "that the day's most is nearly used up")]
     public async Task ALineWithAReason_IsLoggedByWhatItSays(NoLook why, string kind)
     {
         await using var rig = new ToldLinesRig();

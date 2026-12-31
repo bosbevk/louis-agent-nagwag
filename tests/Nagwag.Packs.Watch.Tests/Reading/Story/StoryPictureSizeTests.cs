@@ -4,6 +4,7 @@ using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
@@ -71,6 +72,53 @@ public sealed class StoryPictureSizeTests
         var (_, sent) = await ReadAsync("[]", new Thousandths(), side, isSmaller: true, jpeg);
 
         Assert.That(sent, Is.EqualTo(Whole));
+    }
+
+    /// <summary>The first sight has a small size of its own, and a smaller one set for the looks holds for it too.
+    /// </summary>
+    [TestCase(null, 1152)]
+    [TestCase(Side, Side)]
+    [TestCase(2000, 1152)]
+    public async Task TheFirstSight_IsNeverLargerThanALook(int? side, int sent)
+    {
+        var limits = ReadingLimits.Default with { LookSide = side };
+
+        Assert.That(await WidthSentAsync(limits, (reader, picture) =>
+            reader.ReadFirstAsync(picture, ReasoningEffort.None, CancellationToken.None)), Is.EqualTo(sent));
+    }
+
+    /// <summary>
+    /// What a person asks, and a look at full size, get the whole photo, but not from a model that keeps to its size.
+    /// </summary>
+    [Test]
+    public async Task EveryReading_KeepsToTheSize_OnlyWhereItIsSetTo([Values] bool keeps)
+    {
+        var limits = ReadingLimits.Default with { LookSide = Side, KeepsToLookSide = keeps };
+        var stop = CancellationToken.None;
+        int[] sent =
+        [
+            await WidthSentAsync(limits, (reader, picture) => reader.ReadAsync([picture], stop)),
+            await WidthSentAsync(limits, (reader, picture) => reader.ReadLookAsync(picture, [], stop)),
+            await WidthSentAsync(limits, (reader, picture) =>
+                reader.AskAsync(picture, reader.QuestionFrom("Is the gate open?")!, stop)),
+            await WidthSentAsync(limits, (reader, picture) => reader.ReadStoryAsync(
+                new StoryQuestion([new StoryPicture(picture, "14:00:00")], [], [], ""), StoryLimits.Default, stop))
+        ];
+
+        Assert.That(sent, Has.All.EqualTo(keeps ? Side : Whole.Width));
+    }
+
+    /// <summary>How wide the photo was that this reading sent. What the model says to it is no answer.</summary>
+    private static async Task<int> WidthSentAsync(ReadingLimits limits, Func<PictureReader, PictureToRead, Task> read)
+    {
+        var model = PretendModel.Saying("no form");
+        var reader = new PictureReader(model, limits, TimeProvider.System);
+
+        await Assert.ThatAsync(() => read(reader, new PictureToRead(Photo, null)),
+            Throws.TypeOf<ReadingFailedException>());
+
+        var sent = model.Asks.Single().Messages.SelectMany(message => message.Contents).OfType<DataContent>().Single();
+        return PictureSize.TryRead(sent.Data.Span)!.Width;
     }
 
     /// <summary>Has a man with this box read of the photo with a strip under it, and gives the size that went out.

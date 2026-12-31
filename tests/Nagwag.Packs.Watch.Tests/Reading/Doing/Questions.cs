@@ -14,7 +14,7 @@ internal static class Questions
 
     /// <summary>
     /// A question about photos 1 to <paramref name="photos"/>, the second of them whole. The collage, or each small
-    /// picture, has its own number inside, and the newest photo has 9.
+    /// picture, has its own number inside, and the newest photo beside a collage has 9.
     /// </summary>
     public static DoingQuestion About(int photos, DoingWay way = DoingWay.Collage)
     {
@@ -23,8 +23,9 @@ internal static class Questions
             .. Enumerable.Range(1, photos)
                 .Select(number => new DoingPhoto(number, $"14:00:0{number}", IsWhole: number == 2))
         ];
-        var pictures = ReadingTry.Jpegs(way == DoingWay.Collage ? 1 : photos);
-        return new DoingQuestion(way, small, pictures, new PictureToRead(ReadingTry.Jpeg(9), null));
+        return way == DoingWay.Collage
+            ? new DoingQuestion(way, small, ReadingTry.Jpegs(1), new PictureToRead(ReadingTry.Jpeg(9), null))
+            : new DoingQuestion(way, small, ReadingTry.Jpegs(photos), Newest: null);
     }
 
     /// <summary>What the model is read to say of six photos.</summary>

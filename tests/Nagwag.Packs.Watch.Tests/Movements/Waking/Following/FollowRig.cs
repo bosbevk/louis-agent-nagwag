@@ -1,10 +1,12 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -46,9 +48,11 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="sight">Whether the configured model is known to read pictures.</param>
     /// <param name="useReaderClock">Whether the reader's deadline follows the clock the test advances.</param>
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
+    /// <param name="effort">How hard a person has the reader think; left out, nobody said.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
-        bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null)
+        bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -56,8 +60,9 @@ internal sealed class FollowRig : IAsyncDisposable
             ? null
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
                 new PictureReader(new PretendModel(_ => firstWord()), ReadingLimits.Default, TimeProvider.System),
-                EventPhotoLimits.Default);
-        Rig = new AwakeRig(limits, first: first, story: rig =>
+                EventPhotoLimits.Default)
+            { Passed = rig.Passed };
+        Rig = new AwakeRig(limits, opening: opening, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
             // Only a real picture has a small copy, for the first word or for a look, and a size to give places on.
@@ -66,6 +71,7 @@ internal sealed class FollowRig : IAsyncDisposable
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
             var reading = ReadingLimits.Default with
             {
+                Effort = effort,
                 LookSide = lookSide,
                 Places = givesPlaces ? new Thousandths() : null
             };
@@ -73,9 +79,10 @@ internal sealed class FollowRig : IAsyncDisposable
                 refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
-                RecordTestRead = recordTestRead
+                RecordTestRead = recordTestRead,
+                Passed = rig.Passed
             };
-        });
+        }, packetInput: packetInput);
         End(Finding.NothingNew, "");
     }
 
@@ -190,6 +197,7 @@ internal sealed class FollowRig : IAsyncDisposable
            "changed":"","cannot_see":""}
           """;
 
-    private int CountEnds(string end) =>
+    /// <summary>How many looks ended with this in the log.</summary>
+    public int CountEnds(string end) =>
         Rig.Log.Lines.Count(line => line.Text.Contains(end, StringComparison.Ordinal));
 }

@@ -46,7 +46,8 @@ From the repository's root:
 dotnet publish src/Nagwag.Bench.Cli -c Release -o bin/chat -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-In `bin/chat` you now have `louis-agent Eye.exe` (38.7 MB) with its three settings files beside it. The switch puts the
+In `bin/chat` you now have `louis-agent Eye.exe` (38.7 MB) with its settings files beside it, three it always reads and
+five small ones for [a pair of models](the-settings.md#one-program-a-settings-file-for-each-pair). The switch puts the
 drawing library inside the program; without it `libSkiaSharp.dll` lies beside the program and has to stay there.
 Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers use. Delete it by hand:
 
@@ -99,12 +100,13 @@ really arrived. Ctrl+C stops it.
 ## The first lines
 
 The program knows the Eyes it ships with, so you copy no hash. It opens with a card named louis-agent Eye, a row about
-the camera, such as `Camera   ok   pretend`, and a few lines:
+the camera, such as `Camera   ok   pretend`, a row for each agent with its model and effort, and a few lines:
 
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI. After it comes
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
+  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on. After it comes
   `This model can't point at things on a photo.` when that model gives no places.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
@@ -131,9 +133,13 @@ other commands.
 Some words are for the program itself, alone on a line, and the AI never gets them. `quiet` stops what the chat says
 and does by itself, and `listen` brings it back. It still tells you if it can't hear the Eye. `exit` ends.
 
-`show me`, `wys my`, `yes` and `ja` go to the AI, which picks the photo you mean: `show me` and `yes` open the last one
-offered. Ask "who is woman 2? show me" or "show me the one of 18:17" and it opens the photo it told you of. While the Eye
-is away, a bare `show me` still opens the last photo it told you of.
+`show me`, `show it`, `open the photo` and `wys dit` open the newest photo of the chat at once, also when it shows
+nobody, and `show the person`, `show him`, `show her` and `show them` the newest it told you of with somebody in it. A
+`but` or a `please` around them changes nothing. `yes` and `ja` do the same for a photo it just offered. All of these
+work while the Eye is away too, except that a `yes` needs its offer to stand.
+
+Name a person, a time or another photo, as in "who is woman 2? show me" or "show me the one of 18:17", and the line goes
+to the AI, which opens the photo it told you of.
 
 ### Say yes to a part
 
@@ -173,10 +179,11 @@ look at the Eye before you order again.
 
 ## Pick another model
 
-The chat can talk to any company's model, and `Llm:Profile` picks a profile. Three come with the program: `anthropic`
-(Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet) and `ollama`. The last is a small model on your own
-computer that can't see pictures. Your user secrets win over the `appsettings.json` beside the program, which publishing
-again may write over.
+The chat can talk to any company's model, and `Llm:Profile` picks a profile. Four come with the program: `anthropic`
+(Claude Haiku, the one as it comes), `sonnet` (Claude Sonnet), `ollama`, a small model on your own computer that can't
+see pictures, and `gemma`, one there that can, on
+[a server you start yourself](the-settings.md#a-model-on-this-computer-with-llamacpp). Your user secrets
+win over the `appsettings.json` beside the program, which publishing again may write over.
 
 ```powershell
 dotnet user-secrets set "Llm:Profile" "sonnet"
@@ -187,6 +194,9 @@ Each profile has its own key, under `Llm:Profiles:<name>:ApiKey`, so `sonnet` wa
 `ollama` or `openai-compatible`), `Model`, `Alias` (your own short word, in lower case) and `Endpoint`, which
 `openai-compatible` can't do without. `ModelPictures:<name>:CanSee` is `yes`, `no` or `untried`. It belongs to the
 profile, so check it when you put another model in one.
+
+`Llm:Profile` is the model for everything. To have one model read the photos and another talk to you, see
+[which model each agent runs on](the-settings.md#which-model-each-agent-runs-on).
 
 For the address, use one you trust, over `https`, or a model on your own computer. Write it whole, with no user name or
 password in it. A key goes only over `https` or to this computer. A model on another computer at home that wants no key
@@ -204,8 +214,9 @@ dotnet user-secrets set "ModelPictures:home:CanSee" "untried"
 dotnet user-secrets set "Llm:Profile" "home"
 ```
 
-The model also needs a price, or the chat doesn't look by itself. Add this line under `models` in `prices.json`, beside
-the program, or in `src/Nagwag.Bench.Cli/prices.json` before you publish again. It costs nothing on your own computer:
+Without a price the model works all the same, but the chat says it can't count what it costs. To have it counted, add
+this line under `models` in `prices.json`, beside the program, or in `src/Nagwag.Bench.Cli/prices.json` before you
+publish again. It costs nothing on your own computer:
 
 ```json
 "qwen3-vl:4b": { "input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0 }
@@ -216,7 +227,7 @@ as free. With `Agent:PricesUrl` set, the prices there count instead, and the fil
 
 The start tells you where you stand. A model that can't see gets no picture, and it says it can't look. For an `untried`
 one it says nobody has tested how well it sees, and an answer naming nothing and nobody is told as "can't tell". With no
-price it says it doesn't know the cost, so it doesn't look by itself. While a photo may go to a model, it says which and
+price it says it can't count the cost, and looks all the same. While a photo may go to a model, it says which and
 where, such as "on this computer". For an `http` model on another computer, that line ends "and the way there isn't
 protected".
 
@@ -274,6 +285,8 @@ plain photo opens, and the chat's start says "This model can't point at things o
 the program only `anthropic` does this; `sonnet` ships without.
 
 While somebody stays and the sensors keep noticing, it looks again as soon as it's done with the last photo. When
+three photos in a row that it took by itself show nobody and nothing new, it waits a little before the next, at most
+`Awake:LongestPause`, which is ten seconds as it comes. Whatever moves is looked at at once all the same. When
 nothing is new, it says no more than a short line now and then that it's still looking. How often the Eye takes a photo
 meanwhile is [a setting](the-settings.md), `Awake:PhotoEvery`. When you read "A moment earlier:", the watchman speaks
 of an older photo than the one you were just told of. When its photo shows nobody and it has nothing else to tell you,
@@ -284,9 +297,12 @@ With a model on your own computer, most of these looks go by a smaller photo, wh
 hidden who joins while the number of people stays the same can then be missed for up to a minute.
 
 It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
-lines and one that says why. It looks only in a chat, and each look costs a little. What a day of looking may cost
-is `Awake:DayDollars`: you hear once when most of it is used, and then that it stopped. A real camera is asked just like
-a pretend one. An Eye that is too warm says no or makes it wait.
+lines and one that says why. It looks only in a chat, and each look costs a little. The program counts that
+cost and sets no limit to it. What it may cost you set with your AI's provider, as
+[the settings page](the-settings.md#what-looking-may-cost) says. Once the provider says no, you hear that he can't
+look any more, the sensors' own lines go on, and he tries again every minute while they notice something. Each new visit
+then gets one line that says since when he can't look, and a long visit gets it once an hour. You hear when he can look
+again. A real camera is asked just like a pretend one. An Eye that is too warm says no or makes it wait.
 
 When you ask `what do you see?`, the program takes a new photo and opens it on your screen. That one photo goes to the
 model in a call of its own with no tools, and the chat's AI gets only the words. After some seconds a second window shows
@@ -326,14 +342,43 @@ This photo is from the Eye, but has no strip. The Eye didn't say why.
 ```
 
 Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
-though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
+though its administrators can open it, and deleted when you type `exit`. The photos you ask for stay in
+[the folder of kept photos](#look-back-at-what-the-watchman-saw) as well. Save a copy from the viewer to keep another. A
 single question's photo, one your viewer still holds and those of a chat that was cut off stay until you next start the
-program. The watchman's photos stay in memory, and one is written there, with its marked copy if it has one, only
-when you ask to see it. What Windows itself keeps hasn't been looked at.
+program. One of the watchman's photos is written there, with its marked copy if it has one, only when you ask to see it.
+What Windows itself keeps hasn't been looked at.
 
 When no photo comes, the agent says why. In Watching, the Eye's
 [photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) may be off. A state change may have
 cut the picture off, so ask again. Photos open only on Windows.
+
+### Look back at what the watchman saw
+
+Every photo the watchman's AI is given while it watches is also kept on your PC, as it was taken, and stays after the
+chat ends. So is every photo you ask for. The chat says where as it starts:
+
+```text
+Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
+```
+
+Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
+and `what-it-saw.json`, which says when each was taken, which sensors noticed something, what was read on it and by which
+model. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
+administrators.
+
+A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
+goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.
+
+The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
+only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
+Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
+event's `what-it-saw.json` is damaged, its photos still go once they are too old, and that file stays. How long, how much
+and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
+
+The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat
+`quiet`, so then only the photos you ask for are kept. With `Pictures:GoToTheAi` off you can still ask to be shown a
+photo, which no AI gets, and that one is kept too. When a photo can't be written, on a full disk for example, the chat
+says so once and goes on.
 
 ### Let a photo open by itself
 

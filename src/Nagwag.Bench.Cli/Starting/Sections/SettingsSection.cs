@@ -12,16 +12,20 @@ namespace Nagwag.Bench.Cli.Starting.Sections;
 internal static class SettingsSection
 {
     /// <summary>The section of this name, each of its settings held to its rule.</summary>
+    /// <param name="settings">The program's settings.</param>
+    /// <param name="name">The section's name.</param>
+    /// <param name="rules">Each setting it has, and its rule.</param>
+    /// <param name="passedOver">Names a file may still hold that set nothing, whatever stands there.</param>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static TOptions Read<TOptions>(IConfiguration settings, string name,
-        IReadOnlyList<SettingRule<TOptions>> rules)
+        IReadOnlyList<SettingRule<TOptions>> rules, params IReadOnlyList<string> passedOver)
         where TOptions : new()
     {
         var written = ReadGroup(settings, name);
-        foreach (var setting in written)
+        foreach (var setting in written.Where(one => !passedOver.Contains(one.Key, StringComparer.OrdinalIgnoreCase)))
             RequireReadable(setting, rules);
 
-        var options = written.Count > 0 ? settings.GetSection(name).Get<TOptions>()! : new TOptions();
+        var options = written.Count > 0 ? EmptyBlanks(settings.GetSection(name)).Get<TOptions>()! : new TOptions();
         if (rules.FirstOrDefault(rule => !rule.IsKept(options)) is not { } broken) return options;
 
         var range = new SettingRangeHoles($"{name}:{broken.Name}", broken.Least, broken.Most);
@@ -40,6 +44,37 @@ internal static class SettingsSection
             if (!known.Contains(setting.Path, StringComparer.OrdinalIgnoreCase)) throw NotTaken(setting);
             if (setting.GetChildren().FirstOrDefault() is { } under) throw NotTaken(under);
         }
+    }
+
+    /// <summary>
+    /// Refuses whatever stands in the section of this name beside these groups. What is in one is for its own reading.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
+    public static void RequireGroups(IConfiguration settings, string name, params IReadOnlyList<string> known)
+    {
+        if (ReadGroup(settings, name).FirstOrDefault(group =>
+                !known.Contains(group.Key, StringComparer.OrdinalIgnoreCase)) is { } stray) throw NotTaken(stray);
+    }
+
+    /// <summary>Which of these stand in the section of this name, by their whole names, whatever they hold.</summary>
+    public static IReadOnlyList<string> FindWritten(IConfiguration settings, string name, IReadOnlyList<string> keys)
+    {
+        var written = settings.GetSection(name).GetChildren().Select(setting => setting.Key).ToList();
+        return
+        [
+            .. keys.Where(key => written.Contains(key, StringComparer.OrdinalIgnoreCase)).Select(key => $"{name}:{key}")
+        ];
+    }
+
+    /// <summary>The same section with each setting of only spaces empty, the one blank .NET reads as none.</summary>
+    private static IConfiguration EmptyBlanks(IConfigurationSection section)
+    {
+        var blanks = section.GetChildren()
+            .Where(setting => setting.Value is { Length: > 0 } value && string.IsNullOrWhiteSpace(value))
+            .ToDictionary(setting => setting.Key, string? (_) => "");
+        return blanks.Count == 0
+            ? section
+            : new ConfigurationBuilder().AddConfiguration(section).AddInMemoryCollection(blanks).Build();
     }
 
     /// <summary>What stands in the section of this name, which has to be a group of settings.</summary>

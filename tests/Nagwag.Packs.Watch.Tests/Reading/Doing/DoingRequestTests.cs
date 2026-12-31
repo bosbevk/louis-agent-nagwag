@@ -27,7 +27,7 @@ public sealed class DoingRequestTests
         }));
     }
 
-    /// <summary>Sent one by one, each picture follows its own number and time.</summary>
+    /// <summary>Sent one by one, each picture follows its own number and time, and no other comes after them.</summary>
     [Test]
     public async Task OneByOne_EachPictureFollowsItsNumberAndTime()
     {
@@ -37,7 +37,6 @@ public sealed class DoingRequestTests
         {
             "Photo 1, 14:00:01", "image/jpeg FFD8FFE001FFD9",
             "Photo 2, 14:00:02, the whole photo", "image/jpeg FFD8FFE002FFD9",
-            "The newest photo, whole:", "image/jpeg FFD8FFE009FFD9",
             "Fill in the form about the small photos."
         }));
     }

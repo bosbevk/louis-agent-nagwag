@@ -13,18 +13,17 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
 /// </summary>
 /// <remarks>
 /// The waking's one loop runs all of it but the reading itself, so nothing here is held against the visit while the
-/// turn's end is told. Paid side reads count in the enclosing turn until they settle.
+/// turn's end is told. What a reading beside costs is counted for the turn it runs beside.
 /// </remarks>
 /// <param name="parts">What the waking works with.</param>
 /// <param name="teller">What tells the person, and knows what the sensors say.</param>
 /// <param name="visit">The visit that goes on.</param>
-/// <param name="brake">The day's brake.</param>
 /// <param name="limits">How long one reading may take.</param>
 /// <param name="clock">The time.</param>
 /// <param name="quiet">Whether the person asked for quiet.</param>
 /// <param name="ending">The end of the chat.</param>
-internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBook visit, DayBrake brake,
-    WakeLimits limits, TimeProvider clock, Quietness quiet, CancellationToken ending)
+internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
+    TimeProvider clock, Quietness quiet, CancellationToken ending)
 {
     /// <summary>The reading that was still on its way when the AI had ended.</summary>
     private Task<AskedPhoto>? _reading;
@@ -39,14 +38,10 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     /// <summary>Whether the AI has yet to hear of something that a look beside its last turn showed.</summary>
     public bool OwesWords => _owesWords;
 
-    /// <summary>The read that can still cost the enclosing turn after its narration ends.</summary>
-    public Task Running { get; private set; } = Task.CompletedTask;
-
     /// <summary>A turn begins, and photos follow its own for as long as a sensor notices something.</summary>
     public void Begin(StoryLook story, bool isNewVisit)
     {
         (_reading, _newest, HasNews) = (null, null, false);
-        Running = Task.CompletedTask;
         if (isNewVisit) _owesWords = false;
         _quietChanges = quiet.Changes;
         var changes = _quietChanges;
@@ -68,7 +63,7 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     /// <param name="stop">The stop of the turn. A reading that runs by then isn't lost with it.</param>
     public async Task LookWhileAsync(TurnBeside turn, Task words, CancellationToken stop)
     {
-        while (!words.IsCompleted && turn.Story.Pace.IsOn && SensorsNotice && !brake.IsReachedWith(turn.Cost))
+        while (!words.IsCompleted && turn.Story.Pace.IsOn && SensorsNotice)
         {
             using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
             var coming = turn.Story.Pace.WaitForNextAsync(over.Token);
@@ -96,16 +91,13 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
 
     private bool SensorsNotice => teller.Signs.Sensors is SensorsNow.Notices;
 
-    /// <summary>Has a model read the photo while the enclosing turn can still account for the request.</summary>
+    /// <summary>Has a model read the photo, for as long as one turn may take.</summary>
     private async Task<AskedPhoto> ReadAsync(TurnBeside turn, EyePhoto photo)
     {
         using var over = new CancellationTokenSource(limits.TurnTime, clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(over.Token, quiet.Hushed, ending);
-        var unpriced = turn.Cost.Read().HasPrice ? null : parts.Host.BeginTurn();
         var reading = turn.Story.ReadAsync(photo,
             () => parts.Log.Write(turn.MovementAt, AwakeLogMessage.FirstThinks), either.Token);
-        if (unpriced is not null) brake.Note(unpriced, reading);
-        Running = reading;
         return await reading.WaitAsync(either.Token);
     }
 

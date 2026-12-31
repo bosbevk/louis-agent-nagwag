@@ -80,40 +80,6 @@ public sealed class CannotSeeTests
         Assert.That(CannotSee(rig), Is.EqualTo(1));
     }
 
-    /// <summary>With the day's most used up it has stopped, and never says that it tries, whatever moves.</summary>
-    [TestCase(100, 1)]
-    [TestCase(7, 0)]
-    public async Task OnceTheDaysMostIsUsedUp_ItNeverSaysItTries(int dayLooks, int lines)
-    {
-        // Only the turns of a model with no price are counted against the day's looks.
-        const int turns = 7;
-        var dayIsFull = dayLooks == turns;
-        // Give the daily rest a distinct length from the other timers in this rig.
-        var limits = Limits with { DayLooks = dayLooks, VisitOverAfter = TimeSpan.FromMinutes(12) };
-        await using var rig = await FailingAsync(limits, turnCost: null);
-        await LookUntilAsync(rig, turns - 1);
-        rig.Clock.Advance(Rest);
-        await rig.UntilWokenAsync(turns);
-        var nextWait = dayIsFull ? limits.VisitOverAfter / 2 : Rest;
-        await UntilSetAsync(rig, nextWait, dayIsFull ? 1 : turns);
-        var waits = rig.Clock.CountSet(nextWait);
-
-        // The pending retry can run as the clock advances, so publish its health first.
-        rig.Health = HealthRead.Unread(new TimeoutException());
-        rig.Clock.Advance(TimeSpan.FromMinutes(2));
-        if (dayIsFull) rig.MoveWithNoNewEvent();
-        await rig.UntilAsync(() => rig.Told.Any(news => news.Why is NoLook.EyeAway), "Unread Eye health");
-        await UntilSetAsync(rig, nextWait, waits + 1);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(rig.Calls, Has.Count.EqualTo(turns));
-            Assert.That(rig.Costs, Has.Count.EqualTo(turns));
-            Assert.That(rig.Told.Count(news => news.Why is NoLook.DayFull), Is.EqualTo(dayIsFull ? 1 : 0));
-            Assert.That(CannotSee(rig), Is.EqualTo(lines));
-        });
-    }
-
     /// <summary>While the credit is used up it has stopped, though the Eye fails too meanwhile.</summary>
     [TestCase(HttpStatusCode.BadRequest, 10, 14, 2)]
     [TestCase(HttpStatusCode.PaymentRequired, 60, 4, 0)]
@@ -140,12 +106,9 @@ public sealed class CannotSeeTests
     private static int CannotSee(AwakeRig rig) => rig.Signs.Count(sign => sign.Kind is SignKind.StillCannotSee);
 
     /// <summary>Sensors that notice something, and a first look that fails.</summary>
-    private static async Task<AwakeRig> FailingAsync(WakeLimits limits, decimal? turnCost = 0m)
+    private static async Task<AwakeRig> FailingAsync(WakeLimits limits)
     {
-        var rig = new AwakeRig(limits)
-        {
-            Model = (_, _) => throw new InvalidOperationException(), TurnCost = turnCost
-        };
+        var rig = new AwakeRig(limits) { Model = (_, _) => throw new InvalidOperationException() };
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
         await UntilSetAsync(rig, Rest, 1);

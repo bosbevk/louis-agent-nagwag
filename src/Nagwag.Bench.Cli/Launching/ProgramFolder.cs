@@ -23,7 +23,7 @@ internal static class ProgramFolder
     private static readonly string[] Paths =
     [
         "Agent:WorkspaceRoot", "Agent:LogDirectory", "Agent:PricesFile", "Agent:RatesFile", "Agent:AuditDirectory",
-        "Agent:ReplayDirectory", "Agent:SkillsDirectory"
+        "Agent:ReplayDirectory", "Agent:SkillsDirectory", "KeptPhotos:Folder"
     ];
 
     /// <summary>

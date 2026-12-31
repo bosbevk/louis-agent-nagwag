@@ -15,7 +15,7 @@ public enum DoingMessage
     CollageSent,
 
     [Description("""
-        You get small photos of the same place, each after its number and time, and then the newest photo whole.
+        You get small photos of the same place, each after its number and time. The last one is the newest.
         """)]
     OneByOneSent,
 

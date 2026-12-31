@@ -1,10 +1,12 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
-using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Pictures.Opening;
 using Nagwag.Testing;
@@ -46,7 +48,7 @@ public sealed class VisitActionTests
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action));
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain("(A)"));
             Assert.That(visit.Rig.People.List(), Has.Count.EqualTo(2));
-            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2), "one ledger cost per paid turn");
+            Assert.That(visit.Rig.TurnsCounted, Is.EqualTo(2), "the action is counted with its turn");
         });
     }
 
@@ -102,11 +104,41 @@ public sealed class VisitActionTests
             Assert.That(evidence.Prior.Select(frame => frame.TileNumber), Is.EqualTo(new long[] { 4, 5, 7, 8, 9 }));
             Assert.That(evidence.Prior.Any(frame => exported.Any(read => ReferenceEquals(read.Photo, frame.Photo))),
                 Is.False, "the prior frames were never read alone");
-            Assert.That(evidence.Collage.ToArray(), Is.EqualTo(images[0].Data.ToArray()));
+            Assert.That(evidence.Collage!.Value.ToArray(), Is.EqualTo(images[0].Data.ToArray()));
             Assert.That(action.Photo.Jpeg.ToArray(), Is.EqualTo(images[1].Data.ToArray()));
             Assert.That(evidence.Failure, Is.EqualTo(failure));
             Assert.That(action.Explanation, Is.EqualTo(failure is null ? Action : null));
         });
+    }
+
+    /// <summary>
+    /// Photos that are too much for one question never go out, so none of them is kept as one the Looking agent got.
+    /// Those of an ordinary question are.
+    /// </summary>
+    [TestCase(0, 7)]
+    [TestCase(4 * 1024 * 1024, 1)]
+    public async Task PhotosOfAQuestionThatIsTooBig_AreNotKept(int more, int kept)
+    {
+        await using var visit = await VisitAsync(
+            WakeLimits.Default with { ReadVisitActions = true, PacketPhotos = 7 });
+        var at = visit.Rig.Clock.GetUtcNow();
+        for (var second = 1; second <= 6; second++)
+        {
+            // What stands after a JPEG's end makes it larger and changes nothing in it.
+            var photo = new EyePhoto((byte[])[.. visit.Camera.Still, .. new byte[more]], "Earlier capture")
+            {
+                TakenAt = at.AddSeconds(second)
+            };
+            visit.Story.Photos.Add(photo, at.AddSeconds(second));
+        }
+
+        var keeper = new CountedKeeper();
+        visit.Rig.Passed.Keeper = keeper;
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(10));
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That((keeper.Kept, visit.Reader.Asks.Count), Is.EqualTo((kept, more == 0 ? 3 : 2)));
     }
 
     /// <summary>An action can justify narration without adding anybody to the count of the current photo.</summary>
@@ -125,58 +157,24 @@ public sealed class VisitActionTests
         });
     }
 
-    /// <summary>The ordinary reading is kept if the action read is disabled or is outside the budget.</summary>
-    [TestCase(false, false)]
-    [TestCase(true, true)]
-    public async Task DisabledOrWithoutRoom_UsesOnlyTheOrdinaryReads(bool enabled, bool knownBudgetSpent)
+    /// <summary>The ordinary reading is kept if the action read is disabled.</summary>
+    [Test]
+    public async Task Disabled_UsesOnlyTheOrdinaryReads()
     {
-        var limits = WakeLimits.Default with { ReadVisitActions = enabled, DayLooks = 2 };
-        await using var visit = await VisitAsync(limits, noPrice: knownBudgetSpent);
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = false });
         visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
         await visit.LookAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-            Assert.That(visit.Rig.Costs, Has.Count.EqualTo(2));
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain(Action));
         });
     }
 
-    /// <summary>Unknown spending on the current priced turn leaves no room for an optional request.</summary>
+    /// <summary>A request that an eval's own spending limit stopped sent no collage, so none is exported.</summary>
     [Test]
-    public async Task UnknownSpending_UsesOnlyTheOrdinaryReads()
-    {
-        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
-        visit.ShowInTurn(() =>
-        {
-            visit.Rig.Costs.Last().Spent = new TurnSpent(0m, Unknown: 1);
-            return Task.FromResult(FollowRig.TwoPeople(man: 1));
-        }, () => Task.FromResult(Answer));
-        await visit.LookAsync();
-
-        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-    }
-
-    /// <summary>The optional read must fit the current turn even when most of the day's money is left.</summary>
-    [Test]
-    public async Task AnExhaustedTurnWithDayHeadroom_SkipsTheActionRequest()
-    {
-        var limits = WakeLimits.Default with { ReadVisitActions = true };
-        await using var visit = await VisitAsync(limits);
-        visit.ShowInTurn(() =>
-        {
-            visit.Rig.Costs.Last().Spent = new TurnSpent(limits.TurnDollars);
-            return Task.FromResult(FollowRig.TwoPeople(man: 1));
-        }, () => Task.FromResult(Answer));
-        await visit.LookAsync();
-
-        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
-    }
-
-    /// <summary>A local budget refusal after preflight has no dispatched collage to export.</summary>
-    [Test]
-    public async Task TheLocalBudgetRefusesDispatch_NoActionEvidenceIsExported()
+    public async Task ARequestThatNeverLeft_ExportsNoActionEvidence()
     {
         var exported = new List<WatchPhotoRead>();
         var limits = WakeLimits.Default with { ReadVisitActions = true };
@@ -218,11 +216,15 @@ public sealed class VisitActionTests
         });
     }
 
-    /// <summary>An action reader that times out cannot prevent ordinary narration.</summary>
-    [Test]
-    public async Task ASlowActionRead_IsStoppedAndOrdinaryNarrationFollows()
+    /// <summary>
+    /// An action reader that times out cannot prevent ordinary narration, however hard a person has it think.
+    /// </summary>
+    [TestCase(null)]
+    [TestCase(ReasoningEffort.High)]
+    public async Task ASlowActionRead_IsStoppedAndOrdinaryNarrationFollows(ReasoningEffort? effort)
     {
-        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true }, wordsWithin: 1);
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true }, wordsWithin: 1,
+            effort: effort);
         var reply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => reply.Task);
         visit.Rig.MoveAfterSeconds(3);
@@ -242,6 +244,19 @@ public sealed class VisitActionTests
         {
             reply.TrySetResult(Answer);
         }
+    }
+
+    /// <summary>A model that thinks has longer for an action, but never longer than the words may wait.</summary>
+    [TestCase(0, null, 15)]
+    [TestCase(0, ReasoningEffort.High, 20)]
+    [TestCase(1, ReasoningEffort.High, 1)]
+    public async Task Thinking_GetsMoreTimeWithinTheWords(int wordsWithin, ReasoningEffort? effort, int seconds)
+    {
+        await using var visit = new FollowRig(effort: effort);
+        var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        var action = new VisitAction(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+
+        Assert.That(action.LongestReadBy(visit.Story), Is.EqualTo(TimeSpan.FromSeconds(seconds)));
     }
 
     /// <summary>Quiet cancels the action request and the narrator cannot announce a late reply.</summary>
@@ -275,16 +290,15 @@ public sealed class VisitActionTests
     }
 
     /// <summary>Starts a visit, then keeps eight earlier frames at their actual three-second capture times.</summary>
-    private static async Task<FollowRig> VisitAsync(WakeLimits limits, bool noPrice = false, int timed = 8,
+    private static async Task<FollowRig> VisitAsync(WakeLimits limits, int timed = 8,
         PictureSight sight = PictureSight.Yes, int wordsWithin = 0, Action<WatchPhotoRead>? record = null,
-        int unreadable = 0, Action<DeadlineClock>? setClock = null)
+        int unreadable = 0, Action<DeadlineClock>? setClock = null, ReasoningEffort? effort = null)
     {
         var visit = new FollowRig(most: limits, realPhoto: true, sight: sight, wordsWithin: wordsWithin,
-            useReaderClock: true, recordTestRead: record);
+            useReaderClock: true, recordTestRead: record, effort: effort);
         try
         {
             setClock?.Invoke(visit.Rig.Clock);
-            visit.Rig.TurnCost = noPrice ? null : 0m;
             visit.Show(FollowRig.AMan());
             await visit.LookAsync();
             visit.Camera.Strip = StripReply.WithoutStrip(StripOutcome.NotPutOn);
@@ -305,6 +319,23 @@ public sealed class VisitActionTests
         {
             await visit.DisposeAsync();
             throw;
+        }
+    }
+
+    /// <summary>Counts the photos it is given to keep.</summary>
+    private sealed class CountedKeeper : IPhotoKeeper
+    {
+        private int _kept;
+
+        /// <summary>How many it was given.</summary>
+        public int Kept => Volatile.Read(ref _kept);
+
+        /// <inheritdoc />
+        public void Keep(PhotoEvent during, EyePhoto photo) => Interlocked.Increment(ref _kept);
+
+        /// <inheritdoc />
+        public void NoteRead(WatchPhotoRead read)
+        {
         }
     }
 }

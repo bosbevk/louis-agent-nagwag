@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Messages.Reader.Holes;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Form;
 
 namespace Nagwag.Packs.Watch.Reading;
@@ -31,6 +32,20 @@ internal sealed record ReadingRequest(IReadOnlyList<ChatMessage> Messages, ChatO
             ResponseFormat = ReadingForm.Format
         };
         return new ReadingRequest([system, user], options);
+    }
+
+    /// <summary>The same request, thought about this hard; without an effort it says nothing of thinking.</summary>
+    public ReadingRequest With(ReasoningEffort? effort)
+    {
+        if (effort is { } hard) Options.Reasoning = new ReasoningOptions { Effort = hard };
+        return this;
+    }
+
+    /// <summary>The same request, with room for its answer beside the thinking it asks for.</summary>
+    public ReadingRequest WithRoomToThink()
+    {
+        Options.MaxOutputTokens += ThinkingRoom.TokensFor(Options.Reasoning?.Effort ?? ReasoningEffort.None);
+        return this;
     }
 
     /// <summary>

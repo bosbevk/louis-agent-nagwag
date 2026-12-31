@@ -71,29 +71,6 @@ public sealed class MissedOnceTests
         Assert.That(visit.Rig.Signs, Has.None.Matches<SignOfLife>(sign => sign.Kind is SignKind.StillCannotSee));
     }
 
-    /// <summary>
-    /// The look that no sensor asked for counts against the day as any other: with money for two there is none, and
-    /// with money for three it is the last.
-    /// </summary>
-    [TestCase(2)]
-    [TestCase(3)]
-    public async Task TheLookAfterIt_CountsAgainstTheDaysMost(int affordable)
-    {
-        await using var visit = new FollowRig(most: WakeLimits.Default with { DayDollars = affordable });
-        visit.Rig.TurnCost = 1;
-        visit.Rig.Watch.Hear(SensorsNow.PartlyOut);
-        visit.Show(FollowRig.AMan());
-        await visit.LookAsync();
-        visit.Show(FollowRig.Nobody);
-        visit.Rig.MoveAfterSeconds(3);
-        await visit.UntilEndedAsync("nothing new", affordable);
-        visit.Rig.MoveAfterSeconds(3);
-        await visit.Rig.UntilAsync(() => visit.Rig.Told.Any(news => news.Why is NoLook.DayFull),
-            "That the day's most is reached");
-
-        Assert.That(visit.Camera.Stills, Has.Count.EqualTo(affordable));
-    }
-
     /// <summary>Limits with which a line may follow each look.</summary>
     private static WakeLimits Often { get; } =
         WakeLimits.Default with { StillLookingEvery = TimeSpan.Zero, StillTryingEvery = TimeSpan.Zero };

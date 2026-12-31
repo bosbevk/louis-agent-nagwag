@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
 
@@ -39,6 +40,13 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
     /// <summary>Why this stopped, whether the camera was asked, and when, until a look takes it.</summary>
     private Tuple<PhotoFailedException, bool, long>? _failed;
 
+    /// <summary>The burst whose stills a look takes in place of an ask of its own; none while none runs.</summary>
+    public BurstStills? Burst
+    {
+        get => Volatile.Read(ref field);
+        set => Volatile.Write(ref field, value);
+    }
+
     /// <summary>Whether a person set a time.</summary>
     public bool IsOn => limits.PhotoEvery > TimeSpan.Zero;
 
@@ -57,6 +65,8 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
     /// <param name="stop">The stop of the look.</param>
     public async Task<EyePhoto?> TakeForALookAsync(PhotoAttempt guard, CancellationToken stop)
     {
+        // A burst has the camera already, so one of its stills is this look's.
+        if (Burst is { } burst && await burst.TakeNextAsync(guard.MovedAt, stop) is { } still) return still;
         if (!IsOn) return await AskAsync(guard, stop);
 
         while (true)
@@ -118,6 +128,7 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
     /// </summary>
     public void NoteTaken(EyePhoto photo)
     {
+        Burst?.NoteLooked(photo);
         if (photos.Add(photo, clock.GetUtcNow()))
         {
             Volatile.Write(ref _askedAt, clock.GetTimestamp());
@@ -130,8 +141,12 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
         _running = Task.Run(() => RunAsync(terms), CancellationToken.None);
     }
 
-    /// <summary>No photo is wanted until a turn begins, since nothing may read one.</summary>
-    public void Rest() => _rests = true;
+    /// <summary>No photo is wanted until a turn begins, since nothing may read one. A running burst ends.</summary>
+    public void Rest()
+    {
+        _rests = true;
+        Burst?.Stop(PacketEnd.NoMoney);
+    }
 
     private async Task RunAsync(Terms terms)
     {

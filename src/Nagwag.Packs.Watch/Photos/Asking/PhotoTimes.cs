@@ -9,4 +9,5 @@ namespace Nagwag.Packs.Watch.Photos.Asking;
 /// <param name="BeginsWithTheTurn">
 /// Whether the try begins as soon as the turn is there, as a person's does, or only with the ask.
 /// </param>
-internal sealed record PhotoTimes(TimeSpan Waiting, TimeSpan Try, bool BeginsWithTheTurn);
+/// <param name="MayRetry">Whether a refusal may leave time for another ask.</param>
+internal sealed record PhotoTimes(TimeSpan Waiting, TimeSpan Try, bool BeginsWithTheTurn, bool MayRetry = true);

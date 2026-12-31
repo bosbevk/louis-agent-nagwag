@@ -9,7 +9,8 @@ namespace Nagwag.Packs.Watch.Movements.Holding;
 /// </summary>
 /// <param name="hold">Looks at the Eye, and remembers the event that was used.</param>
 /// <param name="wasHushed">Whether the person asked for quiet since the movement was heard.</param>
-internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskGuard
+/// <param name="pretendOnly">Whether this ask needs a simulated camera.</param>
+internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed, bool pretendOnly = false) : IAskGuard
 {
     private DeviceEventId? _newest;
     private Lazy<Task<EyePhoto?>>? _taking;
@@ -45,7 +46,7 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed) : IAskG
     /// <inheritdoc />
     public async Task<bool> MayAskAsync(CancellationToken ending)
     {
-        var look = await hold.LookAsync(ending);
+        var look = await hold.LookAsync(ending, pretendOnly);
         _newest = look.Newest;
         // Quiet is looked at last, since it may have been asked for during the look at the Eye.
         Hold = look.Hold switch

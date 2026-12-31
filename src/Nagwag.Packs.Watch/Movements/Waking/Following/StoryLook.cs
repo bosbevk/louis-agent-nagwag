@@ -1,9 +1,12 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -14,6 +17,7 @@ using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
@@ -39,11 +43,22 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>How a time is written for a model, which has to tell looks a few seconds apart.</summary>
     private const string ToTheSecond = "HH:mm:ss";
 
-    private readonly LeastThinking _thinking = new(limits.Thinking);
+    /// <summary>As the reader's own effort says, and without one as the watch's does.</summary>
+    private readonly LeastThinking _thinking = reader.Thinking ?? new LeastThinking(limits.Thinking);
+
+    /// <summary>An action is asked about with no thinking, unless the reader has an effort of its own.</summary>
+    private readonly LeastThinking _actionThinking = reader.Thinking ?? new LeastThinking(ReasoningEffort.None);
+
     private readonly LookSizes _sizes = new(limits.FullLookEvery, clock);
 
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
+
+    /// <summary>What each photo goes through on its way to the reader.</summary>
+    public PassedPhotos Passed { get; init; } = new();
+
+    /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
+    public Action<EyePhoto>? PhotoLanded { get; set; }
 
     /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
@@ -74,6 +89,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// </summary>
     public int BeginVisit()
     {
+        Pace.Burst?.Stop(PacketEnd.AnotherVisit);
         Room = new VisitRoom(people, RoomFor(limits));
         _sizes.BeginVisit();
         return Photos.BeginVisit();
@@ -82,12 +98,28 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>The story of the visit so far, with the person's own times.</summary>
     public string TellStory() => Room.TellStory(TellTime);
 
+    /// <summary>Asks the same guarded camera as the ordinary look, once, for a packet still.</summary>
+    public Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop) =>
+        photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop, mayRetry: false);
+
     /// <summary>Whether the model's settings say it sees pictures.</summary>
     public bool CanReadActions => reader.SeesPictures;
 
-    /// <summary>Asks the same reader what the earlier photos show somebody doing.</summary>
+    /// <summary>The room for an answer about an action, with the time this reader needs to think.</summary>
+    public DoingLimits WithTimeToThink(DoingLimits room) => reader.WithTimeToThink(room);
+
+    /// <summary>The question with its pictures as small as this reader's settings want them.</summary>
+    public DoingQuestion MakeSmaller(DoingQuestion question) => reader.MakeSmaller(question);
+
+    /// <summary>Whether this question's pictures are small enough to be sent at all.</summary>
+    public bool Allows(DoingQuestion question) => reader.Allows(question.ListPictures());
+
+    /// <summary>
+    /// Asks the same reader what the earlier photos show somebody doing, with the reader's own effort, and without one
+    /// with no thinking or the least the model takes.
+    /// </summary>
     public Task<DoingReading> ReadActionAsync(DoingQuestion question, DoingLimits room, CancellationToken stop) =>
-        reader.ReadDoingAsync(question, room, stop);
+        _actionThinking.ReadAsync(hard => reader.ReadDoingAsync(question with { Effort = hard }, room, stop));
 
     /// <summary>
     /// Takes the photo and reads it. It gives none when nothing was seen, and why is then in the turn. That the credit
@@ -109,6 +141,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             if (photo is not null)
             {
                 Pace.NoteTaken(photo);
+                // Before the paid read, which may take longer than what a detector sees in it stands.
+                PhotoLanded?.Invoke(photo);
                 var look = Take(await ReadAsync(photo, thinksNow, stop), isQuiet());
                 turn.NoteNames(look.InRoom.People, stop);
                 turn.NoteMarks(look.Seen.Marks, stop);
@@ -125,7 +159,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         catch (ReadingFailedException failure) when (failure.Why is not ReadingFailure.NoCredit)
         {
             _sizes.NoteFailed();
-            turn.NoteRefused(failure.Fault, stop);
+            turn.NoteRefused(failure, stop);
             turn.NoteTrouble(Troubles.NoReadingFor(failure.Why), null, stop);
         }
 
@@ -147,7 +181,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         var skipped = Photos.NoteReading(photo);
         var at = photo.TakenAt ?? clock.GetUtcNow();
         var (listed, others) = (people.List(), Room.ListOthers());
-        var picture = new StoryPicture(photo.ToPictureToRead(), TellTime(at));
+        var picture = new StoryPicture(Passed.Pass(photo, stop), TellTime(at));
         var question = new StoryQuestion([picture], listed, others, TellStory())
         {
             IsSmaller = _sizes.BeginLook()

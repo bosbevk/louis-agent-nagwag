@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
+using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -26,14 +27,35 @@ namespace Nagwag.Packs.Watch.Reading;
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
     PictureSight sight = PictureSight.Yes, Func<Exception, ModelRefusal>? refusalOf = null)
 {
+    /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
+    internal static PictureReader? For(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight,
+        Func<Exception, ModelRefusal>? refusalOf)
+    {
+        if (model is null) return null;
+
+        var reading = model();
+        // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
+        ArgumentNullException.ThrowIfNull(reading);
+        return new PictureReader(reading, limits, TimeProvider.System, sight, refusalOf);
+    }
+
     /// <summary>Whether the model can be asked where things are.</summary>
     public bool GivesPlaces => limits.Places is not null;
 
-    /// <summary>Whether it can read a look from a smaller copy of its photo.</summary>
-    public bool HasSmallerLooks => limits.LookSide is not null;
+    /// <summary>Whether some of its looks are read from a smaller copy than others, so one may show more.</summary>
+    public bool HasSmallerLooks => limits is { LookSide: not null, KeepsToLookSide: false };
 
     /// <summary>Whether the configured model is known to accept pictures.</summary>
     internal bool SeesPictures => sight is PictureSight.Yes;
+
+    /// <summary>Whether these pictures are small enough to be sent together.</summary>
+    internal bool Allows(IReadOnlyList<PictureToRead> pictures) => limits.Allows(pictures);
+
+    /// <summary>
+    /// How the model is asked when a person set one effort for all its readings, and what was learned of it; none when
+    /// each reading says itself how hard it may think.
+    /// </summary>
+    internal LeastThinking? Thinking { get; } = LeastThinking.For(limits);
 
     /// <summary>
     /// What the model says these JPEGs show, numbered from 1 in the order they are given. When they aren't read, a
@@ -43,9 +65,10 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
-        return SendAsync(pictures, () => ReadingRequest.Build(pictures, limits),
+        pictures = [.. pictures.Select(Fit)];
+        return ThinkAsync(effort => SendAsync(pictures, () => ReadingRequest.Build(pictures, limits).With(effort),
             answer => Believe(ReadingForm.Read(WholeTextOf(answer), pictures.Count, limits)),
-            limits.TimeFor(pictures.Count), cancellationToken);
+            limits.TimeFor(pictures.Count), cancellationToken));
     }
 
     /// <summary>
@@ -58,7 +81,8 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         PlaceScale? seen = null;
         return SendAsync([picture], () =>
         {
-            var small = FirstRequest.SmallCopyOf(picture, limits.FirstSide);
+            var side = Math.Min(limits.FirstSide, limits.LookSide ?? limits.FirstSide);
+            var small = FirstRequest.SmallCopyOf(picture, side);
             seen = FindScale(small);
             return FirstRequest.Build(small, limits, effort, seen);
         }, answer =>
@@ -77,17 +101,19 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     public Task<LookReading> ReadLookAsync(PictureToRead picture, IReadOnlyList<ListedPerson> listed,
         CancellationToken cancellationToken)
     {
+        picture = Fit(picture);
         var seen = FindScale(picture);
         var compares = listed.Count > 0;
         var longest = limits.TimeFor(pictures: 1) + ReadingLimits.TimeForPeople;
-        return SendAsync([picture], () => PeopleRequest.Build(picture, listed, limits, seen), answer =>
+        return ThinkAsync(effort => SendAsync([picture], () =>
+            PeopleRequest.Build(picture, listed, limits, seen).With(effort), answer =>
         {
             // The lists stand last, so an answer that ran out of room in one has the whole reading.
             var look = answer.FinishReason == ChatFinishReason.Length
                 ? PeopleForm.ReadCut(answer.Text, compares, limits, seen)
                 : PeopleForm.Read(WholeTextOf(answer), compares, limits, seen);
             return look with { Reading = Believe(look.Reading) };
-        }, seen is null ? longest : longest + ReadingLimits.TimeForPlaces, cancellationToken);
+        }, seen is null ? longest : longest + ReadingLimits.TimeForPlaces, cancellationToken));
     }
 
     /// <summary>
@@ -102,7 +128,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         PlaceScale? scale = null;
         return SendAsync(pictures, () =>
         {
-            var sent = question.IsSmaller && limits.LookSide is { } side
+            var sent = (question.IsSmaller || limits.KeepsToLookSide) && limits.LookSide is { } side
                 ? SmallerPictures.MakeSmaller(question, side)
                 : question;
             scale = FindScale(sent.Pictures[^1].Picture);
@@ -125,12 +151,31 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     {
         if (!question.HasItsPictures) throw new ArgumentException(null, nameof(question));
 
-        return SendAsync([.. question.Small, question.Newest], () => DoingRequest.Build(question, room), answer =>
+        return SendAsync(question.ListPictures(), () => DoingRequest.Build(question, room), answer =>
         {
             var isWhole = answer.FinishReason != ChatFinishReason.Length;
             return DoingForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, question.Photos, room);
         }, room.LongestAnswer, cancellationToken);
     }
+
+    /// <summary>
+    /// The same question with each of its pictures no longer than a look's may be; as it is when nobody set a size.
+    /// </summary>
+    internal DoingQuestion MakeSmaller(DoingQuestion question) => limits.LookSide is { } side
+        ? question with
+        {
+            Small = [.. question.Small.Select(one => SmallerPictures.MakeSmaller(one, side))],
+            Newest = question.Newest is { } newest ? SmallerPictures.MakeSmaller(newest, side) : null
+        }
+        : question;
+
+    /// <summary>
+    /// This room with as much time as one picture may take, where a person has the model think; else as it is.
+    /// </summary>
+    internal DoingLimits WithTimeToThink(DoingLimits room) =>
+        limits.Effort is not (null or ReasoningEffort.None) && limits.OnePicture > room.LongestAnswer
+            ? room with { LongestAnswer = limits.OnePicture }
+            : room;
 
     /// <summary>
     /// Whether a model nobody tried says that nobody is there and names nothing it saw, as one that can't see does.
@@ -165,9 +210,22 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     /// is told of no reading before it.
     /// </summary>
     public Task<PictureAnswer> AskAsync(PictureToRead picture, PictureQuestion question,
-        CancellationToken cancellationToken) =>
-        SendAsync([picture], () => AskingRequest.Build(picture, question, limits),
-            answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        picture = Fit(picture);
+        return ThinkAsync(effort => SendAsync([picture],
+            () => AskingRequest.Build(picture, question, limits).With(effort),
+            answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken));
+    }
+
+    /// <summary>The picture as a reading a person asks for sends it: smaller only where every one is.</summary>
+    private PictureToRead Fit(PictureToRead picture) => limits is { KeepsToLookSide: true, LookSide: { } side }
+        ? SmallerPictures.MakeSmaller(picture, side)
+        : picture;
+
+    /// <summary>Asks with the effort a person set for all readings, or without a word about thinking.</summary>
+    private Task<T> ThinkAsync<T>(Func<ReasoningEffort?, Task<T>> ask) =>
+        Thinking is { } thinking ? thinking.ReadAsync(effort => ask(effort)) : ask(null);
 
     /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
     private async Task<T> SendAsync<T>(IReadOnlyList<PictureToRead> pictures, Func<ReadingRequest> build,
@@ -180,7 +238,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
         try
         {
-            var request = build();
+            var request = limits.Effort is null ? build() : build().WithRoomToThink();
             var asked = model.GetResponseAsync(request.Messages, request.Options, either.Token);
             // A model that takes no notice of the stop is left behind.
             return read(await asked.WaitAsync(either.Token));

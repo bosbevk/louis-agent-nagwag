@@ -18,6 +18,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Approvals;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
@@ -215,7 +216,9 @@ public sealed class BenchChat
                     NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance);
                 using var looked = new TypedLines(Console.In, eye, () => Task.FromResult(now()), lines);
                 Console.SetIn(looked);
-                await host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", ChatLook.Of(eye));
+                var models = AgentModels.From(host.Services.GetRequiredService<IConfiguration>(), prices: null);
+                var look = ChatLook.Of(eye, models, picturesGoToTheAi: true);
+                await host.RunCliAsync([], BenchComposition.Toolsets, "A pretend Eye.", look);
             }, photos: photos, notes: shown, hasNoMotors: hasNoMotors);
         }
         finally

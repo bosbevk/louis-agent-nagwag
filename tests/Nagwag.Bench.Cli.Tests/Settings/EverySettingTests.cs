@@ -7,6 +7,7 @@ using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -57,8 +58,11 @@ public sealed class EverySettingTests
         "Llm:Profiles:anthropic:Thinking",
         "Llm:Profiles:sonnet",
         "Llm:Profiles:ollama",
+        "Llm:Profiles:gemma",
         "ModelPictures",
+        "ModelServers",
         "Pictures:GoToTheAi",
+        "Pictures:StayHere",
         "Pictures:OpenByThemselves",
         "Pictures:LookByThemselves",
         "EyeParts",
@@ -134,6 +138,7 @@ public sealed class EverySettingTests
             "Agent:SkillAuthorityApiKey",
             "Agent:TavilyApiKey",
             "Llm:Profiles:anthropic:ApiKey",
+            "Llm:Profiles:gemma:ApiKey",
             "Llm:Profiles:ollama:ApiKey",
             "Llm:Profiles:sonnet:ApiKey",
             "McpServers:Servers:eye:CarriesToken",
@@ -244,8 +249,11 @@ public sealed class EverySettingTests
         BenchComposition.FindAddressToAsk(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
+        KeptPhotosOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
+        PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelServers.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);
         LookSwitch.IsOn(builder.Configuration);

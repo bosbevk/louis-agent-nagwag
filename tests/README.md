@@ -1019,7 +1019,8 @@ then, when the reader couldn't tell whether anybody is in it. The true answers c
 The others come from `StagedEye`, a small server that speaks the same protocol, on a port the computer picks. A test can
 put anything in the place of its answers, and it counts what it was asked. It can tell of a strip beside its picture, so
 `PhotoToolsTests` and `ViewToolsTests` hold what the AI and the reader are told of a photo with one, and that a sign in a
-photo that says what the strip says is still handed on whole.
+photo that says what the strip says is still handed on whole. `PackEffortTests`, in `WatchPack/Efforts/`, uses
+`StagedEye` too, and holds that the pack's photo and view tools still read with a model that always thinks.
 
 Beside them, in `WatchPack/Noticing/`, `EyeListeningTests` listens to the pretend Eye's sensors on the real clock, so it
 takes about a minute. It holds that a movement of 2.4 seconds is always noticed, that a refusal by the Eye's state is no
@@ -1663,7 +1664,8 @@ what becomes of a line you type, the card a chat opens with, and the opening lin
 in `Starting/`, holds that the error for a damaged settings file names that file and has no key in it, and that a file
 that turns wrong once it was read ends nothing, and
 `PictureConsentTests` that a picture may go to the AI until a person says no, and `EventPhotoSwitchTests`, in `Switches/`,
-that only the word `true` lets a photo open by itself. `PictureReadingOptionsTests`, in
+that only the word `true` lets a photo open by itself. `SettingsFileTests`, beside it, holds the settings file named at
+the start, and `PairFilesTests`, in `Settings/`, the five that ship. `PictureReadingOptionsTests`, in
 `Starting/Sections/`, holds each number for having a picture read to its range, and refuses anything else by name, and
 holds that the committed numbers for a photo, for the Eye's health and for a photo by itself are the code's own.
 `EventPhotosOptionsTests`, beside it, holds each number of a photo by itself to its range, and `ChatLinesOptionsTests`

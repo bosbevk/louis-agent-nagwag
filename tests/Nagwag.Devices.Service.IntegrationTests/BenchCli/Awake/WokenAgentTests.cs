@@ -208,12 +208,12 @@ public class WokenAgentTests
     }
 
     /// <summary>
-    /// A reader that hangs on a question costs the turn its end, since nobody knows then what it cost. The person still
-    /// reads that somebody is there, and may see the photo. One that only answers late costs nothing.
+    /// A question the reader hangs on, or only answers late, ends no turn, though nobody knows what the first cost. The
+    /// person still reads the AI's words, and may see the photo.
     /// </summary>
-    [TestCase(true, ManOneIsThere)]
-    [TestCase(false, Said)]
-    public async Task AQuestionThatHangs_NeverCostsThatSomebodyWasSeen(bool hangs, string told)
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AQuestionThatHangs_NeverCostsThatSomebodyWasSeen(bool hangs)
     {
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
@@ -239,8 +239,8 @@ public class WokenAgentTests
             Assert.Multiple(() =>
             {
                 Assert.That(toldBefore, Is.Zero);
-                Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
-                Assert.That(model.Requests.All, Has.Count.EqualTo(hangs ? 3 : 4));
+                Assert.That(woken.Lines[0], Does.EndWith($"  {Said} {Offer}"));
+                Assert.That(model.Requests.All, Has.Count.EqualTo(4));
             });
         });
     }
@@ -316,18 +316,18 @@ public class WokenAgentTests
     }
 
     /// <summary>
-    /// A turn that calls one tool after another, or whose cost nobody knows, is broken off, and the person hears who
-    /// came in the program's own words.
+    /// A turn that calls one tool after another is broken off, and the person hears who came in the program's own
+    /// words. A cost nobody knows breaks it off no sooner.
     /// </summary>
-    [TestCase(true, 7, TestName = "ATurn_OfTooManyCalls_IsBrokenOff")]
-    [TestCase(false, 2, TestName = "ATurn_WhoseCostNobodyKnows_IsBrokenOff")]
-    public async Task ATurnPastItsBounds_IsBrokenOff(bool isPriced, int calls)
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ATurnOfTooManyCalls_IsBrokenOff_WhateverItsCost(bool isPriced)
     {
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
         var model = new ScriptedModel { Usage = isPriced ? Small : null };
         model.AddWords(Reading);
-        for (var call = 0; call < calls; call++) model.AddReply(Call("GetToday"));
+        for (var call = 0; call < 7; call++) model.AddReply(Call("GetToday"));
 
         await BenchChat.RunAsync(model, WithSixCalls(), photos, async chat =>
         {
@@ -336,7 +336,7 @@ public class WokenAgentTests
             await UntilLinesAsync(woken, 1, "Who came");
 
             Assert.That(woken.Lines[0], Does.EndWith($"  {ManOneIsThere} {Offer}"));
-            Assert.That(model.Requests.All, Has.Count.EqualTo(isPriced ? 8 : 2), "one of them the reader's");
+            Assert.That(model.Requests.All, Has.Count.EqualTo(8), "one of them the reader's");
         });
     }
 
@@ -393,9 +393,10 @@ public class WokenAgentTests
                 Assert.That(woken.Lines[0], Does.EndWith("  I can't look. Have a look yourself."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
-                // Both words go to the chat, the first with what was told before it.
+                // The yes goes to the chat, with what was told before it. The program answers who asks for a photo.
                 Assert.That(passed.Item1, Does.StartWith("You are the watchman.").And.EndWith("\nyes"));
-                Assert.That(passed.Item2, Is.EqualTo("show me"));
+                Assert.That(passed.Item2, Is.Empty);
+                Assert.That(woken.Lines[^1], Is.EqualTo("There is no photo yet. Ask me for one, and I'll take it."));
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             });
         });

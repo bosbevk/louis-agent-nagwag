@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Service.Control;
@@ -111,9 +112,8 @@ public sealed class SettingsPageTests
         ["ChatLines:LineGap"] = ReadFrom(LineLimits.LineGapRange),
         ["ChatLines:GatherAfter"] = ReadFrom(LineLimits.GatherAfterRange),
         ["ChatLines:SameAgainAfter"] = ReadFrom(LineLimits.HourRange),
-        ["Awake:DayDollars"] = ReadFrom(WakeLimits.DayDollarsRange),
-        ["Awake:DayLooks"] = ReadFrom(WakeLimits.DayLooksRange),
         ["Awake:NextLookAfter"] = ReadFrom(WakeLimits.NextLookAfterRange),
+        ["Awake:LongestPause"] = ReadFrom(WakeLimits.LongestPauseRange),
         ["Awake:NoLookToldAgainAfter"] = ReadFrom(WakeLimits.NoLookToldAgainAfterRange),
         ["Awake:StillLookingEvery"] = ReadFrom(WakeLimits.StillLookingEveryRange),
         ["Awake:StillTryingEvery"] = ReadFrom(WakeLimits.StillTryingEveryRange),
@@ -126,10 +126,13 @@ public sealed class SettingsPageTests
         ["Awake:PhotoEvery"] = ReadFrom(WakeLimits.PhotoEveryRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
         ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
-        ["Awake:TurnDollars"] = ReadFrom(WakeLimits.TurnDollarsRange),
         ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
+        ["ModelPictures:gemma:PacketPhotos"] = ReadFrom(WakeLimits.PacketPhotosRange),
+        ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
+        ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
+        ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),
         ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
         ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),

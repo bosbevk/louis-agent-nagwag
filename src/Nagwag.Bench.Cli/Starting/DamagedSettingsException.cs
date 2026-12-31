@@ -17,6 +17,12 @@ public sealed class DamagedSettingsException : Exception
     {
     }
 
+    /// <summary>The file named at the start isn't there: which one, and where one is looked for.</summary>
+    public DamagedSettingsException(SettingsFileNotThereHoles notThere)
+        : base(MessageText.Format(SettingUserText.SettingsFileNotThere, notThere))
+    {
+    }
+
     /// <summary>A file can't be read: which one, what is wrong with it in .NET's words, and how to mend it.</summary>
     public DamagedSettingsException(InvalidDataException damaged) : base(Describe(damaged))
     {
@@ -40,6 +46,17 @@ public sealed class DamagedSettingsException : Exception
 
     /// <summary>A key no setting takes, or a section that holds no settings, by its name alone.</summary>
     public DamagedSettingsException(SettingUserText why, SettingKeyHoles key) : base(MessageText.Format(why, key))
+    {
+    }
+
+    /// <summary>A setting names no model there is: which setting, and the names it may hold.</summary>
+    public DamagedSettingsException(UnknownProfileHoles profile)
+        : base(MessageText.Format(SettingUserText.UnknownProfile, profile))
+    {
+    }
+
+    /// <summary>What these words say, which were made from the settings and hold no value of theirs.</summary>
+    internal DamagedSettingsException(string said) : base(said)
     {
     }
 

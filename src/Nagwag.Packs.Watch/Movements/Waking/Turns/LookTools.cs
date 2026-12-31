@@ -4,6 +4,7 @@ using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
@@ -42,6 +43,10 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>What frames the reader's own words, under this tool's name.</summary>
     private static readonly PhotoWords Words = new(nameof(LookNow));
 
+    /// <summary>What the turn's photo goes through on its way to the reader.</summary>
+    internal PassedPhotos Passed { get; init; } = new();
+
+    // Every public method here becomes a tool of the AI's, a property's own too, so the one above isn't public.
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
     /// <summary>Takes the turn's one photo and has it read, or has a question answered about it.</summary>
@@ -81,7 +86,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
             // Read without the question, so nothing in that can bend what the program goes by.
             var listed = people.List();
-            var read = await reader.ReadLookAsync(photo.ToPictureToRead(), listed, stop);
+            var read = await reader.ReadLookAsync(Passed.Pass(photo, stop), listed, stop);
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
             var marks = read.Marks is { } places
@@ -109,7 +114,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         }
         catch (ReadingFailedException failure)
         {
-            turn.NoteRefused(failure.Fault, stop);
+            turn.NoteRefused(failure, stop);
             return Fail(Troubles.NoReadingFor(failure.Why), null, stop);
         }
     }
@@ -125,7 +130,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
     /// <summary>
     /// What the reader answers about the photo of this turn, and how many looks are left. One that fails or takes too
-    /// long costs that look alone, unless nobody knows what it cost: then the turn asks no model any more.
+    /// long costs that look alone.
     /// </summary>
     private async Task<string> AnswerAsync(EyePhoto photo, PictureQuestion question, AskingRoom asking,
         CancellationToken stop) => $"{await AskAsync(photo, question, asking, stop)}\n{AnswerWords.TellLeft(asking)}";

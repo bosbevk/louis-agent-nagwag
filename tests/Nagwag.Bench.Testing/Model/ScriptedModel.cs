@@ -44,6 +44,12 @@ public sealed class ScriptedModel : IChatClient
     /// <summary>Every request it was sent, and the settings its provider was handed.</summary>
     public KeptRequests Requests { get; } = new();
 
+    /// <summary>
+    /// The model of the Looking agent, where a test gives that agent one of its own, under the name its profile has;
+    /// none, and this one plays both.
+    /// </summary>
+    public ScriptedModel? Looking { get; init; }
+
     /// <summary>The name it answers under, which is what its replies are priced by; its provider gives it.</summary>
     public string? Name { get; set; }
 

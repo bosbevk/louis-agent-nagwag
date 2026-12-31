@@ -59,16 +59,15 @@ public enum AwakeUserText
     [Holes(typeof(NoLookHoles))]
     CantTell,
 
-    [Description("I've stopped looking: I've looked as much as I may in 24 hours. The sensors still notice.")]
-    DayFull,
-
-    [Description("I've used most of the looking I may do in 24 hours.")]
-    DayNearlyFull,
-
-    [Description("I can't look any more, the credit is used up.")]
+    [Description("I can't look any more: the AI's credit is used up or its limit is reached. The sensors still " +
+                 "notice. I try again when something moves.")]
     NoCredit,
 
-    [Description("I can look again: there is credit.")]
+    [Description("I still can't look, since {Since}: the AI's credit is used up or its limit is reached.")]
+    [Holes(typeof(StillNoCreditHoles))]
+    StillNoCredit,
+
+    [Description("I can look again: the AI takes my photos again.")]
     CreditBack,
 
     [Description("We were busy here, so I didn't look. Have a look yourself.")]

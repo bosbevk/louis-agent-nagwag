@@ -22,6 +22,10 @@ public sealed class ChosenModelTests
     private static readonly PriceTable Prices =
         PriceTable.Load(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"));
 
+    /// <summary>The model the photos go to by these settings, which is the chat's own where nobody chose.</summary>
+    private static ChosenModel LookingOf(IConfiguration settings, PriceTable? prices) =>
+        AgentModels.From(settings, prices).Looking;
+
     /// <summary>Where a model runs is told from its address, whoever's way it speaks.</summary>
     [TestCase("anthropic", "a-model", "https://api.anthropic.com", "at Anthropic")]
     [TestCase("anthropic", "a-model", "https://models.example:8443/v1", "at models.example")]
@@ -43,7 +47,7 @@ public sealed class ChosenModelTests
         "at models.example")]
     public void Where_IsToldFromTheAddress(string provider, string name, string address, string where)
     {
-        var model = ChosenModel.From(Settings(("Llm:Profiles:anthropic:Provider", provider),
+        var model = LookingOf(Settings(("Llm:Profiles:anthropic:Provider", provider),
             ("Llm:Profiles:anthropic:Model", name), ("Llm:Profiles:anthropic:Endpoint", address)), Prices);
 
         Assert.That((model.Name, model.Where), Is.EqualTo((name, where)));
@@ -59,7 +63,7 @@ public sealed class ChosenModelTests
     [TestCase(null, PictureSight.Untried)]
     public void Sight_IsTheProfilesWord(string? word, PictureSight sight)
     {
-        var model = ChosenModel.From(Settings(("ModelPictures:anthropic:CanSee", word)), Prices);
+        var model = LookingOf(Settings(("ModelPictures:anthropic:CanSee", word)), Prices);
 
         Assert.That(model.Sight, Is.EqualTo(sight));
     }
@@ -68,7 +72,7 @@ public sealed class ChosenModelTests
     [Test]
     public void AProfileOfTheirOwn_IsUntried()
     {
-        var model = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine")), Prices);
+        var model = LookingOf(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine")), Prices);
 
         Assert.That(model.Sight, Is.EqualTo(PictureSight.Untried));
     }
@@ -105,36 +109,71 @@ public sealed class ChosenModelTests
 
     /// <summary>
     /// The committed model on this computer is slow over a large photo, so its looks are read smaller. Every other's
-    /// go out as they were taken, also when nothing is said of it or a blank is written there.
+    /// go out as they were taken, also when nothing is said of it or a blank is written there. Only a model that runs
+    /// here has every photo at that size, never one that is passed on to a cloud.
     /// </summary>
-    [TestCase("anthropic", null)]
-    [TestCase("sonnet", null)]
-    [TestCase("ollama", 1152)]
-    [TestCase("mine", null)]
-    [TestCase("yours", 900)]
-    public void TheSizeOfALook_IsTheProfilesOwn(string profile, int? side)
+    [TestCase("anthropic", null, false)]
+    [TestCase("sonnet", null, false)]
+    [TestCase("ollama", 1152, true)]
+    [TestCase("gemma", 800, true)]
+    [TestCase("mine", null, false)]
+    [TestCase("yours", 900, false)]
+    public void TheSizeOfALook_IsTheProfilesOwn(string profile, int? side, bool keeps)
     {
         var settings = Settings(("Llm:Profile", profile), ("ModelPictures:mine:LookSide", " "),
-            ("ModelPictures:yours:LookSide", "900"));
+            ("ModelPictures:yours:LookSide", "900"), ("Llm:Profiles:mine:Alias", "mine"),
+            ("Llm:Profiles:yours:Alias", "yours"), ("Llm:Profiles:yours:Model", "big:cloud"),
+            ("Llm:Profiles:yours:Endpoint", "http://127.0.0.1:11434"));
         ModelPictures.RequireReadable(settings);
 
-        Assert.That(ChatLimits.ReadFrom(settings).Reading.LookSide, Is.EqualTo(side));
+        var reading = ChatLimits.ReadFrom(settings).Reading;
+
+        Assert.That((reading.LookSide, reading.KeepsToLookSide), Is.EqualTo((side, keeps)));
     }
 
     /// <summary>
-    /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number.
+    /// How many photos of a packet a model reads, and how long it may answer, are its profile's own too. The paid ones
+    /// keep to the collage and the usual room.
     /// </summary>
-    [TestCase("511", "is outside its range")]
-    [TestCase("2577", "is outside its range")]
-    [TestCase("small", "can't be read")]
-    public void ALookSideThatIsNone_StopsTheStart(string value, string why)
+    [TestCase("anthropic", null, null)]
+    [TestCase("sonnet", null, null)]
+    [TestCase("ollama", null, null)]
+    [TestCase("yours", 1, 1000)]
+    public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens)
+    {
+        var settings = Settings(("Agents:LookingAgent:Profile", profile), ("ModelPictures:ollama:CanSee", "yes"),
+            ("ModelPictures:yours:PacketPhotos", "1"), ("ModelPictures:yours:PacketAnswerTokens", "1000"),
+            ("Llm:Profiles:yours:Alias", "yours"));
+
+        var limits = ChatLimits.ReadFrom(settings).Waking;
+
+        Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens), Is.EqualTo((photos, tokens)));
+    }
+
+    /// <summary>
+    /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number. The
+    /// two numbers for a packet are held to their own ranges.
+    /// </summary>
+    [TestCase("LookSide", "511", "is outside its range", "from 512 to 2576")]
+    [TestCase("LookSide", "2577", "is outside its range", "from 512 to 2576")]
+    [TestCase("LookSide", "small", "can't be read", "from 512 to 2576")]
+    [TestCase("PacketPhotos", "0", "is outside its range", "from 1 to 6")]
+    [TestCase("PacketPhotos", "7", "is outside its range", "from 1 to 6")]
+    [TestCase("PacketAnswerTokens", "79", "is outside its range", "from 80 to 1000")]
+    [TestCase("PacketAnswerTokens", "short", "can't be read", "from 80 to 1000")]
+    public void ANumberThatIsNone_StopsTheStart(string setting, string value, string why, string range)
     {
         var refused = Assert.Throws<DamagedSettingsException>(() =>
-            ModelPictures.RequireReadable(Settings(("ModelPictures:ollama:LookSide", value))));
+            ModelPictures.RequireReadable(Settings(($"ModelPictures:ollama:{setting}", value))));
 
-        Assert.That(refused!.Message, Does.StartWith($"ModelPictures:ollama:LookSide {why}")
-            .And.Contain("from 512 to 2576"));
+        Assert.That(refused!.Message, Does.StartWith($"ModelPictures:ollama:{setting} {why}").And.Contain(range));
     }
+
+    /// <summary>A misspelt setting for a local server would never be shown, so it stops the start.</summary>
+    [Test]
+    public void AStraySettingForAServer_StopsTheStart() => Assert.That(
+        () => ModelServers.RequireReadable(Settings(("ModelServers:gemma:StartsWith", "llama"))),
+        Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelServers:gemma:StartsWith"));
 
     /// <summary>
     /// A model that says places in thousandths needs no sizes, and any left there from another do no harm.
@@ -180,7 +219,7 @@ public sealed class ChosenModelTests
     [TestCase("mine", false)]
     public void APrice_IsKnown_ForEveryCommittedModel(string profile, bool hasPrice)
     {
-        var model = ChosenModel.From(Settings(("Llm:Profile", profile), ("Llm:Profiles:mine:Alias", "mine"),
+        var model = LookingOf(Settings(("Llm:Profile", profile), ("Llm:Profiles:mine:Alias", "mine"),
             ("Llm:Profiles:mine:Model", "a-model-nobody-priced")), Prices);
 
         Assert.That(model.HasPrice, Is.EqualTo(hasPrice));
@@ -193,9 +232,9 @@ public sealed class ChosenModelTests
     [Test]
     public void APaidModel_NamedLikeTheFreeOne_HasNoPrice()
     {
-        var paid = ChosenModel.From(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
+        var paid = LookingOf(Settings(("Llm:Profile", "mine"), ("Llm:Profiles:mine:Alias", "mine"),
             ("Llm:Profiles:mine:Model", "qwen3-max")), Prices);
-        var local = Prices.Find(ChosenModel.From(Settings(("Llm:Profile", "ollama")), Prices).Name);
+        var local = Prices.Find(LookingOf(Settings(("Llm:Profile", "ollama")), Prices).Name);
 
         Assert.Multiple(() =>
         {
@@ -214,8 +253,8 @@ public sealed class ChosenModelTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ChosenModel.From(Settings(), fromNowhere).HasPrice, Is.False);
-            Assert.That(ChosenModel.From(Settings(), prices: null).HasPrice, Is.True);
+            Assert.That(LookingOf(Settings(), fromNowhere).HasPrice, Is.False);
+            Assert.That(LookingOf(Settings(), prices: null).HasPrice, Is.True);
         });
     }
 

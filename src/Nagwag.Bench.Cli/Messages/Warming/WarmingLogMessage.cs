@@ -9,9 +9,5 @@ public enum WarmingLogMessage
 {
     [Description("The model couldn't be asked to get ready ({Fault}). The chat goes on, and it is asked again later.")]
     [Holes(typeof(WarmingFaultHoles))]
-    NotReady,
-
-    [Description("{Model} isn't asked to get ready: nobody priced it, so the request couldn't be counted.")]
-    [Holes(typeof(UnpricedModelHoles))]
-    NotPriced
+    NotReady
 }

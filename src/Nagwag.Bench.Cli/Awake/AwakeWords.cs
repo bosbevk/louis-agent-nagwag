@@ -155,6 +155,12 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     private string ReasonFor(AwakeNews news)
     {
+        if (news is { Why: NoLook.NoCredit, Since: { } since })
+        {
+            var began = new StillNoCreditHoles(_times.Minute(since, clock.GetLocalNow()));
+            return MessageText.Format(AwakeUserText.StillNoCredit, began);
+        }
+
         var why = news.Why ?? NoLook.AiFailed;
         var reason = ReasonOf(why);
         var said = MessageText.Format(reason);
@@ -169,8 +175,6 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// <summary>Why nobody could look, as the person reads it.</summary>
     private static AwakeUserText ReasonOf(NoLook why) => why switch
     {
-        NoLook.DayFull => AwakeUserText.DayFull,
-        NoLook.DayNearlyFull => AwakeUserText.DayNearlyFull,
         NoLook.NoCredit => AwakeUserText.NoCredit,
         NoLook.CreditBack => AwakeUserText.CreditBack,
         NoLook.PersonBusy => AwakeUserText.PersonBusy,

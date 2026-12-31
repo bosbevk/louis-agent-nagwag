@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -70,7 +71,7 @@ internal sealed class AwakeLog(ILogger log)
     /// </summary>
     public void WritePhoto(DateTimeOffset movementAt, TurnEnd end)
     {
-        WriteFormFaults(movementAt, end.FormFaults);
+        WriteFormFaults(movementAt, end.FormFaults, end.RefusedShape);
         WriteCutFault(movementAt, end.CutFault);
         WriteNumbers(movementAt, end);
         WriteShortList(movementAt, end);
@@ -99,12 +100,16 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PeopleShort, people));
     }
 
-    /// <summary>Writes which of the form's rules an answer broke, in fixed words; nothing when it broke none.</summary>
-    private void WriteFormFaults(DateTimeOffset movementAt, IReadOnlyList<FormFault> faults)
+    /// <summary>
+    /// Writes which of the form's rules an answer broke, in fixed words, and what one with nothing in it held; nothing
+    /// when it broke none.
+    /// </summary>
+    private void WriteFormFaults(DateTimeOffset movementAt, IReadOnlyList<FormFault> faults, string? shape)
     {
         if (faults.Count == 0) return;
 
-        var words = string.Join(", ", faults.Select(fault => fault.Wire()));
+        string?[] parts = [string.Join(", ", faults.Select(fault => fault.Wire())), shape];
+        var words = string.Join(": ", parts.OfType<string>());
         var wrong = new AwakeFaultHoles(UtcLogTime.Write(movementAt), words);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FormWrong, wrong));
     }
@@ -184,6 +189,14 @@ internal sealed class AwakeLog(ILogger log)
 
         var photos = new UnreadHoles(unread);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LetGoUnread, photos));
+    }
+
+    /// <summary>Writes why a burst of stills ended and what it came to, in counts alone.</summary>
+    public void WriteBurst(DateTimeOffset photoAt, PacketEnd why, PacketTally tally)
+    {
+        var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
+            tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>

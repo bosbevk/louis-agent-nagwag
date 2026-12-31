@@ -1,9 +1,11 @@
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
@@ -28,18 +30,30 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     bool CanLook, AwakeLog Log, IHeldLines Lines, PeopleInThisChat People, FirstLook? First = null,
     Func<Exception, ModelRefusal>? RefusalOf = null, StoryLook? Story = null)
 {
-    /// <summary>Fits the watch's readers and, when the person requested one, the sink for test readings.</summary>
+    /// <summary>The local packet input, when the desktop host can supply one for the pretend camera.</summary>
+    public DesktopPacketInput? PacketInput { get; init; }
+
+    /// <summary>What the watch's photos go through on their way to the reader.</summary>
+    public PassedPhotos Passed { get; init; } = new();
+
+    /// <summary>Fits the watch's readers, where their readings go, and what their photos go through.</summary>
     public AwakeParts WithReaders(PictureReader? reader, EyePhotographer photographer, WakeLimits limits,
-        Action<WatchPhotoRead>? record)
+        Action<WatchPhotoRead>? record, PassedPhotos passed)
     {
         if (reader is null) return this;
 
         return this with
         {
-            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking) { RecordTestRead = record },
+            Passed = passed,
+            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
+            {
+                RecordTestRead = record,
+                Passed = passed
+            },
             Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
             {
-                RecordTestRead = record
+                RecordTestRead = record,
+                Passed = passed
             }
         };
     }
@@ -53,10 +67,13 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         return refusal is ModelRefusal.BudgetReached ? ModelRefusal.NotRefused : refusal;
     }
 
-    /// <summary>A turn begins, and with a visit's first one nobody is known to be here any more.</summary>
-    public void BeginTurn(bool isNewVisit)
+    /// <summary>
+    /// A turn begins for this, and with a visit's first one nobody is known to be here any more.
+    /// </summary>
+    public void BeginTurn(bool isNewVisit, PhotoEvent now)
     {
         Lines.BeginTurn();
+        Passed.BeginTurn(isNewVisit, now);
         if (isNewVisit) People.BeginVisit();
     }
 

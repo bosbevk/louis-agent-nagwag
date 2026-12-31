@@ -176,22 +176,20 @@ public sealed class LooksBesideTests
         Assert.That((visit.Camera.Asks, visit.Camera.BusyAnswers), Is.EqualTo((2, 0)));
     }
 
-    /// <summary>Paid side reads stay on the turn's ledger and only begin with room in the day's budget.</summary>
-    [TestCase(1.0, 1, TestName = "With no room beside the turn, nothing is read beside it")]
-    [TestCase(0.1, 2, TestName = "With room, the look beside it shares the turn's ledger")]
-    public async Task TheDaysBrake_CountsBoth(double dollars, int asks)
+    /// <summary>What a look beside the turn costs is counted with that turn.</summary>
+    [Test]
+    public async Task ALookBesideATurn_IsCountedWithIt()
     {
         await using var visit = Follow(Pace);
         visit.Show(FollowRig.AMan());
-        visit.Rig.TurnCost = (decimal)dollars;
         visit.Rig.Model = (_, stop) => Task.Delay(Timeout.Infinite, stop);
         visit.Rig.Move();
         await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
         visit.Show(FollowRig.AMan(like: 1));
         await PassAsync(visit, photos: 1);
-        await Task.Delay(50);
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 2, "The look beside it");
 
-        Assert.That((visit.Rig.Costs.Count, visit.Reader.Asks.Count), Is.EqualTo((1, asks)));
+        Assert.That(visit.Rig.TurnsCounted, Is.EqualTo(1));
     }
 
     /// <summary>Quiet and the end of the chat stop the photos as well as the turn.</summary>
@@ -243,7 +241,7 @@ public sealed class LooksBesideTests
     /// <summary>A visit whose sensors go on noticing, with this pace.</summary>
     private static FollowRig Follow(TimeSpan pace)
     {
-        var visit = new FollowRig(most: WakeLimits.Default with { PhotoEvery = pace, DayDollars = 1 });
+        var visit = new FollowRig(most: WakeLimits.Default with { PhotoEvery = pace });
         visit.Rig.Watch.Hear(SensorsNow.Notices);
         return visit;
     }

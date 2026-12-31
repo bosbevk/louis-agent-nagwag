@@ -41,8 +41,6 @@ public enum LinesLogMessage
 
     [Description("that he can look again")] ShownCreditBack,
 
-    [Description("that the day's most is nearly used up")] ShownDayNearlyFull,
-
     [Description("none")] NoPhotoTime,
 
     [Description("ssh, on the line to the Eye, wrote: {Said}")]

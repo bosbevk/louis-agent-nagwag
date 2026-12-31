@@ -51,7 +51,7 @@ public enum BenchUserText
     [Holes(typeof(ModelHoles))]
     CantSee,
 
-    [Description("I don't know what {Model} costs, so I don't look by myself. Your Eye is on.")]
+    [Description("I can't count what {Model} costs, since nobody gave its price.")]
     [Holes(typeof(ModelHoles))]
     PriceUnknown,
 
@@ -63,6 +63,15 @@ public enum BenchUserText
     [Description("Photos go to {Model} {Place}.")]
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
+
+    [Description("Photos stay on this PC.")]
+    PhotosStay,
+
+    [Description("""
+        Pictures:StayHere is on in a settings file, but your user secrets, a variable, an argument or another file
+        turns it off. So nothing keeps your photos on this PC.
+        """)]
+    PhotosNoLongerStay,
 
     [Description("""
         Pictures:GoToClaude has a new name: Pictures:GoToTheAi. Only the new one counts, so take the old one away.
@@ -77,6 +86,10 @@ public enum BenchUserText
           dotnet user-secrets remove "Pictures:GoToClaude"
         """)]
     OldPictureNameSaysNo,
+
+    [Description("No longer a limit: {Keys}. What the AI may cost is limited on your API account.")]
+    [Holes(typeof(OldLimitsHoles))]
+    OldLimits,
 
     [Description("Your Eye isn't on yet. I'll keep trying.")]
     EyeNotOnYet,

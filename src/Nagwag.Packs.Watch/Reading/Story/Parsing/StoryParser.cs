@@ -33,7 +33,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     public StoryReading Read(string answer)
     {
         var (form, isCut) = AnswerJson.Open(answer);
-        if (form is null) throw Fail(ReadingFailure.NotTheForm, FormFault.NoForm);
+        if (form is null) throw new ReadingFailedException(ReadingFailure.NotTheForm) { Fault = FormFault.NoForm };
 
         using (form)
         {
@@ -49,7 +49,14 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
 
             var isWriting = FormFields.IsSaid(root, NameOf(nameof(Answer.WritingToYou)));
             if (count is null && _persons.Count + _others.Count == 0 && !isWriting && changed + cannotSee == "")
-                throw Fail(isCut ? ReadingFailure.CutShort : ReadingFailure.NotTheForm, FormFault.NothingInIt);
+            {
+                // No count is "can't tell" and never nobody, so it stays a failure, and the log says what stood there.
+                throw new ReadingFailedException(isCut ? ReadingFailure.CutShort : ReadingFailure.NotTheForm)
+                {
+                    Fault = FormFault.NothingInIt,
+                    Shape = FormShape.Tell(root)
+                };
+            }
 
             return new StoryReading(count, isWriting, _persons, _others, changed, cannotSee)
             {
@@ -59,8 +66,6 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             };
         }
     }
-
-    private static ReadingFailedException Fail(ReadingFailure why, FormFault fault) => new(why) { Fault = fault };
 
     /// <summary>Notes a fault by which something that is there may be missing.</summary>
     private void NoteLost(FormFault fault)

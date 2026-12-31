@@ -16,12 +16,27 @@ namespace Nagwag.Bench.Cli.Thinking;
 internal static class ModelRefusals
 {
     /// <summary>
-    /// How Claude's provider words a balance that is used up, which it also sends as a bad request and not only as a
-    /// payment that is required.
+    /// How the providers name a balance that is used up or a spending limit that is reached. They send it with the
+    /// status of a bad request or of too many requests, so the status alone doesn't tell it.
     /// </summary>
-    private const string NoCreditWords = "credit balance is too low";
+    private static readonly IReadOnlyList<string> NoMoneyWords =
+    [
+        // Claude's: the balance, the limits a person sets for the account or a workspace, and the account's own cap.
+        "credit balance is too low",
+        "reached your specified API usage limits",
+        "reached your specified workspace API usage limits",
+        "enforced_spend_limit_reached",
+        // OpenAI's: the balance, and the limits of an organization, a project or a key.
+        "insufficient_quota",
+        "credit_balance_exhausted",
+        "spend_limit_exceeded",
+        "organization_usage_limit_exceeded"
+    ];
 
-    /// <summary>What this failure was. An account limit the framework named counts as credit used up.</summary>
+    /// <summary>
+    /// What this failure was. An account limit the framework named counts as credit used up. Ollama's client drops the
+    /// words of a refusal for too many requests, so its cloud's used-up plan isn't told from a busy minute.
+    /// </summary>
     public static ModelRefusal Of(Exception failure) => failure switch
     {
         AccountLimitException => ModelRefusal.CreditUsedUp,
@@ -37,9 +52,13 @@ internal static class ModelRefusals
     private static ModelRefusal Of(HttpStatusCode status, string words) => status switch
     {
         HttpStatusCode.PaymentRequired => ModelRefusal.CreditUsedUp,
-        HttpStatusCode.BadRequest when words.Contains(NoCreditWords, StringComparison.OrdinalIgnoreCase) =>
+        HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests when NamesNoMoney(words) =>
             ModelRefusal.CreditUsedUp,
         HttpStatusCode.BadRequest => ModelRefusal.BadRequest,
         _ => ModelRefusal.Other
     };
+
+    /// <summary>Whether a provider's error says that there is no money for the request.</summary>
+    private static bool NamesNoMoney(string words) =>
+        NoMoneyWords.Any(one => words.Contains(one, StringComparison.OrdinalIgnoreCase));
 }

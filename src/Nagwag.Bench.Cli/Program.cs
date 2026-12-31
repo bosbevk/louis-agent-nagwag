@@ -22,6 +22,7 @@ using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Keeping;
 using Nagwag.Bench.Cli.Photos.Recording;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Reaching;
@@ -30,8 +31,9 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
-using Nagwag.Bench.Cli.Starting.Sections.Warming;
+using Nagwag.Bench.Cli.Starting.Sections.Waking;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
@@ -40,10 +42,14 @@ using Nagwag.Bench.Cli.Warming;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 
-// Usage: Nagwag.Bench.Cli ["one question"], or dotnet run from this folder. With no question it opens a chat.
+// Usage: Nagwag.Bench.Cli [--settings <file>] ["one question"], or dotnet run from this folder. With no question it
+// opens a chat.
 ConsoleWindow.Name(MessageText.Format(BenchUserText.ChatName));
 
+if (!SettingsFile.TryTake(args, out var laid, out args))
+    return Stop(MessageText.Format(SettingUserText.SettingsFileNotNamed));
 // The chat asks its first argument alone, so words without quotes would lose all but one.
 if (!WatchTestArguments.TryTake(args, out var testFolder, out args))
     return Stop(MessageText.Format(BenchUserText.TestRecordingUsage));
@@ -72,7 +78,7 @@ try
 {
     // Read here and handed on: a file changed while the Eye is asked how it is can then never end the chat in a crash.
     // The settings are the program's own, from its folder, wherever it was started from.
-    builder = BenchHost.CreateBuilder(out limits, ProgramFolder.BuilderSettings(AppContext.BaseDirectory));
+    builder = BenchHost.CreateBuilder(out limits, ProgramFolder.BuilderSettings(AppContext.BaseDirectory), laid);
     lineTo = EyeLineOptions.ReadFrom(builder.Configuration);
 }
 catch (DamagedSettingsException damaged)
@@ -85,6 +91,9 @@ ProgramFolder.PlaceLogs(builder.Configuration, builder.Environment.ContentRootPa
 ProgramFolder.PlacePaths(builder.Configuration, builder.Environment.ContentRootPath);
 logFolder = builder.Configuration["Agent:LogDirectory"] is { Length: > 0 } set ? set : logFolder;
 if (BenchComposition.FindWhyNoModel(builder.Configuration) is { } missing) return Stop(missing);
+// Before the window is named for the pair, so its title never names a model that isn't the one that runs.
+if (await ModelServers.FindWrongAsync(builder.Configuration) is { } notRunning) return Stop(notRunning);
+if (laid is not null) ConsoleWindow.Name(AgentModels.NameWindow(builder.Configuration));
 
 // Which Eye this is, shown to the person before the first question, and whether it can turn, which says what tools the
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
@@ -94,22 +103,8 @@ var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
 // With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends. Somebody at the
 // keyboard with no question typed yet waits for an Eye that isn't on, and stops waiting with Ctrl+C.
 await using var line = EyeLine.ForThisComputer(eye, lineTo);
-EyeArrival arrival;
-using (var key = new StopKey())
-{
-    var wait = new EyeWait(line.OpenAsync, () => EyeHealthReader.ReadOpeningAsync(eye, limits.Health), lineTo,
-        TimeProvider.System);
-    try
-    {
-        arrival = await wait.ArriveAsync(!SingleQuestion.IsIn(args) && !Console.IsInputRedirected,
-            () => Console.WriteLine(MessageText.Format(BenchUserText.EyeNotOnYet)), key.Pressed);
-    }
-    catch (OperationCanceledException) when (key.Pressed.IsCancellationRequested)
-    {
-        return 1;
-    }
-}
-
+if (await ChatStart.WaitForEyeAsync(line, lineTo, () => EyeHealthReader.ReadOpeningAsync(eye, limits.Health),
+        keepsTrying: !SingleQuestion.IsIn(args) && !Console.IsInputRedirected) is not { } arrival) return 1;
 if (arrival.Opening is not { } opening) return Stop(ChatOpening.DescribeDeadLine(arrival.Line, lineTo));
 // Without its health nobody knows which tools it has. What failed is for the log, which the chat hasn't opened yet, so
 // it is written there as a crash is, and the person reads only what to do.
@@ -145,16 +140,17 @@ try
     }
 
     // Only a chat listens, and only to sensors that are there, so nothing else could ever wake the AI.
-    var looksByItself = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
-                        parts.Sensors is not NoticingSensors.None;
-    // Read as the framework will read it. A turn of the woken AI has a limit in money, which holds no model whose
-    // price nobody knows, so that one is never woken. Where none could be woken, no price is looked for.
+    var wakes = LookSwitch.IsOn(builder.Configuration) && !SingleQuestion.IsIn(args) &&
+                parts.Sensors is not NoticingSensors.None;
+    // Read as the framework will read it, for a line that says whose cost can't be counted. A single question shows no
+    // such line, so for one no price is looked for.
     var core = CoreSettingsBinding.From(builder.Configuration);
-    var prices = looksByItself ? await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host) : null;
-    var model = ChosenModel.From(builder.Configuration, prices);
-    var wakes = looksByItself && model.HasPrice;
+    var prices = SingleQuestion.IsIn(args)
+        ? null
+        : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
+    var models = AgentModels.From(builder.Configuration, prices);
     var stamp = BuildStampReader.ReadOwn();
-    await using var test = WatchTestRecording.Start(testFolder, stamp, model.Name);
+    await using var test = WatchTestRecording.Start(testFolder, stamp, models.Looking.Name);
     if (test is not null)
     {
         var destination = new TestRecordingOnHoles(test.Folder);
@@ -165,10 +161,16 @@ try
         Console.Error.WriteLine(MessageText.Format(BenchUserText.TestRecordingUnavailable));
     }
 
+    // What the watch looks at goes in it, and what a person asks for, in a single question too. Each start clears it.
+    await using var kept = new KeptPhotos(KeptPhotosOptions.ReadFrom(builder.Configuration),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        (models.Looking.Name, models.Manager.Name), TimeProvider.System);
+
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
-        canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record);
+        canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record,
+        keeper: kept);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -194,8 +196,7 @@ try
         };
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
-        SingleQuestion.IsIn(args) ? new ModelWarmthOptions()
-            : ModelWarmthOptions.ReadFrom(builder.Configuration, core.Llm.Profile));
+        SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -208,14 +209,19 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                kept.Say = listening.SayBeside;
                 warming.Start();
                 line.Keep();
             }
         };
     Console.SetIn(lines);
-    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, model, looksByItself,
-        ConsoleWindow.IsPlain());
-    var look = ChatLook.Of(opening) with { Version = VersionLine.Of(stamp, TimeProvider.System) };
+    var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
+        ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
+    if (!SingleQuestion.IsIn(args)) said = $"{said}\n{kept.Describe()}";
+    var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
+    {
+        Version = VersionLine.Of(stamp, TimeProvider.System)
+    };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     if (!lines.HasEnded) return 0;
 

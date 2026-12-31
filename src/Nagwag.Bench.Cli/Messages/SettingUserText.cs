@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Holes;
+using Nagwag.Bench.Cli.Messages.Holes.Agents;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Messages.Holes.Servers;
 
 namespace Nagwag.Bench.Cli.Messages;
 
@@ -19,6 +21,25 @@ public enum SettingUserText
         """)]
     [Holes(typeof(NoSettingsFileHoles))]
     NoSettingsFile,
+
+    [Description("Write the name of one settings file after --settings, such as --settings haiku-sonnet.json.")]
+    SettingsFileNotNamed,
+
+    [Description("""
+        There is no settings file {File}.
+
+        After --settings goes the name of a file in this program's folder, or a whole path.
+        """)]
+    [Holes(typeof(SettingsFileNotThereHoles))]
+    SettingsFileNotThere,
+
+    [Description("""
+        {Key} stands in the settings file named after --settings, and a key never goes in such a file.
+        Take it out there. If you need it, keep it in your user secrets, from the chat's project folder:
+          dotnet user-secrets set "{Key}" "<your key>"
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SecretInSettingsFile,
 
     [Description("""
         {Failure}
@@ -105,6 +126,57 @@ public enum SettingUserText
     [Description("This program can't talk to {Provider}. It can talk to {Known}.")]
     [Holes(typeof(UnknownProviderHoles))]
     UnknownProvider,
+
+    [Description("""
+        {Key} names no model I know. It may be {Known}, or blank for the one Llm:Profile names.
+        Mend it, wherever you set it.
+        """)]
+    [Holes(typeof(UnknownProfileHoles))]
+    UnknownProfile,
+
+    [Description("""
+        {Key} names a model that can't see photos, and the Looking agent reads them. Name one that can,
+        or leave it blank for the one Llm:Profile names.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    LookingAgentCantSee,
+
+    [Description("""
+        {Key} keeps your photos on this PC, but the Looking agent runs on {Profile}, which isn't a model on this PC.
+        So I haven't started, and no photo went anywhere.
+
+        Set Agents:LookingAgent:Profile to a model on this PC, or mend the address of that profile.
+        If your photos may leave this PC, set {Key} to false.
+        """)]
+    [Holes(typeof(LookingElsewhereHoles))]
+    LookingAgentElsewhere,
+
+    [Description("""
+        The model {Model} isn't running: nothing answers at {Address} on this computer.
+
+        Start it in a window of its own, wait until it is loaded, and then start me again:
+          {Command}
+        """)]
+    [Holes(typeof(ModelServerSilentHoles))]
+    ModelServerSilent,
+
+    [Description("""
+        The server at {Address} runs {Running}, and these settings ask for {Model}.
+
+        Stop that server, start the right one in a window of its own, wait until it is loaded, and then start me again:
+          {Command}
+        """)]
+    [Holes(typeof(ModelServerRunsAnotherHoles))]
+    ModelServerRunsAnother,
+
+    [Description("""
+        Something answers at {Address}, but it doesn't say that it runs {Model}. It may still be loading.
+
+        Try again in a minute. If it stays so, stop what runs there and start this in a window of its own:
+          {Command}
+        """)]
+    [Holes(typeof(ModelServerSilentHoles))]
+    ModelServerUnread,
 
     [Description("{Key} is missing or blank: a model that speaks OpenAI's way needs its address.")]
     [Holes(typeof(SettingKeyHoles))]

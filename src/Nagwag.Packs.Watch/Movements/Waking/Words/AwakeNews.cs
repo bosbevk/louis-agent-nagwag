@@ -52,6 +52,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public bool IsOlder { get; init; }
 
+    /// <summary>
+    /// When what stops the looking began, for a line that says once more that it still does; none for any other line.
+    /// </summary>
+    public DateTimeOffset? Since { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

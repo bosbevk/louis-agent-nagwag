@@ -21,17 +21,19 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="visit">The visit that goes on.</param>
 /// <param name="limits">How long the program waits for the AI's words.</param>
 /// <param name="clock">The time.</param>
-/// <param name="brake">The day's brake, which stops the photos too.</param>
 /// <param name="quiet">Whether the person asked for quiet.</param>
 /// <param name="ending">The end of the chat.</param>
 internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock, DayBrake brake, Quietness quiet, CancellationToken ending)
+    TimeProvider clock, Quietness quiet, CancellationToken ending)
 {
     /// <summary>What looks on while the AI answers.</summary>
-    private readonly LooksBeside _beside = new(parts, teller, visit, brake, limits, clock, quiet, ending);
+    private readonly LooksBeside _beside = new(parts, teller, visit, limits, clock, quiet, ending);
 
-    /// <summary>The optional action reading, which uses this same turn's permissions and spending brake.</summary>
-    private readonly VisitAction _action = new(parts, brake, limits, DoingLimits.Watch, clock);
+    /// <summary>
+    /// The optional action reading. A burst reads through this same one, so a request the provider doesn't take is
+    /// learned once.
+    /// </summary>
+    public VisitAction Action { get; } = new(parts, limits, DoingLimits.Watch, clock);
 
     /// <summary>The turn as the looks beside it have it; none before it had a look of its own.</summary>
     private TurnBeside? _turn;
@@ -42,32 +44,25 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>Whether a look follows that no sensor asked for.</summary>
     private bool _isExtra;
 
-    /// <summary>
-    /// What a model was asked last. Once the turn is over it is done, or it is what was left behind and may still cost.
-    /// </summary>
-    public Task Running => Task.WhenAll(_running, _turn is null ? Task.CompletedTask : _beside.Running);
-
-    private Task _running = Task.CompletedTask;
-
     /// <summary>Whether the turn's look showed something that has to be told and wasn't yet.</summary>
     public bool HasDue => _steps is { HasDue: true };
+
+    /// <summary>Whether the turn's photo showed nobody and nothing new, so the AI wasn't woken for it.</summary>
+    public bool SawNothing { get; private set; }
 
     /// <summary>One turn: a look, and the AI's own turn when that is needed.</summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="call">What the AI would be told, but for the look.</param>
     /// <param name="word">The room for the first word about the visit.</param>
-    /// <param name="cost">What the turn costs so far.</param>
     /// <param name="stop">
     /// The stop of the turn, which also comes with quiet. A model that takes no notice of it is left behind.
     /// </param>
-    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, ITurnCost cost,
-        CancellationToken stop)
+    public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, CancellationToken stop)
     {
-        (_steps, _turn, _running) = (null, null, Task.CompletedTask);
+        (_steps, _turn, SawNothing) = (null, null, false);
         if (parts.Story is not { } story)
         {
-            _running = parts.Host.WakeAsync(call, stop);
-            await _running.WaitAsync(stop);
+            await parts.Host.WakeAsync(call, stop).WaitAsync(stop);
             return;
         }
 
@@ -75,11 +70,10 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         _beside.Begin(story, call.IsNewVisit);
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
             () => teller.Signs.Sensors is SensorsNow.Nothing, stop);
-        _running = looking;
         if (await looking.WaitAsync(stop) is not { } look) return;
 
         parts.Log.WriteLook(movementAt, look);
-        _turn = new TurnBeside(story, movementAt, call.Moved, cost,
+        _turn = new TurnBeside(story, movementAt, call.Moved,
             one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word));
         var steps = _steps = _turn.TellerOf(look);
         var needsWords = _beside.TakeOwedWords() || look.NeedsWords;
@@ -89,20 +83,18 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
         if (!waitsForWords && needsWords) steps.TellDue(movementAt, call.Moved);
         var waitStarted = clock.GetTimestamp();
-        Task<DoingReading?> actionRead = look.Seen.Seen is { } photo && !teller.Money.IsOutOfCredit
-            ? _action.ReadAsync(story, photo, cost, stop)
-            : Task.FromResult<DoingReading?>(null);
-        _running = actionRead;
-        var action = await actionRead;
+        var action = look.Seen.Seen is { } photo && !teller.Money.IsOutOfCredit
+            ? await Action.ReadAsync(story, photo, stop)
+            : null;
         stop.ThrowIfCancellationRequested();
         if (!needsWords && action is null)
         {
+            SawNothing = look.ShowsNothing;
             parts.Turn.TryConclude(Finding.NothingNew, "", stop);
             return;
         }
 
         var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory(), action) }, stop);
-        _running = words;
         if (waitsForWords)
         {
             var wait = limits.ReadVisitActions ? limits.WordsWithin - clock.GetElapsedTime(waitStarted)
@@ -131,7 +123,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         if (parts.Story is not { } story) return false;
 
         // With nothing to read them, the Eye takes no photos either.
-        if (brake.IsReached || teller.Money.IsOutOfCredit) story.Pace.Rest();
+        if (teller.Money.IsOutOfCredit) story.Pace.Rest();
         if (!looked || _steps is null) return false;
         if (sensorsNotice) return story.WantsAnother || _beside.OwesWords;
 

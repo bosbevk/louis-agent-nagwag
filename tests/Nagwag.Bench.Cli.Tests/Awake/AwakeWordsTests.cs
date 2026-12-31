@@ -243,8 +243,6 @@ public sealed class AwakeWordsTests
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:00  I've stopped looking: I've looked as much as I may in 24 hours. The sensors still notice.",
-                "22:00  I've used most of the looking I may do in 24 hours.",
                 "22:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
@@ -258,14 +256,28 @@ public sealed class AwakeWordsTests
                 "22:00  I'm too slow with this photo. Have a look yourself.",
                 "22:00  I can see again.",
                 "22:00  I couldn't tell what it was. Have a look yourself.",
-                "22:00  I can't look any more, the credit is used up.",
-                "22:00  I can look again: there is credit."
+                "22:00  I can't look any more: the AI's credit is used up or its limit is reached. The sensors " +
+                "still notice. I try again when something moves.",
+                "22:00  I can look again: the AI takes my photos again."
             ]));
             // What the Eye said names a tool and a state, so the person never reads it.
             const string eyeSaid = "camera_capture_frame isn't allowed while the camera is in Watching";
             Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, eyeSaid)), Is.EqualTo(
                 "22:00  I couldn't take a photo just now."));
         });
+    }
+
+    /// <summary>
+    /// That there is still no credit is said with when it began, and with the date when that wasn't today.
+    /// </summary>
+    [TestCase(-50, "21:10")]
+    [TestCase(-24 * 60, "9 January 22:00")]
+    public void NoCreditSaidAgain_SaysSinceWhen(int minutes, string since)
+    {
+        var news = new AwakeNews(At, null, NoLook.NoCredit) { Since = At.AddMinutes(minutes) };
+
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(
+            $"22:00  I still can't look, since {since}: the AI's credit is used up or its limit is reached."));
     }
 
     /// <summary>A look that failed is said to be tried again only when another one follows.</summary>

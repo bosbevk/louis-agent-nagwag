@@ -13,6 +13,9 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
     /// <summary>Where this still was in the camera's order of asks in this chat.</summary>
     public long CaptureSequence { get; init; }
 
+    /// <summary>When the ask went out on the desktop's steady clock, to judge an observation's age.</summary>
+    internal long? AskedAt { get; init; }
+
     /// <summary>
     /// What the Eye told of the strip under it, or none when it told nothing that can be read or that fits the picture.
     /// </summary>

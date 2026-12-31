@@ -1,9 +1,8 @@
 using System.Globalization;
-using LouisAgent.Core.Config;
 using LouisAgent.Core.Config.Choices;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -20,14 +19,17 @@ public sealed record AwakeOptions
     /// <summary>Where the settings sit in the program's configuration.</summary>
     public const string Section = "Awake";
 
-    /// <summary>What looking may cost in 24 hours, in US dollars.</summary>
-    public decimal DayDollars { get; init; } = WakeLimits.Default.DayDollars;
-
-    /// <summary>How many looks 24 hours hold of a model that has no price.</summary>
-    public int DayLooks { get; init; } = WakeLimits.Default.DayLooks;
+    /// <summary>
+    /// The limits on money that a person's own file may still name. The model's provider holds what looking may cost,
+    /// so here they set nothing.
+    /// </summary>
+    private static IReadOnlyList<string> HeldByTheProvider { get; } = ["DayDollars", "DayLooks", "TurnDollars"];
 
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
+
+    /// <summary>The longest pause before a look by itself while photos show nobody; none for no pause.</summary>
+    public TimeSpan LongestPause { get; init; } = WakeLimits.Default.LongestPause;
 
     /// <summary>How long until the person is told the same reason once more for why nobody could look.</summary>
     public TimeSpan NoLookToldAgainAfter { get; init; } = WakeLimits.Default.NoLookToldAgainAfter;
@@ -62,7 +64,10 @@ public sealed record AwakeOptions
     /// <summary>Whether the watch may ask what somebody is doing across previously taken photos.</summary>
     public bool ReadVisitActions { get; init; } = WakeLimits.Default.ReadVisitActions;
 
-    /// <summary>How hard a model thinks for its looks and for the AI's turn, whatever its profile says.</summary>
+    /// <summary>
+    /// How hard a model thinks for its looks and for the AI's turn, whatever its profile says. An agent's own effort
+    /// goes before it.
+    /// </summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
     /// <summary>The most tools one turn may call.</summary>
@@ -72,9 +77,6 @@ public sealed record AwakeOptions
     /// How many looks one turn has at its one photo; none when the person wrote none, and it has the most that fit.
     /// </summary>
     public int? Looks { get; init; }
-
-    /// <summary>What one turn may cost, in US dollars.</summary>
-    public decimal TurnDollars { get; init; } = WakeLimits.Default.TurnDollars;
 
     /// <summary>The most letters of its answer that are shown.</summary>
     public int AnswerLetters { get; init; } = WakeLimits.Default.AnswerLetters;
@@ -88,10 +90,10 @@ public sealed record AwakeOptions
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<AwakeOptions>> Rules =>
     [
-        SettingRule<AwakeOptions>.For(nameof(DayDollars), options => options.DayDollars, WakeLimits.DayDollarsRange),
-        SettingRule<AwakeOptions>.For(nameof(DayLooks), options => options.DayLooks, WakeLimits.DayLooksRange),
         SettingRule<AwakeOptions>.For(nameof(NextLookAfter), options => options.NextLookAfter,
             WakeLimits.NextLookAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(LongestPause), options => options.LongestPause,
+            WakeLimits.LongestPauseRange),
         SettingRule<AwakeOptions>.For(nameof(NoLookToldAgainAfter), options => options.NoLookToldAgainAfter,
             WakeLimits.NoLookToldAgainAfterRange),
         SettingRule<AwakeOptions>.For(nameof(StillLookingEvery), options => options.StillLookingEvery,
@@ -114,13 +116,15 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
-        SettingRule<AwakeOptions>.For(nameof(TurnDollars), options => options.TurnDollars,
-            WakeLimits.TurnDollarsRange),
         SettingRule<AwakeOptions>.For(nameof(AnswerLetters), options => options.AnswerLetters,
             WakeLimits.AnswerLettersRange),
         SettingRule<AwakeOptions>.For(nameof(PhotosKept), options => options.PhotosKept, WakeLimits.PhotosKeptRange),
         SettingRule<AwakeOptions>.For(nameof(PhotoBytes), options => options.PhotoBytes, WakeLimits.PhotoBytesRange)
     ];
+
+    /// <summary>Which of the old limits on money are still written, by their whole names, whatever they hold.</summary>
+    public static IReadOnlyList<string> FindOldLimits(IConfiguration settings) =>
+        SettingsSection.FindWritten(settings, Section, HeldByTheProvider);
 
     /// <summary>The settings, at their defaults where nobody set one.</summary>
     /// <param name="settings">The program's settings.</param>
@@ -128,7 +132,7 @@ public sealed record AwakeOptions
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static AwakeOptions ReadFrom(IConfiguration settings, TimeSpan onePicture)
     {
-        var options = SettingsSection.Read(settings, Section, Rules);
+        var options = SettingsSection.Read(settings, Section, Rules, HeldByTheProvider);
         RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
             $"{Section}:{nameof(NextLookAfter)}");
         // In a turn shorter than this a slow reading would never come to its end, and nothing would be told of it.
@@ -140,7 +144,6 @@ public sealed record AwakeOptions
         const string besides = $"{Section}:{nameof(Looks)}";
         RequireRoom(nameof(ToolCalls), options.ToolCalls, WakeLimits.LeastCallsFor(looks), besides);
         RequireRoom(nameof(TurnTime), options.TurnTime, WakeLimits.LeastTimeFor(looks, onePicture), besides);
-        RequireRoom(nameof(TurnDollars), options.TurnDollars, WakeLimits.LeastDollarsFor(looks), besides);
         return options;
     }
 
@@ -161,9 +164,8 @@ public sealed record AwakeOptions
     /// <param name="onePicture">How long the reader may take over a turn's picture.</param>
     public WakeLimits ToLimits(EventPhotoLimits photo, bool givesPlaces, TimeSpan onePicture) => WakeLimits.Default with
     {
-        DayDollars = DayDollars,
-        DayLooks = DayLooks,
         NextLookAfter = NextLookAfter,
+        LongestPause = LongestPause,
         NoLookToldAgainAfter = NoLookToldAgainAfter,
         StillLookingEvery = StillLookingEvery,
         StillTryingEvery = StillTryingEvery,
@@ -175,10 +177,9 @@ public sealed record AwakeOptions
         WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         WordsWithin = WordsWithin,
-        Thinking = new LlmOptions { Thinking = Thinking }.ResolveThinking() ?? ReasoningEffort.None,
+        Thinking = AgentChoice.ReasoningOf(Thinking),
         ToolCalls = ToolCalls,
-        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, TurnDollars, givesPlaces, onePicture),
-        TurnDollars = TurnDollars,
+        LooksInATurn = Looks ?? WakeLimits.MostLooksFor(ToolCalls, TurnTime, givesPlaces, onePicture),
         AnswerLetters = AnswerLetters,
         PhotosKept = PhotosKept,
         PhotoBytes = PhotoBytes,

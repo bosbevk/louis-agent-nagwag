@@ -34,7 +34,7 @@ internal sealed class ChatProgram : IDisposable
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
         "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__",
-        "EyeLine__", "ModelPictures__", "ModelWarmth__"
+        "EyeLine__", "ModelPictures__", "ModelWarmth__", "ModelServers__", "Agents__", "KeptPhotos__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -98,11 +98,15 @@ internal sealed class ChatProgram : IDisposable
         start.Environment["LOCALAPPDATA"] = Path.Combine(Folder, "data");
         // The person's user secrets are read in every environment, so the program looks for them there too.
         start.Environment["APPDATA"] = Path.Combine(Folder, "roaming");
+        // Nor is anything of the person's own kept events ever cleared away by a test.
+        start.Environment["KeptPhotos__Folder"] = Path.Combine(Folder, "events");
         start.Environment["Agent__LogDirectory"] = Path.Combine(Folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.
         start.Environment["Agent__RatesUrl"] = nowhere;
         start.Environment["Llm__Profiles__anthropic__Endpoint"] = nowhere;
+        // A person's own model may really run at the address this one is committed with.
+        start.Environment["Llm__Profiles__gemma__Endpoint"] = nowhere;
         start.Environment[EyeAddressVariable] = nowhere;
         // With nothing at that address the program would open a line to the Eye on the bench with the person's ssh.
         start.Environment["EyeLine__Host"] = "";

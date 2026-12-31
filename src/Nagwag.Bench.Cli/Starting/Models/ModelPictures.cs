@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Starting.Models;
@@ -23,6 +25,8 @@ internal static class ModelPictures
     private const string LongestSide = "LongestSide";
     private const string MostTokens = "MostTokens";
     private const string LookSide = "LookSide";
+    private const string PacketPhotos = "PacketPhotos";
+    private const string PacketAnswerTokens = "PacketAnswerTokens";
 
     /// <summary>What is known of this profile's model.</summary>
     /// <exception cref="DamagedSettingsException">It holds a word that says none of the three.</exception>
@@ -52,21 +56,21 @@ internal static class ModelPictures
     /// photo as it was taken, which is so unless a person wrote a size.
     /// </summary>
     /// <exception cref="DamagedSettingsException">What is written there is no size, or none that is taken.</exception>
-    public static int? LookSideOf(IConfiguration settings, string profile)
-    {
-        var name = ConfigurationPath.Combine(Section, profile, LookSide);
-        if (string.IsNullOrWhiteSpace(settings[name])) return null;
+    public static int? LookSideOf(IConfiguration settings, string profile) =>
+        ReadNumber(settings, profile, LookSide, ReadingLimits.FirstSideRange);
 
-        var range = ReadingLimits.FirstSideRange;
-        var holes = new SettingRangeHoles(name, range.Least.ToString(CultureInfo.InvariantCulture),
-            range.Most.ToString(CultureInfo.InvariantCulture));
-        if (!int.TryParse(settings[name], CultureInfo.InvariantCulture, out var side))
-            throw new DamagedSettingsException(SettingUserText.SettingUnread, holes);
+    /// <summary>
+    /// How many photos this profile's model reads of a packet, the newest among them; none when it gets the collage of
+    /// all the earlier ones and then the newest, which is so unless a person wrote a number.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">What is written there is no number that is taken.</exception>
+    public static int? PacketPhotosOf(IConfiguration settings, string profile) =>
+        ReadNumber(settings, profile, PacketPhotos, WakeLimits.PacketPhotosRange);
 
-        return range.Allows(side)
-            ? side
-            : throw new DamagedSettingsException(SettingUserText.SettingOutsideRange, holes);
-    }
+    /// <summary>The most tokens this profile's model may answer about a packet; none leaves it at the usual.</summary>
+    /// <exception cref="DamagedSettingsException">What is written there is no number that is taken.</exception>
+    public static int? PacketAnswerTokensOf(IConfiguration settings, string profile) =>
+        ReadNumber(settings, profile, PacketAnswerTokens, WakeLimits.PacketAnswerTokensRange);
 
     /// <summary>Refuses a setting nobody has and a word nobody knows, for every profile named there.</summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
@@ -74,13 +78,32 @@ internal static class ModelPictures
     {
         foreach (var profile in settings.GetSection(Section).GetChildren())
         {
-            string[] known = [CanSee, Places, LongestSide, MostTokens, LookSide];
+            string[] known =
+                [CanSee, Places, LongestSide, MostTokens, LookSide, PacketPhotos, PacketAnswerTokens];
             SettingsSection.RequireOnly(settings, profile.Path,
                 [.. known.Select(name => ConfigurationPath.Combine(profile.Path, name))]);
             SightOf(settings, profile.Key);
             PlacesOf(settings, profile.Key);
             LookSideOf(settings, profile.Key);
+            PacketPhotosOf(settings, profile.Key);
+            PacketAnswerTokensOf(settings, profile.Key);
         }
+    }
+
+    /// <summary>A whole number of this profile's within its range; none when nobody wrote one.</summary>
+    private static int? ReadNumber(IConfiguration settings, string profile, string setting, AllowedRange<int> range)
+    {
+        var name = ConfigurationPath.Combine(Section, profile, setting);
+        if (string.IsNullOrWhiteSpace(settings[name])) return null;
+
+        var holes = new SettingRangeHoles(name, range.Least.ToString(CultureInfo.InvariantCulture),
+            range.Most.ToString(CultureInfo.InvariantCulture));
+        if (!int.TryParse(settings[name], CultureInfo.InvariantCulture, out var number))
+            throw new DamagedSettingsException(SettingUserText.SettingUnread, holes);
+
+        return range.Allows(number)
+            ? number
+            : throw new DamagedSettingsException(SettingUserText.SettingOutsideRange, holes);
     }
 
     /// <summary>A size that has to be there: a whole number above 0.</summary>

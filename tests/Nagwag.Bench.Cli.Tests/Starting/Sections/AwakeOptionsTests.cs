@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Sections.Waking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Testing;
 
@@ -16,21 +17,19 @@ public sealed class AwakeOptionsTests
     [Test]
     public void EachSetting_FillsItsOwnLimit()
     {
-        var limits = ChatLimits.ReadFrom(Set(("DayDollars", "10"), ("DayLooks", "200"),
-            ("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
-            ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"), ("TurnDollars", "0.01"),
+        var limits = ChatLimits.ReadFrom(Set(("NextLookAfter", "00:00:30"), ("VisitOverAfter", "00:09:00"),
+            ("WaitForPerson", "00:04:00"), ("TurnTime", "00:00:50"), ("ToolCalls", "5"),
             ("AnswerLetters", "300"), ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
             ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"),
             ("SameStepAgainAfter", "00:02:00"), ("PhotoEvery", "00:00:03"), ("ReadVisitActions", "true"),
-            ("Thinking", "Low"))).Waking;
+            ("Thinking", "Low"), ("LongestPause", "00:00:25"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(4), TimeSpan.FromSeconds(50), 5,
-            0.01m, 300, 40, 67108864)
+            300, 40, 67108864)
         {
             LooksInATurn = 3,
-            DayDollars = 10,
-            DayLooks = 200,
             NextLookAfter = TimeSpan.FromSeconds(30),
+            LongestPause = TimeSpan.FromSeconds(25),
             StillTryingEvery = TimeSpan.FromSeconds(30),
             WordsWithin = TimeSpan.FromSeconds(7),
             FullLookEvery = TimeSpan.FromSeconds(20),
@@ -48,6 +47,26 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
+    /// A file from when the program itself held what looking cost still starts it, whatever those three say, and they
+    /// change nothing. They are found, so the person can be told. Any other setting nobody has is refused as ever.
+    /// </summary>
+    [Test]
+    public void TheMoneyLimitsOfAnOlderFile_StopNoStart_AndLimitNothing()
+    {
+        var older = Set(("DayDollars", "500"), ("daylooks", "1"), ("TurnDollars", ""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(AwakeOptions.FindOldLimits(older),
+                Is.EqualTo(new[] { "Awake:DayDollars", "Awake:DayLooks", "Awake:TurnDollars" }));
+            Assert.That(AwakeOptions.FindOldLimits(Set(("ToolCalls", "5"))), Is.Empty);
+            Assert.That(ChatLimits.ReadFrom(older).Waking, Is.EqualTo(WakeLimits.Default));
+            Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set(("Dollars", "1"))))!
+                .Message, Does.StartWith("No setting takes Awake:Dollars"));
+        });
+    }
+
+    /// <summary>
     /// A call that is refused costs no look but is a call all the same, so the defaults leave a turn calls to spare
     /// beside its looks and its end.
     /// </summary>
@@ -60,15 +79,12 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
-    /// No setting lets it be woken, call, spend, say or keep more than the limits in code, nor say too little to tell
+    /// No setting lets it be woken, call, say or keep more than the limits in code, nor say too little to tell
     /// what it saw.
     /// </summary>
-    [TestCase("DayDollars", "101")]
-    [TestCase("DayLooks", "99")]
     [TestCase("ToolCalls", "15")]
     [TestCase("Looks", "0")]
     [TestCase("Looks", "8")]
-    [TestCase("TurnDollars", "0.03")]
     [TestCase("AnswerLetters", "601")]
     [TestCase("AnswerLetters", "239")]
     [TestCase("PhotosKept", "201")]
@@ -76,17 +92,17 @@ public sealed class AwakeOptionsTests
     [TestCase("TurnTime", "01:00:00")]
     [TestCase("StillTryingEvery", "00:00:09")]
     [TestCase("StillTryingEvery", "00:10:01")]
+    [TestCase("LongestPause", "00:01:01")]
     public void PastItsRange_ItStopsTheStart_ByName(string name, string value) =>
         Assert.That(Assert.Throws<DamagedSettingsException>(() => ChatLimits.ReadFrom(Set((name, value))))!.Message,
             Does.StartWith($"Awake:{name} is outside its range"));
 
     /// <summary>
-    /// Looks that a turn has no calls, time or money for stop the start, with the setting that is too small and the
-    /// least it has to be.
+    /// Looks that a turn has no calls or time for stop the start, with the setting that is too small and the least it
+    /// has to be.
     /// </summary>
     [TestCase("7", "ToolCalls", "7", "8")]
     [TestCase("4", "TurnTime", "00:00:44", "00:00:45")]
-    [TestCase("4", "TurnDollars", "0.009", "0.0095")]
     public void LooksThatDontFitTheTurn_StopTheStart(string looks, string name, string value, string least)
     {
         var refused = Assert.Throws<DamagedSettingsException>(() =>
@@ -143,19 +159,18 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>The fewest and the most looks each fit a turn that has just enough, the end of it counted in.</summary>
-    [TestCase("1", "2", "00:00:30", "0.005")]
-    [TestCase("7", "8", "00:01:00", "0.014")]
-    public void LooksThatJustFit_AreTaken(string looks, string calls, string time, string dollars)
+    [TestCase("1", "2", "00:00:30")]
+    [TestCase("7", "8", "00:01:00")]
+    public void LooksThatJustFit_AreTaken(string looks, string calls, string time)
     {
-        var limits = ChatLimits.ReadFrom(Set(("Looks", looks), ("ToolCalls", calls), ("TurnTime", time),
-            ("TurnDollars", dollars))).Waking;
+        var limits = ChatLimits.ReadFrom(Set(("Looks", looks), ("ToolCalls", calls), ("TurnTime", time))).Waking;
 
         Assert.That($"{limits.LooksInATurn}", Is.EqualTo(looks));
     }
 
     /// <summary>
     /// A person's own number for something else never stops the start: with no looks of their own the turn has as many
-    /// as fit, and four at most. The shipped file's model gives places as well, whose time and cost count too.
+    /// as fit, and four at most. The shipped file's model gives places as well, whose time counts too.
     /// </summary>
     [TestCase("ToolCalls", "2", 1, 1)]
     [TestCase("ToolCalls", "4", 3, 3)]
@@ -164,9 +179,6 @@ public sealed class AwakeOptionsTests
     [TestCase("TurnTime", "00:00:44", 2, 1)]
     [TestCase("TurnTime", "00:00:50", 4, 3)]
     [TestCase("TurnTime", "00:00:55", 4, 4)]
-    [TestCase("TurnDollars", "0.005", 1, 1)]
-    [TestCase("TurnDollars", "0.0095", 3, 3)]
-    [TestCase("TurnDollars", "0.01", 4, 3)]
     public void WithNoLooksOfTheirOwn_TheMostThatFitAreTaken(string name, string value, int looks, int withPlaces)
     {
         var shipped = new ConfigurationBuilder()

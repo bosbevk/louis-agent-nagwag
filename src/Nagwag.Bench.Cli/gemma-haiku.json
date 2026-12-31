@@ -1,0 +1,10 @@
+{
+  "Agents": {
+    "ManagerAgent": {
+      "Profile": "gemma"
+    },
+    "LookingAgent": {
+      "Profile": "anthropic"
+    }
+  }
+}

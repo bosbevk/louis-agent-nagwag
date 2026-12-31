@@ -79,14 +79,14 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         {
             // Words that such writing gave would go along with every later look.
             var kept = reading.WritingToYou ? reading.WithoutWords() : reading;
-            var look = kept.ToLook();
+            var (look, before) = (kept.ToLook(), _last?.Reading);
             var seen = people.Name(look, sentPeople, keepsMissed: true);
             TakePeople(kept, at, seen, PeopleInThisChat.ShowsEverybody(look), isQuiet ? 1 : MissedWhenGone);
             TakeOthers(kept, at, sentOthers.Select(other => other.Number).ToHashSet());
             TakeTheRest(kept, at);
             Forget();
             MissesSomebody = Missed.Count > 0;
-            return _last = new RoomLook(at, reading, seen, [.. _untold]) { MissesSomebody = MissesSomebody };
+            return _last = new RoomLook(at, reading, seen, [.. _untold], before) { MissesSomebody = MissesSomebody };
         }
     }
 

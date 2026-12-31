@@ -24,8 +24,10 @@ using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Reading;
 
@@ -54,57 +56,74 @@ public static class BenchComposition
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
 
     /// <summary>
-    /// The setting that should hold the key of the model the settings choose, when that is missing or blank; none when
-    /// there is a key.
+    /// The setting that should hold the key of a model one of the agents asks, when that is missing or blank; none when
+    /// each has its key.
     /// </summary>
-    public static string? FindMissingKey(IConfiguration settings)
+    public static string? FindMissingKey(IConfiguration settings) => FindKeyless(settings) is { } profile
+        ? NameOfSetting(profile, nameof(LlmOptions.ApiKey))
+        : null;
+
+    /// <summary>The first profile the agents ask that lacks the key it needs; none when none does.</summary>
+    private static string? FindKeyless(IConfiguration settings)
     {
         var models = CoreSettingsBinding.From(settings).Llm;
-        var model = models.HostProfile();
-        if (model.ApiKey is not null) return null;
-
-        _ = Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address);
-        // A provider the program hasn't got is the chat's own stop. A test's stand-in is one, and it keeps its key.
-        if (ChatProvider.Of(model.Provider)?.NeedsKey(address) == false) return null;
-
-        return NameOfSetting(models.Profile, nameof(LlmOptions.ApiKey));
+        return AgentModels.FindProfiles(settings).FirstOrDefault(profile =>
+        {
+            var model = ChosenModel.OptionsOf(models, profile);
+            _ = Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address);
+            // A provider the program hasn't got is the chat's own stop. A test's stand-in is one, and it keeps its key.
+            return model.ApiKey is null && ChatProvider.Of(model.Provider)?.NeedsKey(address) != false;
+        });
     }
 
     /// <summary>
-    /// Why the chat can't start on the model the settings choose, in words that say which setting to mend; none when it
-    /// can.
+    /// Why the chat can't start on the models the settings choose, in words that say which setting to mend; none when
+    /// it can.
     /// </summary>
     internal static string? FindWhyNoModel(IConfiguration settings)
     {
         if (!HasModel(settings)) return MessageText.Format(SettingUserText.NoModelChosen);
 
         var models = CoreSettingsBinding.From(settings).Llm;
-        var model = models.HostProfile();
-        if (ChatProvider.Of(model.Provider) is null)
+        // Both agents' here, though no photo may go out now: what finds people in a photo is no agent's model.
+        foreach (var profile in AgentsOptions.ReadFrom(settings).FindProfiles(looks: true))
         {
-            var unknown = new UnknownProviderHoles(model.Provider, ChatProvider.Names);
+            var given = ChosenModel.OptionsOf(models, profile).Provider;
+            if (ChatProvider.Of(given) is not null) continue;
+
+            var unknown = new UnknownProviderHoles(given, ChatProvider.Names);
             return MessageText.Format(SettingUserText.UnknownProvider, unknown);
         }
 
+        // The host refuses it too, where it makes the client. Here it is told before anything is asked of the Eye.
+        if (PictureConsent.IsGiven(settings) && PictureConsent.FindWhyNotTo(settings, models,
+                AgentsOptions.ReadFrom(settings).Looking.Profile) is { } leaves) return leaves;
+
         // Before the key, so nobody is asked for one that couldn't go to this address.
         if (FindWrongAddress(settings) is { } wrong) return wrong;
-        if (FindMissingKey(settings) is not { } setting) return null;
+        if (FindKeyless(settings) is not { } keyless) return null;
 
-        var noKey = new NoModelKeyHoles(model.Model, setting);
+        var noKey = new NoModelKeyHoles(ChosenModel.OptionsOf(models, keyless).Model,
+            NameOfSetting(keyless, nameof(LlmOptions.ApiKey)));
         return MessageText.Format(SettingUserText.NoModelKey, noKey);
     }
 
     /// <summary>
-    /// Why the chosen model can't be asked at the address its profile gives, in words that name the setting and never
-    /// what stands in it; none when it can.
+    /// Why a model one of the agents asks can't be asked at the address its profile gives, in words that name the
+    /// setting and never what stands in it; none when each can.
     /// </summary>
     public static string? FindWrongAddress(IConfiguration settings)
     {
         var models = CoreSettingsBinding.From(settings).Llm;
-        if (ModelAddress.FindWrong(models.HostProfile()) is not { } why) return null;
+        foreach (var profile in AgentModels.FindProfiles(settings))
+        {
+            if (ModelAddress.FindWrong(ChosenModel.OptionsOf(models, profile)) is not { } why) continue;
 
-        var address = new SettingKeyHoles(NameOfSetting(models.Profile, nameof(LlmOptions.Endpoint)));
-        return MessageText.Format(why, address);
+            var address = new SettingKeyHoles(NameOfSetting(profile, nameof(LlmOptions.Endpoint)));
+            return MessageText.Format(why, address);
+        }
+
+        return null;
     }
 
     /// <summary>What a setting of this profile is called.</summary>
@@ -133,7 +152,9 @@ public static class BenchComposition
     /// Where the program tells them something while a tool still runs. It is asked each time, since a chat may put a
     /// writer of its own in the console's place once it has started.
     /// </param>
-    /// <param name="picturesGoToTheAi">Whether a photo may go to the model, as the person's settings say.</param>
+    /// <param name="picturesGoToTheAi">
+    /// Whether a photo may go to the Looking agent's model, as the person's settings say. None goes to the Manager's.
+    /// </param>
     /// <param name="limits">The chat's limits, as the person's settings said when the program started.</param>
     /// <param name="besides">What a test names besides, such as a model of its own.</param>
     /// <param name="hasNoMotors">
@@ -147,6 +168,7 @@ public static class BenchComposition
     /// Whether the Eye has a sensor that can notice anybody, so the AI never says it watches where none can.
     /// </param>
     /// <param name="recordTestRead">Where to record reads for the test a person started, if they started one.</param>
+    /// <param name="keeper">What keeps the watch's photos and those a person asks for; none keeps none.</param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -154,7 +176,7 @@ public static class BenchComposition
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
-        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null)
+        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, IPhotoKeeper? keeper = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -164,8 +186,8 @@ public static class BenchComposition
         // and we don't ask.
         var eye = FindAddressToAsk(builder.Configuration);
         var parts = EyeParts.ReadFrom(builder.Configuration);
-        var sight = ModelPictures.SightOf(builder.Configuration,
-            CoreSettingsBinding.From(builder.Configuration).Llm.Profile);
+        var agents = AgentsOptions.ReadFrom(builder.Configuration);
+        var sight = ModelPictures.SightOf(builder.Configuration, agents.Looking.Profile);
         // No picture goes to a model that can't see, whatever the person's switch says.
         var looks = picturesGoToTheAi && sight != PictureSight.No;
         // The last is the same rule as the chat's first line, so the AI never says it watches where the start didn't.
@@ -173,42 +195,61 @@ public static class BenchComposition
             looks ? () => counted! : null, limits.Reading, limits.Health, new OneReadingAMessage().TryTake,
             hasNoMotors, limits.Waking, wakes, parts.Lacks,
             ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight,
-            PersonsMessage.FindNow, ModelRefusals.Of) { RecordTestRead = recordTestRead };
+            PersonsMessage.FindNow, ModelRefusals.Of)
+        {
+            RecordTestRead = recordTestRead,
+            PhotoKeeper = keeper
+        };
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, pack);
+            Compose(agent, pack, limits.ManagerEffort);
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
         });
 
-        // The framework's builder hands a pack no model, and its host does: the chat's own, with each request counted
-        // and priced as the chat's are. So the framework's own host is taken out, and this one is put in its place.
-        builder.Services.Replace(ServiceDescriptor.Singleton(services => AgentHost.Build(models =>
+        // The framework's builder hands a pack no model, and its host does: the Looking agent's, with each request
+        // counted and priced as the chat's are. So the framework's own host is taken out, and this one is put in its
+        // place.
+        builder.Services.Replace(ServiceDescriptor.Singleton(services =>
         {
-            counted = models.Instance;
-            return services.GetRequiredService<AgentCatalog>();
-        }, services.GetRequiredService<HostServices>(),
-            WithTheChosenAlone(services.GetRequiredService<CoreSettings>()))));
+            var chosen = WithTheChosenAlone(services.GetRequiredService<CoreSettings>(), agents, looks);
+            return AgentHost.Build(models =>
+            {
+                // Every photo goes out by this client, so where photos stay here none is made that leads elsewhere.
+                var leaves = PictureConsent.FindWhyNotTo(builder.Configuration, chosen.Llm, agents.Looking.Profile);
+                if (looks && leaves is not null) throw new DamagedSettingsException(leaves);
+
+                counted = looks && agents.Looking.Profile != agents.Manager.Profile
+                    ? models.Named(agents.Looking.Profile)
+                    : models.Instance;
+                return services.GetRequiredService<AgentCatalog>();
+            }, services.GetRequiredService<HostServices>(), chosen);
+        }));
         return pack;
     }
 
     /// <summary>
-    /// These settings with the chosen model's profile alone. The framework makes a client for every profile it is
-    /// given, so a profile nobody chose would stop the start for a key nobody needs.
+    /// These settings with the agents' profiles alone, the chat on the Manager's. The framework makes a client for
+    /// every profile it is given, so a profile nobody asks would stop the start for a key nobody needs.
     /// </summary>
-    private static CoreSettings WithTheChosenAlone(CoreSettings settings)
+    private static CoreSettings WithTheChosenAlone(CoreSettings settings, AgentsOptions agents, bool looks)
     {
-        var models = settings.Llm;
-        if (!models.Profiles.TryGetValue(models.Profile, out var chosen)) return settings;
+        var profiles = settings.Llm.Profiles;
+        if (!profiles.ContainsKey(agents.Manager.Profile)) return settings;
 
-        var alone = new LlmSettings { Profile = models.Profile, Profiles = new() { [models.Profile] = chosen } };
+        var alone = new LlmSettings
+        {
+            Profile = agents.Manager.Profile,
+            Profiles = agents.FindProfiles(looks).ToDictionary(profile => profile, profile => profiles[profile])
+        };
         return settings with { Llm = alone };
     }
 
     /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>
     internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
-        new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking);
+        new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking,
+            limits.ManagerEffort);
 
     /// <summary>Whether this address is this computer's own.</summary>
     // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
@@ -219,10 +260,14 @@ public static class BenchComposition
     /// <c>agent.Anthropic()</c>, <c>Ollama()</c> and <c>OpenAi()</c> name, since the framework finds a provider by its
     /// name and takes one a name.
     /// </summary>
-    private static void Compose(LouisAgentBuilder agent, WatchPack pack)
+    private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort)
     {
         foreach (var provider in ChatProvider.All)
-            agent.Provider(new UnshownThinkingProvider(provider.Provider));
+            agent.Provider(new UnshownThinkingProvider(provider.Provider)
+            {
+                ManagerEffort = managerEffort,
+                HasOwnServer = provider.NeedsAddress
+            });
         agent
             .Console()
             .ChatLines()

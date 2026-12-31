@@ -222,7 +222,7 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With an Eye it may order, the last thing the program says before it asks for a question is which Eye that is.
+    /// With an Eye it may order, the program says which Eye that is before it asks for a question.
     /// </summary>
     [Test]
     public async Task WithAnEyeItMayOrder_TheProgram_SaysWhichEyeItIs_BeforeItAsks()
@@ -234,9 +234,14 @@ public class BenchStartTests
 
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
-        // The test's program has no console, so its screen has no colour, and that is said last.
-        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye.\n" +
-            "This screen has no colour, so what I notice by myself shows only once you press Enter."));
+        // The test's program has no console, so its screen has no colour. Where asked photos stay is said last.
+        var events = Path.Combine(_chat.Folder, "events");
+        Assert.That(beforeItAsks, Does.EndWith($"""
+            I'm not watching by myself. Your Eye is on.
+            This is a pretend Eye.
+            This screen has no colour, so what I notice by myself shows only once you press Enter.
+            Photos I look at while I watch, and photos you ask for, are kept in {events}, for 7 days and up to 20 GB.
+            """.ReplaceLineEndings("\n")));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);
@@ -295,6 +300,20 @@ public class BenchStartTests
         Assert.That(_chat.ReadLog(), Does.Contain(said));
     }
 
+    /// <summary>An old limit on money stops nothing, and the screen says that it is no longer a limit.</summary>
+    [Test]
+    public async Task AnOldLimitOnMoney_IsSaidOnTheScreen()
+    {
+        await using var eye = await PretendEye.StartAsync();
+        var start = await BenchWithTheEyeAcceptedAsync();
+        start.Environment["Awake__DayDollars"] = "2";
+
+        var written = await RunToItsEndAsync(start, exitCode: 0);
+
+        Assert.That(written, Does.Contain(
+            "No longer a limit: Awake:DayDollars. What the AI may cost is limited on your API account."));
+    }
+
     /// <summary>
     /// The chat opens under the name people know it by, with what it is for, what it runs on, and how the Eye's camera
     /// is. The ordinary lines of the log stay off the screen and in the run's file.
@@ -313,7 +332,7 @@ public class BenchStartTests
             Assert.That(written, Does.Match(@"\A=== louis-agent Eye Version .+ ===\r?\n"), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
             Assert.That(written, Does.Contain("Runs on louis-agent 0.6.1"));
-            Assert.That(written, Does.Match(@"  Camera   ok   pretend\r?\n"));
+            Assert.That(written, Does.Match(@"  Camera +ok +pretend\r?\n"));
             Assert.That(log, Does.Contain("[INFO]"));
             Assert.That(written, Does.Not.Contain("[INFO]"));
         });

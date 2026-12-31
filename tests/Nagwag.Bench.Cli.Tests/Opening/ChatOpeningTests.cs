@@ -22,7 +22,7 @@ public sealed class ChatOpeningTests
     private const string Goes = "Photos go to a-model at a-place.";
     private const string Untested = "Nobody has tested how well it sees.";
     private const string CantSee = "a-model can't see pictures, so I can't look. Your Eye is on.";
-    private const string NoPrice = "I don't know what a-model costs, so I don't look by myself. Your Eye is on.";
+    private const string NoPrice = "I can't count what a-model costs, since nobody gave its price.";
 
     /// <summary>A model that sees and whose price is known.</summary>
     private static readonly ChosenModel Model = new("a-model", "at a-place", PictureSight.Yes, HasPrice: true);
@@ -43,7 +43,7 @@ public sealed class ChatOpeningTests
     public void AModelThatCantPoint_IsSaidOnce([Values] bool picturesGo)
     {
         var said = ChatOpening.Describe(Eye([DevicePart.CameraModule]), picturesGo, Off, EyeParts.Everything,
-            Model with { GivesPlaces = false }, wakes: true);
+            Both(Model with { GivesPlaces = false }), wakes: true);
 
         Assert.That(said.Split("This model can't point at things on a photo."),
             Has.Length.EqualTo(picturesGo ? 2 : 1));
@@ -94,6 +94,21 @@ public sealed class ChatOpeningTests
             "Only the new one counts, so take the old one away."));
     }
 
+    /// <summary>
+    /// An old limit on money that a person still has written is said on the screen, in one line however many there are.
+    /// </summary>
+    [Test]
+    public void OldLimitsOnMoney_AreSaidToLimitNothing()
+    {
+        var said = ChatOpening.Describe(Eye([]), true, Off, EyeParts.Everything, Both(Model), wakes: true,
+            isPlain: false, "Awake:DayDollars", "Awake:TurnDollars");
+
+        Assert.That(said, Is.EqualTo(
+            $"{Watching}\n{Goes}\n" +
+            "No longer a limit: Awake:DayDollars, Awake:TurnDollars. " +
+            "What the AI may cost is limited on your API account."));
+    }
+
     /// <summary>A real part that is broken is named, and a state of fault is said.</summary>
     [Test]
     public void WhatIsWrong_IsSaid()
@@ -136,18 +151,28 @@ public sealed class ChatOpeningTests
             Is.EqualTo(said));
 
     /// <summary>
-    /// A model whose price isn't known doesn't look by itself, and the start says why. A photo asked for still goes to
-    /// it.
+    /// A model whose price isn't known looks as any other does, and one line says that its cost can't be counted,
+    /// though both agents are on it.
     /// </summary>
     [Test]
-    public void AModelWithNoPrice_IsSaidNotToLook()
-    {
-        var unpriced = Model with { HasPrice = false };
+    public void AModelWithNoPrice_Watches_AndIsSaidNotToBeCounted() =>
+        Assert.That(Describe(Eye([]), model: Model with { HasPrice = false }),
+            Is.EqualTo($"{Watching}\n{Goes}\n{NoPrice}"));
 
-        Assert.That(Describe(Eye([]), model: unpriced), Is.EqualTo($"{NoPrice}\n{Goes}"));
-        // A switch nobody can read decides again, since nothing looks.
-        Assert.That(Describe(Eye([]), photos: new EventPhotoSwitch(IsOn: false, IsReadable: false), model: unpriced),
-            Does.Contain("I can't read that switch"));
+    /// <summary>
+    /// With two models the photos are said to go to the Looking agent's, and each one in use that nobody priced has
+    /// its line. One that gets no photo costs nothing, so nothing is said of it.
+    /// </summary>
+    [Test]
+    public void WithTwoModels_ThePhotosGoToTheLookingAgents([Values] bool goToTheAi)
+    {
+        var manager = new ChosenModel("another", "at another-place", PictureSight.Yes, HasPrice: false);
+
+        var said = Describe(Eye([]), goToTheAi, model: Model with { HasPrice = false }, manager: manager);
+
+        const string another = "I can't count what another costs, since nobody gave its price.";
+        Assert.That(said, Does.Not.Contain("at another-place"));
+        Assert.That(said, Does.EndWith(goToTheAi ? $"\n{Goes}\n{NoPrice}\n{another}" : $"Your Eye is on.\n{another}"));
     }
 
     /// <summary>A switch nobody can read is still said on the screen.</summary>
@@ -189,17 +214,43 @@ public sealed class ChatOpeningTests
     [Test]
     public void APlainScreen_IsSaidToHoldTheLines([Values] bool isPlain)
     {
-        var said = ChatOpening.Describe(Eye([DevicePart.Speaker]), true, Off, EyeParts.Everything, Model, wakes: true,
-            isPlain);
+        var said = ChatOpening.Describe(Eye([DevicePart.Speaker]), true, Off, EyeParts.Everything, Both(Model),
+            wakes: true, isPlain);
 
         var held = "\nThis screen has no colour, so what I notice by myself shows only once you press Enter.";
         Assert.That(said, Is.EqualTo($"{Watching}\n{Goes}{(isPlain ? held : "")}"));
     }
 
+    /// <summary>
+    /// Photos that are kept here are said to stay, and a switch that somebody turned off over its file is never silent.
+    /// </summary>
+    [TestCase(true, false, "Photos stay on this PC.")]
+    [TestCase(false, true, $"{Goes}\nPictures:StayHere is on in a settings file, but")]
+    public void WhetherPhotosStay_IsSaid(bool stays, bool isOverruled, string said)
+    {
+        var models = Both(Model) with
+        {
+            KeepsPhotosHere = stays,
+            IsStayOverruled = isOverruled
+        };
+
+        var opening = ChatOpening.Describe(Eye([DevicePart.Speaker]), true, Off, EyeParts.Everything, models,
+            wakes: true);
+
+        Assert.That(opening, Does.StartWith($"{Watching}\n{said}"));
+    }
+
     /// <summary>The start's lines for this Eye.</summary>
     private static string Describe(HealthRead eye, bool goToTheAi = true, EventPhotoSwitch? photos = null,
-        bool wakes = true, ChosenModel? model = null) =>
-        ChatOpening.Describe(eye, goToTheAi, photos ?? Off, EyeParts.Everything, model ?? Model, wakes);
+        bool wakes = true, ChosenModel? model = null, ChosenModel? manager = null)
+    {
+        var looking = model ?? Model;
+        return ChatOpening.Describe(eye, goToTheAi, photos ?? Off, EyeParts.Everything,
+            new AgentModels(looking, manager ?? looking), wakes);
+    }
+
+    /// <summary>Both agents on this model.</summary>
+    private static AgentModels Both(ChosenModel model) => new(model, model);
 
     /// <summary>An Eye with these pretend parts.</summary>
     private static HealthRead Eye(IReadOnlyList<DevicePart> pretend, OperatingState state = OperatingState.Watching,

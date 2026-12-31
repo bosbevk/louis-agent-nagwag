@@ -41,6 +41,9 @@ public sealed class EyePhotographer
     /// <summary>Where the Eye's words of a refused photo go.</summary>
     internal ILogger Log { get; set; } = NullLogger.Instance;
 
+    /// <summary>Gets each photo a person asked for, as soon as it is here. It must be quick and never throw.</summary>
+    internal Action<EyePhoto>? WhenAskedFor { get; set; }
+
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
     /// whoever stops it themselves gets their own cancellation back.
@@ -51,9 +54,10 @@ public sealed class EyePhotographer
         _turn.NotePerson();
         try
         {
-            var photo = await TakeAsync(times, guard: null, cancellationToken);
             // Only a guard can say no, and here is none.
-            return photo!;
+            var photo = (await TakeAsync(times, guard: null, cancellationToken))!;
+            WhenAskedFor?.Invoke(photo);
+            return photo;
         }
         finally
         {
@@ -69,9 +73,11 @@ public sealed class EyePhotographer
     /// <param name="attempt">How long one ask and its fetch may take together.</param>
     /// <param name="guard">Asked right before each ask, while nobody else has the camera.</param>
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
+    /// <param name="mayRetry">Whether a refusal that may pass is asked again after a little.</param>
     internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
-        CancellationToken cancellationToken) =>
-        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false), guard, cancellationToken);
+        CancellationToken cancellationToken, bool mayRetry = true) =>
+        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry),
+            guard, cancellationToken);
 
     /// <summary>Asks until there is a photo or an answer that stands. While it waits, others have the turn.</summary>
     private async Task<EyePhoto?> TakeAsync(PhotoTimes times, IAskGuard? guard, CancellationToken stop)
@@ -133,15 +139,16 @@ public sealed class EyePhotographer
             guard?.NoteAsked();
             // The next ask can start before this JPEG is fetched or read.
             var sequence = ++_captureSequence;
+            var askedAt = _clock.GetTimestamp();
             asking = turn.AskAsync(line.AskAsync);
             var answer = await asking.WaitAsync(ending.Token);
 
             if (AskingAgain.TookNoStill(answer)) guard?.NoteNoStill();
-            if (again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
+            if (times.MayRetry && again.WaitAfter(answer) is { } wait) return new Asked(null, answer, wait);
 
             var taken = TakenPicture.Of(answer, _limits);
             var photo = taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token));
-            return new Asked(photo with { CaptureSequence = sequence }, answer, Wait: null);
+            return new Asked(photo with { CaptureSequence = sequence, AskedAt = askedAt }, answer, Wait: null);
         }
         finally
         {

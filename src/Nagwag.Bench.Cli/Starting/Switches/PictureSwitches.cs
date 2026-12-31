@@ -4,7 +4,7 @@ using Nagwag.Bench.Cli.Starting.Sections;
 namespace Nagwag.Bench.Cli.Starting.Switches;
 
 /// <summary>
-/// The section of the person's three switches for pictures, which holds nothing else but the old name of one.
+/// The section of the person's four switches for pictures, which holds nothing else but the old name of one.
 /// </summary>
 internal static class PictureSwitches
 {
@@ -17,5 +17,5 @@ internal static class PictureSwitches
     /// <exception cref="DamagedSettingsException">Something else is written there.</exception>
     public static void RequireNoOther(IConfiguration settings) =>
         SettingsSection.RequireOnly(settings, Section, PictureConsent.Setting, PictureConsent.OldSetting,
-            EventPhotoSwitch.Setting, LookSwitch.Setting);
+            PictureConsent.StayHere, EventPhotoSwitch.Setting, LookSwitch.Setting);
 }
