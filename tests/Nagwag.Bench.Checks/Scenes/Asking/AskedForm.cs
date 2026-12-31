@@ -16,5 +16,8 @@ public enum AskedForm
     [WireName("svg")] Svg,
 
     /// <summary>In all three, one under the other.</summary>
-    [WireName("all")] All
+    [WireName("all")] All,
+
+    /// <summary>As plain text with the drawing under it.</summary>
+    [WireName("text+svg")] TextAndSvg
 }

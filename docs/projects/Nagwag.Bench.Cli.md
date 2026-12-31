@@ -2113,6 +2113,20 @@ itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder 
 and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
 and `scenes count` gives it without asking anything or changing the file.
 
+The Manager agent is to get two of the forms together, the text and the drawing. That pair is a trial of its own, chosen
+by a last word, and the first of these only shows it:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes text+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask text+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma text+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count text+svg
+```
+
+It asks the same scenes in that one form, 72 questions, and stops at 75 requests or $0.05. Its answers are in
+`trial-text-svg.jsonl`, or for Gemma in `trial-gemma-text-svg.jsonl`, so the answers of the other forms are neither asked
+again nor touched.
+
 ### The lines typed into the real program
 
 The eval talks to the agent and never starts `Program.cs`, so it can't see what sits between your keyboard and the

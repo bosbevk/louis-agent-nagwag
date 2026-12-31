@@ -17,11 +17,11 @@ public static class SceneShow
     private const int UsualTokensOut = 300;
 
     /// <summary>Writes each different request to a file of its own in this folder, and says what they cost.</summary>
-    public static string Write(string folder, TrialPrice price)
+    public static string Write(TrialPlan plan, string folder, TrialPrice price)
     {
         Directory.CreateDirectory(folder);
         var (about, most) = (0m, 0m);
-        foreach (var ask in SceneAsk.Every)
+        foreach (var ask in plan.Asks)
         {
             var messages = SceneRequest.Write(ask);
             PictureGuard.Check(messages);
@@ -30,7 +30,8 @@ public static class SceneShow
             if (ask.Round == 1) File.WriteAllText(Path.Combine(folder, $"{ask.Key}.txt"), Tell(messages));
         }
 
-        var shown = new TrialShownHoles(SceneAsk.Every.Count, folder, Math.Round(about, 2), Math.Round(most, 2));
+        var shown = new TrialShownHoles(plan.Asks.Count, folder, Math.Round(about, 3), Math.Round(most, 3),
+            Math.Min(most, plan.MostUsd));
         return MessageText.Format(SceneTrialText.Shown, shown);
     }
 

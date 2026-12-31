@@ -48,26 +48,44 @@ public sealed class SceneTrialTests
         });
     }
 
-    /// <summary>The next request goes only when it fits under the money at the most it can cost.</summary>
+    /// <summary>The pair's trial asks its own 72 questions, each with the text and the drawing, and no JSON.</summary>
     [Test]
-    public async Task TheMoney_IsNeverPassed()
+    public async Task ThePair_IsAskedAlone()
     {
-        var ended = await RunAsync(new TrialPrice(40m, 0m), TextWriter.Null, tellsTokens: false);
+        using var screen = new StringWriter();
+
+        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), screen, plan: TrialPlan.Pair);
+
+        Assert.That((ended, _asked), Is.EqualTo((EvalVerdict.Passed, 72)));
+        Assert.That(new TrialFile(_path).Answers.Keys, Has.All.Contain(".text+svg."));
+        Assert.That(screen.ToString(), Does.Contain("text+svg: 72 answers, 24 of the 24 scenes right"));
+        var sent = SceneRequest.Write(TrialPlan.Pair.Asks[0])[1].Text;
+        Assert.That(sent, Does.Contain("PEOPLE\n").And.Contain("<svg").And.Not.Contain("\"people\""));
+    }
+
+    /// <summary>The next request goes only when it fits under the money at the most it can cost.</summary>
+    [TestCase(false, 40, 1)]
+    [TestCase(true, 2, 0.05)]
+    public async Task TheMoney_IsNeverPassed(bool isPair, decimal price, decimal most)
+    {
+        var ended = await RunAsync(new TrialPrice(price, 0m), TextWriter.Null, tellsTokens: false,
+            plan: isPair ? TrialPlan.Pair : null);
 
         var spent = new TrialFile(_path).SpentUsd;
         Assert.That(ended, Is.EqualTo(EvalVerdict.Unfinished));
-        Assert.That(spent, Is.GreaterThan(0.5m).And.LessThanOrEqualTo(TrialStops.MostUsd));
+        Assert.That(spent, Is.GreaterThan(most / 3).And.LessThanOrEqualTo(most));
         Assert.That(_asked, Is.EqualTo(new TrialFile(_path).Requests).And.LessThan(5));
     }
 
     /// <summary>Requests of earlier starts count, also those that were never answered.</summary>
-    [Test]
-    public async Task TheThreeHundredthRequest_IsTheLast()
+    [TestCase(false, 300)]
+    [TestCase(true, 75)]
+    public async Task TheLastRequestAllowed_IsTheLast(bool isPair, int most)
     {
         var kept = new TrialFile(_path);
-        for (var sent = 0; sent < TrialStops.MostRequests - 1; sent++) kept.Add(new TrialLine("cat", 0, null));
+        for (var sent = 0; sent < most - 1; sent++) kept.Add(new TrialLine("cat", 0, null));
 
-        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), TextWriter.Null);
+        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), TextWriter.Null, plan: isPair ? TrialPlan.Pair : null);
 
         Assert.That((ended, _asked), Is.EqualTo((EvalVerdict.Unfinished, 1)));
     }
@@ -86,14 +104,14 @@ public sealed class SceneTrialTests
         foreach (var picture in pictures)
             Assert.That(() => PictureGuard.Check([new ChatMessage(ChatRole.User, [picture])]),
                 Throws.InvalidOperationException);
-        Assert.That(() => PictureGuard.Check(SceneRequest.Write(SceneAsk.Every[3])), Throws.Nothing);
+        Assert.That(() => PictureGuard.Check(SceneRequest.Write(TrialPlan.EachForm.Asks[3])), Throws.Nothing);
     }
 
     /// <summary>The instructions speak of the scene and of ids, and no more of looking or of names.</summary>
     [Test]
     public void TheInstructions_SpeakOfTheSceneAlone()
     {
-        var said = SceneRequest.Write(SceneAsk.Every[0])[0].Text;
+        var said = SceneRequest.Write(TrialPlan.EachForm.Asks[0])[0].Text;
 
         Assert.That(said, Does.Contain("## The scene").And.Contain("3. End your turn with `Conclude`")
             .And.Contain("P1 sits at the desk").And.Not.Contain("LookNow").And.Not.Contain("LookCloser")
@@ -101,7 +119,7 @@ public sealed class SceneTrialTests
     }
 
     private async Task<EvalVerdict> RunAsync(TrialPrice price, TextWriter screen, int failsAt = 0,
-        bool tellsTokens = true)
+        bool tellsTokens = true, TrialPlan? plan = null)
     {
         using var model = new ScriptedModel
         {
@@ -110,7 +128,9 @@ public sealed class SceneTrialTests
                 ? throw new HttpRequestException()
                 : Task.FromResult<AIContent>(Conclude(messages[^1].Text))
         };
-        return await new SceneTrial(model, SceneModel.Gemma, price, new TrialFile(_path), screen).RunAsync();
+        var kept = new TrialFile(_path);
+        return await new SceneTrial(model, SceneModel.Gemma, plan ?? TrialPlan.EachForm, price, kept, screen)
+            .RunAsync();
     }
 
     /// <summary>A good watchman's end of the turn: nothing for no news, and else a doubt that is always true.</summary>

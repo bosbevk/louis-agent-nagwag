@@ -5,24 +5,18 @@ using Nagwag.Bench.Checks.Scenes.Kept;
 
 namespace Nagwag.Bench.Checks.Scenes.Stops;
 
-/// <summary>What the whole trial may use, over every start. It is looked at before each request.</summary>
+/// <summary>Holds a trial to what it may use, over every start. It is asked before each request.</summary>
 public static class TrialStops
 {
-    /// <summary>The most requests.</summary>
-    public const int MostRequests = 300;
-
-    /// <summary>The most money, in US dollars.</summary>
-    public const decimal MostUsd = 1m;
-
     /// <summary>
     /// Why the next request may not go; none when it may. It has to fit under the limit at the most it can cost, so the
     /// trial never goes over.
     /// </summary>
-    public static string? FindWhyNot(TrialFile kept, decimal nextMostUsd)
+    public static string? FindWhyNot(TrialPlan plan, TrialFile kept, decimal nextMostUsd)
     {
-        if (kept.Requests < MostRequests && kept.SpentUsd + nextMostUsd <= MostUsd) return null;
+        if (kept.Requests < plan.MostRequests && kept.SpentUsd + nextMostUsd <= plan.MostUsd) return null;
 
-        var used = new TrialStoppedHoles(kept.Requests, kept.SpentUsd, MostRequests, MostUsd);
+        var used = new TrialStoppedHoles(kept.Requests, kept.SpentUsd, plan.MostRequests, plan.MostUsd);
         return MessageText.Format(SceneTrialText.LimitReached, used);
     }
 }

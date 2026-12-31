@@ -48,6 +48,7 @@ public static class SceneRequest
             AskedForm.Text => SceneText.Write(sheet),
             AskedForm.Json => SceneJson.Write(sheet),
             AskedForm.Svg => SceneSvg.Write(sheet),
+            AskedForm.TextAndSvg => ScenePair.Write(sheet),
             _ => string.Join("\n\n", SceneText.Write(sheet), SceneJson.Write(sheet), SceneSvg.Write(sheet))
         };
     }

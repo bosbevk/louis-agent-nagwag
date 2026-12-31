@@ -20,8 +20,9 @@ using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
 // -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
-// -- scenes count, -- scenes count gemma, or -- replay <id>, from the repository's root. Each but "scenes", its count,
-// Gemma and the last asks a model that costs money, and nothing is asked until all of that is typed.
+// -- scenes count, -- scenes count gemma, each of the scenes also with text+svg after it, or -- replay <id>, from the
+// repository's root. Each but "scenes", its count, Gemma and the last asks a model that costs money, and nothing is
+// asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -32,11 +33,12 @@ try
         ChecksCommand.Typed when words is [] => TypeAsync(),
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
-        ChecksCommand.Scenes when words is [] => Task.FromResult(ShowScenes()),
-        ChecksCommand.Scenes when words is ["ask", .. var model] && SceneModel.Find(model) is { } asked =>
-            AskScenesAsync(asked),
-        ChecksCommand.Scenes when words is ["count", .. var model] && SceneModel.Find(model) is { } asked =>
-            Task.FromResult(CountScenes(asked)),
+        ChecksCommand.Scenes when words is ["ask", .. var chosen] && TrialPlan.Find(chosen) is var (plan, asked) =>
+            AskScenesAsync(plan, asked),
+        ChecksCommand.Scenes when words is ["count", .. var chosen] && TrialPlan.Find(chosen) is var (plan, asked) =>
+            Task.FromResult(CountScenes(plan, asked)),
+        ChecksCommand.Scenes when TrialPlan.Find(words) is var (plan, asked) && asked == SceneModel.Haiku =>
+            Task.FromResult(ShowScenes(plan)),
         ChecksCommand.Replay => ReplayAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
@@ -94,22 +96,23 @@ static async Task<int> LookAsync(string folder)
 }
 
 // It asks no model either.
-static int ShowScenes()
+static int ShowScenes(TrialPlan plan)
 {
     using var settings = SceneSettings.Read(SceneModel.Haiku);
     var folder = Path.Combine(SceneSettings.Folder, "requests");
-    Console.WriteLine(SceneShow.Write(folder, SceneSettings.FindPrice(settings, SceneModel.Haiku)));
+    Console.WriteLine(SceneShow.Write(plan, folder, SceneSettings.FindPrice(settings, SceneModel.Haiku)));
     return (int)EvalVerdict.Passed;
 }
 
 // It asks nothing and writes nothing.
-static int CountScenes(SceneModel asked)
+static int CountScenes(TrialPlan plan, SceneModel asked)
 {
-    Console.WriteLine(TrialReport.Tell(new TrialFile(Path.Combine(SceneSettings.Folder, asked.File)).Answers));
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, plan.FileOf(asked)));
+    Console.WriteLine(TrialReport.Tell(plan, kept.Answers));
     return (int)EvalVerdict.Passed;
 }
 
-static async Task<int> AskScenesAsync(SceneModel asked)
+static async Task<int> AskScenesAsync(TrialPlan plan, SceneModel asked)
 {
     using var settings = SceneSettings.Read(asked);
     if (BenchComposition.FindMissingKey(settings) is { } key)
@@ -118,8 +121,8 @@ static async Task<int> AskScenesAsync(SceneModel asked)
     using var stop = new PersonsStop();
     var reader = SceneSettings.CreateModel(settings, asked);
     using var model = reader.Model;
-    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, asked.File));
-    return (int)await new SceneTrial(model, asked, SceneSettings.FindPrice(settings, asked), kept, Console.Out)
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, plan.FileOf(asked)));
+    return (int)await new SceneTrial(model, asked, plan, SceneSettings.FindPrice(settings, asked), kept, Console.Out)
         .RunAsync(stop.Token);
 }
 

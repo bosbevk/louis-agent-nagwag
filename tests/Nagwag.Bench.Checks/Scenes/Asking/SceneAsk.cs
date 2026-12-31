@@ -13,13 +13,15 @@ public sealed record SceneAsk(string Scene, bool IsSwapped, AskedForm Form, int 
     /// <summary>How often each is asked.</summary>
     public const int Rounds = 3;
 
-    /// <summary>Every question, a whole round first, so a run that stops early still has each scene.</summary>
-    public static IReadOnlyList<SceneAsk> Every { get; } =
+    /// <summary>
+    /// Every question in these forms, a whole round first, so a run that stops early still has each scene.
+    /// </summary>
+    public static IReadOnlyList<SceneAsk> Of(IReadOnlyList<AskedForm> forms) =>
     [
         .. from round in Enumerable.Range(1, Rounds)
         from scene in WrittenScenes.All
         from isSwapped in new[] { false, true }
-        from form in Enum.GetValues<AskedForm>()
+        from form in forms
         select new SceneAsk(scene.Name, isSwapped, form, round)
     ];
 

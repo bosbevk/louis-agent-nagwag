@@ -25,10 +25,11 @@ namespace Nagwag.Bench.Checks.Scenes;
 /// </summary>
 /// <param name="model">Asks the model, and must not ask again by itself when a request fails.</param>
 /// <param name="asked">Which model it is.</param>
+/// <param name="plan">What it is asked, and what that may use.</param>
 /// <param name="price">What it costs.</param>
 /// <param name="kept">Where the trial is kept.</param>
 /// <param name="screen">Where the person reads how it goes.</param>
-public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPrice price, TrialFile kept,
+public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPlan plan, TrialPrice price, TrialFile kept,
     TextWriter screen)
 {
     /// <summary>Asks what is still open, and says whether every question has its answer.</summary>
@@ -36,12 +37,12 @@ public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPrice p
     public async Task<EvalVerdict> RunAsync(CancellationToken stopping = default)
     {
         using var spent = UsageScope.Begin(host: EvalsSettings.Name);
-        var limit = new SpendingLimit(spent, TrialStops.MostUsd);
+        var limit = new SpendingLimit(spent, plan.MostUsd);
         using var held = UsageScope.Begin(session: nameof(SceneTrial), check: limit);
         var answered = kept.Answers;
-        var open = SceneAsk.Every.Where(ask => !answered.ContainsKey(ask.Key)).ToList();
-        await screen.WriteLineAsync(MessageText.Format(SceneTrialText.Starts,
-            new TrialStartsHoles(asked.Name, open.Count, answered.Count, TrialStops.MostRequests, TrialStops.MostUsd)));
+        var open = plan.Asks.Where(ask => !answered.ContainsKey(ask.Key)).ToList();
+        var starts = new TrialStartsHoles(asked.Name, open.Count, answered.Count, plan.MostRequests, plan.MostUsd);
+        await screen.WriteLineAsync(MessageText.Format(SceneTrialText.Starts, starts));
 
         string? whyNot = null;
         foreach (var ask in open)
@@ -50,7 +51,7 @@ public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPrice p
             if (whyNot is not null) break;
         }
 
-        await screen.WriteLineAsync(TrialReport.Tell(kept.Answers));
+        await screen.WriteLineAsync(TrialReport.Tell(plan, kept.Answers));
         if (whyNot is null) return EvalVerdict.Passed;
 
         await screen.WriteLineAsync(whyNot);
@@ -66,7 +67,7 @@ public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPrice p
         var messages = SceneRequest.Write(ask);
         PictureGuard.Check(messages);
         var most = price.MostOf(messages);
-        if (TrialStops.FindWhyNot(kept, most) is { } whyNot) return whyNot;
+        if (TrialStops.FindWhyNot(plan, kept, most) is { } whyNot) return whyNot;
         if (stopping.IsCancellationRequested) return tellBroken(new OperationCanceledException(stopping));
 
         kept.Add(new TrialLine(ask.Key, most, Answer: null));

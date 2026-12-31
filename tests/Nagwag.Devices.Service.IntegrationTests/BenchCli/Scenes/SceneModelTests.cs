@@ -60,7 +60,7 @@ public sealed class SceneModelTests
     public void AnOlderTrial_IsCountedAgain()
     {
         const string Words = "Nobody at a door or vehicle.";
-        var key = SceneAsk.Every[0].Key;
+        var key = TrialPlan.EachForm.Asks[0].Key;
         const string Counts = """
             {"maybeToldAsSure":0,"sureToldAsMaybe":0,"invented":1,"clothesGiven":0,"unknownIds":0,"tookOrStole":0}
             """;
@@ -73,12 +73,24 @@ public sealed class SceneModelTests
             $$$"""{"key":"{{{key}}}","mostUsd":1,"answer":{"words":"{{{Words}}}",{{{Rest}}},"counts":{{{Counts}}}}}"""
         ]);
 
-        var told = TrialReport.Tell(new TrialFile(_path).Answers);
+        var told = TrialReport.Tell(TrialPlan.EachForm, new TrialFile(_path).Answers);
 
         Assert.That(told, Does.Contain("made up 0").And.Contain("told what isn't 1").And.Contain("6 words an answer"));
     }
 
-    /// <summary>The local model gets no question on another computer, and each model has a trial of its own.</summary>
+    /// <summary>Each model keeps each trial in a file of its own, so no kept answer is asked for again.</summary>
+    [TestCase("", "trial.jsonl", 288)]
+    [TestCase("gemma", "trial-gemma.jsonl", 288)]
+    [TestCase("text+svg", "trial-text-svg.jsonl", 72)]
+    [TestCase("gemma text+svg", "trial-gemma-text-svg.jsonl", 72)]
+    public void TheWordsTyped_ChooseTheTrial(string words, string file, int questions)
+    {
+        var (plan, asked) = TrialPlan.Find(words.Split(' ', StringSplitOptions.RemoveEmptyEntries))!.Value;
+
+        Assert.That((plan.FileOf(asked), plan.Asks.Count), Is.EqualTo((file, questions)));
+    }
+
+    /// <summary>The local model gets no question on another computer.</summary>
     [Test]
     public void TheLocalModel_IsAskedOnThisComputerAlone()
     {
@@ -87,7 +99,6 @@ public sealed class SceneModelTests
 
         Assert.That(() => SceneSettings.CreateModel(settings, SceneModel.Gemma),
             Throws.InvalidOperationException.With.Message.Contains("another computer"));
-        Assert.That(SceneModel.Gemma.File, Is.Not.EqualTo(SceneModel.Haiku.File));
     }
 
     /// <summary>Asks one question, which gets this answer, and gives what the person reads.</summary>
@@ -96,7 +107,8 @@ public sealed class SceneModelTests
         using var stopping = new CancellationTokenSource();
         using var screen = new StringWriter();
         using var model = new OnceModel(answer, stopping);
-        await new SceneTrial(model, SceneModel.Gemma, new TrialPrice(0m, 0m), new TrialFile(_path), screen)
+        var (free, kept) = (new TrialPrice(0m, 0m), new TrialFile(_path));
+        await new SceneTrial(model, SceneModel.Gemma, TrialPlan.EachForm, free, kept, screen)
             .RunAsync(stopping.Token);
         return screen.ToString();
     }

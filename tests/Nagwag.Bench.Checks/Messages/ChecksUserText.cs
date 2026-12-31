@@ -43,6 +43,10 @@ public enum ChecksUserText
             asks the Gemma on this computer the same, which costs nothing, and keeps her answers in a file of her own
           dotnet run --project tests/Nagwag.Bench.Checks -- scenes count, or scenes count gemma
             counts the kept answers again by the rules of now, asks nothing and changes no file
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask text+svg, or scenes ask gemma text+svg
+            asks only the 72 questions with the text and the drawing together, a trial with a file of its own
+            scenes and scenes count take text+svg as their last word too
+            it stops by itself once all its starts together have spent {ForPair}
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key

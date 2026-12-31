@@ -10,8 +10,8 @@ public enum SceneTrialText
 {
     [Description("""
         Nothing was asked. All {Requests} questions together would cost about ${About}, a high guess, and
-        never more than ${Most}. Each different request is in {Folder}
-        To ask them, type "scenes ask".
+        never more than ${Most}. The trial stops at ${StopsAt}. Each different request is in {Folder}
+        To ask them, type "ask" after "scenes".
         """)]
     [Holes(typeof(TrialShownHoles))]
     Shown,

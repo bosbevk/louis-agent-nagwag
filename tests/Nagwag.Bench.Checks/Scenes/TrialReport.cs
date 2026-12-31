@@ -21,12 +21,12 @@ public static class TrialReport
     private const int MostWords = 25;
 
     /// <summary>The lines.</summary>
-    public static string Tell(IReadOnlyDictionary<string, TrialAnswer> answers) =>
-        string.Join('\n', Enum.GetValues<AskedForm>().Select(form => TellForm(form, answers)));
+    public static string Tell(TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers) =>
+        string.Join('\n', plan.Forms.Select(form => TellForm(form, plan, answers)));
 
-    private static string TellForm(AskedForm form, IReadOnlyDictionary<string, TrialAnswer> answers)
+    private static string TellForm(AskedForm form, TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers)
     {
-        var asked = SceneAsk.Every.Where(ask => ask.Form == form && answers.ContainsKey(ask.Key))
+        var asked = plan.Asks.Where(ask => ask.Form == form && answers.ContainsKey(ask.Key))
             .Select(ask => (ask.Title, Answer: CountAnew(ask, answers[ask.Key]))).ToList();
         var all = asked.Select(one => one.Answer).ToList();
         var told = all.Select(one => one.Counts.Words).Where(words => words > 0).ToList();
