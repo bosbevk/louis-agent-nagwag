@@ -28,4 +28,9 @@ internal sealed record StreamLimits
     /// How long the Eye may say that it doesn't allow it. Its first answer is always no, since nobody had asked before.
     /// </summary>
     public TimeSpan AllowedWithin { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// How long nothing new comes before the queue counts as empty at the end. A photo may still wait for its strip.
+    /// </summary>
+    public TimeSpan EmptyAfter { get; init; } = TimeSpan.FromSeconds(2);
 }

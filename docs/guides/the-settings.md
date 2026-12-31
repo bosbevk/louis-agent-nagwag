@@ -268,6 +268,11 @@ using up to six earlier captures from the same visit and the current photo. It u
 same permission to send them to the model. How large they go is
 [each model's own](#whether-the-ai-marks-your-photos) too.
 
+`Awake:FastPhotos` is `false` by default too. At `true` the Eye takes a photo every half second while the sensors notice
+something. The AI looks at them three seconds at a time, and each is kept on your PC as it comes in. `Awake:PhotoEvery`
+does nothing then. The Eye has to allow it as well, with `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos` in its own
+settings. When it doesn't, the chat says why and goes on with single photos.
+
 ### What looking may cost
 
 No setting here limits money. You set that limit where you pay for the AI, in your account with its provider, and it then
@@ -476,9 +481,10 @@ else it doesn't start, and says how to write your no under the new name.
 
 ### The photos kept on your PC
 
-Each photo the AI is given while it watches is kept on your PC, a folder for each event, and so is each photo you ask
-for. [Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what
-is in one. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
+Each photo the Eye takes for the watch is kept on your PC the moment it comes in, before any AI looks at it, a folder for
+each event. So is each photo you ask for. When some don't make it to your disk, the chat says how many and why.
+[Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what is in
+such a folder. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
 `KeptPhotos:Gigabytes`, the oldest first. Both are among [the chat's numbers](#the-chats-numbers). Clearing only happens
 while the program runs.
 

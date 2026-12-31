@@ -17,7 +17,7 @@ public sealed class KeptGroupReplyTests
     public void AGroup_IsWrittenAndReadBack()
     {
         var takenAt = new DateTimeOffset(2026, 12, 31, 21, 30, 5, 500, TimeSpan.Zero);
-        var facts = new KeptFacts(Number(1), takenAt, 9, new MeasurementReply(true, 41.5), movement: 3, true,
+        var facts = new KeptFacts(Number(1), takenAt, 40, 9, new MeasurementReply(true, 41.5), movement: 3, true,
             new StripReply(StripOutcome.PutOn, 60, 1296));
         var gap = new KeptGap(Number(2), Number(3), GapReason.CameraFailed);
         var reply = new KeptGroupReply(Start, [facts], [gap], Number(3), Number(1));
@@ -28,8 +28,9 @@ public sealed class KeptGroupReplyTests
         Assert.That(json, Is.EqualTo(
             $$$"""
             {"start":"{{{Start}}}","pictures":[{"number":{"start":"{{{Start}}}","place":1},
-            "takenAtUtc":"2026-12-31T21:30:05.5Z","bytes":9,"cameraCelsius":{"measured":true,"value":41.5},
-            "movement":3,"isLightSettled":true,"strip":{"outcome":"put_on","stripRows":60,"photoRows":1296}}],
+            "takenAtUtc":"2026-12-31T21:30:05.5Z","ageMilliseconds":40,"bytes":9,
+            "cameraCelsius":{"measured":true,"value":41.5},"movement":3,"isLightSettled":true,
+            "strip":{"outcome":"put_on","stripRows":60,"photoRows":1296}}],
             "gaps":[{"first":{"start":"{{{Start}}}","place":2},"last":{"start":"{{{Start}}}","place":3},
             "reason":"camera_failed"}],
             "readUpTo":{"start":"{{{Start}}}","place":3},"firstHeld":{"start":"{{{Start}}}","place":1}}

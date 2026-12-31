@@ -8,6 +8,7 @@ internal sealed class PacketBurst : IDisposable
 {
     private readonly CancellationToken _ending;
     private readonly CancellationTokenSource _time;
+    private readonly CancellationTokenSource _cut;
     private readonly CancellationTokenSource _all;
     private readonly CancellationTokenSource _stills;
     private int _why = -1;
@@ -24,10 +25,23 @@ internal sealed class PacketBurst : IDisposable
     {
         (Quiet, _ending, ReadsWithin, Stills) = (quiet, ending, readsWithin, stills);
         _time = new CancellationTokenSource(longest, clock);
-        _all = CancellationTokenSource.CreateLinkedTokenSource(quiet, ending, stills.Stopped);
+        _cut = CancellationTokenSource.CreateLinkedTokenSource(quiet, ending);
+        _all = CancellationTokenSource.CreateLinkedTokenSource(_cut.Token, stills.Stopped);
         _stills = CancellationTokenSource.CreateLinkedTokenSource(_all.Token, _time.Token);
-        (Stop, StillsEnd) = (_all.Token, _stills.Token);
+        (Cut, Stop, StillsEnd) = (_cut.Token, _all.Token, _stills.Token);
     }
+
+    /// <summary>
+    /// How often quiet was asked for or lifted as its movement began, so nothing of it goes on after a quiet that is
+    /// over again; none where only the token says so.
+    /// </summary>
+    public int? QuietChanges { get; init; }
+
+    /// <summary>
+    /// The person asks for quiet, or the chat or its listening ends. Only that keeps a photo the Eye has taken from
+    /// being stored.
+    /// </summary>
+    public CancellationToken Cut { get; }
 
     /// <summary>The person asked for quiet, which <see cref="Stop"/> hears of a moment later.</summary>
     public CancellationToken Quiet { get; }
@@ -89,12 +103,22 @@ internal sealed class PacketBurst : IDisposable
         return _all.CancelAsync();
     }
 
+    /// <summary>
+    /// Ends all of it and takes nothing more in, for whoever finds that quiet came before the token says so.
+    /// </summary>
+    public Task CutOffAsync()
+    {
+        NoteEnd(PacketEnd.Quiet);
+        return _cut.CancelAsync();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
         Stills.End();
         _stills.Dispose();
         _all.Dispose();
+        _cut.Dispose();
         _time.Dispose();
     }
 }

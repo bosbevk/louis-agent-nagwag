@@ -41,7 +41,9 @@ internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Part
             throw Unusable();
 
         var photo = TakenPicture.TryRead(picture, facts.Bytes, said: "", facts.Strip, facts.TakenAtUtc);
-        return photo is null ? StreamPart.OfUnusable(facts.Number) : StreamPart.Of(facts.Number, photo);
+        return photo is null
+            ? StreamPart.OfUnusable(facts.Number)
+            : StreamPart.Of(facts.Number, photo, TimeSpan.FromMilliseconds(facts.AgeMilliseconds));
     }
 
     /// <summary>
@@ -59,7 +61,7 @@ internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Part
         {
             if (part.Number.Start != start || part.Number.Place <= last) return false;
 
-            last = part.Number.Place + Math.Max(part.Missing, 1) - 1;
+            last = part.Last.Place;
         }
 
         return told.ReadUpTo is { } upTo ? upTo.Place >= last : parts.Count == 0;

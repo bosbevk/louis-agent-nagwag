@@ -14,6 +14,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -199,6 +200,8 @@ internal sealed class AwakeLog(ILogger log)
         var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
             tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
+        var passed = new PassedOverHoles(burst.PhotoAtUtc, tally.PassedOver);
+        if (passed.Passed > 0) Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PassedOver, passed));
         if (tally is { Missing: 0, LeftOut: 0 }) return;
 
         var gone = tally.WhyMissing is { Count: > 0 } reasons
@@ -206,6 +209,18 @@ internal sealed class AwakeLog(ILogger log)
             : MessageText.Template(AwakeLogMessage.NoReason);
         var lost = new PhotosLostHoles(burst.PhotoAtUtc, tally.Missing, gone, tally.LeftOut);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotosLost, lost));
+    }
+
+    /// <summary>Writes how many photos of an event were lost, each reason once.</summary>
+    public void WriteLost(DateTimeOffset eventAt, IReadOnlyList<PhotoLoss> losses)
+    {
+        foreach (var loss in losses)
+        {
+            var lost = new LostHoles(UtcLogTime.Write(eventAt), loss.Photos, loss.Cause.Wire(),
+                UtcLogTime.Write(loss.At));
+            var message = loss.Photos == 0 ? AwakeLogMessage.MayBeLost : AwakeLogMessage.Lost;
+            Guard(() => log.Log(LogLevel.Information, message, lost));
+        }
     }
 
     /// <summary>Writes why the watch goes on with single photos.</summary>

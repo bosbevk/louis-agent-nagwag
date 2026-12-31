@@ -25,12 +25,13 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
     /// <param name="ending">The chat or its listening ends.</param>
     public async Task<bool> RunAsync(PacketOffer offer, CancellationToken ending)
     {
-        var (first, _, _, eventAt, sensorsQuiet, _, quiet) = offer;
+        var (first, _, _, eventAt, sensorsQuiet, _, quiet, quietChanges) = offer;
         if (!action.CanRead(story) || sensorsQuiet()) return false;
 
         var at = first.TakenAt ?? clock.GetUtcNow();
         using var burst = new PacketBurst(limits.TurnTime, PacketReading.LongestFor(action, story), clock, quiet,
-            ending, offer.Stills);
+            ending, offer.Stills)
+        { QuietChanges = quietChanges };
         var reading = new PacketReading(parts, story, action, burst);
         var watch = new SensorPacketWatch(clock, input.FreshFor);
         var guard = new PhotoAttempt(parts.Hold, () => quiet.IsCancellationRequested, pretendOnly: true);

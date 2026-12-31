@@ -17,6 +17,7 @@ internal sealed class PacketTally
     private int _detectorFailures;
     private long _missing;
     private int _leftOut;
+    private long _passedOver;
     private readonly ConcurrentDictionary<GapReason, bool> _why = [];
 
     /// <summary>The stills the camera gave.</summary>
@@ -55,6 +56,12 @@ internal sealed class PacketTally
         Interlocked.Add(ref _missing, photos);
         if (why is { } reason) _why.TryAdd(reason, true);
     }
+
+    /// <summary>Numbers of the Eye's queue that were none of this burst's.</summary>
+    public long PassedOver => Volatile.Read(ref _passedOver);
+
+    /// <summary>So many numbers are from before it, from after quiet, or from the camera's opening.</summary>
+    public void NotePassedOver(long numbers) => Interlocked.Add(ref _passedOver, numbers);
 
     /// <summary>So many photos went to no model, since newer ones came meanwhile.</summary>
     public void NoteLeftOut(int photos) => Interlocked.Add(ref _leftOut, photos);

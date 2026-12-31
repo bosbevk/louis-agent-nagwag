@@ -39,7 +39,7 @@ internal sealed class PacketReading(AwakeParts parts, StoryLook story, VisitActi
         parts.Host.BeginTurn();
         try
         {
-            await action.ReadPacketAsync(story, packet, question, stop).ConfigureAwait(false);
+            await action.ReadPacketAsync(story, packet, question, stop, burst.QuietChanges).ConfigureAwait(false);
             burst.Tally.NoteRead();
         }
         catch (Exception failure)

@@ -3,79 +3,115 @@ using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping;
 
 /// <summary>
-/// The one way a watch's photo goes to the Looking agent. Whoever keeps photos hears of each one here, before it is
-/// read, so one whose reading fails is kept too, and hears of those a person asks for.
+/// The one way a watch's photo comes in and goes to the Looking agent. Whoever keeps photos has each one the moment it
+/// comes, before anybody looks at it, and hears of those a person asks for.
 /// </summary>
-/// <param name="newest">Where the newest photo of the chat is held; left out, nowhere else.</param>
-/// <param name="clock">The time; the computer's own when left out.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
-internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clock = null)
+internal sealed class PassedPhotos
 {
-    private readonly NewestPhoto _newest = newest ?? new NewestPhoto();
-    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly NewestPhoto _newest;
+    private readonly TimeProvider _clock;
 
-    /// <summary>Those that were passed before, by the photo itself. It holds on to none of them.</summary>
+    /// <summary>Those that were stored before, by the photo itself. It holds on to none of them.</summary>
+    private readonly ConditionalWeakTable<EyePhoto, object> _stored = [];
+
+    /// <summary>Those the Looking agent was given before, in the same way.</summary>
     private readonly ConditionalWeakTable<EyePhoto, object> _passed = [];
 
-    /// <summary>The newest event, and when its last turn began or its last photo was passed.</summary>
+    /// <summary>The newest event, and when its last turn began or its last photo came.</summary>
     private volatile Latest? _latest;
+
+    /// <summary>The event of what was lost and isn't told yet.</summary>
+    private volatile PhotoEvent? _lostDuring;
 
     /// <summary>What quiet's count was when the newest turn began.</summary>
     private int _quietChanges;
 
-    /// <summary>Whether the person asked for quiet, in which no photo passes. The watch sets it.</summary>
+    /// <summary>One that nothing came in to yet.</summary>
+    /// <param name="newest">Where the newest photo of the chat is held; left out, nowhere else.</param>
+    /// <param name="clock">The time; the computer's own when left out.</param>
+    public PassedPhotos(NewestPhoto? newest = null, TimeProvider? clock = null)
+    {
+        (_newest, _clock) = (newest ?? new NewestPhoto(), clock ?? TimeProvider.System);
+        // The person who asked for quiet hears of what was lost once it is over.
+        Losses = new LossBook(_clock) { WhenOver = TellLost, MustWait = () => Quiet.IsNow };
+        Disk = new DiskWait(_clock);
+    }
+
+    /// <summary>Whether the person asked for quiet, in which no photo comes in or passes. The watch sets it.</summary>
     public Quietness Quiet { get; } = new();
+
+    /// <summary>Counts the watch's photos and what was lost of them.</summary>
+    public LossBook Losses { get; }
 
     /// <summary>What keeps them; none where nobody does.</summary>
     public IPhotoKeeper? Keeper { get; set; }
 
+    /// <summary>Tells the person what was lost in an event, once it is over; none while nobody is there.</summary>
+    public Action<PhotoEvent, IReadOnlyList<PhotoLoss>>? WhenLost { get; set; }
+
     /// <summary>How long after its last sign an event still goes on, for a photo a person asks for.</summary>
     public TimeSpan OverAfter { get; init; }
 
-    /// <summary>Has this keeper hear of the watch's photos, and of those a person asks this photographer for.</summary>
+    private DiskWait Disk { get; }
+
+    /// <summary>
+    /// Has this keeper hear of the watch's photos, those it takes one at a time among them, and of those a person asks
+    /// this photographer for.
+    /// </summary>
     public void KeepWith(IPhotoKeeper? keeper, EyePhotographer photographer)
     {
         Keeper = keeper;
         photographer.WhenAskedFor = KeepAskedFor;
+        photographer.FindStore = () => new SinglePhoto(this, Quiet.Changes);
     }
 
     /// <summary>A turn begins for this. A turn that goes on with a visit belongs to the event that began it.</summary>
     public void BeginTurn(bool isNewVisit, PhotoEvent now)
     {
+        if (isNewVisit) Losses.TellNow();
         Volatile.Write(ref _quietChanges, Quiet.Changes);
         NoteSign(isNewVisit || _latest is not { During: var first } ? now : first with { By = first.By | now.By });
     }
 
     /// <summary>
-    /// The photo as the Looking agent gets it, kept first. One that a stop came before, or quiet since the turn began,
-    /// goes nowhere and isn't kept.
+    /// Stores a photo that has just come in, before anybody looks at it, and waits for the disk while that isn't too
+    /// slow. It is false for one that quiet came before, which goes nowhere and counts as nothing.
     /// </summary>
-    public PictureToRead Pass(EyePhoto photo, CancellationToken stop)
+    /// <param name="photo">The photo.</param>
+    /// <param name="quietChanges">Quiet's count when the watch it belongs to began.</param>
+    /// <param name="stop">Ends the wait, and never takes the photo back.</param>
+    public async Task<bool> StoreAsync(EyePhoto photo, int quietChanges, CancellationToken stop)
+    {
+        var written = Task.CompletedTask;
+        if (!Quiet.TryDo(quietChanges, () => written = StoreOnce(photo))) return false;
+
+        await Disk.WaitAsync(written, stop).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// The photo as the Looking agent gets it, stored before. One that a stop came before, or quiet since its watch or
+    /// its turn began, goes nowhere.
+    /// </summary>
+    /// <param name="photo">The photo.</param>
+    /// <param name="stop">The stop of whoever wants it read.</param>
+    /// <param name="quietChanges">Quiet's count when its watch began; left out, when the newest turn did.</param>
+    public PictureToRead Pass(EyePhoto photo, CancellationToken stop, int? quietChanges = null)
     {
         stop.ThrowIfCancellationRequested();
         // Quiet is asked itself, since the stop hears of it only a moment later.
-        if (!Quiet.TryDo(Volatile.Read(ref _quietChanges), () => KeepOnce(photo)))
+        if (!Quiet.TryDo(quietChanges ?? Volatile.Read(ref _quietChanges), () => NotePassed(photo)))
             throw new OperationCanceledException();
 
         return photo.ToPictureToRead();
-    }
-
-    /// <summary>Keeps a photo of the watch with the event that goes on, unless it was kept before.</summary>
-    private void KeepOnce(EyePhoto photo)
-    {
-        if (!_passed.TryAdd(photo, this)) return;
-
-        var taken = new OfferedPhoto(photo);
-        _newest.Note(taken);
-        var during = _latest?.During;
-        if (during is not null) NoteSign(during);
-        Keeper?.Keep(during ?? EventOf(photo), photo);
     }
 
     /// <summary>
@@ -83,12 +119,12 @@ internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clo
     /// </summary>
     public void KeepAskedFor(EyePhoto photo)
     {
-        if (!_passed.TryAdd(photo, this)) return;
+        if (!_stored.TryAdd(photo, this)) return;
 
         var during = _latest is { } latest && _clock.GetElapsedTime(latest.SignAt) < OverAfter
             ? latest.During
             : EventOf(photo);
-        Keeper?.Keep(during with { IsAskedFor = true }, photo);
+        _ = Keeper?.KeepAsync(during with { IsAskedFor = true }, photo);
     }
 
     /// <summary>The Looking agent read a photo.</summary>
@@ -98,6 +134,49 @@ internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clo
         Keeper?.NoteRead(read);
     }
 
+    /// <summary>Photos of the watch were lost, those <see cref="LossBook.NoteTaken"/> has counted.</summary>
+    public void NoteLost(PhotoLoss loss)
+    {
+        _lostDuring ??= _latest?.During ?? new PhotoEvent(loss.At, NoticingSensors.None);
+        Losses.NoteLost(loss);
+    }
+
+    /// <summary>Hands a photo to the keeper with the event that goes on, unless it was before.</summary>
+    private Task StoreOnce(EyePhoto photo)
+    {
+        if (!_stored.TryAdd(photo, this)) return Task.CompletedTask;
+
+        Losses.NoteTaken(1);
+        var during = _latest?.During;
+        if (during is not null) NoteSign(during);
+        return Keeper is { } keeper
+            ? NoteOutcomeAsync(keeper.KeepAsync(during ?? EventOf(photo), photo))
+            : Task.CompletedTask;
+    }
+
+    /// <summary>Counts the photo as lost when it never got to the disk.</summary>
+    private async Task NoteOutcomeAsync(Task<LossCause?> keeping)
+    {
+        if (await keeping.ConfigureAwait(false) is { } cause) NoteLost(PhotoLoss.Of(cause, _clock.GetUtcNow()));
+    }
+
+    /// <summary>The Looking agent gets this one, which makes it the newest it was given.</summary>
+    private void NotePassed(EyePhoto photo)
+    {
+        // Whoever has no way in of its own, such as a test's camera, still never has one read that isn't stored.
+        _ = StoreOnce(photo);
+        if (_passed.TryAdd(photo, this)) _newest.Note(new OfferedPhoto(photo));
+    }
+
+    /// <summary>What was lost in the event that is over goes to the keeper and to the person.</summary>
+    private void TellLost(IReadOnlyList<PhotoLoss> losses)
+    {
+        var during = _lostDuring ?? new PhotoEvent(losses[0].At, NoticingSensors.None);
+        _lostDuring = null;
+        Keeper?.NoteLost(during, losses);
+        WhenLost?.Invoke(during, losses);
+    }
+
     private void NoteSign(PhotoEvent during) => _latest = new Latest(during, _clock.GetTimestamp());
 
     /// <summary>An event with this one photo, which no sensor noticed.</summary>
@@ -105,4 +184,18 @@ internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clo
 
     /// <summary>An event and the steady clock's time of its last sign.</summary>
     private sealed record Latest(PhotoEvent During, long SignAt);
+
+    /// <summary>One photo the camera is asked for by itself, with quiet's count as it was asked.</summary>
+    private sealed class SinglePhoto(PassedPhotos all, int quietChanges) : IPhotoStore
+    {
+        /// <inheritdoc />
+        public Task StoreAsync(EyePhoto photo, CancellationToken stop) => all.StoreAsync(photo, quietChanges, stop);
+
+        /// <inheritdoc />
+        public void NoteLost(LossCause why) => all.Quiet.TryDo(quietChanges, () =>
+        {
+            all.Losses.NoteTaken(1);
+            all.NoteLost(PhotoLoss.Of(why, all._clock.GetUtcNow()));
+        });
+    }
 }

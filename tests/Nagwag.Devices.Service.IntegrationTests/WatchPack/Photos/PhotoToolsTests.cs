@@ -12,6 +12,7 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
 
@@ -275,10 +276,19 @@ public class PhotoToolsTests
         public List<EyePhoto> Kept { get; } = [];
 
         /// <inheritdoc />
-        public void Keep(PhotoEvent during, EyePhoto photo) => Kept.Add(photo);
+        public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
+        {
+            Kept.Add(photo);
+            return Task.FromResult<LossCause?>(null);
+        }
 
         /// <inheritdoc />
         public void NoteRead(WatchPhotoRead read)
+        {
+        }
+
+        /// <inheritdoc />
+        public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
         {
         }
     }

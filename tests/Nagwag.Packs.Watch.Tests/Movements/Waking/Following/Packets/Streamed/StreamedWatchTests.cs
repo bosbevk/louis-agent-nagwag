@@ -49,6 +49,7 @@ public sealed class StreamedWatchTests
         release.SetResult(PacketBurstRig.Sits);
         await rig.UntilReadAsync(2);
         await EndBySensorsAsync(rig);
+        await rig.Follow.Rig.UntilAsync(() => rig.Lines.Any(line => line.Contains("heat")), "The missing ones' line");
 
         Assert.Multiple(() =>
         {
@@ -96,11 +97,12 @@ public sealed class StreamedWatchTests
                 rig.Follow.Rig.Health = EventPhotosRig.HealthWith([DevicePart.CameraModule]);
                 rig.Queue.Restart();
                 rig.Queue.Take(3);
-                await PassUntilOverAsync(rig);
+                await rig.PassUntilOverAsync();
                 break;
         }
 
         await rig.UntilOverAsync();
+        await rig.UntilEndsAsync(1);
         var (asks, reads) = (rig.Queue.Asks, rig.Queue.Reads);
         rig.Queue.Take(3);
         rig.Follow.Rig.Clock.Advance(TimeSpan.FromSeconds(20));
@@ -181,23 +183,10 @@ public sealed class StreamedWatchTests
     /// <summary>What the reader says of a packet.</summary>
     private static Task<string> Sits() => Task.FromResult(PacketBurstRig.Sits);
 
-    /// <summary>The sensors go quiet, and stay so until the stream is over.</summary>
+    /// <summary>The sensors go quiet, and stay so until the stream is over and read.</summary>
     private static async Task EndBySensorsAsync(StreamRig rig)
     {
-        rig.Follow.Rig.Watch.Hear(SensorsNow.Nothing);
-        await PassUntilOverAsync(rig);
-    }
-
-    /// <summary>Lets half seconds pass until the stream is over.</summary>
-    private static async Task PassUntilOverAsync(StreamRig rig)
-    {
-        var tries = 0;
-        while (rig.Follow.Story.Pace.Burst is not null && tries++ < 400)
-        {
-            rig.Follow.Rig.Clock.Advance(TimeSpan.FromMilliseconds(100));
-            await Task.Delay(TimeSpan.FromMilliseconds(5));
-        }
-
-        await rig.UntilOverAsync();
+        await rig.EndBySensorsAsync();
+        await rig.UntilEndsAsync(1);
     }
 }

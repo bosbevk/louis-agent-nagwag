@@ -69,10 +69,15 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// Reads a packet's question. None when the model can't tell; a read that fails goes on as a failure, so whoever
     /// asked for it knows.
     /// </summary>
+    /// <param name="story">The visit's reader.</param>
+    /// <param name="packet">The packet.</param>
+    /// <param name="question">What is asked about it.</param>
+    /// <param name="stop">The stop of its watch.</param>
+    /// <param name="quietChanges">Quiet's count when its watch began, which a newer turn's says nothing of.</param>
     public Task<DoingReading?> ReadPacketAsync(StoryLook story, VisitPacket packet, DoingQuestion question,
-        CancellationToken stop) =>
+        CancellationToken stop, int? quietChanges = null) =>
         ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question,
-            AnswerRoomOf(story, PacketsHoldUpWords), stop);
+            AnswerRoomOf(story, PacketsHoldUpWords), stop, quietChanges);
 
     /// <summary>
     /// The room for an answer, thinking counted in. One that holds up the person's words is never longer than those
@@ -89,7 +94,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
-        EyePhoto current, DoingQuestion made, DoingLimits answer, CancellationToken stop)
+        EyePhoto current, DoingQuestion made, DoingLimits answer, CancellationToken stop, int? quietChanges = null)
     {
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
@@ -99,8 +104,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
         // An earlier one that couldn't be drawn isn't in the question. The current one always is.
         foreach (var one in earlier.Where(one => question.Photos.Any(sent => sent.Number == one.Number)))
-            story.Passed.Pass(one.Photo, stop);
-        story.Passed.Pass(current, stop);
+            story.Passed.Pass(one.Photo, stop, quietChanges);
+        story.Passed.Pass(current, stop, quietChanges);
         try
         {
             var observation = OneObservation(await story.ReadActionAsync(question, answer, stop));

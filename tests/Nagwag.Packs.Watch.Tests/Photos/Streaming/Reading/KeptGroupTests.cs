@@ -121,7 +121,7 @@ public sealed class KeptGroupTests
     private static KeptGroupReply Reply(KeptFacts[] pictures, KeptGap[] gaps, long upTo) =>
         new(Start, pictures, gaps, Number(upTo), firstHeld: null);
 
-    private static KeptFacts Facts(long place) => new(Number(place), TakenAt, StagedCamera.Picture.Length,
+    private static KeptFacts Facts(long place) => new(Number(place), TakenAt, 250, StagedCamera.Picture.Length,
         new MeasurementReply(false, null), movement: null, isLightSettled: true, NoStrip);
 
     private static ResourceContents Picture(long place) =>

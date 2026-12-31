@@ -7,8 +7,23 @@ namespace Nagwag.Devices.Service.Kept.Holding;
 /// One photo held: the camera's own until it has its strip, and then the one with the strip alone. Whoever holds it
 /// keeps it to one thread at a time.
 /// </summary>
-internal sealed class HeldPhoto(KeptNumber number, KeptShot shot, long heldSince)
+/// <param name="number">Its number.</param>
+/// <param name="shot">The photo as the camera gave it.</param>
+/// <param name="heldSince">When it was taken in, on the steady clock.</param>
+/// <param name="heldAtUtc">The same moment by the time of day, to tell how old it was by then.</param>
+internal sealed class HeldPhoto(KeptNumber number, KeptShot shot, long heldSince, DateTimeOffset heldAtUtc)
 {
+    /// <summary>
+    /// The oldest a photo is believed to be as it comes in. More than that is a time of day that was set meanwhile.
+    /// </summary>
+    private static readonly TimeSpan OldestAsItCame = TimeSpan.FromSeconds(2);
+
+    private readonly TimeSpan _ageAsItCame = TimeSpan.FromTicks(
+        Math.Clamp((heldAtUtc - shot.Frame.TakenAtUtc).Ticks, 0, OldestAsItCame.Ticks));
+
+    /// <summary>The photo as it is given, once it has its strip.</summary>
+    private KeptPicture? _picture;
+
     /// <summary>Its number.</summary>
     public KeptNumber Number { get; } = number;
 
@@ -21,9 +36,6 @@ internal sealed class HeldPhoto(KeptNumber number, KeptShot shot, long heldSince
     /// <summary>The photo as the camera gave it, until it has its strip.</summary>
     public KeptShot? Shot { get; private set; } = shot;
 
-    /// <summary>The photo as it is given, once it has its strip.</summary>
-    public KeptPicture? Picture { get; private set; }
-
     /// <summary>The bytes it takes now.</summary>
     public long Size { get; private set; } = shot.Frame.Jpeg.Length;
 
@@ -32,6 +44,11 @@ internal sealed class HeldPhoto(KeptNumber number, KeptShot shot, long heldSince
 
     /// <summary>Notes that nobody draws its strip after all, so it waits for its turn again.</summary>
     public void WaitAgain() => Stage = StripStage.Waiting;
+
+    /// <summary>The photo as it is given, with how old it is now, or none until it has its strip.</summary>
+    /// <param name="held">How long it is held by now.</param>
+    public KeptPicture? FindPicture(TimeSpan held) =>
+        _picture is { } picture ? picture with { Facts = picture.Facts.ToldAt(_ageAsItCame + held) } : null;
 
     /// <summary>
     /// Whether this drawn photo is this one, by the moment it was taken, which a strip never changes.
@@ -42,7 +59,7 @@ internal sealed class HeldPhoto(KeptNumber number, KeptShot shot, long heldSince
     public void FinishStrip(FrameWithStrip drawn)
     {
         // Made first, so a photo that can't be told of leaves everything here as it was.
-        Picture = KeptPicture.PictureOf(Number, Shot!, drawn);
+        _picture = KeptPicture.PictureOf(Number, Shot!, drawn);
         Size = drawn.Frame.Jpeg.Length;
         Shot = null;
         Stage = StripStage.Drawn;

@@ -22,6 +22,7 @@ using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
@@ -194,12 +195,9 @@ public sealed class WatchPack : IAgentPack
                 CreateTools: _ =>
                 {
                     var reader = _makeReader()!;
-                    return
-                    [
-                        new LookTools(_turn, photographer, reader, waking.Photo, _people, NoteRead)
-                            { Passed = _passed },
-                        new LookCloserTools(_turn, reader, recordTestRead: NoteRead)
-                    ];
+                    var look = new LookTools(_turn, photographer, reader, waking.Photo, _people, NoteRead)
+                        { Passed = _passed };
+                    return [look, new LookCloserTools(_turn, reader, recordTestRead: NoteRead)];
                 },
                 ToolTypes: [typeof(LookTools), typeof(LookCloserTools)])
         ];
@@ -215,6 +213,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>What keeps the photos the watch looks at and those a person asks for; none keeps none.</summary>
     public IPhotoKeeper? PhotoKeeper { init => _passed.KeepWith(value, _photographer); }
+
+    /// <summary>How the photos of this chat's watch fared so far. Any thread may ask at any time.</summary>
+    public PhotoCount PhotoCount => _passed.Losses.Count;
 
     /// <summary>The photos a program opens by itself when the person plainly asks for one.</summary>
     public PhotosAtHand AtHand => new(_opener, () => Notes.Photos, AwakeToolsets.Contains(Looking));
@@ -343,7 +344,8 @@ public sealed class WatchPack : IAgentPack
     {
         var written = new PhotoLog(log);
         return EventPhotos.Start(
-            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
+            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop,
+                isOfTheWatch: false),
             _screen, LockFor(opening, opensByItself: true), use =>
             {
                 heard.Hear(use);

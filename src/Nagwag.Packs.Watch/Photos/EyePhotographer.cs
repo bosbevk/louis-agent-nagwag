@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Messages.PhotoLog;
 using Nagwag.Packs.Watch.Messages.PhotoLog.Holes;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Photos.Streaming.Reading;
 
@@ -53,6 +54,9 @@ public sealed class EyePhotographer
     /// <summary>Gets each photo a person asked for, as soon as it is here. It must be quick and never throw.</summary>
     internal Action<EyePhoto>? WhenAskedFor { get; set; }
 
+    /// <summary>Asked as each photo of the watch begins, for what takes that one in.</summary>
+    internal Func<IPhotoStore>? FindStore { get; set; }
+
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
     /// whoever stops it themselves gets their own cancellation back.
@@ -83,10 +87,25 @@ public sealed class EyePhotographer
     /// <param name="guard">Asked right before each ask, while nobody else has the camera.</param>
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
     /// <param name="mayRetry">Whether a refusal that may pass is asked again after a little.</param>
-    internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
-        CancellationToken cancellationToken, bool mayRetry = true) =>
-        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry),
-            guard, cancellationToken);
+    /// <param name="isOfTheWatch">Whether it is a watch's, which stores its photos.</param>
+    internal async Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
+        CancellationToken cancellationToken, bool mayRetry = true, bool isOfTheWatch = true)
+    {
+        var times = new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry);
+        var store = isOfTheWatch ? FindStore?.Invoke() : null;
+        var asks = new CountedAsks(guard);
+        try
+        {
+            var photo = await TakeAsync(times, asks, cancellationToken);
+            if (photo is not null && store is not null) await store.StoreAsync(photo, cancellationToken);
+            return photo;
+        }
+        catch (PhotoFailedException failure)
+        {
+            if (asks.FindLoss(failure.Why) is { } why) store?.NoteLost(why);
+            throw;
+        }
+    }
 
     /// <summary>Asks until there is a photo or an answer that stands. While it waits, others have the turn.</summary>
     private async Task<EyePhoto?> TakeAsync(PhotoTimes times, IAskGuard? guard, CancellationToken stop)

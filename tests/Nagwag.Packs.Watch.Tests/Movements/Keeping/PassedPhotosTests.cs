@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -28,10 +29,19 @@ public sealed class PassedPhotosTests : IPhotoKeeper
     private readonly List<(PhotoEvent During, EyePhoto Photo)> _kept = [];
 
     /// <inheritdoc />
-    void IPhotoKeeper.Keep(PhotoEvent during, EyePhoto photo) => _kept.Add((during, photo));
+    Task<LossCause?> IPhotoKeeper.KeepAsync(PhotoEvent during, EyePhoto photo)
+    {
+        _kept.Add((during, photo));
+        return Task.FromResult<LossCause?>(null);
+    }
 
     /// <inheritdoc />
     void IPhotoKeeper.NoteRead(WatchPhotoRead read)
+    {
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
     {
     }
 
@@ -161,7 +171,8 @@ public sealed class PassedPhotosTests : IPhotoKeeper
             stopsMayHear.Set();
         }
 
-        Assert.That((_kept.Count, visit.Reader.Asks.Count, visit.Camera.Asks), Is.EqualTo((looks, looks, looks)));
+        Assert.That((_kept.Count, visit.Reader.Asks.Count, visit.Camera.Asks), Is.EqualTo((looks + 6, looks, looks)),
+            "the six before quiet are kept, and the seventh never");
     }
 
     /// <summary>One photo is kept once however often it is passed, and one that a stop came before never is.</summary>

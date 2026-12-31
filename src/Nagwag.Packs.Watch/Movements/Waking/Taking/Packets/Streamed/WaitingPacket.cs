@@ -30,6 +30,12 @@ internal sealed class WaitingPacket
     /// <summary>No packet comes any more. The one that waits is still handed out.</summary>
     public void Complete() => _rings.Writer.TryComplete();
 
+    /// <summary>
+    /// Waits until a packet waits, and leaves it, so newer ones can still join it. False once none comes any more.
+    /// </summary>
+    public async Task<bool> HasOneAsync(CancellationToken stop) =>
+        await _rings.Reader.WaitToReadAsync(stop).ConfigureAwait(false);
+
     /// <summary>The packet that waits, as soon as there is one; none once no more come.</summary>
     public async Task<VisitPacket?> TakeAsync(CancellationToken stop)
     {

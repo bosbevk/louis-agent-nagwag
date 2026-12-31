@@ -2302,6 +2302,8 @@ The photos are the resource `camera_watch_photos`, at `nagwag://camera/<device>/
 for the ones after that number. An answer begins with a `KeptGroupReply` as JSON, and then comes one JPEG for each photo,
 in the same order. `KeptGroupResource` puts at most 4 MiB of photos in one answer, and always at least one photo. Both are
 let in only where the state lets a photo be asked for, so with the camera in Watching both need the bench's picture switch.
+Each photo's facts say how old it is as the answer is made, by the steady clock. So the waiting for its strip counts, and
+a reader never takes an old photo for a new one.
 
 Only one such answer exists at a time, from when it is written out until the last of it is sent. Otherwise a few readers
 who ask and then don't take their answers would fill the Pi's memory. `AnswerTurn` sees to it. It goes around every web

@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -331,10 +332,19 @@ public sealed class VisitActionTests
         public int Kept => Volatile.Read(ref _kept);
 
         /// <inheritdoc />
-        public void Keep(PhotoEvent during, EyePhoto photo) => Interlocked.Increment(ref _kept);
+        public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
+        {
+            Interlocked.Increment(ref _kept);
+            return Task.FromResult<LossCause?>(null);
+        }
 
         /// <inheritdoc />
         public void NoteRead(WatchPhotoRead read)
+        {
+        }
+
+        /// <inheritdoc />
+        public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
         {
         }
     }

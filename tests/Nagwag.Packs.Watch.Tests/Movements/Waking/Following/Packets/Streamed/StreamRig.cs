@@ -86,9 +86,33 @@ internal sealed class StreamRig : IAsyncDisposable
     public Task UntilReadAsync(int packets) =>
         Follow.Rig.UntilAsync(() => Packets.Count >= packets, $"Packet {packets}");
 
-    /// <summary>Waits until nothing of a stream runs any more.</summary>
+    /// <summary>Waits until no more photos of a stream come, though a model may still read some.</summary>
     public Task UntilOverAsync() =>
         Follow.Rig.UntilAsync(() => Follow.Story.Pace.Burst is null, "The end of the stream");
+
+    /// <summary>The sensors go quiet, and stay so until no more photos come.</summary>
+    public Task EndBySensorsAsync()
+    {
+        Follow.Rig.Watch.Hear(SensorsNow.Nothing);
+        return PassUntilOverAsync();
+    }
+
+    /// <summary>Lets time pass until no more photos come.</summary>
+    public async Task PassUntilOverAsync()
+    {
+        var tries = 0;
+        while (Follow.Story.Pace.Burst is not null && tries++ < 400)
+        {
+            Follow.Rig.Clock.Advance(TimeSpan.FromMilliseconds(100));
+            await Task.Delay(TimeSpan.FromMilliseconds(5)).ConfigureAwait(false);
+        }
+
+        await UntilOverAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Waits until so many streams were read to the end too, which their line in the log says.</summary>
+    public Task UntilEndsAsync(int streams) =>
+        Follow.Rig.UntilAsync(() => Ends.Count >= streams, $"The line of stream {streams}");
 
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Follow.DisposeAsync();

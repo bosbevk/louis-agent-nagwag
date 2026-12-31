@@ -40,6 +40,14 @@ internal sealed class StagedQueue(DeadlineClock clock)
     /// <summary>Whether every read hangs until it is given up.</summary>
     public bool Hangs { get; set; }
 
+    /// <summary>How long each read is on its way.</summary>
+    public TimeSpan ReadTakes { get; set; }
+
+    /// <summary>
+    /// The place of a photo whose strip isn't drawn yet, so a read ends before it; none while each has its own.
+    /// </summary>
+    public long? WithoutStrip { get; set; }
+
     /// <summary>How often the watch was asked for.</summary>
     public int Asks => Volatile.Read(ref _asks);
 
@@ -61,7 +69,7 @@ internal sealed class StagedQueue(DeadlineClock clock)
             {
                 var number = new KeptNumber(_start, ++_place);
                 var takenAt = clock.GetUtcNow() + TimeSpan.FromMilliseconds(photo);
-                _parts.Add(StreamPart.Of(number, new EyePhoto(Still, "") { TakenAt = takenAt }));
+                _parts.Add(StreamPart.Of(number, new EyePhoto(Still, "") { TakenAt = takenAt }, TimeSpan.Zero));
             }
         }
     }
@@ -114,7 +122,7 @@ internal sealed class StagedQueue(DeadlineClock clock)
     private Task<IWatchLine> OpenAsync(CancellationToken ending)
     {
         Interlocked.Increment(ref _opened);
-        return IsCut ? throw new HttpRequestException() : Task.FromResult<IWatchLine>(new Line(this));
+        return IsCut ? throw new HttpRequestException() : Task.FromResult<IWatchLine>(new Line(this, clock));
     }
 
     /// <summary>At most four photos or gaps after this number, as the Eye gives them.</summary>
@@ -123,14 +131,23 @@ internal sealed class StagedQueue(DeadlineClock clock)
         lock (_gate)
         {
             var from = after?.Start == _start ? after.Place : 0;
-            StreamPart[] parts = [.. _parts.Where(part => part.Number.Place > from).Take(4)];
+            var before = WithoutStrip ?? long.MaxValue;
+            StreamPart[] parts =
+            [
+                .. _parts.Where(part => part.Number.Place > from && part.Number.Place < before).Take(4)
+                    .Select(part => part with { Age = AgeOf(part) })
+            ];
             var upTo = parts is [.., var last] ? last.Number.Place + Math.Max(last.Missing, 1) - 1 : from;
             return new KeptGroup(_start, parts, upTo == 0 ? null : new KeptNumber(_start, upTo));
         }
     }
 
+    /// <summary>How old the photo is as it is read. One of a moment ahead, as several at once are, is new.</summary>
+    private TimeSpan AgeOf(StreamPart part) =>
+        part.Photo?.TakenAt is { } at && clock.GetUtcNow() > at ? clock.GetUtcNow() - at : TimeSpan.Zero;
+
     /// <summary>One connection to it.</summary>
-    private sealed class Line(StagedQueue queue) : IWatchLine
+    private sealed class Line(StagedQueue queue, DeadlineClock clock) : IWatchLine
     {
         /// <inheritdoc />
         public Task<StreamTrouble?> AskAsync(CancellationToken ending)
@@ -145,6 +162,8 @@ internal sealed class StagedQueue(DeadlineClock clock)
             Interlocked.Increment(ref queue._reads);
             if (queue.IsCut) throw new HttpRequestException();
             if (queue.Hangs) await Task.Delay(Timeout.InfiniteTimeSpan, ending).ConfigureAwait(false);
+            if (queue.ReadTakes > TimeSpan.Zero)
+                await Task.Delay(queue.ReadTakes, clock, ending).ConfigureAwait(false);
             return queue.Read(after);
         }
 

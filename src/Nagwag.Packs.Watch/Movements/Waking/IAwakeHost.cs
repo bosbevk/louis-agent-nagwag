@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Photos.Streaming;
 
@@ -56,6 +57,14 @@ public interface IAwakeHost
     /// never waits, and offers nothing.
     /// </summary>
     void TellSingles(StreamTrouble why)
+    {
+    }
+
+    /// <summary>
+    /// Tells the person that photos of the watch were lost and why, once for each reason in an event. It never waits,
+    /// and offers nothing.
+    /// </summary>
+    void TellLost(PhotoLoss loss)
     {
     }
 }

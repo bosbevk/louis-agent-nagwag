@@ -18,6 +18,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -144,10 +145,13 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public IReadOnlyList<AwakeNews> Told => [.. _told];
 
     /// <inheritdoc />
-    public Task WakeAsync(WakeCall call, CancellationToken cancellationToken)
+    public async Task WakeAsync(WakeCall call, CancellationToken cancellationToken)
     {
         _calls.Enqueue(call);
-        return Model(call, cancellationToken);
+        // No real model answers on its caller's thread. Here that may be the test's own, in the middle of moving the
+        // clock, and look after look would follow there without end.
+        await Task.Yield();
+        await Model(call, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -185,6 +189,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void TellSingles(StreamTrouble why) => Singles.Enqueue(why);
+
+    /// <summary>What the person was told of lost photos, in order.</summary>
+    public ConcurrentQueue<PhotoLoss> Lost { get; } = new();
+
+    /// <inheritdoc />
+    public void TellLost(PhotoLoss loss) => Lost.Enqueue(loss);
 
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch

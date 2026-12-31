@@ -2,6 +2,7 @@ using System.Globalization;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Storage.Closing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
@@ -129,6 +130,10 @@ internal sealed class EventFolder
         photos[place] = photos[place] with { Readings = [.. photos[place].Readings, reading] };
         Write(_index with { Photos = photos });
     }
+
+    /// <summary>Writes which photos of the event were lost, beside those that are here.</summary>
+    public void NoteLost(IReadOnlyList<PhotoLoss> losses) =>
+        Write(_index with { Lost = [.. _index.Lost, .. losses] });
 
     /// <summary>What a photo's file is called.</summary>
     public static string NameOf(int number) => string.Create(CultureInfo.InvariantCulture, $"photo-{number}.jpg");

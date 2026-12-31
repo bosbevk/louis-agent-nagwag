@@ -617,10 +617,11 @@ that start, counted from 1. Nothing has to be saved for a number never to come t
 order, by `IsAfter`. Two numbers of different starts have none, and asking for it is refused, so a restart never reads
 as a loss. `IsFromSameStartAs` tells the two cases apart.
 
-Beside each photo go its `KeptFacts`: its number, when the camera took it, how many bytes it is, how warm the camera
-was, which movement it belongs to, whether the camera had settled on the light, and the strip under it, so no reader
-takes those rows for what the camera saw. What isn't known is said. A temperature
-nobody could read is "not measured", and a movement nobody knows is none.
+Beside each photo go its `KeptFacts`: its number, when the camera took it, how old it was when it was read, by the Eye's
+steady clock, so a reader whose time of day differs still knows its age, how many bytes it is, how warm the camera was,
+which movement it belongs to, whether the camera had settled on the light, and the strip under it, so no reader takes
+those rows for what the camera saw. What isn't known is said. A temperature nobody could read is "not measured", and a movement
+nobody knows is none.
 
 A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one
 `GapReason` for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends.
@@ -757,7 +758,7 @@ This is the place to look things up.
 | `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
 | `Kept/StartName.cs` | The random name one start of the Eye's service goes by: `New()`, `IsValid` and its Guid's text. In JSON it is that text, dashes and all, never the empty one |
 | `Kept/KeptNumber.cs` | A watch photo's number: its `Start` and its `Place` there, from 1; `IsFromSameStartAs(other)`, and `IsAfter(other)`, refused across two starts |
-| `Kept/KeptFacts.cs` | What is told of one photo: `Number`, `TakenAtUtc`, `Bytes`, its strip included, `CameraCelsius`, a `MeasurementReply`, `Movement`, from 1 or none, `IsLightSettled`, and `Strip`, a `StripReply` |
+| `Kept/KeptFacts.cs` | What is told of one photo: `Number`, `TakenAtUtc`, `AgeMilliseconds`, `Bytes`, its strip included, `CameraCelsius`, a `MeasurementReply`, `Movement`, from 1 or none, `IsLightSettled`, and `Strip`, a `StripReply` |
 | `Kept/KeptGap.cs` | Numbers in a row without a photo, `First` to `Last`, with one `Reason`; `CountMissing()` counts both ends |
 | `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
 | `Camera/Watching/WatchReply.cs` | What a program that asks for a watch hears: its `State`, the `Reason` it isn't open, none exactly when it is, and `SinceUtc` |
@@ -895,8 +896,8 @@ It holds that the outcomes are five and the controls two, each with the name wri
 `KeptNumberTests`, in `Kept/`, holds that a thousand starts give a thousand different first numbers, that numbers have
 an order within one start and none across two, that a number travels and comes back the same, and that seven texts that
 name no photo are refused. `KeptFactsTests` holds a photo's facts to their exact JSON, that what isn't known is said,
-that facts with the light left out can't be read, that a gap counts both its ends and never runs backwards or into
-another start, and the reasons' nine names. `WatchReplyTests`, in `Camera/Watching/`, holds an answer to its exact
+that facts without the light, the age or the strip can't be read, that a gap counts both its ends and never runs
+backwards or into another start, and the reasons' nine names. `WatchReplyTests`, in `Camera/Watching/`, holds an answer to its exact
 JSON, that only an open watch has no reason, and the names of the states and the reasons. `KeptAddressTests` and
 `KeptGroupReplyTests`, in `Kept/Reading/`, hold a read's two addresses, that nothing else is taken for one, and the exact
 JSON of an answer. `SteadyMomentTests`, in `Time/`, holds that a moment never moves with the time of day.

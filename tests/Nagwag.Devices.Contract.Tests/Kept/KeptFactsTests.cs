@@ -20,7 +20,7 @@ public class KeptFactsTests
     [Test]
     public void Facts_AreWrittenAndReadBack()
     {
-        var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 634_000, new MeasurementReply(true, 41.5),
+        var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 2550, 634_000, new MeasurementReply(true, 41.5),
             movement: 3, isLightSettled: true, new StripReply(StripOutcome.PutOn, 60, 1296));
 
         var json = JsonSerializer.Serialize(facts, KeptWire.Options);
@@ -29,8 +29,9 @@ public class KeptFactsTests
         {
             Assert.That(json, Is.EqualTo(
                 $$$"""
-                {"number":{"start":"{{{Start}}}","place":7},"takenAtUtc":"2026-12-31T21:30:05.5Z","bytes":634000,
-                "cameraCelsius":{"measured":true,"value":41.5},"movement":3,"isLightSettled":true,
+                {"number":{"start":"{{{Start}}}","place":7},"takenAtUtc":"2026-12-31T21:30:05.5Z",
+                "ageMilliseconds":2550,"bytes":634000,"cameraCelsius":{"measured":true,"value":41.5},
+                "movement":3,"isLightSettled":true,
                 "strip":{"outcome":"put_on","stripRows":60,"photoRows":1296}}
                 """.ReplaceLineEndings("")));
             Assert.That(JsonSerializer.Deserialize<KeptFacts>(json, KeptWire.Options), Is.EqualTo(facts));
@@ -44,7 +45,7 @@ public class KeptFactsTests
     [Test]
     public void WhatIsNotKnown_IsSaid()
     {
-        var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 1, new MeasurementReply(false, null),
+        var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 0, 1, new MeasurementReply(false, null),
             movement: null, isLightSettled: false, NoStrip);
 
         var json = JsonSerializer.Serialize(facts, KeptWire.Options);
@@ -57,20 +58,28 @@ public class KeptFactsTests
         });
     }
 
-    /// <summary>Facts that leave the light out can't be read, and never count as a settled light.</summary>
-    [Test]
-    public void FactsWithoutTheLight_AreRefused()
+    /// <summary>
+    /// Facts that leave out the light, the age or the strip can't be read, and never count as a settled light, a photo
+    /// of now or one with its strip on.
+    /// </summary>
+    [TestCase("isLightSettled")]
+    [TestCase("ageMilliseconds")]
+    [TestCase("strip")]
+    public void FactsThatLeaveSomethingOut_AreRefused(string name)
     {
-        var json = $$$"""
-                      {"number":{"start":"{{{Start}}}","place":7},"takenAtUtc":"2026-12-31T21:30:05Z","bytes":1,
-                      "cameraCelsius":{"measured":false,"value":null},"movement":null}
-                      """;
+        var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 0, 1, new MeasurementReply(false, null),
+            movement: null, isLightSettled: true, NoStrip);
+        var written = JsonSerializer.SerializeToNode(facts, KeptWire.Options)!.AsObject();
+        Assert.That(written.Remove(name), Is.True);
+        var json = written.ToJsonString();
 
         Assert.That(() => JsonSerializer.Deserialize<KeptFacts>(json, KeptWire.Options),
             Throws.InstanceOf<JsonException>());
     }
 
-    /// <summary>A photo of no bytes and a movement before the first are nothing the Eye could tell of.</summary>
+    /// <summary>
+    /// A photo of no bytes, a movement before the first and one taken later than now are nothing the Eye could tell of.
+    /// </summary>
     [Test]
     public void FactsThatCannotBe_AreRefused()
     {
@@ -79,9 +88,11 @@ public class KeptFactsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => new KeptFacts(number, TakenAt, 0, unread, null, true, NoStrip),
+            Assert.That(() => new KeptFacts(number, TakenAt, 0, 0, unread, null, true, NoStrip),
                 Throws.InstanceOf<ArgumentOutOfRangeException>());
-            Assert.That(() => new KeptFacts(number, TakenAt, 1, unread, 0, true, NoStrip),
+            Assert.That(() => new KeptFacts(number, TakenAt, -1, 1, unread, null, true, NoStrip),
+                Throws.InstanceOf<ArgumentOutOfRangeException>());
+            Assert.That(() => new KeptFacts(number, TakenAt, 0, 1, unread, 0, true, NoStrip),
                 Throws.InstanceOf<ArgumentOutOfRangeException>());
         });
     }

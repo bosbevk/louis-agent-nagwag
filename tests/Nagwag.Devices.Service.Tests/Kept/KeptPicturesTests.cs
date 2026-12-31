@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Contract.Measuring;
@@ -72,9 +73,33 @@ public class KeptPicturesTests
         var picture = _scene.Pictures.ReadAfter(null, 1).Pictures.SingleOrDefault();
 
         Assert.That(picture?.Facts, Is.EqualTo(new KeptFacts(
-            _scene.NumberAt(1), takenAt, 520, new MeasurementReply(false, null), 7, isLightSettled: false,
+            _scene.NumberAt(1), takenAt, 3000, 520, new MeasurementReply(false, null), 7, isLightSettled: false,
             new StripReply(StripOutcome.PutOn, 60, 1296))));
         Assert.That(picture?.Picture.Frame.Jpeg.Length, Is.EqualTo(520));
+    }
+
+    /// <summary>
+    /// Each read tells how old the photo is by then, the wait for its strip and its way here counted in. A time of day
+    /// that was set meanwhile adds two seconds at most, and never makes it younger than nothing.
+    /// </summary>
+    [TestCase(-0.2, 1200)]
+    [TestCase(-3600, 3000)]
+    [TestCase(3600, 1000)]
+    public void EachRead_TellsHowOldThePhotoIs(double takenAfterNow, long ageMilliseconds)
+    {
+        var shot = _scene.Shot();
+        var takenAt = shot.Frame.TakenAtUtc + TimeSpan.FromSeconds(takenAfterNow);
+        var frame = new CameraFrame(shot.Frame.Jpeg.Span, takenAt, shot.Frame.Reading);
+        _scene.Pictures.Add(shot with { Frame = frame });
+        _scene.Clock.Advance(TimeSpan.FromSeconds(1));
+        _scene.DrawNext();
+
+        var first = _scene.Pictures.ReadAfter(null, 1).Pictures.Single().Facts;
+        _scene.Clock.Advance(TimeSpan.FromSeconds(4));
+        var later = _scene.Pictures.ReadAfter(null, 1).Pictures.Single().Facts;
+
+        Assert.That((first.AgeMilliseconds, later.AgeMilliseconds),
+            Is.EqualTo((ageMilliseconds, ageMilliseconds + 4000)));
     }
 
     /// <summary>

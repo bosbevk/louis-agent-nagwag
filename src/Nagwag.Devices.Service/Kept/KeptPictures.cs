@@ -77,7 +77,7 @@ public sealed class KeptPictures : IDisposable
             var now = DropTheExpired();
 
             var number = new KeptNumber(Start, ++_lastPlace);
-            var held = new HeldPhoto(number, shot, now);
+            var held = new HeldPhoto(number, shot, now, _clock.GetUtcNow());
             if (held.Size > _limits.MaxBytes)
             {
                 _gaps.Add(number.Place, GapReason.TooLarge);
@@ -180,7 +180,7 @@ public sealed class KeptPictures : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_isClosed, this);
-            DropTheExpired();
+            var now = DropTheExpired();
 
             var from = after?.Start == Start ? Math.Min(after.Place, _lastPlace) : 0;
             var upTo = _lastPlace;
@@ -189,7 +189,7 @@ public sealed class KeptPictures : IDisposable
             {
                 // The read ends before a photo that has no strip yet, or the reader would ask on after it and never
                 // get it.
-                if (held.Picture is not { } picture)
+                if (held.FindPicture(_clock.GetElapsedTime(held.HeldSince, now)) is not { } picture)
                 {
                     upTo = held.Number.Place - 1;
                     break;

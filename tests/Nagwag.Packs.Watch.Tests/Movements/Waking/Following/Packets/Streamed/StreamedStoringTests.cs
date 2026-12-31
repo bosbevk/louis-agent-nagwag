@@ -1,0 +1,142 @@
+using Nagwag.Devices.Contract.Kept;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
+using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Photos.Losing;
+using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Tests.Movements.Keeping;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
+
+/// <summary>
+/// No photo the Eye took for the watch gets lost unseen: each is stored whatever the models do, and what is lost is
+/// told.
+/// </summary>
+public sealed class StreamedStoringTests
+{
+    /// <summary>
+    /// A new movement gets its photos while a model still reads those of the one before, and their packets are read
+    /// after each other.
+    /// </summary>
+    [Test]
+    public async Task ANewMovement_HasPhotos_WhileAModelStillReadsTheLast()
+    {
+        await using var rig = new StreamRig();
+        var disk = KeepIn(rig);
+        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Follow.ShowInTurn(Nobody, () => release.Task, Nobody, Sits);
+        await rig.MoveAsync();
+        await rig.TakeAsync(7);
+        await rig.UntilAskedAsync(2);
+        await rig.EndBySensorsAsync();
+        var stored = disk.Kept.Count;
+
+        rig.Follow.Rig.Watch.Hear(SensorsNow.Notices);
+        rig.Follow.Rig.MoveAfterSeconds(3);
+        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Story.Pace.Burst is not null, "The next stream");
+        await rig.TakeAsync(7);
+        // The new movement's own look has asked too by then.
+        await rig.UntilAskedAsync(3);
+        var (more, asks) = (disk.Kept.Count - stored, rig.Follow.Reader.Asks.Count);
+        release.SetResult(PacketBurstRig.Sits);
+        await rig.UntilReadAsync(2);
+
+        Assert.That((more, asks), Is.EqualTo((8, 3)), "a look and seven photos, and no second packet beside the first");
+    }
+
+    /// <summary>
+    /// Sensors that can't be heard for a moment say nothing about the movement, so the photos go on. Only sensors that
+    /// are heard to be quiet end them.
+    /// </summary>
+    [Test]
+    public async Task SensorsThatCannotBeHeard_DoNotEndThePhotos()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.ShowInTurn(Nobody, Sits, Sits, Sits);
+        await rig.MoveAsync();
+        rig.Follow.Rig.Watch.Hear(SensorsNow.Out);
+        await rig.TakeAsync(12);
+
+        Assert.That(rig.Follow.Story.Pace.Burst, Is.Not.Null);
+    }
+
+    /// <summary>
+    /// With no money for another read, and when another visit begins, the photos the Eye has already are stored all the
+    /// same.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task WhenNothingMoreIsRead_WhatTheEyeHasIsStoredStill(bool isAnotherVisit)
+    {
+        var why = isAnotherVisit ? PacketEnd.AnotherVisit : PacketEnd.NoMoney;
+        await using var rig = new StreamRig();
+        var disk = KeepIn(rig);
+        rig.Follow.ShowInTurn(Nobody, Sits);
+        await rig.MoveAsync();
+        await rig.TakeAsync(3);
+        rig.Queue.Take(6);
+        rig.Follow.Story.Pace.Burst!.Stop(why);
+        await rig.PassUntilOverAsync();
+
+        Assert.That((disk.Kept.Count, rig.Follow.Rig.Passed.Losses.Count), Is.EqualTo((10,
+            new PhotoCount(10, 0, null, false))));
+    }
+
+    /// <summary>
+    /// What the Eye lost is told once for each reason when the movement is over, and none of the camera's opening is.
+    /// </summary>
+    [Test]
+    public async Task WhatTheEyeLost_IsToldOnce_WhenTheMovementIsOver()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.ShowInTurn(Nobody, Sits, Sits);
+        await rig.MoveAsync();
+        await rig.PassAsync(() => rig.Queue.Miss(2, GapReason.CameraClosed));
+        await rig.TakeAsync(2);
+        await rig.PassAsync(() => rig.Queue.Miss(3, GapReason.QueueFull));
+        await rig.TakeAsync(1);
+        await rig.PassAsync(() => rig.Queue.Miss(1, GapReason.QueueFull));
+        await rig.TakeAsync(1);
+        var early = rig.Follow.Rig.Lost.Count;
+        await rig.EndBySensorsAsync();
+        await rig.Follow.Rig.UntilAsync(() => !rig.Follow.Rig.Lost.IsEmpty, "The word about lost photos");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.Zero);
+            Assert.That(rig.Follow.Rig.Lost.Select(loss => (loss.Cause, loss.Photos)),
+                Is.EqualTo(new[] { (LossCause.EyeFull, 4L) }));
+            Assert.That(rig.Follow.Rig.Passed.Losses.Count,
+                Is.EqualTo(new PhotoCount(9, 4, LossCause.EyeFull, false)));
+        });
+    }
+
+    /// <summary>A camera that gives nothing at all while somebody moves is told of, with how many it owed.</summary>
+    [Test]
+    public async Task ACameraThatGivesNothing_IsToldOf()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.Show(FollowRig.Nobody);
+        await rig.MoveAsync();
+        await rig.PassAsync(() => rig.Queue.Miss(5, GapReason.CameraFailed));
+        rig.Queue.Says = StreamTrouble.TooWarm;
+        await rig.PassUntilOverAsync();
+        await rig.Follow.Rig.UntilAsync(() => !rig.Follow.Rig.Lost.IsEmpty, "The word about lost photos");
+
+        Assert.That(rig.Follow.Rig.Lost.Select(loss => (loss.Cause, loss.Photos)),
+            Is.EqualTo(new[] { (LossCause.Camera, 5L) }));
+    }
+
+    /// <summary>Has a disk that takes everything note what it gets.</summary>
+    private static NotedPhotos KeepIn(StreamRig rig)
+    {
+        var disk = new NotedPhotos();
+        rig.Follow.Rig.Passed.Keeper = disk;
+        return disk;
+    }
+
+    /// <summary>What the reader says of a look's photo.</summary>
+    private static Task<string> Nobody() => Task.FromResult(FollowRig.Nobody);
+
+    /// <summary>What the reader says of a packet.</summary>
+    private static Task<string> Sits() => Task.FromResult(PacketBurstRig.Sits);
+}

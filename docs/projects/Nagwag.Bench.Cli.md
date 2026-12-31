@@ -744,8 +744,8 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 
 #### The photos of the watch
 
-What the woken AI looked at is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos` the
-moment it goes to the Looking agent, whether or not a reading comes of it. A photo you ask for is handed over the moment
+What the Eye took for the watch is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos`
+the moment it comes in, before any AI looks at it. A photo you ask for is handed over the moment
 it is here, also when no model reads it and for a single question. The chat's own copy still goes at `exit`, and this one
 stays. With your consent off or in quiet the watch looks at nothing, so then only what you ask for is kept. They go in
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
@@ -758,10 +758,18 @@ and then renamed, the index only once it is on the disk itself. Each event's fol
 storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
 the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
 
-Nothing of this may hold up a look. `KeptPhotos` only puts a photo in a queue of 32, and one worker writes beside the
-watch. A disk that fails or hangs costs those photos, and you hear once that not every photo can be kept. The log gets the
-kind of the fault alone, since its words may name a folder. The end of the program waits five seconds at most for what is
-still to be written.
+Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
+worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
+reads the Eye's queue can wait for a slow disk, up to five seconds, while the Eye holds the rest. A disk that fails or
+hangs for longer costs those photos, and you hear once that not every photo can be kept. The log gets the kind of the
+fault alone, since its words may name a folder.
+
+When a movement is over, `LossWords` writes a line for each reason photos of it were lost, such as "3 photos were lost: the
+network was away for 12 seconds." It waits like the program's other short lines until you aren't typing. `NoteLost` puts
+the same in the event's index under `lost`, each with its reason, its number and its time. An event of which no photo
+came through has no folder, so then only the chat and the log have it.
+
+The end of the program waits five seconds at most for what is still to be written.
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
@@ -1240,7 +1248,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto` and each `KeptReading` |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading` and what was lost |
+| `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
+| `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
 | `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |

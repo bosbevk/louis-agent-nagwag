@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Photos.Streaming;
 
@@ -28,6 +29,7 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
     private readonly AwakePrompt _prompt = new(clock);
     private readonly AwakeWords _words = new(clock);
     private readonly SignWords _signs = new(clock);
+    private readonly LossWords _losses = new(clock);
 
     /// <summary>Where the host can record the test a person started.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
@@ -37,6 +39,9 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
 
     /// <inheritdoc />
     public void TellSingles(StreamTrouble why) => sayBeside(SignWords.Write(why));
+
+    /// <inheritdoc />
+    public void TellLost(PhotoLoss loss) => sayBeside(_losses.Write(loss));
 
     /// <inheritdoc />
     public void BeginTurn() => agent.BeginTurn();
