@@ -1,5 +1,5 @@
-using LouisAgent.Choices;
 using LouisAgent.Core.Usage.Records;
+using Nagwag.Bench.Cli.Typing.Words;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Bench.Cli.Typing;
@@ -56,27 +56,8 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         if (string.IsNullOrWhiteSpace(line)) return line;
 
         // Before the look at the Eye, which can take seconds: leaving and asking for quiet need no Eye at all.
-        return FindWord(line) is { } word ? Obey(word, line) : PassOn(line);
+        return LineWords.Find(line) is { } word ? Obey(word, line) : PassOn(line);
     }
-
-    /// <summary>
-    /// The program's own word a line is, if it is one. A word that answers an offer may end in a full stop; one that
-    /// ends the chat or stops it is typed bare.
-    /// </summary>
-    private static ChatWord? FindWord(string line)
-    {
-        var typedWord = line.Trim();
-        var bare = typedWord.TrimEnd('.');
-        if (!SettingChoice.TryParse<ChatWord>(bare, out var word) || word is not { } known) return null;
-
-        return IsShowMe(known) || IsYes(known) || bare == typedWord ? known : null;
-    }
-
-    private static bool IsShowMe(ChatWord word) => word is ChatWord.ShowMe or ChatWord.WysMy;
-
-    /// <summary>Whether the word is a yes, which counts only right after an offer.</summary>
-    private static bool IsYes(ChatWord word) => word is ChatWord.Yes or ChatWord.Ja or ChatWord.Yeah or ChatWord.Yep
-        or ChatWord.Yup or ChatWord.Sure or ChatWord.YesPlease or ChatWord.Yebo;
 
     /// <summary>Waits for what the person types next.</summary>
     private string? ReadTyped()
@@ -107,18 +88,16 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
             case ChatWord.Listen:
                 answers.Listen();
                 return Nothing;
-            // While an offer stands the program opens its photo itself. Else the AI picks what the word means.
-            case var answer when IsShowMe(answer) || IsYes(answer):
-                return TryOpenPhoto(onlyStanding: true) ? Nothing : PassOn(line, answer);
+            // The program opens the photo it means itself. With none to open, the AI picks what the word means.
+            case var asked when LineWords.FindPhoto(asked) is { } which:
+                return TryOpenPhoto(which) ? Nothing : PassOn(line);
             default:
                 return line;
         }
     }
 
     /// <summary>Lets the line through only to the Eye the chat opened with.</summary>
-    /// <param name="line">The line as it was typed.</param>
-    /// <param name="answer">The word it is, when it is one that answers an offer.</param>
-    private string? PassOn(string line, ChatWord? answer = null)
+    private string? PassOn(string line)
     {
         // The chat's own read blocks its thread too, so there is nothing to await for.
         var now = readHealth().GetAwaiter().GetResult();
@@ -131,9 +110,7 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)
         {
-            // A yes with no offer standing means nothing by itself; "show me" still means the newest one.
-            var opens = answer is { } word && IsShowMe(word) && TryOpenPhoto(onlyStanding: false);
-            if (!opens) answers.SayEyeIsAway();
+            answers.SayEyeIsAway();
             return Nothing;
         }
 
@@ -149,8 +126,7 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     private static bool IsForTheAi(string line) => IsAtThePrompt && !line.TrimStart().StartsWith('/');
 
     /// <summary>
-    /// Opens the newest photo offered, with nothing asked of the AI: with <paramref name="onlyStanding"/> only while
-    /// its offer stands. A word typed at one of the chat's own questions never answers an offer.
+    /// Opens this photo, with nothing asked of the AI. A word typed at one of the chat's own questions opens none.
     /// </summary>
-    private bool TryOpenPhoto(bool onlyStanding) => IsAtThePrompt && answers.TryShowPhoto(onlyStanding);
+    private bool TryOpenPhoto(WhichPhoto which) => IsAtThePrompt && answers.TryShowPhoto(which);
 }

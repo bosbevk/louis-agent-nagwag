@@ -71,7 +71,7 @@ internal sealed class AwakeLog(ILogger log)
     /// </summary>
     public void WritePhoto(DateTimeOffset movementAt, TurnEnd end)
     {
-        WriteFormFaults(movementAt, end.FormFaults);
+        WriteFormFaults(movementAt, end.FormFaults, end.RefusedShape);
         WriteCutFault(movementAt, end.CutFault);
         WriteNumbers(movementAt, end);
         WriteShortList(movementAt, end);
@@ -100,12 +100,16 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PeopleShort, people));
     }
 
-    /// <summary>Writes which of the form's rules an answer broke, in fixed words; nothing when it broke none.</summary>
-    private void WriteFormFaults(DateTimeOffset movementAt, IReadOnlyList<FormFault> faults)
+    /// <summary>
+    /// Writes which of the form's rules an answer broke, in fixed words, and what one with nothing in it held; nothing
+    /// when it broke none.
+    /// </summary>
+    private void WriteFormFaults(DateTimeOffset movementAt, IReadOnlyList<FormFault> faults, string? shape)
     {
         if (faults.Count == 0) return;
 
-        var words = string.Join(", ", faults.Select(fault => fault.Wire()));
+        string?[] parts = [string.Join(", ", faults.Select(fault => fault.Wire())), shape];
+        var words = string.Join(": ", parts.OfType<string>());
         var wrong = new AwakeFaultHoles(UtcLogTime.Write(movementAt), words);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FormWrong, wrong));
     }

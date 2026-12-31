@@ -25,6 +25,9 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
     [Holes(typeof(AtHoles))]
     PhotoShownFrom,
 
+    [Description("There is no photo yet. Ask me for one, and I'll take it.")]
+    NoPhotoYet,
+
     [Description("I don't keep that photo any more, so I can't open it.")]
     PhotoLetGo,
 

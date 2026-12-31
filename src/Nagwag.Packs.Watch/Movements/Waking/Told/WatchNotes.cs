@@ -49,10 +49,13 @@ public sealed class WatchNotes(TimeProvider clock)
         lock (_gate) _kept.Add(new Kept(at, origin.WokenBy, sentence, inFull, origin.Photo));
     }
 
-    /// <summary>The program opened this kept photo for the person, which the AI hears with their next line.</summary>
+    /// <summary>
+    /// The program opened this photo for the person, which the AI hears with their next line. One it was never told of
+    /// leaves nothing to hear, or "the photo" would mean the one before.
+    /// </summary>
     public void NoteOpened(Guid photo)
     {
-        lock (_gate) _opened = _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? at : _opened;
+        lock (_gate) _opened = _kept.FindLastIndex(kept => kept.Photo == photo) is var at and >= 0 ? at : null;
     }
 
     /// <summary>

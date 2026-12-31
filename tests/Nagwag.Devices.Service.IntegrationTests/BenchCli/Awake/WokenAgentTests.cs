@@ -393,9 +393,10 @@ public class WokenAgentTests
                 Assert.That(woken.Lines[0], Does.EndWith("  I can't look. Have a look yourself."));
                 Assert.That(ToolsOf(request), Is.EquivalentTo(EveryTool.Except(["LookNow", "LookCloser"])));
                 Assert.That(string.Join('\n', request.Parts.Values), Does.Contain("You can't look"));
-                // Both words go to the chat, the first with what was told before it.
+                // The yes goes to the chat, with what was told before it. The program answers who asks for a photo.
                 Assert.That(passed.Item1, Does.StartWith("You are the watchman.").And.EndWith("\nyes"));
-                Assert.That(passed.Item2, Is.EqualTo("show me"));
+                Assert.That(passed.Item2, Is.Empty);
+                Assert.That(woken.Lines[^1], Is.EqualTo("There is no photo yet. Ask me for one, and I'll take it."));
                 Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             });
         });

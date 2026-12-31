@@ -4,8 +4,8 @@ using Nagwag.Packs.Watch.Photos;
 namespace Nagwag.Packs.Watch.Movements.Waking.Taking;
 
 /// <summary>
-/// The photos of the visit that goes on, in this program's memory and nowhere else: those a model read, and those that
-/// were skipped since a newer one was there.
+/// The photos of the visit that goes on, in this program's memory: those a model read, and those that were skipped
+/// since a newer one was there.
 /// </summary>
 /// <remarks>
 /// When they are too many or too large, the oldest skipped one goes first, and then the oldest that was read. One the

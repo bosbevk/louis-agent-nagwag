@@ -27,6 +27,18 @@ namespace Nagwag.Packs.Watch.Reading;
 public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeProvider time,
     PictureSight sight = PictureSight.Yes, Func<Exception, ModelRefusal>? refusalOf = null)
 {
+    /// <summary>What reads a photo with this model, or nothing when there is none.</summary>
+    internal static PictureReader? For(Func<IChatClient>? model, ReadingLimits limits, PictureSight sight,
+        Func<Exception, ModelRefusal>? refusalOf)
+    {
+        if (model is null) return null;
+
+        var reading = model();
+        // Told as the tools are made, or a photo would be taken and shown before anybody heard of it.
+        ArgumentNullException.ThrowIfNull(reading);
+        return new PictureReader(reading, limits, TimeProvider.System, sight, refusalOf);
+    }
+
     /// <summary>Whether the model can be asked where things are.</summary>
     public bool GivesPlaces => limits.Places is not null;
 
@@ -35,6 +47,9 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
 
     /// <summary>Whether the configured model is known to accept pictures.</summary>
     internal bool SeesPictures => sight is PictureSight.Yes;
+
+    /// <summary>Whether these pictures are small enough to be sent together.</summary>
+    internal bool Allows(IReadOnlyList<PictureToRead> pictures) => limits.Allows(pictures);
 
     /// <summary>
     /// How the model is asked when a person set one effort for all its readings, and what was learned of it; none when

@@ -136,6 +136,13 @@ public class TwoAgentsTests
             Assert.That(written, Does.Match("Manager agent.*claude-haiku-5-5.*effort off"));
             Assert.That(written, Does.Contain($"Photos go to {Sonnet} on this computer."));
             Assert.That($"{written}{program.ReadLog()}", Does.Not.Contain(LookingsKey));
+
+            // What it looked at is on this computer as it was taken, and the start said where.
+            var events = Path.Combine(program.Folder, "events");
+            Assert.That(written, Does.Contain(
+                $"Photos I look at while I watch, and photos you ask for, are kept in {events}, for 7 days"));
+            var kept = Directory.GetFiles(events, "photo-1.jpg", SearchOption.AllDirectories);
+            Assert.That(kept.Select(File.ReadAllBytes), Is.Not.Empty.And.All.EqualTo(Picture));
         });
     }
 

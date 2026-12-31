@@ -853,6 +853,21 @@ other.
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the chat ends: the newest 50, and no more
 bytes together than its bound. The other photos of the visit that goes on stay as well, as told below.
 
+Every photo of the watch goes to the Looking agent through `PassedPhotos`. A program that gives `WatchPack.PhotoKeeper` an
+`IPhotoKeeper` hears of each one there, once, with the event it belongs to, before it is read, and then of what was read.
+So one whose reading fails is handed over too, and one that quiet or a stop came before isn't. The pack writes nothing to
+a disk itself.
+
+A photo the person asks for goes to the same keeper the moment the photographer has it, also when no model reads it. It
+belongs to the event that goes on, which counts until as long after its last sign as a visit does, and else to an event of
+its own. Either way its `PhotoEvent` is marked `IsAskedFor`. Each photo is handed over once, also when it is opened or
+read again. An action question whose photos are together too big for one request is refused before any of them is handed
+over.
+
+`PassedPhotos` also notes the newest photo, which `WatchPack.AtHand`, a `PhotosAtHand`, opens for a person who plainly
+asks, with no model asked. A photo that opened by itself counts there too. It finds the newest they were told of with
+somebody in it as well.
+
 #### A photo every few seconds
 
 One look takes some seconds, since a model has to read its photo, and while the AI answers nobody looks at all. So much of
@@ -1081,6 +1096,9 @@ costs that entry. Capitals, a number written as a text and words round the form 
 counts as far as it came through whole, with `MayBeMore` to say that something may be missing. Since the count comes
 first, it is nearly always there. A cat that was put among the people is still a cat. Only an answer with no form, or
 with nothing in it, is refused. `FormFault` then says which, in a fixed word that never holds what the model said.
+A count of 0 is an answer: nobody is there. An answer whose count says nothing and that lists nothing either is never
+taken for nobody. For such a one `FormShape` adds to the log what the form held, by our own names of its fields, the kind
+of each value and how many or how long, such as `people null, persons array 0`.
 
 #### The room it remembers
 
@@ -1681,6 +1699,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI is to get in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
+| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch goes to the Looking agent; `IPhotoKeeper`, who is told of each; and the `PhotoEvent` it belongs to |
+| `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
@@ -1921,7 +1941,8 @@ once a minute however much moves, and that only an answer says it is back; `Refu
 every refused turn, and that nothing says it is still looking meanwhile. `FirstLookTests`, in `Story/`, holds that the
 first word adds to the AI's and never holds it back or comes after it.
 `NothingNewTests` holds when "nothing new" stands, `UnendedTurnTests` that a turn without an end loses nobody its photo
-showed and is no failure once that photo was read, `FormFaultTests` what the log keeps of a bad form, and
+showed and is no failure once that photo was read, `FormFaultTests` what the log keeps of a bad form, `PassedPhotosTests`,
+in `Movements/Keeping/`, which photos are handed over to be kept and which never are, and
 `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there
 may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an

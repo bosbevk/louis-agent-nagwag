@@ -26,7 +26,7 @@ public class PairStartTests
     public async Task APairsFile_ChoosesTheModels()
     {
         await using var eye = await PretendEye.StartAsync();
-        using var gemma = new ModelStandIn { Running = "gemma-4-e2b" };
+        using var gemma = new ModelStandIn { Running = "gemma-4-e4b" };
         var start = _chat.PrepareForTheEye(("Llm:Profiles:gemma:Endpoint", $"{gemma.Address}/v1"));
         start.Environment.Remove(KeyVariable);
         foreach (var argument in new[] { "--settings", "gemma-gemma.json", "Say hello." })
@@ -37,7 +37,7 @@ public class PairStartTests
         Assert.That(written, Does.Contain("Hello."));
         // The first thing asked of it is which model it runs, with nothing in it.
         Assert.That(gemma.Asked[0], Is.EqualTo("/v1/models"));
-        Assert.That(gemma.Bodies.Skip(1), Is.Not.Empty.And.All.Contains("\"model\":\"gemma-4-e2b\""));
+        Assert.That(gemma.Bodies.Skip(1), Is.Not.Empty.And.All.Contains("\"model\":\"gemma-4-e4b\""));
     }
 
     /// <summary>A profile set elsewhere wins over the pair's, and then no photo leaves: the start stops.</summary>
@@ -58,9 +58,9 @@ public class PairStartTests
     /// With no server at its address, another model there, or one that doesn't say, the start names what it can and
     /// shows how to start the right one. Nothing but that is asked of the server.
     /// </summary>
-    [TestCase(null, "The model gemma-4-e2b isn't running: nothing answers at {0}")]
-    [TestCase("qwen3-vl-4b", "The server at {0} runs qwen3-vl-4b, and these settings ask for gemma-4-e2b.")]
-    [TestCase("", "Something answers at {0}, but it doesn't say that it runs gemma-4-e2b.")]
+    [TestCase(null, "The model gemma-4-e4b isn't running: nothing answers at {0}")]
+    [TestCase("qwen3-vl-4b", "The server at {0} runs qwen3-vl-4b, and these settings ask for gemma-4-e4b.")]
+    [TestCase("", "Something answers at {0}, but it doesn't say that it runs gemma-4-e4b.")]
     public async Task TheWrongLocalModel_StopsTheStart_WithHowToStartTheRightOne(string? running, string said)
     {
         using var server = running is null ? null : new ModelStandIn { Running = running };

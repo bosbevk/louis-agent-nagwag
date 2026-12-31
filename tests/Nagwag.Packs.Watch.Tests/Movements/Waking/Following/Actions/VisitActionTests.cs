@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Strip;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
@@ -108,6 +109,36 @@ public sealed class VisitActionTests
             Assert.That(evidence.Failure, Is.EqualTo(failure));
             Assert.That(action.Explanation, Is.EqualTo(failure is null ? Action : null));
         });
+    }
+
+    /// <summary>
+    /// Photos that are too much for one question never go out, so none of them is kept as one the Looking agent got.
+    /// Those of an ordinary question are.
+    /// </summary>
+    [TestCase(0, 7)]
+    [TestCase(4 * 1024 * 1024, 1)]
+    public async Task PhotosOfAQuestionThatIsTooBig_AreNotKept(int more, int kept)
+    {
+        await using var visit = await VisitAsync(
+            WakeLimits.Default with { ReadVisitActions = true, PacketPhotos = 7 });
+        var at = visit.Rig.Clock.GetUtcNow();
+        for (var second = 1; second <= 6; second++)
+        {
+            // What stands after a JPEG's end makes it larger and changes nothing in it.
+            var photo = new EyePhoto((byte[])[.. visit.Camera.Still, .. new byte[more]], "Earlier capture")
+            {
+                TakenAt = at.AddSeconds(second)
+            };
+            visit.Story.Photos.Add(photo, at.AddSeconds(second));
+        }
+
+        var keeper = new CountedKeeper();
+        visit.Rig.Passed.Keeper = keeper;
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(10));
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        Assert.That((keeper.Kept, visit.Reader.Asks.Count), Is.EqualTo((kept, more == 0 ? 3 : 2)));
     }
 
     /// <summary>An action can justify narration without adding anybody to the count of the current photo.</summary>
@@ -288,6 +319,23 @@ public sealed class VisitActionTests
         {
             await visit.DisposeAsync();
             throw;
+        }
+    }
+
+    /// <summary>Counts the photos it is given to keep.</summary>
+    private sealed class CountedKeeper : IPhotoKeeper
+    {
+        private int _kept;
+
+        /// <summary>How many it was given.</summary>
+        public int Kept => Volatile.Read(ref _kept);
+
+        /// <inheritdoc />
+        public void Keep(PhotoEvent during, EyePhoto photo) => Interlocked.Increment(ref _kept);
+
+        /// <inheritdoc />
+        public void NoteRead(WatchPhotoRead read)
+        {
         }
     }
 }

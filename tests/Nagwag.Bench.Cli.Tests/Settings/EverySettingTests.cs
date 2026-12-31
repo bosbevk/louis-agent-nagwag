@@ -7,6 +7,7 @@ using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -248,6 +249,7 @@ public sealed class EverySettingTests
         BenchComposition.FindAddressToAsk(builder.Configuration);
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
+        KeptPhotosOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);

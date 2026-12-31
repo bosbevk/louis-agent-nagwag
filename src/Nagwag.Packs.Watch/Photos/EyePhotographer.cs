@@ -41,6 +41,9 @@ public sealed class EyePhotographer
     /// <summary>Where the Eye's words of a refused photo go.</summary>
     internal ILogger Log { get; set; } = NullLogger.Instance;
 
+    /// <summary>Gets each photo a person asked for, as soon as it is here. It must be quick and never throw.</summary>
+    internal Action<EyePhoto>? WhenAskedFor { get; set; }
+
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
     /// whoever stops it themselves gets their own cancellation back.
@@ -51,9 +54,10 @@ public sealed class EyePhotographer
         _turn.NotePerson();
         try
         {
-            var photo = await TakeAsync(times, guard: null, cancellationToken);
             // Only a guard can say no, and here is none.
-            return photo!;
+            var photo = (await TakeAsync(times, guard: null, cancellationToken))!;
+            WhenAskedFor?.Invoke(photo);
+            return photo;
         }
         finally
         {

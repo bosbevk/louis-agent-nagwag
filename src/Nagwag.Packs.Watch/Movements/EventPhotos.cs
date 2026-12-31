@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements;
 
@@ -25,6 +26,7 @@ internal sealed class EventPhotos : IAsyncDisposable
     private readonly PhotoLog _log;
     private readonly EventPhotoLimits _limits;
     private readonly TimeProvider _clock;
+    private readonly NewestPhoto? _newest;
 
     /// <summary>The movement whose photo comes next. One that comes while another waits gets no photo.</summary>
     private readonly Channel<Due> _due = Channel.CreateBounded<Due>(
@@ -51,8 +53,9 @@ internal sealed class EventPhotos : IAsyncDisposable
 
     /// <summary>One that waits for movements already.</summary>
     private EventPhotos(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen, PhotoLock hold,
-        Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock)
+        Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock, NewestPhoto? newest)
     {
+        _newest = newest;
         _take = take;
         _screen = screen;
         _hold = hold;
@@ -81,9 +84,11 @@ internal sealed class EventPhotos : IAsyncDisposable
     /// <param name="log">Where it says why the camera wasn't asked.</param>
     /// <param name="limits">How often one may open, how long to look for its event, and how long the end waits.</param>
     /// <param name="clock">The time, for the minute, the looking and what is told.</param>
+    /// <param name="newest">Where a photo that opened is noted, for a person who asks to see it again.</param>
     public static EventPhotos Start(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen,
-        PhotoLock hold, Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock) =>
-        new(take, screen, hold, tell, log, limits, clock);
+        PhotoLock hold, Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock,
+        NewestPhoto? newest = null) =>
+        new(take, screen, hold, tell, log, limits, clock, newest);
 
     /// <summary>Hears a notice, and never waits: a photo for it is taken beside whoever tells it.</summary>
     public void Hear(Notice notice)
@@ -226,7 +231,11 @@ internal sealed class EventPhotos : IAsyncDisposable
         stop.ThrowIfCancellationRequested();
         try
         {
-            return await _screen.ShowAsync(photo, stop) is null ? PhotoEnd.Opened : PhotoEnd.CouldntOpen;
+            if (await _screen.ShowAsync(photo, stop) is not null) return PhotoEnd.CouldntOpen;
+
+            var opened = new OfferedPhoto(photo);
+            _newest?.Note(opened);
+            return PhotoEnd.Opened;
         }
         catch (Exception)
         {

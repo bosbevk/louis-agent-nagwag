@@ -11,8 +11,8 @@ using Nagwag.Packs.Watch.Health;
 namespace Nagwag.Bench.Cli.Tests.Typing;
 
 /// <summary>
-/// The words that answer an offered photo, which go to the AI like any line unless the Eye is away, what stands before
-/// a line that goes there, and when the chat waits for a line, which is the only time the AI is woken.
+/// The words that ask for a photo or answer the offer of one, what stands before a line that goes to the AI, and when
+/// the chat waits for a line, which is the only time the AI is woken.
 /// </summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class OfferedPhotoTests
@@ -26,20 +26,31 @@ public sealed class OfferedPhotoTests
     private readonly KeptAnswers _answers = new() { Told = "told: " };
 
     /// <summary>
-    /// Right after an offer a clear yes, or a bare "show me", opens the photo by the program itself. No line reaches
-    /// the AI, and the Eye isn't even asked how it is.
+    /// Right after an offer a clear yes opens the photo by the program itself, and a line that plainly asks for a photo
+    /// opens one at any time. No line reaches the AI, and the Eye isn't even asked how it is.
     /// </summary>
-    [TestCase("yes")]
-    [TestCase("Ja.")]
-    [TestCase("yeah")]
-    [TestCase("yebo")]
-    [TestCase("Yes please.")]
-    [TestCase("show me")]
-    [TestCase(" Show Me. ")]
-    [TestCase("Wys my.")]
-    public void WhileAnOfferStands_TheProgramOpensThePhoto_AndAsksNoAi(string typed)
+    [TestCase("yes", "Offered")]
+    [TestCase("Ja.", "Offered")]
+    [TestCase("yeah", "Offered")]
+    [TestCase("yebo", "Offered")]
+    [TestCase("Yes please.", "Offered")]
+    [TestCase("show me", "Newest")]
+    [TestCase(" Show Me. ", "Newest")]
+    [TestCase("Wys my.", "Newest")]
+    [TestCase("show it", "Newest")]
+    [TestCase("but show it!", "Newest")]
+    [TestCase("But, show it please?", "Newest")]
+    [TestCase("show the photo", "Newest")]
+    [TestCase("open the photo", "Newest")]
+    [TestCase("Open it.", "Newest")]
+    [TestCase("maar wys dit asseblief", "Newest")]
+    [TestCase("show the person", "OfSomebody")]
+    [TestCase("Show him, please.", "OfSomebody")]
+    [TestCase("show her", "OfSomebody")]
+    [TestCase("show them", "OfSomebody")]
+    public void TheProgramOpensThePhoto_AndAsksNoAi(string typed, string which)
     {
-        _answers.IsOfferStanding = true;
+        (_answers.IsOfferStanding, _answers.HasSomebody) = (which == "Offered", true);
         var reads = 0;
         using var lines = Lines(typed, () =>
         {
@@ -50,37 +61,40 @@ public sealed class OfferedPhotoTests
         var passed = lines.ReadLine();
 
         Assert.That((passed, string.Join(",", _answers.Given), _answers.Sent.Count, reads),
-            Is.EqualTo(("", "standing", 0, 0)));
+            Is.EqualTo(("", which, 0, 0)));
     }
 
     /// <summary>
-    /// With no offer standing, the word goes to the AI with what was told before it, and nothing opens. So does a line
-    /// that only holds the word, even while an offer stands.
+    /// A yes with no offer standing goes to the AI with what was told before it, and so does asking for somebody when
+    /// no photo shows anybody. So does a line that names a person, a time or another photo, even while an offer stands.
     /// </summary>
-    [TestCase("yes", false, "standing")]
-    [TestCase("show me", false, "standing")]
+    [TestCase("yes", false, "Offered")]
+    [TestCase("show him", false, "OfSomebody")]
     [TestCase("who is woman 2? show me", true, "")]
+    [TestCase("show man 1", true, "")]
+    [TestCase("show it from 15:35", true, "")]
+    [TestCase("show the first photo", true, "")]
+    [TestCase("please", true, "")]
+    [TestCase("but yes", true, "")]
     [TestCase("no", true, "")]
-    public void OtherwiseTheWordGoesToTheAi_AfterWhatWasTold(string typed, bool isStanding, string asked)
+    public void OtherwiseTheLineGoesToTheAi_AfterWhatWasTold(string typed, bool isStanding, string asked)
     {
-        (_answers.HasPhoto, _answers.IsOfferStanding) = (true, isStanding);
+        _answers.IsOfferStanding = isStanding;
         using var lines = Lines(typed, () => Watching);
 
         Assert.That((lines.ReadLine(), string.Join(",", _answers.Given)), Is.EqualTo(($"told: {typed}", asked)));
     }
 
     /// <summary>
-    /// While the Eye is away no line reaches the AI, and a bare "show me" still opens the last photo. A yes opens one
-    /// only while its offer stands. With nothing to open the person hears that the Eye is away.
+    /// While the Eye is away no line reaches the AI, and a line that asks for a photo still opens one. With nothing to
+    /// open the person hears that the Eye is away.
     /// </summary>
-    [TestCase("show me", true, "standing,any offered")]
-    [TestCase("Wys my.", true, "standing,any offered")]
-    [TestCase("show me", false, "standing,any offered,SayEyeIsAway")]
-    [TestCase("yes", true, "standing,SayEyeIsAway")]
-    [TestCase("who is woman 2? show me", true, "SayEyeIsAway")]
-    public void WithTheEyeAway_TheBareWordOpensThePhoto(string typed, bool hasPhoto, string asked)
+    [TestCase("show me", "Newest")]
+    [TestCase("show him", "OfSomebody,SayEyeIsAway")]
+    [TestCase("yes", "Offered,SayEyeIsAway")]
+    [TestCase("who is woman 2? show me", "SayEyeIsAway")]
+    public void WithTheEyeAway_AskingForAPhotoStillOpensIt(string typed, string asked)
     {
-        _answers.HasPhoto = hasPhoto;
         using var lines = Lines(typed, () => Eye);
 
         Assert.That((lines.ReadLine(), string.Join(",", _answers.Given), _answers.Sent.Count),
@@ -113,10 +127,10 @@ public sealed class OfferedPhotoTests
     [TestCase("Yes please.")]
     [TestCase("sure")]
     [TestCase("show me")]
-    [TestCase("wys my")]
+    [TestCase("show it")]
     public void AtAQuestion_TheWordIsItsAnswer(string typed)
     {
-        _answers.HasPhoto = true;
+        _answers.IsOfferStanding = true;
         using var lines = Lines(typed, () => Watching);
         using var turn = UsageScope.Begin(session: "chat", turn: 1);
 
@@ -137,7 +151,7 @@ public sealed class OfferedPhotoTests
         lines.ReadLine();
 
         Assert.That(_answers.Given,
-            Is.EqualTo((string[])["Listen", "ForgetOffer", "standing", "SayEyeIsAway"]));
+            Is.EqualTo((string[])["Listen", "ForgetOffer", "Offered", "SayEyeIsAway"]));
     }
 
     /// <summary>

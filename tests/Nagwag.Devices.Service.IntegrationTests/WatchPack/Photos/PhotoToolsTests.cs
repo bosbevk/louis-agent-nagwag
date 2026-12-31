@@ -4,6 +4,10 @@ using ModelContextProtocol.Protocol;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Line;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
@@ -241,6 +245,42 @@ public class PhotoToolsTests
             Assert.That(model.Requests.All, Has.Count.EqualTo(readings));
             Assert.That(screen.Shown, Has.Count.EqualTo(1));
         });
+    }
+
+    /// <summary>
+    /// Through the pack, a photo the person asks for is handed over to be kept as it was taken, also with no model to
+    /// read it.
+    /// </summary>
+    [Test]
+    public async Task AnAskedForPhoto_IsHandedOverToBeKept()
+    {
+        await using var eye = await StagedEye.StartAsync(Picture);
+        var keeper = new NotedKeeper();
+        var pack = new Packs.Watch.WatchPack(eye.Address, Short, new NotedScreen(), readingModel: null,
+            ReadingLimits.Default, EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default)
+        {
+            PhotoKeeper = keeper
+        };
+        var tools = pack.Toolsets.Single(set => set.Name == Packs.Watch.WatchPack.Photos).CreateTools(null!);
+
+        await tools.OfType<PhotoTools>().Single().ShowPhoto(CancellationToken.None);
+
+        Assert.That(keeper.Kept.Select(photo => photo.Jpeg.ToArray()), Is.EqualTo(new[] { Picture }));
+    }
+
+    /// <summary>Notes the photos it is given to keep.</summary>
+    private sealed class NotedKeeper : IPhotoKeeper
+    {
+        /// <summary>Each of them, in order.</summary>
+        public List<EyePhoto> Kept { get; } = [];
+
+        /// <inheritdoc />
+        public void Keep(PhotoEvent during, EyePhoto photo) => Kept.Add(photo);
+
+        /// <inheritdoc />
+        public void NoteRead(WatchPhotoRead read)
+        {
+        }
     }
 
     /// <summary>

@@ -111,7 +111,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     public void SayBeside(string text) => Say(text, offer: null);
 
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
-    public bool TryShowPhoto(bool onlyStanding) => false;
+    public bool TryShowPhoto(WhichPhoto which) => false;
 
     /// <summary>Nothing is told here that the AI doesn't get from whoever keeps it.</summary>
     public string PutToldBefore(string line) => line;
