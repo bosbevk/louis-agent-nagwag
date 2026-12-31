@@ -1,0 +1,102 @@
+using Nagwag.Devices.Contract.Kept;
+using Nagwag.Devices.Service.State;
+using Nagwag.Devices.Service.Tests.Kept;
+
+namespace Nagwag.Devices.Service.Tests.FastPhotos.Keeping;
+
+/// <summary>
+/// Which photos of an open camera are kept: one every half second, each one missing told with its reason, and none that
+/// the Eye's state no longer allows.
+/// </summary>
+public sealed class HeldPhotosTests
+{
+    private WatchedRig _rig = null!;
+
+    /// <summary>A watch that has just opened the camera.</summary>
+    [SetUp]
+    public void SetUp()
+    {
+        _rig = new WatchedRig();
+        _rig.Held.Begin();
+    }
+
+    /// <summary>Lets the rig go.</summary>
+    [TearDown]
+    public void TearDown() => _rig.Dispose();
+
+    /// <summary>A camera that gives ten photos a second has one kept every half second, and none missing.</summary>
+    [Test]
+    public void AFasterCamera_HasOneKeptEveryHalfSecond()
+    {
+        for (var photo = 0; photo < 19; photo++)
+        {
+            Take();
+            _rig.Pass(0.1);
+        }
+
+        AssertKept([1, 2, 3, 4]);
+    }
+
+    /// <summary>The camera skipped a second and a half, so the two photos between are told as missing.</summary>
+    [Test]
+    public void PhotosThatDidntCome_AreToldAsMissing()
+    {
+        Take();
+        _rig.Pass(1.5);
+        Take();
+
+        AssertKept([1, 4], (2, 3, GapReason.CameraFailed));
+    }
+
+    /// <summary>
+    /// A camera that gives none is told by its reason for each photo that was due, and an hour's sleep never as an
+    /// hour of them.
+    /// </summary>
+    [TestCase(1.7, 3)]
+    [TestCase(3600, 20)]
+    public void WithNoPhotosAtAll_EachThatWasDueIsMissing(double seconds, int missing)
+    {
+        _rig.Pass(seconds);
+
+        _rig.Held.NoteNone(GapReason.CameraClosed);
+
+        AssertKept([], (1, missing, GapReason.CameraClosed));
+    }
+
+    /// <summary>An end by the heat is told though no photo was due yet, and nothing after it is kept.</summary>
+    [Test]
+    public void AnEndByHeat_IsAlwaysTold()
+    {
+        _rig.Held.End(isByHeat: true);
+        Take();
+
+        AssertKept([], (1, 1, GapReason.Heat));
+    }
+
+    /// <summary>A photo that comes just after the Eye's state stopped allowing any is kept by nobody.</summary>
+    [Test]
+    public void APhotoTheStateNoLongerAllows_IsKeptByNobody()
+    {
+        _rig.States.TryChange(StateInput.RequiredLost(afterFirstCheck: true), out _);
+        _rig.States.TryChange(StateInput.FaultCleared(), out _);
+
+        Take();
+
+        AssertKept([]);
+    }
+
+    /// <summary>The camera gives one photo now, and its strip is drawn at once if it was kept.</summary>
+    private void Take()
+    {
+        _rig.Held.Keep(_rig.Photo());
+        _rig.Kept.DrawNext();
+    }
+
+    /// <summary>Fails unless exactly these numbers have a photo and these are told as missing.</summary>
+    private void AssertKept(long[] places, params (long First, long Last, GapReason Reason)[] gaps)
+    {
+        var group = _rig.Kept.Pictures.ReadAfter(null, 4);
+        Assert.That(KeptScene.PlacesIn(group), Is.EqualTo(places));
+        Assert.That(KeptScene.GapsIn(group), Is.EqualTo(gaps));
+    }
+}

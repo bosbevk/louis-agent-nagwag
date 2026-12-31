@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Testing.Camera.Opening;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
@@ -29,7 +30,8 @@ public sealed class HeldDriverTests
         var bench = await FeedBench.RestingAsync(DrivenCamera.OfSingleStills);
         int before = bench.Stills.StillsStarted;
 
-        var refused = await CameraBench.OutcomeOfAsync(bench.Driver.OpenAsync(CancellationToken.None));
+        var until = SteadyMoment.After(TimeSpan.FromHours(1), bench.Clock);
+        var refused = await CameraBench.OutcomeOfAsync(bench.Driver.OpenAsync(until, CancellationToken.None));
 
         Assert.That(bench.Driver.CanStayOpen, Is.False);
         Assert.That(refused, Is.TypeOf<NotSupportedException>());
@@ -61,11 +63,11 @@ public sealed class HeldDriverTests
         for (int second = 0; second < 60; second++)
         {
             Task<Exception?>[] photos = [rig.Bench.OutcomeOfAPhotoAsync(), rig.Bench.OutcomeOfAPhotoAsync()];
-            var another = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+            var another = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
             Assert.That(another, Is.TypeOf<InvalidOperationException>());
             for (int sent = 0; sent < 2; sent++)
             {
-                held.HoldOn();
+                held.HoldOn(rig.FarOff);
                 await rig.SendNextAsync();
             }
 
@@ -104,7 +106,7 @@ public sealed class HeldDriverTests
         var end = await held.Ended.WaitAsync(Patience);
         bool isThere = rig.IsProgramThere;
         rig.Rest(OpenCameraLimits.RestAfterAHold);
-        var again = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var again = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
 
         Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Stopped)));
         Assert.That(again, Is.Not.Null);
@@ -116,7 +118,7 @@ public sealed class HeldDriverTests
     public async Task ADriverThatStopsWhileItOpens_LeavesNothingOpen()
     {
         await using var rig = await OpeningDriverRig.RestedAsync();
-        var opening = rig.Opener.OpenAsync(CancellationToken.None);
+        var opening = rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None);
         await rig.Bench.FeedAsync(2);
 
         await rig.Bench.Driver.StopAsync(CancellationToken.None).WaitAsync(Patience);
@@ -139,7 +141,7 @@ public sealed class HeldDriverTests
         var lettingGo = await CameraBench.OutcomeOfAsync(held.LetGoAsync(LetGoWhy.Asked));
         var end = await held.Ended.WaitAsync(Patience);
         rig.Rest(OpenCameraLimits.RestAfterAHold);
-        var again = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var again = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
 
         Assert.That(lettingGo, CameraBench.FailedAsTheModule(PartReason.CannotClose));
         Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Lost, PartReason.CannotClose)));
@@ -183,7 +185,7 @@ public sealed class HeldDriverTests
 
         var first = held.LetGoAsync(LetGoWhy.State);
         await FeedBench.AssertComesAsync(rig.Bench.Port.ClosingReached, "it never began to close");
-        bool isHeld = held.HoldOn();
+        bool isHeld = held.HoldOn(rig.FarOff);
         var second = held.LetGoAsync(LetGoWhy.Asked);
         rig.Bench.Port.LetClosingsGo();
 
@@ -207,7 +209,7 @@ public sealed class HeldDriverTests
         await rig.Bench.Driver.NotesWritten.WaitAsync(Patience);
         var noted = rig.Bench.Journal.Findings.ToArray();
         rig.Rest(OpenCameraLimits.RestAfterAHold);
-        var beforeATrial = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var beforeATrial = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
         await rig.Bench.FinishOpeningAsync(rig.Bench.Driver.TakeTrialAsync(CancellationToken.None), opening: 3);
         await OpenAsync(rig);
 
@@ -246,7 +248,7 @@ public sealed class HeldDriverTests
         await using var rig = await OpeningDriverRig.RestedAsync();
         using var leaving = new CancellationTokenSource();
         var opener = new LeavingOpener(rig.Bench.Hardware, leaving);
-        var opening = opener.BuildHolding(rig.Bench).OpenAsync(leaving.Token);
+        var opening = opener.BuildHolding(rig.Bench).OpenAsync(rig.FarOff, leaving.Token);
 
         await rig.SendNextAsync();
         var outcome = await CameraBench.OutcomeOfAsync(opening);
@@ -267,20 +269,41 @@ public sealed class HeldDriverTests
 
         rig.Bench.Clock.Jump(TimeSpan.FromHours(-1));
         await rig.SendNextAsync();
-        bool isHeld = held.HoldOn();
+        bool isHeld = held.HoldOn(rig.FarOff);
         await held.LetGoAsync(LetGoWhy.Asked).WaitAsync(Patience);
         rig.Bench.Clock.Jump(TimeSpan.FromHours(5));
-        var tooSoon = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var tooSoon = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
 
         Assert.That(isHeld, Is.True);
         Assert.That(tooSoon, Is.TypeOf<CameraHeldBackException>()
             .With.Property(nameof(CameraHeldBackException.Left)).EqualTo(OpenCameraLimits.RestAfterAHold));
     }
 
+    /// <summary>
+    /// The clock on the wall is set back while the camera is held until a moment. It still closes when that much steady
+    /// time has gone by.
+    /// </summary>
+    [Test]
+    public async Task AJumpOfTheWallClock_MovesNotTheMomentItIsHeldUntil()
+    {
+        await using var rig = await OpeningDriverRig.RestedAsync();
+        var held = await OpenAsync(rig);
+        held.HoldOn(SteadyMoment.After(FeedBench.Pace * 2, rig.Clock));
+
+        rig.Bench.Clock.Jump(TimeSpan.FromHours(-1));
+        await rig.SendNextAsync();
+        bool endedTooSoon = held.Ended.IsCompleted;
+        await rig.SendNextAsync();
+        var end = await held.Ended.WaitAsync(Patience);
+
+        Assert.That(endedTooSoon, Is.False);
+        Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Silence)));
+    }
+
     /// <summary>Opens the camera and lets its first picture come.</summary>
     private static async Task<IOpenCamera> OpenAsync(OpeningDriverRig rig)
     {
-        var opening = rig.Opener.OpenAsync(CancellationToken.None);
+        var opening = rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None);
         await rig.SendNextAsync();
         return await opening.WaitAsync(Patience);
     }

@@ -266,10 +266,10 @@ a strip can be joined to.
 
 `Frames/Strip/FrameStripTests` holds the turn, over a painter the test plays and a clock it moves. A late drawing is told
 to stop and its photo comes at two seconds, no sooner, just as it was. A drawing that doesn't hear it keeps the turn
-until it really ends, so of fifty photos at once never two are drawn together. A caller who leaves gets their
-cancellation. `FrameStripTimeTests` holds what a call has left for its strip: the whole two seconds, less, or none, when
-nothing is drawn. `FrameStripFailureTests` holds that each way a painter, its words, its thread or its timer can fail
-leaves the very same photo and gives the turn back, that a photo past its size is never painted, and that the log
+until it really ends, so of fifty photos at once never two are drawn together. While one is drawn a caller's photo waits
+1.25 seconds at most, and a watch's not at all. A caller who leaves gets their cancellation. `FrameStripTimeTests` holds
+what a call has left for its strip: the whole two seconds, less, or none, when nothing is drawn.
+`FrameStripFailureTests` holds that each way a painter, its words, its thread or its timer can fail leaves the very same photo and gives the turn back, that a photo past its size is never painted, and that the log
 tells a reason once and nothing of the picture. `Words/StripLabelTests` holds the time in the zone's own hours,
 in summer too, and in English on a German computer.
 
@@ -893,7 +893,9 @@ address beyond them, 127.0.0.2, stops it. With port 5123 set it holds the same, 
 computer itself who listens. A port outside its range is refused before anything listens, and one already taken on either
 address stops the start, naming it. `Guards/ReloadTests` holds that an address or a port written into the settings file
 while the service runs is never bound. `Guards/CallSizeTests` holds that a call of 64 KB is carried out and one a byte
-larger is answered 413 with no tool asked, and that the longest text there is to say is under half of that. They
+larger is answered 413 with no tool asked, and that the longest text there is to say is under half of that.
+`Guards/WatchAnswerTests` holds that one answer with a watch's photos is on its way out at a time, and that a reader who
+doesn't take it loses the connection after 30 seconds. They
 bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
 of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
@@ -1156,6 +1158,10 @@ A camera held open has two contracts in `Nagwag.Devices.Contract.Testing`, `Came
 `HoldEndingContract`, and both run on the pretend camera and on the real driver, whose rig is `OpeningDriverRig`, in
 `Camera/Opening/`. `HeldTooWarmTests` and `HeldDriverTests` beside it hold what only the driver can show: that the heat
 ends a hold whatever its owner says, that there is one program whoever asks, and what comes of one that won't go.
+`LateTimerTests` holds that a late timer gives a hold no more time.
+
+The device service's `FastPhotos/` puts such a camera to work, on the pretend one. `FastPhotosTests` asks for a watch over
+MCP, through `CameraScenario.WithFastPhotos`, and the tests beside it take one part each, through `WatchedRig`.
 
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it
 in `FeedBench`. There is one program and one reader however many ask, and each caller gets the first picture taken after its

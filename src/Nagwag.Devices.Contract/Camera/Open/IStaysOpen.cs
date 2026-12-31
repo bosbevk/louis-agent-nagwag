@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.HeldBack;
+using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Contract.Camera.Open;
 
@@ -13,9 +14,10 @@ public interface IStaysOpen
     bool CanStayOpen { get; }
 
     /// <summary>
-    /// Opens the camera and comes back once its first picture is there; called off before that, it leaves nothing open.
-    /// A <see cref="CameraHeldBackException"/> says that its heat keeps it closed, or how long it still rests after it
+    /// Opens the camera until this moment of its own clock and comes back once its first picture is there; called off
+    /// before that, or not there by that moment, it ends as called off and leaves nothing open. A
+    /// <see cref="CameraHeldBackException"/> says that its heat keeps it closed, or how long it still rests after it
     /// was last open; one that is held already or can't stay open refuses too.
     /// </summary>
-    Task<IOpenCamera> OpenAsync(CancellationToken cancellationToken);
+    Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken);
 }

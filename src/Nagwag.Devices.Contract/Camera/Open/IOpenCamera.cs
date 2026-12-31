@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Time;
+
 namespace Nagwag.Devices.Contract.Camera.Open;
 
 /// <summary>
@@ -12,10 +14,11 @@ public interface IOpenCamera
     Task<OpenCameraEnd> Ended { get; }
 
     /// <summary>
-    /// Says that the owner still wants it, and answers whether it is still held. Without this for
-    /// <see cref="OpenCameraLimits.LongestWithoutAWord"/> the camera closes by itself.
+    /// Says that the owner still wants it until this moment of the camera's own clock, and answers whether it is still
+    /// held. The camera closes by itself at that moment, or after <see cref="OpenCameraLimits.LongestWithoutAWord"/>
+    /// without this, whichever comes first.
     /// </summary>
-    bool HoldOn();
+    bool HoldOn(SteadyMoment until);
 
     /// <summary>
     /// Gives one picture after another as they come, the one that opened the camera first, each with the moment it was

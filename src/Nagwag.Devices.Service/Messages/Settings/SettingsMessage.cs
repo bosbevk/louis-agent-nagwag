@@ -83,6 +83,19 @@ public enum SettingsMessage
     FeedSettingOutsideLimits,
 
     [Description("""
+        The setting CameraFeed:FastPhotos is on, and it needs a camera that may be kept open, but CameraFeed:KeepOpen is
+        off, so the device service did not start. Turn CameraFeed:KeepOpen on too, or CameraFeed:FastPhotos off.
+        """)]
+    FastPhotosWithoutKeepOpen,
+
+    [Description("""
+        The setting CameraFeed:FastPhotos is on, with a camera the device service doesn't know. A watch opens only the
+        device's own camera or the pretend one, so the device service did not start. Turn CameraFeed:FastPhotos off, or
+        set Composition:Camera to Real or Pretend.
+        """)]
+    FastPhotosOfAnUnknownCamera,
+
+    [Description("""
         The setting {DeadlineKey} is {Deadline}, and a camera that is kept open may need up to {Longest} to prove
         itself: the wait for the first reading of how warm the Pi is, the wait for an older camera program to go, the
         opening, and the ending of its program. The deadline must be longer than that, or a working camera would be

@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Contract.Testing.Camera.Opening;
 
@@ -19,6 +20,11 @@ public static class HoldEndingContract
         CameraOpeningContract.Case(LetGoTwice_TheFirstReasonStays),
         CameraOpeningContract.Case(WhenItsOwnerFallsSilent_ItEndsByItself),
         CameraOpeningContract.Case(AsLongAsItsOwnerHoldsOn_ItGoesOn),
+        CameraOpeningContract.Case(AtItsMoment_ItEnds_HoweverOftenItsOwnerSpeaks),
+        CameraOpeningContract.Case(HeldUntilALaterMoment_ItGoesOnPastTheFirst),
+        CameraOpeningContract.Case(HeldUntilAMomentThatHasCome_ItEndsAtOnce),
+        CameraOpeningContract.Case(NotOpenByItsMoment_NothingIsLeftOpen),
+        CameraOpeningContract.Case(OpenedUntilAMomentThatHasCome_NothingIsOpened),
         CameraOpeningContract.Case(TooWarm_ItEndsByItsHeat_AndTakesSinglePhotosAgain),
         CameraOpeningContract.Case(WhenItsModuleFails_ItEndsAsLost_AsItsHealthSays),
         CameraOpeningContract.Case(AfterAHold_ItRestsBeforeItIsOpenedAgain),
@@ -38,7 +44,7 @@ public static class HoldEndingContract
 
         Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.State)));
         Assert.That(await held.Ended.WaitAsync(HeldOpen.Patience), Is.EqualTo(end));
-        Assert.That((isThere, held.HoldOn()), Is.EqualTo((false, false)));
+        Assert.That((isThere, held.HoldOn(HeldOpen.FarOff(rig))), Is.EqualTo((false, false)));
         Assert.That(await HeldOpen.ReadToTheEndAsync(held), Has.Exactly(1).Items);
     }
 
@@ -61,7 +67,7 @@ public static class HoldEndingContract
     {
         var held = await HeldOpen.OpenAsync(rig);
         int pictures = (int)(OpenCameraLimits.LongestWithoutAWord / ICameraOpeningRig.Pace);
-        Assert.That(held.HoldOn(), Is.True);
+        Assert.That(held.HoldOn(HeldOpen.FarOff(rig)), Is.True);
 
         for (int sent = 1; sent < pictures; sent++) await rig.SendNextAsync();
         bool endedTooSoon = held.Ended.IsCompleted;
@@ -84,6 +90,87 @@ public static class HoldEndingContract
     }
 
     /// <summary>
+    /// Its owner says again and again that it may stay open until one same moment. It is closed at that moment, and not
+    /// one picture sooner.
+    /// </summary>
+    public static async Task AtItsMoment_ItEnds_HoweverOftenItsOwnerSpeaks(ICameraOpeningRig rig)
+    {
+        const int pictures = 6;
+        var held = await HeldOpen.OpenAsync(rig);
+        var until = SteadyMoment.After(ICameraOpeningRig.Pace * pictures, rig.Clock);
+
+        bool wasHeld = true;
+        for (int sent = 0; sent < pictures; sent++)
+        {
+            wasHeld &= held.HoldOn(until);
+            await rig.SendNextAsync();
+        }
+
+        var end = await held.Ended.WaitAsync(HeldOpen.Patience);
+
+        Assert.That(wasHeld, Is.True);
+        Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Silence)));
+        Assert.That((rig.IsProgramThere, held.HoldOn(HeldOpen.FarOff(rig))), Is.EqualTo((false, false)));
+    }
+
+    /// <summary>The camera was opened until a moment, and its owner was given more time before that came.</summary>
+    public static async Task HeldUntilALaterMoment_ItGoesOnPastTheFirst(ICameraOpeningRig rig)
+    {
+        var held = await HeldOpen.OpenAsync(rig, SteadyMoment.After(ICameraOpeningRig.Pace * 3, rig.Clock));
+
+        await HeldOpen.RunOnAsync(rig, held, pictures: 6);
+
+        Assert.That((held.Ended.IsCompleted, rig.IsProgramThere), Is.EqualTo((false, true)));
+    }
+
+    /// <summary>
+    /// Its owner was stuck, and holds on until a moment that is over by then. That gives the camera no more time at
+    /// all.
+    /// </summary>
+    public static async Task HeldUntilAMomentThatHasCome_ItEndsAtOnce(ICameraOpeningRig rig)
+    {
+        var held = await HeldOpen.OpenAsync(rig);
+        var over = SteadyMoment.After(TimeSpan.Zero, rig.Clock);
+
+        bool isHeld = held.HoldOn(over);
+
+        // A clock that a test moves calls whoever waited for this very moment only once it is moved.
+        rig.Rest(TimeSpan.FromTicks(1));
+        var end = await held.Ended.WaitAsync(HeldOpen.Patience);
+
+        Assert.That(isHeld, Is.False);
+        Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Silence)));
+        Assert.That(rig.IsProgramThere, Is.False);
+    }
+
+    /// <summary>
+    /// Its first picture isn't there by the moment until which it may be open. Whoever opens it hears that it was
+    /// called off, and nothing is left open.
+    /// </summary>
+    public static async Task NotOpenByItsMoment_NothingIsLeftOpen(ICameraOpeningRig rig)
+    {
+        var tooShort = ICameraOpeningRig.Pace / 2;
+        var opening = rig.Opener.OpenAsync(SteadyMoment.After(tooShort, rig.Clock), CancellationToken.None);
+
+        rig.Rest(tooShort);
+        var outcome = await HeldOpen.OutcomeOfAsync(opening);
+
+        Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
+        Assert.That(rig.IsProgramThere, Is.False);
+    }
+
+    /// <summary>The time for it is over before it is even opened, so no program is started.</summary>
+    public static async Task OpenedUntilAMomentThatHasCome_NothingIsOpened(ICameraOpeningRig rig)
+    {
+        var over = SteadyMoment.After(TimeSpan.Zero, rig.Clock);
+
+        var outcome = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(over, CancellationToken.None));
+
+        Assert.That(outcome, Is.InstanceOf<OperationCanceledException>());
+        Assert.That(rig.Openings, Is.Zero);
+    }
+
+    /// <summary>
     /// Its heat closes it though its owner holds on. That is no failure: once it has rested it takes single photos, and
     /// it isn't opened.
     /// </summary>
@@ -97,7 +184,8 @@ public static class HoldEndingContract
         rig.Rest(OpenCameraLimits.RestAfterAHold);
         var photo = await HeldOpen.OutcomeOfAsync(
             rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
-        var opening = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var opening = await HeldOpen.OutcomeOfAsync(
+            rig.Opener.OpenAsync(HeldOpen.FarOff(rig), CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -134,7 +222,8 @@ public static class HoldEndingContract
         await first.LetGoAsync(LetGoWhy.Asked).WaitAsync(HeldOpen.Patience);
 
         rig.Rest(OpenCameraLimits.RestAfterAHold - TimeSpan.FromMilliseconds(1));
-        var tooSoon = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var tooSoon = await HeldOpen.OutcomeOfAsync(
+            rig.Opener.OpenAsync(HeldOpen.FarOff(rig), CancellationToken.None));
         int meanwhile = rig.Openings;
         rig.Rest(TimeSpan.FromMilliseconds(1));
         var openedAt = rig.Clock.GetUtcNow();

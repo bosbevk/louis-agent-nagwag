@@ -13,10 +13,16 @@ public sealed record KeptLimits(
     private const long MiB = 1024 * 1024;
 
     /// <summary>
-    /// At most 12 MiB in all, each photo for as long as any other photo in the Eye's memory, four in one read and a
-    /// hundred gaps. Four photos may wait for their strip, and each must have it within 15 seconds.
+    /// At most 12 MiB in all, each photo for ten minutes, four in one read and a hundred gaps. Four photos may wait for
+    /// their strip, and each must have it within 15 seconds.
     /// </summary>
     public static KeptLimits Default { get; } =
         new(MaxBytes: 12 * MiB, FrameLimits.Default.MaxAge, MostInOneRead: 4, MostGaps: 100, MostWaiting: 4,
             StripWithin: TimeSpan.FromSeconds(15));
+
+    /// <summary>
+    /// The same where no photo may stay longer than this. It only ever makes a watch's photos go sooner.
+    /// </summary>
+    public static KeptLimits CreateWithin(TimeSpan maxAge) =>
+        maxAge < Default.MaxAge ? Default with { MaxAge = maxAge } : Default;
 }

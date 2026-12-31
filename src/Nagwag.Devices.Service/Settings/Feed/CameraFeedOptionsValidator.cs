@@ -19,6 +19,9 @@ public sealed class CameraFeedOptionsValidator(IOptions<CameraStillOptions> stil
     /// <summary>Passes settings the open camera can take, and names the first it can't.</summary>
     public ValidateOptionsResult Validate(string? name, CameraFeedOptions options)
     {
+        if (options is { FastPhotos: true, KeepOpen: false })
+            return ValidateOptionsResult.Fail(MessageText.Template(SettingsMessage.FastPhotosWithoutKeepOpen));
+
         if (!WaitLimits.Allows(options.OpeningDeadline))
         {
             var deadline = new CameraDeadlineOutsideLimitsHoles(CameraFeedOptions.OpeningDeadlineKey,

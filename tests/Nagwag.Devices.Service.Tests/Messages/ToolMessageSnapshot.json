@@ -61,6 +61,7 @@
   "LightsToolMessage.IlluminationSet": "The infrared lights are {Output} now.",
   "ReadToolMessage.ReadFailed": "The device failed this read. Diagnostic details are recorded in the device log.",
   "ReadToolMessage.ResourceNotFound": "Unknown resource URI: '{Uri}'",
+  "ReadToolMessage.WatchPhotosBusy": "The device is still sending a watch's photos to somebody, and sends one such answer at a time. Ask again in a\nmoment.",
   "SpeechToolMessage.Blank": "The text is blank, so there is nothing to say. Nothing was said.",
   "SpeechToolMessage.ControlCharacter": "The text holds a control character, such as a new line or a tab, and the speaker says only plain words on\none line. Nothing was said.",
   "SpeechToolMessage.CoolingDown": "The speaker is resting after its last utterance. Seconds left before it speaks again: {SecondsLeft}.",

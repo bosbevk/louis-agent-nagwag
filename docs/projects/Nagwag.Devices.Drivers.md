@@ -2249,13 +2249,16 @@ asked whether the camera may be open. The hold it gives is a `HeldCamera`. It is
 first one too, and a photo that somebody else asks for meanwhile is one of those same pictures. So there is never a second
 program.
 
-The camera closes by itself when that owner says nothing for 5 seconds. When it gets too warm it closes whatever the owner
-says, and the end says so. When it is lost while nobody asks anything, the end of the hold notes that loss. After every
-hold the camera rests for 30 seconds before it is opened again, and single stills may still be taken then. A letting go
-waits 7 seconds at most, longer than the 5 the program's end may take, and a program still there after that makes the
-module down for `CannotClose`. Over a camera that only takes single stills `CanStayOpen` is no, and an opening is refused.
+Every word of that owner names the moment until which it wants the camera. The camera closes by itself at that moment, or
+when the owner says nothing for 5 seconds, whichever is first. Should the timer for it come late, on a computer that is too
+busy, the next word is checked against that time as well and closes the camera, so no late word gives it more. When it
+gets too warm it closes whatever the owner says, and the end says so. When it is lost while nobody asks anything, the
+end of the hold notes that loss. After every hold the camera rests for 30 seconds before it is opened again, and single
+stills may still be taken then. A letting go waits 7 seconds at most, longer than the 5 the program's end may take, and a program
+still there after that makes the module down for `CannotClose`. Over a camera that only takes single stills `CanStayOpen` is no, and an opening is refused.
 
-Nothing on the device asks for that yet, so a camera that can stay open is opened by a proof alone and closed again.
+On the device only a watch asks for that, and its setting refuses the real camera for now. So a real camera that can stay
+open is opened by a proof alone and closed again.
 
 **On the board the port is filled by `RpicamFeedPort`,** over Raspberry Pi's video program. It starts one `rpicam-vid`,
 which sends one JPEG after another on its output, each with a few lines of text after it that say when the sensor took
@@ -2789,7 +2792,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Holding/CameraHolding.cs` | Who may hold the camera open: one at a time, never while its heat keeps it closed, and not before its rest after the last hold is over |
 | `Camera/Holding/HeldCamera.cs` | One hold, the contract's `IOpenCamera`: its newest ten pictures, its owner's silence timed, its bounded letting go and what ended it |
 | `Camera/Taking/StillTaker.cs` | Every picture the driver asks its port for, a proof, a photo or an opening: `TakeAsync`, the heat asked first and what came of it kept and noted; `KeepFailure`, `NoteTrouble`, `ThrowIfDown` and `Standing` |
-| `Camera/CameraDriver.cs` | The camera over its port, with the `HeatWatch` it starts and ends: `CanStayOpen` and `OpenAsync(token)`, the contract's `IStaysOpen`, through `CameraHolding`; `QualifyAsync`, the watch's start, its first round waited for and one still, or none when the watch can't start; `Limits`, the contract's `PictureLimits.Provisional`; `MayKeepItsModuleOpen`, its hardware's `CanStayOpen`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, `Unknown` with no still, or the module's fault while it is known to be down; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again or a stopped one has cooled down, with whether it came back, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still, a lost camera or too much heat until a trial comes back and while the port holds a child, and nothing of a head; `AimAtAsync`, which refuses every aim; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open, ends the watch last and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home; and `ReadWarmth()`, the contract's `IReportsWarmth`, what its heat has to tell a person. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only a watch over that camera's own `CameraHeat`; it obeys the heat of both |
+| `Camera/CameraDriver.cs` | The camera over its port, with the `HeatWatch` it starts and ends: `CanStayOpen` and `OpenAsync(until, token)`, the contract's `IStaysOpen`, through `CameraHolding`; `QualifyAsync`, the watch's start, its first round waited for and one still, or none when the watch can't start; `Limits`, the contract's `PictureLimits.Provisional`; `MayKeepItsModuleOpen`, its hardware's `CanStayOpen`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, `Unknown` with no still, or the module's fault while it is known to be down; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again or a stopped one has cooled down, with whether it came back, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still, a lost camera or too much heat until a trial comes back and while the port holds a child, and nothing of a head; `AimAtAsync`, which refuses every aim; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open, ends the watch last and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home; and `ReadWarmth()`, the contract's `IReportsWarmth`, what its heat has to tell a person. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only a watch over that camera's own `CameraHeat`; it obeys the heat of both |
 | `Camera/CameraEnding.cs` | `HasEndedAsync(ending, token)`: whether what the driver's stop waits for ended well before the stop's deadline |
 | `Camera/MeasuredStills.cs` | Any camera's single stills, filling `ICameraHardware` around another: each still tells `CameraHeat` that its program begins, how warm the camera said it was, for a photo whose caller left or that failed too, and that the program is over; a photo whose caller left is then given to nobody |
 | `Camera/PictureStamps.cs` | `StampOf(still, before, after)`: when a picture was taken, by the sensor's time when it is proven or within the call, else as the call began, with the driver's note for a time that is missing or outside the call |
@@ -3324,7 +3327,8 @@ What it is to hold that camera open is tested in `Camera/Opening/`, where both o
 the driver through `OpeningDriverRig`. `HeldTooWarmTests` writes the heat's numbers out: at 48 °C in the camera or 70 in the
 Pi the hold ends and one photo comes in ten seconds, at 50 or 75 none does for ten minutes. `HeldDriverTests` holds one
 program through a minute of asking, a stop, a program that won't go, a closing that hangs, a loss noted once and mended
-by a trial alone, and an owner who leaves just as the first picture comes. `HotThenHungTests`, in
+by a trial alone, and an owner who leaves just as the first picture comes. `LateTimerTests` holds that
+the camera closes at its time though the timer for it is late. `HotThenHungTests`, in
 `Camera/Hardware/Rpicam/Feed/Hanging/`, holds that a program that says 60 and hangs is told with that number, while it is
 open, while it opens, and when it won't end.
 

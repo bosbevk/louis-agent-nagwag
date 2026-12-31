@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Contract.Stopping;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 using Nagwag.Devices.Drivers.Camera.Heat;
@@ -95,10 +96,12 @@ public sealed class CameraDriver : ICamera, IStaysOpen, IQualifies, IProvesAgain
     public bool CanStayOpen => _holding is not null;
 
     /// <inheritdoc />
-    public async Task<IOpenCamera> OpenAsync(CancellationToken cancellationToken)
+    public async Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return _holding is null ? throw new NotSupportedException() : await _holding.OpenAsync(cancellationToken);
+        if (_holding is null) throw new NotSupportedException();
+
+        return await _holding.OpenAsync(until, cancellationToken);
     }
 
     /// <summary>

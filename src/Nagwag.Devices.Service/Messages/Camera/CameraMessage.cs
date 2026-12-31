@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Watching;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
@@ -129,5 +130,19 @@ public enum CameraMessage
         looked at again every {Period}. This is said once, until a look has ended well.
         """)]
     [Holes(typeof(LookBrokeHoles))]
-    LookBroke
+    LookBroke,
+
+    [Description("""
+        A look at whether a watch may have the camera open broke: {Error}. The camera is let go, and the next look comes
+        all the same. This is said once, until a look has ended well.
+        """)]
+    [Holes(typeof(WatchLookBrokeHoles))]
+    WatchLookBroke,
+
+    [Description("""
+        Opening, holding or closing the camera for a watch broke with no part at fault: {Error}. It is tried again
+        after a rest. This is said once, until the camera was held open and closed again without that.
+        """)]
+    [Holes(typeof(WatchHoldBrokeHoles))]
+    WatchHoldBroke
 }

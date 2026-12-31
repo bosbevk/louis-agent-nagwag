@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Watching;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Service.Camera.Watching;
 
@@ -22,6 +23,7 @@ public sealed class WatchLease(TimeProvider clock)
     private readonly WatchSigns _signs = new(clock);
     private long? _renewedAt;
     private WatchReply? _last;
+    private SteadyMoment? _heldUntil;
 
     /// <summary>How long the watch holds after somebody last asked for it.</summary>
     public static TimeSpan HoldsFor { get; } = TimeSpan.FromSeconds(10);
@@ -33,6 +35,18 @@ public sealed class WatchLease(TimeProvider clock)
     /// How long an open camera goes on without a new sign of both sensors, however often somebody asks.
     /// </summary>
     public static TimeSpan GoesOnWithoutASign { get; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The moment until which the last look lets the camera be held open, if nobody asks and nothing is noticed after
+    /// it. There is none unless that look said open, and only another look changes it.
+    /// </summary>
+    public SteadyMoment? HeldUntil
+    {
+        get
+        {
+            lock (_gate) return _heldUntil;
+        }
+    }
 
     /// <summary>
     /// Hears one reading of the sensors, with only the halves that count. A half that is missing says nothing, neither
@@ -72,8 +86,19 @@ public sealed class WatchLease(TimeProvider clock)
             var (state, reason) = Decide(now);
             var told = Tell(state, reason);
             if (IsHeld(told)) _signs.NoteOpen(isJustNow: !wasHeld);
+
+            // Worked out here and not when it is asked for, so somebody who asks after a watch ran out never moves it.
+            _heldUntil = told.State is WatchState.Open ? FindTheEnd() : null;
             return told;
         }
+    }
+
+    /// <summary>When an open watch ends by itself: by nobody asking or by no sign, whichever comes first.</summary>
+    private SteadyMoment? FindTheEnd()
+    {
+        if (_renewedAt is not { } renewedAt || _signs.FindTheEnd() is not { } bySigns) return null;
+
+        return SteadyMoment.FindEarlier(SteadyMoment.After(HoldsFor, renewedAt, clock), bySigns);
     }
 
     /// <summary>Keeps this answer as the last one, with the time of the one before while it says the same.</summary>

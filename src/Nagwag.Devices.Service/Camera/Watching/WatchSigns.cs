@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Service.Camera.Watching;
 
@@ -35,6 +36,10 @@ internal sealed class WatchSigns(TimeProvider clock)
 
     /// <summary>Whether a camera that is open may stay so, with no sign of this very moment.</summary>
     public bool MayGoOn => FindTimeSince(_heldFrom) < WatchLease.GoesOnWithoutASign;
+
+    /// <summary>When an open camera's time is over with no new sign of both, or none when it never began.</summary>
+    public SteadyMoment? FindTheEnd() =>
+        _heldFrom is { } from ? SteadyMoment.After(WatchLease.GoesOnWithoutASign, from, clock) : null;
 
     /// <summary>How long ago the time of an open camera was over, or nothing when it isn't.</summary>
     public TimeSpan FindTimeOverdue()

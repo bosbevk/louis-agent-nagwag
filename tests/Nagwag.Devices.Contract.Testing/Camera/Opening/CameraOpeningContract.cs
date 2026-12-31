@@ -52,7 +52,7 @@ public static class CameraOpeningContract
     public static async Task CalledOffBeforeItsFirstPicture_NothingIsLeftOpen(ICameraOpeningRig rig)
     {
         using var leaving = new CancellationTokenSource();
-        var opening = rig.Opener.OpenAsync(leaving.Token);
+        var opening = rig.Opener.OpenAsync(HeldOpen.FarOff(rig), leaving.Token);
         await leaving.CancelAsync();
 
         Assert.That(await HeldOpen.OutcomeOfAsync(opening), Is.InstanceOf<OperationCanceledException>());
@@ -63,7 +63,7 @@ public static class CameraOpeningContract
     public static async Task CalledOffAfterItsFirstPicture_ThePicturesGoOn(ICameraOpeningRig rig)
     {
         using var leaving = new CancellationTokenSource();
-        var opening = rig.Opener.OpenAsync(leaving.Token);
+        var opening = rig.Opener.OpenAsync(HeldOpen.FarOff(rig), leaving.Token);
         await rig.SendNextAsync();
         var held = await opening.WaitAsync(HeldOpen.Patience);
 
@@ -78,7 +78,7 @@ public static class CameraOpeningContract
     {
         var held = await HeldOpen.OpenAsync(rig);
 
-        var second = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var second = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(HeldOpen.FarOff(rig), CancellationToken.None));
         await HeldOpen.RunOnAsync(rig, held, pictures: 2);
 
         Assert.That(second, Is.TypeOf<InvalidOperationException>());
@@ -148,7 +148,7 @@ public static class CameraOpeningContract
         rig.FailModule();
         await HeldOpen.OutcomeOfAsync(rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
 
-        var refused = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var refused = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(HeldOpen.FarOff(rig), CancellationToken.None));
 
         Assert.That(refused, Is.TypeOf<PartFailedException>()
             .With.Property(nameof(PartFailedException.Reason)).EqualTo((await ModuleOfAsync(rig)).Reason));
@@ -163,7 +163,7 @@ public static class CameraOpeningContract
         rig.WarmUp();
         var before = await ModuleOfAsync(rig);
 
-        var refused = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var refused = await HeldOpen.OutcomeOfAsync(rig.Opener.OpenAsync(HeldOpen.FarOff(rig), CancellationToken.None));
 
         Assert.That(refused, Is.TypeOf<CameraHeldBackException>()
             .With.Property(nameof(CameraHeldBackException.Why)).EqualTo(HeldBackWhy.KeptClosed));

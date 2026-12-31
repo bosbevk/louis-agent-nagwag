@@ -82,6 +82,7 @@ public class KeptStripsTests
         {
             Assert.That(PlacesIn(group), Is.EqualTo(new[] { 1, 4, 5, 6 }));
             Assert.That(GapsIn(group), Is.EqualTo(new[] { (2L, 3L, GapReason.StripsBehind) }));
+            Assert.That(_scene.Pictures.LostToStrips, Is.EqualTo(2));
             Assert.That(_scene.Pictures.TotalBytes, Is.EqualTo(500));
         });
     }

@@ -135,12 +135,18 @@ internal sealed class FittedParts(DeviceProfile profile)
 
     /// <summary>
     /// Registers what each fitted part brings, each only when it was fitted, and the health of all of them, kept by
-    /// this device's profile and served beside the parts it runs as pretend.
+    /// this device's profile and served beside the parts it runs as pretend. The settings say whether the camera's fast
+    /// photos are among it.
     /// </summary>
-    public void Register(IServiceCollection services, IReadOnlyList<DevicePart> pretendParts)
+    public void Register(
+        IServiceCollection services, IConfiguration configuration, IReadOnlyList<DevicePart> pretendParts)
     {
         if (_camera is { } camera)
+        {
             FittedCamera.AddCamera(services, camera.Service, profile, pretendParts.Contains(DevicePart.CameraModule));
+            FittedWatch.Register(services, configuration, camera.Driver);
+        }
+
         if (_camera is not null && _flow is { } flow)
             FittedCamera.AddController(services, flow, profile);
         if (_presence is not null || _thermal is not null)
@@ -152,6 +158,9 @@ internal sealed class FittedParts(DeviceProfile profile)
         AddHealth(services, pretendParts);
         StartAndStop.Register(services, QualifyingIn, StoppingIn);
     }
+
+    /// <summary>Adds what the fitted parts need around every web call, today only a watch's photos.</summary>
+    public static void CarryAnswers(WebApplication app) => FittedWatch.CarryAnswers(app);
 
     /// <summary>Every driver given that must prove itself at the start, with the parts it answers for.</summary>
     private IReadOnlyList<QualifyingDriver> QualifyingIn(IServiceProvider services) =>

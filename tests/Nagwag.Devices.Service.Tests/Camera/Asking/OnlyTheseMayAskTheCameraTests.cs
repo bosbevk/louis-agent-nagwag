@@ -10,6 +10,8 @@ using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control.Lights;
 using Nagwag.Devices.Service.Control.Work;
+using Nagwag.Devices.Service.FastPhotos;
+using Nagwag.Devices.Service.FastPhotos.Keeping;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Fitting;
@@ -35,7 +37,7 @@ public sealed class OnlyTheseMayAskTheCameraTests
     [
         typeof(ICamera), typeof(IProvesAgain), typeof(CameraDriver), typeof(ICameraHardware), typeof(CameraPictures),
         typeof(SceneReads), typeof(CameraTrials), typeof(CameraTools), typeof(ICameraFeedPort), typeof(RpicamFeedPort),
-        typeof(ICameraFeed), typeof(IStaysOpen), typeof(IOpenCamera)
+        typeof(ICameraFeed), typeof(IStaysOpen), typeof(IOpenCamera), typeof(WatchedCamera), typeof(SlowedPhotos)
     ];
 
     /// <summary>
@@ -49,7 +51,8 @@ public sealed class OnlyTheseMayAskTheCameraTests
         typeof(HeadTools), typeof(HeadTurns), typeof(SceneReads), typeof(ControllerLights), typeof(PartCalls),
         typeof(CameraOptionsValidator), typeof(CameraKindValidator), typeof(MovementPhotoValidator),
         typeof(CameraInputs), typeof(CameraComposition), typeof(DeviceHostBuilder), typeof(FittedCamera),
-        typeof(FittedFeed), typeof(FittedParts)
+        typeof(FittedFeed), typeof(FittedParts), typeof(FittedWatch), typeof(WatchedCamera), typeof(SlowedPhotos),
+        typeof(WatchLoop)
     ];
 
     /// <summary>

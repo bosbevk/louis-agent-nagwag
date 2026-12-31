@@ -47,12 +47,12 @@ public sealed class HeldTooWarmTests
         rig.Rest(TimeSpan.FromSeconds(10));
         var third = await rig.Bench.OutcomeOfAPhotoAsync();
         rig.Rest(OpenCameraLimits.RestAfterAHold);
-        var opening = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var opening = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
             Assert.That(end, Is.EqualTo(new OpenCameraEnd(OpenCameraEndedBy.Heat, PartReason.Overheated)));
-            Assert.That(held.HoldOn(), Is.False, "its owner can't hold it on");
+            Assert.That(held.HoldOn(rig.FarOff), Is.False, "its owner can't hold it on");
             Assert.That(new[] { HeldBack(atOnce), HeldBack(first), HeldBack(second), HeldBack(third) },
                 Is.EqualTo(new HeldBackWhy?[] { HeldBackWhy.TooSoon, null, HeldBackWhy.TooSoon, null }));
             Assert.That(HeldBack(opening), Is.EqualTo(HeldBackWhy.KeptClosed));
@@ -76,7 +76,7 @@ public sealed class HeldTooWarmTests
         var before = rig.Bench.Started;
         StoppedCamera.LetItRest(rig.Bench, TimeSpan.FromMinutes(10) - StoppedCamera.Tick);
         var photo = await rig.Bench.OutcomeOfAPhotoAsync();
-        var opening = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+        var opening = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
         await StoppedCamera.AssertNoneIsDueAsync(rig.Bench, "a moment before its ten minutes are over");
         var meanwhile = rig.Bench.Started;
         rig.Rest(StoppedCamera.Tick);
@@ -99,7 +99,7 @@ public sealed class HeldTooWarmTests
         var held = await OpenAsync(rig);
         for (int sent = 0; sent < 30; sent++)
         {
-            held.HoldOn();
+            held.HoldOn(rig.FarOff);
             await rig.SendNextAsync();
         }
 
@@ -119,7 +119,7 @@ public sealed class HeldTooWarmTests
     public async Task WarmWhileItOpens_ItIsKeptClosed()
     {
         await using var rig = await OpeningDriverRig.RestedAsync();
-        var opening = rig.Opener.OpenAsync(CancellationToken.None);
+        var opening = rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None);
         await rig.Bench.FeedAsync(2);
 
         rig.WarmUp();
@@ -143,7 +143,7 @@ public sealed class HeldTooWarmTests
 
         for (int round = 0; round < 20 && (await rig.Bench.ModuleAsync()).Condition != PartCondition.Ok; round++)
         {
-            var refused = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(CancellationToken.None));
+            var refused = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
             Assert.That(HeldBack(refused), Is.EqualTo(HeldBackWhy.KeptClosed));
 
             // Only its photos can say that the camera's own chip is cool.
@@ -198,7 +198,7 @@ public sealed class HeldTooWarmTests
     /// <summary>Opens the camera and lets its first picture come.</summary>
     private static async Task<IOpenCamera> OpenAsync(OpeningDriverRig rig)
     {
-        var opening = rig.Opener.OpenAsync(CancellationToken.None);
+        var opening = rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None);
         await rig.SendNextAsync();
         return await opening.WaitAsync(TimeSpan.FromSeconds(5));
     }
@@ -214,7 +214,7 @@ public sealed class HeldTooWarmTests
 
         for (int sent = 0; sent < 4 && rig.IsProgramThere; sent++)
         {
-            held.HoldOn();
+            held.HoldOn(rig.FarOff);
             await rig.SendNextAsync();
         }
     }

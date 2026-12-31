@@ -20,6 +20,7 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Frames.Keeping;
+using Nagwag.Devices.Service.Frames.Strip;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
@@ -74,8 +75,8 @@ internal static class FittedCamera
         // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
 
-        // Every camera is asked with them whether it can stay open, one handed in too, since it may not beside the real
-        // sensors.
+        // Every camera is asked with them whether it can stay open, one handed in too, since only with fast photos may
+        // it stand beside the real sensors.
         services.AddSingleton<IValidateOptions<ControllerOptions>, MovementPhotoValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
@@ -95,7 +96,9 @@ internal static class FittedCamera
         // Ahead of the picture's tool, so a camera that turns lists its turns first.
         if (profile.Turns)
             AddHeadTools(services);
-        services.AddSingleton(provider => CreateCameraTools(provider, profile, isPretend));
+        // One strip for every photo of the camera, whoever asked for it, since only one is ever drawn at a time.
+        services.AddSingleton(provider => FittedStrip.CreateStrip(provider, isPretend));
+        services.AddSingleton(provider => CreateCameraTools(provider, profile));
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
@@ -197,7 +200,7 @@ internal static class FittedCamera
     /// The camera's picture tools, within the deadline its checked settings give, for this kind of device, with the
     /// strip its photos get.
     /// </summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile, bool isPretend)
+    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
@@ -207,7 +210,7 @@ internal static class FittedCamera
         var calls = services.GetRequiredService<PartCalls>();
         var pace = services.GetRequiredService<CallersPace>();
         var usual = services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToUsualPicture();
-        var strip = FittedStrip.CreateStrip(services, isPretend);
+        var strip = services.GetRequiredService<FrameStrip>();
         return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns,
             usual, strip);
     }

@@ -47,6 +47,11 @@ public class DeviceToolTests
     public void CameraCaptureAdjusted_TravelsAsCameraCaptureAdjusted() =>
         Assert.That(WireNameOf(DeviceTool.CameraCaptureAdjusted), Is.EqualTo("camera_capture_adjusted"));
 
+    /// <summary>Asking for a watch travels as camera_watch.</summary>
+    [Test]
+    public void CameraWatch_TravelsAsCameraWatch() =>
+        Assert.That(WireNameOf(DeviceTool.CameraWatch), Is.EqualTo("camera_watch"));
+
     /// <summary>Reading the radar and the heat sensor travels as motion_get_presence.</summary>
     [Test]
     public void MotionGetPresence_TravelsAsMotionGetPresence() =>

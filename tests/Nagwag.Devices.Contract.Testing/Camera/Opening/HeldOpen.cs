@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Open;
+using Nagwag.Devices.Contract.Time;
 
 namespace Nagwag.Devices.Contract.Testing.Camera.Opening;
 
@@ -9,10 +10,16 @@ internal static class HeldOpen
     /// <summary>How long real time is given for something the test has already decided to happen.</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
-    /// <summary>Opens this camera and lets its first picture come.</summary>
-    public static async Task<IOpenCamera> OpenAsync(ICameraOpeningRig rig)
+    /// <summary>A moment so far off that it ends nothing in a check that isn't about it.</summary>
+    public static SteadyMoment FarOff(ICameraOpeningRig rig) => SteadyMoment.After(TimeSpan.FromHours(1), rig.Clock);
+
+    /// <summary>Opens this camera for a long time and lets its first picture come.</summary>
+    public static Task<IOpenCamera> OpenAsync(ICameraOpeningRig rig) => OpenAsync(rig, FarOff(rig));
+
+    /// <summary>Opens this camera until this moment and lets its first picture come.</summary>
+    public static async Task<IOpenCamera> OpenAsync(ICameraOpeningRig rig, SteadyMoment until)
     {
-        var opening = rig.Opener.OpenAsync(CancellationToken.None);
+        var opening = rig.Opener.OpenAsync(until, CancellationToken.None);
         await rig.SendNextAsync();
         return await opening.WaitAsync(Patience);
     }
@@ -22,7 +29,7 @@ internal static class HeldOpen
     {
         for (int sent = 0; sent < pictures; sent++)
         {
-            Assert.That(held.HoldOn(), Is.True, $"it was still held before picture {sent + 1} of these");
+            Assert.That(held.HoldOn(FarOff(rig)), Is.True, $"it was still held before picture {sent + 1} of these");
             await rig.SendNextAsync();
         }
     }

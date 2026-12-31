@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Emulators.Camera.Opening;
 using Nagwag.Devices.Emulators.Camera.Sensor;
 using Nagwag.Devices.Emulators.Health;
@@ -176,20 +177,27 @@ public sealed class PretendCamera : ICamera, IStaysOpen
     }
 
     /// <inheritdoc />
-    public async Task<IOpenCamera> OpenAsync(CancellationToken cancellationToken)
+    public async Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var left = until.FindTimeLeft(Clock);
+        if (left <= TimeSpan.Zero) throw new OperationCanceledException();
+
+        // It may be open until its moment and no longer, and an opening is that already.
+        using var atItsMoment = new CancellationTokenSource(left, Clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, atItsMoment.Token);
         var opening = BeginHold();
         try
         {
-            if (await opening.NextAsync().WaitAsync(cancellationToken) is null)
+            if (await opening.NextAsync().WaitAsync(either.Token) is null)
             {
                 ThrowIfItMayNotOpen();
                 throw new CameraBusyException();
             }
 
             // Its owner's time to say something begins only now, with the camera in hand.
-            opening.HoldOn();
+            opening.HoldOn(until);
+            either.Token.ThrowIfCancellationRequested();
             return opening;
         }
         catch (OperationCanceledException)

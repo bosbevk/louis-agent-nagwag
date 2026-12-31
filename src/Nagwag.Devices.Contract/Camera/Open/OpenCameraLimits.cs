@@ -1,3 +1,5 @@
+using Nagwag.Devices.Contract.Time;
+
 namespace Nagwag.Devices.Contract.Camera.Open;
 
 /// <summary>What every camera that is held open keeps to, stated in code, so no setting reaches it.</summary>
@@ -18,4 +20,14 @@ public static class OpenCameraLimits
 
     /// <summary>The most pictures that wait for whoever reads them; the oldest goes first.</summary>
     public static int MostWaiting => 10;
+
+    /// <summary>
+    /// How long a camera held until this moment goes on with no other word: until then, and never longer than an owner
+    /// may be silent. Zero or less means that the moment has come.
+    /// </summary>
+    public static TimeSpan FindLongestUntil(SteadyMoment until, TimeProvider clock)
+    {
+        var left = until.FindTimeLeft(clock);
+        return left < LongestWithoutAWord ? left : LongestWithoutAWord;
+    }
 }

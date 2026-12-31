@@ -26,7 +26,15 @@ public readonly record struct StartName
     /// <summary>A new start's name.</summary>
     public static StartName New() => new(Guid.NewGuid());
 
-    /// <summary>The name as a Guid's text, for a log line.</summary>
+    /// <summary>Reads a name from its Guid's text with its dashes. An empty one is none.</summary>
+    public static bool TryParse(string text, out StartName name)
+    {
+        var isOne = Guid.TryParseExact(text, "D", out var value) && value != Guid.Empty;
+        name = isOne ? new StartName(value) : default;
+        return isOne;
+    }
+
+    /// <summary>The name as a Guid's text, for an address or a log line.</summary>
     public override string ToString() => _value.ToString();
 
     /// <summary>Sends a name as its Guid's text, and reads back only such a text. An empty one is refused.</summary>

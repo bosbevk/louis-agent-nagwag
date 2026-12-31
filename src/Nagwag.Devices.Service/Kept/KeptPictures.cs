@@ -53,6 +53,15 @@ public sealed class KeptPictures : IDisposable
         }
     }
 
+    /// <summary>How many photos were lost because their strip failed, or because too many waited for one.</summary>
+    public long LostToStrips
+    {
+        get
+        {
+            lock (_gate) return _gaps.LostToStrips;
+        }
+    }
+
     /// <summary>
     /// Takes in a photo, pushing out older ones until it fits, and gives the number it got. One larger than all the
     /// room is told as missing and pushes nothing out, and one of a movement numbered under 1 is refused.

@@ -16,7 +16,7 @@ Model Context Protocol, over Streamable HTTP at `/mcp`.
 
 A model can't turn a camera by itself. It asks for a tool, and the device service is what answers. The service lists
 the tools its device offers, and when one is called it does the job or says why not. Today it offers eight tools, or six
-on an Eye without motors, which has no pan and no tilt.
+on an Eye without motors, which has no pan and no tilt, and one more, `camera_watch`, where fast photos are switched on.
 `camera_set_pan` turns a camera left or right to face an angle, and `camera_set_tilt` tilts it up or down, each
 keeping the other axis. `camera_capture_frame` takes a picture and answers a link, which
 the caller reads back through MCP's `resources/read`. `camera_capture_adjusted` takes one with settings of its own,
@@ -51,8 +51,8 @@ state, the generation and lease that keep work inside its state, the ledger of w
 and the controller that puts them all to work, the lights among them. The gate comes last, which lets a caller's tool
 in only in a state that allows it, and its action, which for the lights is their *on* or their *off*. The lights have
 no part of their own: their turn is told with the start in part 1, their reading in part 12, the controller's own
-lighting in part 16 and their tool in part 18. Part 19 tells two parts for a watch that stand ready and that nothing
-in the running service uses yet. The types and the settings come after it, to look things up.
+lighting in part 16 and their tool in part 18. Part 19 tells the watch, a photo every half second, which is off as
+shipped. The types and the settings come after it, to look things up.
 
 ## How it works
 
@@ -116,14 +116,19 @@ the day it is added. It also fails the day any hardware for the lights' driver l
 the lights are let off only until then. What it can't see is a real driver written inside the pretend devices' own
 project, so a review looks for that.
 
-The real sensors never run beside a camera that can stay open. Such a camera slows down when it is warm. Somebody who
-keeps asking could then take the photo meant for a person who just moved, since the Eye keeps no place for that one. So
-`MovementPhotoValidator` looks as the service starts, and refuses in words that say so, before anything is touched: no
-photo, no pin and no port. It asks the camera itself, by `MayKeepItsModuleOpen`, and never a setting, so nothing switches
-it off. It is there for every camera, one handed in too. A camera that doesn't say counts as one that can stay open, and
-any sensors but `PretendPresenceSensor` count as real. The real camera of today takes single stills, so it passes, though
-its heat slows it just the same: the Eye takes no photo of a movement by itself today. A camera that can stay open passes
-beside the pretend sensors, for a short try, but then the Eye notices nobody.
+The real sensors run beside a camera that can stay open only when fast photos are on too. Such a camera slows down when it
+is warm. Somebody who keeps asking could then take the photo meant for a person who just moved, since the Eye keeps no
+place for that one. So `MovementPhotoValidator` looks as the service starts, and refuses in words that say so, before
+anything is touched: no photo, no pin and no port. It asks the camera itself, by `MayKeepItsModuleOpen`, never a setting.
+It is there for every camera, one handed in too. A camera that doesn't say counts as one that can stay open, and any sensors but
+`PretendPresenceSensor` count as real. As shipped the real camera takes single stills, so it passes, though its heat slows
+it just the same: the Eye takes no photo of a movement by itself today. A camera that can stay open passes beside the
+pretend sensors, for a short try, but then the Eye notices nobody.
+
+A watch is the one way past it. With `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos` both on, the Eye's own camera driver
+must stand beside its own real sensors, `PresenceSensorDriver`, and any others are refused. While such a watch runs, the
+photos of whoever moved are the watch's own. What is left of the risk is a camera that is warm: it is slowed, and a caller
+who keeps asking can then still get the next single photo before the watch does.
 
 `ChatPhotoTests`, in `tests/Nagwag.Rules.Tests`, holds the chat to the same. For as long as that check stands, the chat's
 `appsettings.json` may not turn `Pictures:OpenByThemselves` on, which it has as `false`. `DriverPlacementTests` holds
@@ -2174,7 +2179,11 @@ with no alias, so a resource served as `Health` or `CameraFrame` has no rule and
 take its link back. So a picture taken in Recovery is read there, read the same once the camera is back in
 Watching, and its stamp still says Recovery. The device's health, `health`, is read in every state too: Fault is
 where it matters most, since it says which part took the camera there and why. The lights' reading, `infrared`, is
-read in every state as well, latched or not, since it only reports what the driver last trusted.
+read in every state as well, latched or not, since it only reports what the driver last trusted. A watch's photos,
+`camera_watch_photos`, are the one resource the state can refuse: they are read only where `camera_watch` may be asked
+for. The reader then hears the same not-found as for any unknown address, and the log names the state. Such a read may
+wait for the answer before it to be gone, so the gate asks the state again once the photos are read, and refuses them the
+same way when the state has ended meanwhile.
 
 A read the gate let through can still fail, as the lights' reading does when it is stale. The gate settles that
 failure as the tool gate settles a call's. The SDK's own answers, its not-found among them, leave as they were thrown.
@@ -2198,8 +2207,8 @@ the resources it guards.
 
 ### 19. A watch: a permission that runs out, and photos kept for a moment
 
-Nothing in the running service makes these two parts yet. No tool, resource or setting reaches them, and the camera
-opens and closes as if they weren't there.
+A program on another computer can ask for a watch: a photo every half second for as long as somebody is there. Two parts
+hold its rules, and the rest of this part tells what puts them to work. As shipped none of it is on.
 
 The first is `WatchLease`, the rule for how long a program on another computer may keep the camera open. It works as a
 lease: a permission that ends by itself. The program asks again and again with `Renew`, and 10 seconds after it last
@@ -2233,17 +2242,20 @@ count how long something lasted.
 The second part is `KeptPictures`, a bounded queue in memory. It draws its own `StartName`, and each photo gets the next
 number of it as it comes in. A photo is given to a reader only once its strip is on it. One worker takes the photos in
 turn with `TryTakeForStrip` and hands each back with `FinishStrip`, or says with `NoteStripFailed` that it couldn't. When
-the photos pass 12 MiB together, the oldest goes. A photo also goes after ten minutes, by a timer, with nobody asking.
+the photos pass 12 MiB together, the oldest goes. A photo also goes by a timer, with nobody asking, once it is as old as
+`Photos:MaxAge` lets any photo get, and after ten minutes at the latest, whatever that setting says.
 
 A read ends before the first photo that has no strip yet, so a reader never steps over one. That is why a photo may not
 wait long for its strip. At most four wait, beside the one being drawn. When a fifth comes, the one that waited longest
 goes, told as `strips_behind`, so strips that are a little slower than the camera cost some photos and not all of them. A
 photo with no strip 15 seconds after it came goes as `strip_failed`, by the timer, whether a worker has it or not.
 
-`FrameStrip` draws one photo at a time, and one that finds the turn taken comes back without a strip and with
-`WasTurnTaken` set. For the queue that is no failure: the photo waits again, and keeps the time it came. The worker must
-pause before it takes the next, or it would spin until the turn is free. A drawn photo that isn't the one with that
-number, by the moment it was taken, is told as `strip_failed` and never given.
+`FrameStrip` draws one photo at a time, and a caller's single photo goes before a watch's. A caller waits for the turn
+inside the two seconds its strip may take, as long as 0.75 s stay for its own drawing, and a turn that comes free goes
+straight to whoever waits. A watch's photo never waits there: when the turn is taken it comes back at once, without a
+strip and with `WasTurnTaken` set. For the queue that is no failure: the photo waits again, and keeps the time it came.
+The worker must pause before it takes the next, or it would spin until the turn is free. A drawn photo that isn't the one
+with that number, by the moment it was taken, is told as `strip_failed` and never given.
 
 A reader asks for all after the number it had last, and gets at most four, with the numbers in between that have no
 photo and why. Reading removes nothing, so an answer that got lost is asked for again. A photo that was due and never
@@ -2254,22 +2266,68 @@ with the start: photos nobody had read when the service starts again are lost, a
 
 It follows the rules of `FrameStore`, the store behind a picture's address, where they fit, and differs in four ways.
 Its room is 12 MiB and not 16, it has no limit on how many photos, no photo with settings of its own goes first, and it
-tells a photo's age by the steady clock, not the time of day. Its limits are in code, in `KeptLimits`, and no setting
-changes them.
+tells a photo's age by the steady clock, not the time of day. Its limits are in code, in `KeptLimits`, and the one
+a setting can change is the age, which `Photos:MaxAge` can only make shorter.
 
-Whoever brings the two into the running service has six things to keep, since neither part can see to them itself. One
-loop looks at the lease at least once a second and closes the camera when it isn't `open`, because the lease only
-answers. The sensors' halves reach `Read` only through `PresenceEvidence`, which knows which of them count. The 12 MiB
-hold the photos alone, so the memory for drawing a strip and for answers on their way out comes on top. One read runs at a
-time, and its answer has a cap in bytes. Photos leave the Eye only through `resources/read`, with a rule of their own in
-`ReadGate`. And the setting that switches a watch on is off by default.
+`WatchLoop` puts the two to work. Twice a second, and at once when the Eye's state changes, it asks the lease what the
+watch may have now, and sees that the camera follows. While the answer is `open` it tells `WatchedCamera`, the one owner
+of the open camera, until when the camera is wanted: `HeldUntil`, ten seconds after somebody last asked, or the end of the
+five minutes if that is sooner. The camera closes at that moment by itself, and after 5 seconds with no word from the loop
+as well. So a loop that freezes never makes a watch longer. An opening that takes a while follows the newest such moment
+too: it goes on while somebody asks, is called off once nobody has for ten seconds, and never takes longer than
+`CameraFeed:OpeningDeadline`. With any other answer the camera is let go, and one that was let go is never told to hold on
+again, even if it didn't hear. After an opening that failed, the next try waits 10 seconds. Whatever breaks in a look, the
+log and the clock too, stays in that look: the camera is let go, and the next look comes half a second later.
+
+The signs reach the lease from `PresenceSampler`, which hands `WatchSenses` each reading with only the halves that count
+and the number of the movement. `EyeConditions` says the rest: how warm the camera is, from its driver, and whether the
+state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
+
+`HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was due
+and didn't come as missing. While the camera is `slowed` there is no open camera at all: `SlowedPhotos` asks for single
+ones, by the same turn and the same pace as any caller, so a caller may be told to come back later because of it.
+`WatchPhotos` puts either kind in the queue with its heat and its movement, and keeps none once the state allows none.
+
+`StripWorker` draws the strips, one after another, beside the camera. When another photo has the turn it waits a tenth of a
+second and tries again. A program's first drawings take several times as long as its later ones, since .NET compiles the
+code as it is first used. So before it draws a real one the worker has `StripWarmUp` draw under a picture that
+`MadeUpPhoto` makes, of the camera's own size and showing only noise. It stops when a drawing is hardly faster than the one
+before, at the fifth, after 10 seconds, or when a real photo waits. Nobody can get such a picture: it goes to a painter of
+its own, whose answer is thrown away. When it fails, one line in the log says so. How long each strip of a watch took, how
+many got one and how many were lost for want of one is a line at Debug, which shows once `Logging:LogLevel` lets the
+worker's own lines through.
+
+A program has two ways in. The tool `camera_watch` takes nothing, renews the lease and gives the contract's `WatchReply`.
+The photos are the resource `camera_watch_photos`, at `nagwag://camera/<device>/watch`, or with `/<start>/<place>` behind it
+for the ones after that number. An answer begins with a `KeptGroupReply` as JSON, and then comes one JPEG for each photo,
+in the same order. `KeptGroupResource` puts at most 4 MiB of photos in one answer, and always at least one photo. Both are
+let in only where the state lets a photo be asked for, so with the camera in Watching both need the bench's picture switch.
+
+Only one such answer exists at a time, from when it is written out until the last of it is sent. Otherwise a few readers
+who ask and then don't take their answers would fill the Pi's memory. `AnswerTurn` sees to it. It goes around every web
+call, so it knows when an answer is really gone or its reader is. Whoever asks meanwhile waits two seconds at most and is
+then told that the device is still sending to somebody, and to ask again in a moment. A reader who takes longer than 30
+seconds over one answer has the connection cut, so nobody can keep the others out by being slow.
+
+All of it is there only with `CameraFeed:FastPhotos` on. Off, as shipped, the service makes none of these parts and lists
+neither the tool nor the resource. On, the start says so in one line. It is refused without `CameraFeed:KeepOpen`. With the
+real camera it is also refused unless the presence sensors are the Eye's own real ones, by `MovementPhotoValidator`, since
+only what they notice may open that camera. A camera the service doesn't know is refused by `FastPhotosValidator`. The
+event flow must still be the pretend one, as beside any real part. So far a watch has run on the pretend camera only.
+
+Quiet mode and a person's yes to photos are kept on the main computer. The Eye knows neither, and to it both look the same:
+nobody asks any more. Closing then begins ten seconds after the last time somebody asked, at the latest, and the camera's
+program may take up to 5 seconds more to end. The photos already taken stay readable until they are too old. The Eye also
+can't tell one program from another, so any program that calls `camera_watch` keeps the watch going for all of them.
+
+The 12 MiB hold the photos alone. The memory for drawing a strip and for the one answer on its way out comes on top.
 
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), and by the rule of
 [decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) that a device's limits live in its own code.
-That a watch may keep the camera open by such a permission is approved by Louis on 31 December 2026, not in the record
-yet. That one sensor's word alone does so only within limits in the code is approved by Louis on 26 December 2026, not in
-the record yet either.
+Record 0004 lets a watch keep the camera open by such a permission, and record 0016 lets the Eye keep its photos on their
+way to the PC. That one sensor's word alone does so only within limits in the code is approved by Louis on 26 December
+2026, not in the record yet.
 
 ## Structure
 
@@ -2299,7 +2357,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/Checking/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than the longest of its warm still, its cold one and one that looks for focus may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, and before that the wait for the heat watch's first round, `HeatLimits.FirstRoundDeadline`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, with the end of the heat watch after it, `HeatLimits.WatchStopDeadline`, or the start is refused naming it |
 | `Hosting/Fitting/Checking/OpenCameraProofValidator.cs`, `Hosting/Fitting/Checking/OpenCameraStopValidator.cs` | For a real camera that can be kept open alone: `CameraFeed:OpeningDeadline` is longer than a whole proof, and `OrderlyStop:Deadline` longer than its program's ending with the heat watch's |
-| `Hosting/Fitting/Checking/MovementPhotoValidator.cs` | Refuses the start when the camera says it may keep its module open and the presence sensor isn't `PretendPresenceSensor`, whoever gave them; it is checked with the controller's numbers, and no setting switches it off |
+| `Hosting/Fitting/Checking/MovementPhotoValidator.cs` | Refuses the start when the camera says it may keep its module open and the presence sensor isn't `PretendPresenceSensor`, whoever gave them. With fast photos on, the device's own camera driver passes beside `PresenceSensorDriver` alone. It is checked with the controller's numbers |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits`, made from the `PresenceSensors` settings, that the start's checks read and the real driver is given, and those settings and the `PresenceWiring` ones with their checks as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedStrip.cs` | What puts the strip under the camera's photos: a `FrameStrip` that tells the time in `Device:TimeZone`, and says "Pretend" for a pretend camera alone; an empty zone or one this computer doesn't know is told once in the log, and every photo then goes without |
 | `Hosting/Fitting/FittedSpeaker.cs` | The speaker and its settings, checked at the start, one `SpeechLimits` shared by `SpeechTurn` and `SpeechTools`, and the tool put in the server's list by `FittedParts.AddTools` |
@@ -2320,8 +2378,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `UsualPicturesSearchForFocus`, the service's alone, with `ToUsualPicture()`, the request a caller's photo is taken with, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Feed/CameraFeedOptions.cs` | Whether the real camera may be kept open, from the `CameraFeed` section, an option bound strictly: `KeepOpen`, off by default, `PicturesPerSecond` and `OpeningDeadline`; `ToSettings(still)`, as the driver takes them |
-| `Settings/Feed/CameraFeedOptionsValidator.cs` | Checks them by the open camera's own `FeedSettings`, a refusal naming the key, and a photo's size only when the camera is to be kept open |
+| `Settings/Feed/CameraFeedOptions.cs` | Whether the real camera may be kept open, from the `CameraFeed` section, an option bound strictly: `KeepOpen`, off by default, `FastPhotos`, whether a watch may be asked for, off too, `PicturesPerSecond` and `OpeningDeadline`; `ToSettings(still)`, as the driver takes them |
+| `Settings/Feed/CameraFeedOptionsValidator.cs` | Checks them by the open camera's own `FeedSettings`, a refusal naming the key, a photo's size only when the camera is to be kept open, and `FastPhotos` only beside `KeepOpen` |
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default; and `TimeZone`, the zone the camera hangs in, `Africa/Johannesburg` by default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
@@ -2367,7 +2425,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Gate/Actions/CallPermissions.cs` | What each state lets a caller do, action by action, by record 0017's table, a cell it leaves empty refused, the lights' on only in Verification; `AlwaysAllowed`, the actions let in whatever the state and their parts, the lights' off for `Camera`; `LeaseBound`, the actions a change of state cuts off, every action but the off for `Camera`; `Pictures`, the actions that take a picture; `WithPicturesInWatching()`, a copy that lets those in in Watching too and nothing else; and `Allows(state, action)` |
 | `Gate/Actions/PictureSwitch.cs` | The bench's switch for a picture in Watching, as it stands on this device: `ReadFrom(configuration, flowIsPretend, hasARealMotor)`, its `State`, the contract's `SwitchState`, and `IsOn` |
 | `Gate/Actions/ActionNeeds.cs` | `For(action)`, what each action needs as one `CapabilityRule` per need: a picture the camera module and the frame store, a pan or a tilt the head's position, presence the radar or the heat sensor, the thermal reading its sensor, the speaker its own and the lights' on the lights; the off nothing. The controller asks the lights' on's needs too, before its own on |
-| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning; a read that fails logged at Warning by its part's code or cleaned, and left as `ReadFailedException`, a cancelled one as the caller's cancellation |
+| `Gate/ReadGate.cs` | The read filter in front of every `resources/read`: an address nothing serves left to the SDK; a matched resource read only when its exact name, case and all, is a `DeviceResource` whose rule, `Allows(resource, state)`, lets it in, before the read and again after it, a picture, the health and the lights' reading in every state; anything else answered by `ResourceNotFound` and logged as a warning; a read that fails logged at Warning by its part's code or cleaned, and left as `ReadFailedException`, a cancelled one as the caller's cancellation |
 | `Gate/ResourceNotFound.cs` | `For(uri, version)`, the SDK's own not-found for an address: its words, and -32602 from the protocol version `2026-07-28`, -32002 before it |
 | `Gate/AdmittedCall.cs` | Carries the ticket a tool call was admitted under, and its action, read by `ActionOf`, from the gate to its tool, in the request's own items under a key of its own; a call with no ticket, or anything else under that key, has none; `TicketFor`, which every tool asks first, marks the call as begun before it looks, then gives the ticket or throws the device's own defect, naming the tool; `HasBegun` tells the gate whether the tool began |
 | `State/TransitionTable.cs` | The twenty-six rows of the camera's states, each with its guard and Rev L's words, and `TryFind`, which answers the row an input takes from a state, or none |
@@ -2419,11 +2477,22 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Speech/SpeechOptions.cs` | The `Speech` section, bound strictly, and `ToLimits()`, the speaker's limits from it |
 | `Speech/SpeechOptionsValidator.cs` | Refuses at the start each of the four settings outside its range |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
-| `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its three times in code, `HoldsFor`, `OpensWithin` and `GoesOnWithoutASign`; made by nothing yet |
+| `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its three times in code, `HoldsFor`, `OpensWithin` and `GoesOnWithoutASign`, and `HeldUntil`, the moment the last look lets the camera be held until |
+| `Camera/Watching/WatchSenses.cs` | What the sampler tells a watch: each reading's halves that count, handed to the lease, and `Movement`, the number of the newest movement |
+| `FastPhotos/WatchLoop.cs` | Looks twice a second, and at once when the state changes, and has the camera opened, held or let go by the lease's answer; a look that breaks lets the camera go and never ends the loop, with one line in the log for a streak of them |
+| `FastPhotos/WatchedCamera.cs` | The one owner of the open camera: `Keep(until)`, which an opening under way follows too, `LetGo(why)` and `WhyNone`, why it gives no photos; 10 seconds of rest after an opening that failed |
+| `FastPhotos/EyeConditions.cs` | What comes before any watch: the camera's heat and whether the state allows photos, and how warm the camera is, for a photo's facts |
+| `FastPhotos/Keeping/HeldPhotos.cs`, `SlowedPhotos.cs` | An open camera's photos, one kept every half second and each missing one told; and a slowed camera's single ones, by the callers' own turn and pace |
+| `FastPhotos/Keeping/WatchPhotos.cs`, `StripWorker.cs` | Puts a photo in the queue with its facts, none in a state that allows none; and draws the strips beside it, one at a time, a tenth of a second apart while another photo has the turn |
+| `FastPhotos/Reading/KeptGroupResource.cs` | `camera_watch_photos`: the facts of a few photos as JSON and then the photos, at most 4 MiB of them |
+| `FastPhotos/Reading/AnswerTurn.cs` | One such answer at a time until it is sent: `CarryAsync`, around every web call, and `WriteAsync`, which waits 2 seconds at most and then refuses with `WatchPhotosBusy`; an answer still being sent after 30 seconds has its connection cut |
+| `Frames/Strip/Warming/StripWarmUp.cs`, `MadeUpPhoto.cs` | Draws strips before the first real photo until they are as fast as they get, at most five and for at most 10 seconds; and the picture of noise it draws them under |
+| `Tools/WatchTools.cs` | `camera_watch`, which renews the lease and answers with the contract's `WatchReply` |
+| `Hosting/Fitting/Opening/FittedWatch.cs`, `Hosting/Fitting/Checking/FastPhotosValidator.cs` | Adds all of a watch's parts when `CameraFeed:FastPhotos` is on, and else none of them, and puts `AnswerTurn` around the web calls; and refuses it for any camera but the pretend one and the device's own driver |
 | `Camera/Watching/WatchSigns.cs` | What the sensors' signs still allow: `MayOpen` and `MayGoOn`, with both together, or with one alone, which has its five minutes once |
 | `Camera/Watching/WatchConditions.cs` | What comes before a watch: the camera's `Heat`, a `CameraHeatReply` with its stage and reason, none when nobody can tell, and `IsAllowedByState` |
-| `Kept/KeptPictures.cs` | A watch's photos in memory, each under its number of its own `Start`: `Add`, `NoteMissing`, `TryTakeForStrip`, `FinishStrip`, `NoteStripFailed`, `ReadAfter(after, most)` and `TotalBytes`; made by nothing yet |
-| `Kept/KeptLimits.cs` | How much it keeps, in code: 12 MiB, ten minutes, four photos in one read, a hundred gaps, four photos waiting for a strip and 15 seconds to get it |
+| `Kept/KeptPictures.cs` | A watch's photos in memory, each under its number of its own `Start`: `Add`, `NoteMissing`, `TryTakeForStrip`, `FinishStrip`, `NoteStripFailed`, `ReadAfter(after, most)`, `TotalBytes` and `LostToStrips`, how many went for want of a strip |
+| `Kept/KeptLimits.cs` | How much it keeps, in code: 12 MiB, ten minutes or, by `CreateWithin`, the shorter `Photos:MaxAge`, four photos in one read, a hundred gaps, four photos waiting for a strip and 15 seconds to get it |
 | `Kept/KeptShot.cs`, `KeptPicture.cs`, `KeptGroup.cs` | A photo as it comes in, with what was known then; the same with its strip and its `KeptFacts`; and what one read gives: the start, the photos, the gaps, the number read up to and the first still held |
 | `Kept/Holding/` | `HeldPhoto`, one photo in the queue, `StripStage`, how far it is on its way to its strip, and `KeptGaps`, the places without a photo |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
@@ -2438,7 +2507,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Frames/FrameStamp.cs` | What a picture is kept with: the camera's state and generation from the ticket its capture was let in under, and `IsAdjusted`, whether it had settings of its own, made by `Of(ticket, isAdjusted)` |
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
-| `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, calledAt, token)`, for `CameraTools`, which takes `NoteCall()` as each call comes in. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own, and a photo that comes while the turn is taken goes without at once, as does one whose call has no time left. After 2 seconds, or what is left, the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a failure around it such as a timer that can't be made, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
+| `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, calledAt, token)`, for `CameraTools`, which takes `NoteCall()` as each call comes in. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own. A photo that comes while the turn is taken waits for it, but only while 0.75 s stay for its own drawing, and then goes without; one given by `PutOnIfFreeAsync`, a watch's, goes without at once, as does one whose call has no time left. After 2 seconds, or what is left, the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a failure around it such as a timer that can't be made, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
 | `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, `WasTurnTaken` when it has none only because another was being drawn, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the two sizes with the times, whose `FindWaitAfter(sinceTheCall)` says how long a strip may still take, if at all |
 | `Frames/Strip/StripLog.cs` | Tells each reason for no strip once, a warning, and once that photos have it again; a log that fails holds no photo back. A turn already taken is no fault and isn't told |
 | `Frames/Strip/Words/` | `StripWords`, the photo's time in words and whether the camera is pretend, and `StripLabel`, which makes them for one zone from the photo's own time, cut to the minute, always in English: "24 December 2026, 14:35" |
@@ -2493,7 +2562,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/GateLog/GateLogMessage.cs` | What the gate logs of a call it let in that didn't end as its tool answered: its arguments not read, cleaned; cut off by a change of state; failed with its part's code, or the codes of the parts that went down; and failed with no part at fault, cleaned; of a call it failed to decide on, cleaned; and the words of a call that reached its tool with no ticket |
 | `Messages/GateLog/Holes/` | `ArgumentsNotReadHoles`, `CallCutOffHoles`, `ToolPartFailedHoles`, `ToolFailedHoles`, `AdmissionFailedHoles` and `NoTicketHoles` |
 | `Messages/Reads/ReadMessage.cs` | The warnings the service logs for a served resource the read gate has no rule for, and for a read it let through that failed, by its part's code or cleaned |
-| `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact, and when a read failed, one fixed message |
+| `Messages/Reads/ReadToolMessage.cs` | What a reader hears when a resource isn't found, the SDK's own words kept exact, when a read failed, one fixed message, and when a watch's photos are still being sent to somebody else |
 | `Messages/Reads/Holes/` | `ResourceNotFoundHoles` and `NoReadRuleHoles` |
 
 The project takes `ModelContextProtocol` and `ModelContextProtocol.AspNetCore` at 2.4.1, the framework's
@@ -2667,14 +2736,15 @@ thing. A null, a blank or a word that is neither true nor false stops the start,
 
 The `CameraFeed` section says whether the real camera may be kept open. As shipped `KeepOpen` is off, and then the
 camera takes its photos one by one and nothing here changes it. It is read once, so a change takes a restart. On, the
-start says in one line that the camera can be kept open, and it is refused beside the real sensors. The start's proof
-and each trial then open the camera and close it again, since nothing keeps it open yet. `PicturesPerSecond` is the pace
-of an open camera from its first picture to its last. A photo bigger than 2304 by 1296 can't be taken by an open camera,
-so it stops the start then.
+start says in one line that the camera can be kept open, and without `FastPhotos` it is refused beside the real sensors.
+The start's proof and each trial then open the camera and close it again. Only a watch keeps it open, and `FastPhotos`
+turns that on, as part 19 tells. `PicturesPerSecond` is the pace of an open camera from its first
+picture to its last. A photo bigger than 2304 by 1296 can't be taken by an open camera, so it stops the start then.
 
 | Setting | Default | What it is |
 |---|---|---|
 | `CameraFeed:KeepOpen` | `False` | Whether the real camera may be kept open between photos, `True` or `False` |
+| `CameraFeed:FastPhotos` | `False` | Whether a program may ask for a watch, a photo every half second, `True` or `False`. It needs `CameraFeed:KeepOpen` on and, with the real camera, `Composition:Presence` at `Real`; else the start is refused |
 | `CameraFeed:PicturesPerSecond` | `2` | How many pictures a second an open camera takes, from 2 to 10. The device still closes it when it is too warm |
 | `CameraFeed:OpeningDeadline` | `00:00:20` | How long a camera that can be kept open may take to prove itself, at the start and in a trial, longer than 19 seconds: 2 for the first reading of the Pi, 5 of waiting for an older camera program, 7 to open and 5 to end |
 
@@ -3055,6 +3125,20 @@ nothing, and that nobody holds a gone photo's bytes. `KeptStripsTests` holds wha
 costs. `KeptLockTests` holds one call in the middle, on `HeldClock`, and sees every other wait for it. `KeptRacesTests`
 lets a camera, a strip worker and several readers run at once, and holds that every reader hears of every number exactly
 once, as a photo or as a loss.
+
+The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on, over
+MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock moving, a
+warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one sensor's
+five minutes a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through `WatchedRig`: a
+loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second owner and a camera
+that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works. `EyeConditionsTests`
+holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests` holds
+which photos are kept and which are told as missing, `StripWorkerTests` the pause while another photo has the turn and that
+a caller's photo goes first, and `KeptGroupResourceTests` what one read gives. `StripWarmUpTests`, in
+`Frames/Strip/Warming/`, holds when the warm-up ends, and that its made-up picture passes the real painter.
+`FastPhotosSettingTests` holds each refusal by its own words, that the real camera passes only with both settings and its
+own sensors, and how long a watch's photos stay. `WatchAnswerTests`, in the integration tests' `Guards/`, has a reader on a
+real socket who doesn't take the photos: the next one is told to ask again, until the first leaves or 30 seconds are over.
 
 `PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
 on for 3 seconds. The Eye's own look at how lit the scene is waits until that program has gone, and starts none of its
@@ -3872,9 +3956,9 @@ the one for a real motor read from `DeviceHost.WarningOf` alone, since no whole 
 `ActionNeedsTests` holds that every action but the *off* has its needs, that each action needs exactly its own parts,
 written out in the test, and that no need names a part no driver answers for. `AdmittedCallTests` holds that an admitted
 call carries the action it was let in for, and that anything else under its key is no action.
-`OnlyTheGateJudgesTests` reads the service's compiled code and finds `CallPermissions.Allows` and
-`ToolActions.TryResolve` called from `ToolGate` alone, and `WithPicturesInWatching` from `CallGates` alone, an async
-method and a lambda charged to their outer type, an expression tree of any of them counted as a use too. It shows
+`OnlyTheGateJudgesTests` reads the service's compiled code and finds `CallPermissions.Allows` called from the two gates
+and from a watch's `EyeConditions` alone, `ToolActions.TryResolve` from `ToolGate` alone, and `WithPicturesInWatching`
+from `CallGates` alone, an async method and a lambda charged to their outer type, an expression tree of any of them counted as a use too. It shows
 its scan catches one of each, the tree in the tests' `Gate/CaughtCases/` folder, and passes over a tree that reads a
 field. A method reached only by its name in a string is beyond what a reading of instructions can see.
 `AlwaysAllowedTests` puts the gate in front of a probe tool, in Boot with the thermal sensor not checked yet, and holds
@@ -4059,7 +4143,7 @@ service already running on the same machine makes them fail. The `BenchCli/` fol
 which ask a pretend Eye on that same port through a scripted model, as
 [Nagwag.Bench.Cli](Nagwag.Bench.Cli.md#tests) tells. [The tests' README](../../tests/README.md) says what each holds.
 
-Two golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a
+Four golden files hold what the model reads from the service, so none of it changes by accident. A golden file is a
 copy of a text, committed beside its test, that the test makes again and compares. `ToolMessageSnapshotTests`, in the
 tests' `Messages/`, holds every `*ToolMessage` enum's template, each keyed by its enum and member with its holes left
 as the source writes them, to `ToolMessageSnapshot.json`. `DeviceListingSnapshotTests`, in `Hosting/`, starts the
@@ -4067,7 +4151,8 @@ camera as its program composes it, lights and all, and holds what a real client 
 That is every tool in order with its title, description, schemas and four hints, and every resource and template with
 its title, address, MIME type and description. The same camera with the bench's picture switch on lists the very same,
 so no caller learns of the switch there. An Eye without motors, its lights fitted too, is held to
-`WithoutMotors/FixedEyeListingSnapshot.json`, the same listing less the pan and the tilt. The first file pairs with
+`WithoutMotors/FixedEyeListingSnapshot.json`, the same listing less the pan and the tilt. One with fast photos on
+is held to `Fitting/Opening/FastPhotosListingSnapshot.json`, the same with the watch beside it. The first file pairs with
 `DeviceHostBuilderTests`' camera with no lights, which lists seven tools. A failed match names the first line that
 differs. A change made on purpose writes the files again with `LOUIS_UPDATE_GOLDEN=1`, which on CI fails and writes
 nothing, as

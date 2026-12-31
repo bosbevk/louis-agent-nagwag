@@ -440,7 +440,8 @@ picture does. No picture ever carries that number, so a read hears it when it is
 without. `OpenAsync` gives a hold on it, a `PretendOpening`, which takes the shown picture every half second on `Clock` and
 asks the module's health before each one. So a test that shows another picture sees that one next. One that answers
 `Overheated` or `HeatUnread` for the module ends the hold by its heat, and one that makes the module unavailable ends it as
-lost. A photo asked for meanwhile is the next picture of that hold. `Openings` and `Closings` count, so a test can see
+lost. It closes by itself at the moment its owner last named, or after 5 seconds without a word, as the real one does.
+A photo asked for meanwhile is the next picture of that hold. `Openings` and `Closings` count, so a test can see
 that nothing was left open. `MayKeepItsModuleOpen` still says no, since that asks about a real camera module, and there
 is none here.
 

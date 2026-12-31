@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 
@@ -29,6 +30,9 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
     // What its owner, or that owner's silence, ends it for, once it does.
     private OpenCameraEndedBy? _letGoFor;
 
+    // When it closes by itself unless its owner says more before then, or none until the owner has said anything.
+    private SteadyMoment? _closesAt;
+
     /// <summary>
     /// A hold that isn't open yet. It tells of a camera that wouldn't close, and of its own end once that has come.
     /// </summary>
@@ -45,11 +49,26 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
     public Task<OpenCameraEnd> Ended { get; }
 
     /// <inheritdoc />
-    public bool HoldOn()
+    public bool HoldOn(SteadyMoment until)
     {
         lock (_gate)
-            return _letGoFor is null && !_gone.Task.IsCompleted &&
-                   _silence.Change(OpenCameraLimits.LongestWithoutAWord, Timeout.InfiniteTimeSpan);
+        {
+            if (_letGoFor is not null || _gone.Task.IsCompleted) return false;
+
+            // A moment that has come ends it, though the timer for it is late, and no later word brings it back.
+            var left = OpenCameraLimits.FindLongestUntil(until, _clock);
+            if (left > TimeSpan.Zero && _closesAt?.FindTimeLeft(_clock) is not { Ticks: <= 0 })
+            {
+                _closesAt = SteadyMoment.After(left, _clock);
+                return _silence.Change(left, Timeout.InfiniteTimeSpan);
+            }
+
+            _letGoFor = OpenCameraEndedBy.Silence;
+        }
+
+        // Not under the lock, since the camera has one of its own.
+        _ = LetGoInSilenceAsync();
+        return false;
     }
 
     /// <inheritdoc />
@@ -126,7 +145,7 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
             _letGoFor ??= by;
     }
 
-    /// <summary>Closes the camera since its owner has said nothing for too long.</summary>
+    /// <summary>Closes the camera since its owner said nothing for too long, or its moment has come.</summary>
     private async Task LetGoInSilenceAsync()
     {
         try

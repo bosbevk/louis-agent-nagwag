@@ -102,6 +102,12 @@ public enum DeviceServiceStartMessage
     CameraKeptOpen,
 
     [Description("""
+        CameraFeed:FastPhotos is on: while a program asks for it, and the device's own sensors noticed something, the
+        camera takes a photo every half second, and the device keeps those photos in memory for a short while.
+        """)]
+    FastPhotosOn,
+
+    [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
         reaches a house, so it did not start.
@@ -115,6 +121,13 @@ public enum DeviceServiceStartMessage
         Set the camera to single photos. For a short try the sensors may be pretend, but then the Eye notices nobody.
         """)]
     OpenCameraBesideRealSensors,
+
+    [Description("""
+        The setting CameraFeed:FastPhotos is on with the device's own camera, but its presence sensors aren't its own
+        real ones. A watch may open that camera only after the device's own sensors noticed something, so the device
+        service did not start. Set Composition:Presence to Real, or turn CameraFeed:FastPhotos off.
+        """)]
+    FastPhotosWithoutOwnSensors,
 
     [Description("""
         The setting Composition:Camera is there but blank, so it names no camera driver and the device service did not

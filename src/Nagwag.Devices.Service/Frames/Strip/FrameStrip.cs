@@ -19,7 +19,9 @@ public sealed class FrameStrip(
     ILogger<FrameStrip> logger)
 {
     private readonly StripLog _log = new(logger);
-    private bool _isDrawing;
+
+    // Whose drawing it is. A turn that comes free goes to whoever waits for it before anybody else can take it.
+    private readonly SemaphoreSlim _turn = new(1, 1);
 
     /// <summary>What starts a drawing, on a thread of its own unless told otherwise.</summary>
     internal TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
@@ -28,18 +30,30 @@ public sealed class FrameStrip(
     public long NoteCall() => clock.GetTimestamp();
 
     /// <summary>
-    /// The photo with its strip, or just as it was when it is too large, its call has no time left, another is being
-    /// drawn, or the drawing fails or takes too long. A call that ends first gets its cancellation and no photo.
+    /// The photo with its strip, or just as it was when it is too large, its call has no time left, another is drawn
+    /// for too long, or the drawing fails or takes too long. A call that ends first gets its cancellation and no photo.
     /// </summary>
     /// <param name="frame">The photo as the camera gave it.</param>
     /// <param name="calledAt">What <see cref="NoteCall"/> gave as the call came in.</param>
     /// <param name="token">Ends with the call.</param>
-    public async Task<FrameWithStrip> PutOnAsync(CameraFrame frame, long calledAt, CancellationToken token)
+    public Task<FrameWithStrip> PutOnAsync(CameraFrame frame, long calledAt, CancellationToken token) =>
+        PutOnAsync(frame, calledAt, mayWait: true, token);
+
+    /// <summary>
+    /// The same for a photo nobody waits for: while another is being drawn, or a caller waits for that, it comes back
+    /// at once without a strip and may be tried again.
+    /// </summary>
+    public Task<FrameWithStrip> PutOnIfFreeAsync(CameraFrame frame, long calledAt, CancellationToken token) =>
+        PutOnAsync(frame, calledAt, mayWait: false, token);
+
+    /// <summary>The photo with its strip or as it was, whatever goes wrong, unless its call has ended.</summary>
+    private async Task<FrameWithStrip> PutOnAsync(
+        CameraFrame frame, long calledAt, bool mayWait, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         try
         {
-            return await DrawInTimeAsync(frame, calledAt, token).ConfigureAwait(false);
+            return await DrawInTimeAsync(frame, calledAt, mayWait, token).ConfigureAwait(false);
         }
         // Whatever went wrong around the drawing, such as a timer that can't be made, the photo itself is good. Only a
         // call that has ended gets none.
@@ -52,24 +66,30 @@ public sealed class FrameStrip(
     }
 
     /// <summary>The photo with its strip, or as it was once its wait is over or it needs none.</summary>
-    private async Task<FrameWithStrip> DrawInTimeAsync(CameraFrame frame, long calledAt, CancellationToken token)
+    private async Task<FrameWithStrip> DrawInTimeAsync(
+        CameraFrame frame, long calledAt, bool mayWait, CancellationToken token)
     {
         // Whoever found no words has told the log, so it isn't told again for each photo.
         if (words is null)
             return new FrameWithStrip(frame, 0, 0);
         if (frame.Jpeg.Length > limits.MostPhotoBytes)
             return WithoutStrip(frame, MissingFor(StripMessage.PhotoTooLarge));
-        if (limits.FindWaitAfter(clock.GetElapsedTime(calledAt)) is not { } wait)
+        var askedAt = clock.GetTimestamp();
+        if (limits.FindWaitAfter(clock.GetElapsedTime(calledAt, askedAt)) is not { } wait)
             return WithoutStrip(frame, MissingFor(StripMessage.NoTimeLeft));
 
-        // Somebody else's photo has the turn, or a late drawing still does. That is no fault, so nothing is logged.
-        if (Interlocked.Exchange(ref _isDrawing, true))
+        // Somebody else's photo has the turn, or a late drawing still does. That is no fault, so nothing is logged. A
+        // caller waits for it no longer than leaves time enough for a drawing of its own.
+        if (!await TryTakeTurnAsync(mayWait ? wait - limits.ShortestWait : TimeSpan.Zero, token).ConfigureAwait(false))
             return new FrameWithStrip(frame, 0, 0) { WasTurnTaken = true };
 
         var (drawing, stop) = StartDrawing(frame, words);
         try
         {
-            var drawn = await drawing.WaitAsync(wait, clock, token).ConfigureAwait(false);
+            // The wait for the turn counts, so the two together never hold the photo up for longer than one may.
+            var left = wait - clock.GetElapsedTime(askedAt);
+            var drawn = await drawing.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, clock, token)
+                .ConfigureAwait(false);
             if (drawn.Missing is { } missing)
                 return WithoutStrip(frame, missing);
 
@@ -85,6 +105,25 @@ public sealed class FrameStrip(
             // Whatever the painter does on hearing it runs elsewhere, so it can't hold the photo up. A drawing that has
             // ended hears nothing.
             _ = stop.CancelAsync();
+        }
+    }
+
+    /// <summary>Takes the turn, waiting for it this long at most, and says whether it has it.</summary>
+    private async Task<bool> TryTakeTurnAsync(TimeSpan atMost, CancellationToken token)
+    {
+        if (await _turn.WaitAsync(TimeSpan.Zero, CancellationToken.None).ConfigureAwait(false)) return true;
+        if (atMost <= TimeSpan.Zero) return false;
+
+        using var outOfTime = new CancellationTokenSource(atMost, clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(token, outOfTime.Token);
+        try
+        {
+            await _turn.WaitAsync(either.Token).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return false;
         }
     }
 
@@ -109,7 +148,7 @@ public sealed class FrameStrip(
         }
         catch
         {
-            Volatile.Write(ref _isDrawing, false);
+            _turn.Release();
             throw;
         }
     }
@@ -134,7 +173,7 @@ public sealed class FrameStrip(
         }
         finally
         {
-            Volatile.Write(ref _isDrawing, false);
+            _turn.Release();
         }
     }
 

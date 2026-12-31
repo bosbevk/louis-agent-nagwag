@@ -10,9 +10,14 @@ internal sealed class KeptGaps(StartName start, KeptLimits limits)
 {
     private readonly List<Run> _oldestFirst = [];
 
+    /// <summary>How many places have no photo for want of a strip, whether or not their reason was forgotten.</summary>
+    public long LostToStrips { get; private set; }
+
     /// <summary>Notes that this place, which had no gap yet, has no photo.</summary>
     public void Add(long place, GapReason reason)
     {
+        if (reason is GapReason.StripFailed or GapReason.StripsBehind) LostToStrips++;
+
         // An older photo can go after a newer one was lost, so a place isn't always the last.
         var at = _oldestFirst.FindLastIndex(run => run.Last < place) + 1;
         _oldestFirst.Insert(at, new Run(place, place, reason));

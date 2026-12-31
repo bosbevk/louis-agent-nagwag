@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Open;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 using Nagwag.Devices.Drivers.Camera.Taking;
@@ -22,15 +23,21 @@ internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, C
     /// Opens the camera and gives the hold on it once its first picture is there. A refusal by its heat is always that
     /// it may not be open, never a photo's wait, and is no failure of the module.
     /// </summary>
-    public async Task<IOpenCamera> OpenAsync(CancellationToken cancellationToken)
+    public async Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken)
     {
         // The same questions a photo meets, and then the one that only an opening does.
         taker.ThrowIfDown();
         taker.Standing.ThrowIfItMayNotStayOpen();
+        var left = until.FindTimeLeft(clock);
+        if (left <= TimeSpan.Zero) throw new OperationCanceledException();
+
+        // It may be open until its moment and no longer, and an opening is that already.
+        using var atItsMoment = new CancellationTokenSource(left, clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, atItsMoment.Token);
         var hold = BeginHold();
         try
         {
-            await taker.TakeAsync(calledOff => camera.OpenAsync(hold, calledOff), cancellationToken);
+            await taker.TakeAsync(calledOff => camera.OpenAsync(hold, calledOff), either.Token);
         }
         catch (Exception refused)
         {
@@ -40,12 +47,12 @@ internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, C
         }
 
         // The owner's time to say something begins only now, with the camera in hand.
-        hold.HoldOn();
-        if (!cancellationToken.IsCancellationRequested) return hold;
+        hold.HoldOn(until);
+        if (!either.IsCancellationRequested) return hold;
 
-        // Its picture came just as its owner left, so nobody would ever let go of it.
+        // Its picture came just as its owner left, so nobody would ever let go of it, or just as its moment did.
         await hold.LetGoAsync(LetGoWhy.Asked);
-        throw new OperationCanceledException(cancellationToken);
+        throw new OperationCanceledException(either.Token);
     }
 
     /// <summary>Gives the one hold there may be, or refuses it while there is one or the camera still rests.</summary>

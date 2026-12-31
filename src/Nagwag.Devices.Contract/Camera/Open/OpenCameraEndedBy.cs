@@ -10,7 +10,9 @@ public enum OpenCameraEndedBy
     /// <summary>Its owner let it go because of the device's state.</summary>
     State,
 
-    /// <summary>Its owner said nothing for too long, so the camera let go by itself.</summary>
+    /// <summary>
+    /// Its owner said nothing for too long, or the moment came until which it was held, so the camera let go by itself.
+    /// </summary>
     Silence,
 
     /// <summary>It got too warm to stay open, or nobody could tell how warm it was.</summary>

@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Testing.Camera.Opening;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Tests.Camera.Feed;
 using Nagwag.Devices.Emulators.Camera;
@@ -33,6 +34,9 @@ internal sealed class OpeningDriverRig : ICameraOpeningRig
 
     /// <inheritdoc />
     public TimeProvider Clock => Bench.Clock;
+
+    /// <summary>A moment so far off that it ends nothing in a test that isn't about it.</summary>
+    public SteadyMoment FarOff => SteadyMoment.After(TimeSpan.FromHours(1), Clock);
 
     /// <inheritdoc />
     public int Openings => Bench.Port.Openings - _openingsBefore;

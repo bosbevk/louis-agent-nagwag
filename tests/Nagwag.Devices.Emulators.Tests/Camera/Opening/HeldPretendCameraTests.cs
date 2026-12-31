@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Emulators.Camera;
 
 namespace Nagwag.Devices.Emulators.Tests.Camera.Opening;
@@ -83,7 +84,7 @@ public sealed class HeldPretendCameraTests
     /// <summary>Holds it open, its first picture there.</summary>
     private async Task<IOpenCamera> OpenAsync(PretendCamera camera)
     {
-        var opening = camera.OpenAsync(CancellationToken.None);
+        var opening = camera.OpenAsync(SteadyMoment.After(TimeSpan.FromHours(1), _clock), CancellationToken.None);
         _clock.Advance(Pace);
         return await opening.WaitAsync(TimeSpan.FromSeconds(5));
     }
