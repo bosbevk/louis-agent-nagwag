@@ -10,12 +10,14 @@ using Nagwag.Bench.Checks.Looks;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Checks.Unpacking;
+using Nagwag.Bench.Checks.Visits;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- replay <id>, or -- runtime <wheel>, from the repository's
-// root. Each but the last two asks a real model, so it costs money, and nothing is asked until all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- visits <folder> <count> <way> <numbers> <results>,
+// -- replay <id>, or -- runtime <wheel>, from the repository's root. Each but the last three asks a paid model, so it
+// costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -26,6 +28,7 @@ try
         ChecksCommand.Typed when words is [] => TypeAsync(),
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
+        ChecksCommand.Visits => VisitAsync(words),
         ChecksCommand.Replay => ReplayAsync(words),
         ChecksCommand.Runtime => UnpackAsync(words),
         // No conversation is asked for, so this says how to run it.
@@ -81,6 +84,16 @@ static async Task<int> LookAsync(string folder)
     var reader = LiveReader.Create(settings);
     using var model = reader.Model;
     return (int)await new LooksTry(reader, limits.Reading, Console.Out).RunAsync(asked, stop.Token);
+}
+
+// It asks the model on this computer alone, so it costs nothing and no key is looked for.
+static async Task<int> VisitAsync(string[] words)
+{
+    var asked = AskedVisits.From(words);
+    if (asked.WhyNone is { } why) return Stop(why);
+
+    using var stop = new PersonsStop();
+    return (int)await new VisitsRun(Console.Out).RunAsync(asked, stop.Token);
 }
 
 // It asks no model, so no key is looked for.

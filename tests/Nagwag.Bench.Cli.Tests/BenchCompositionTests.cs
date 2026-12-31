@@ -189,17 +189,21 @@ public sealed class BenchCompositionTests
 
     /// <summary>What finds people on a photo reaches the watch, which looks alone without it.</summary>
     [Test]
-    public void TheFinder_ReachesTheWatch()
+    public async Task TheFinder_ReachesTheWatch()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
-        var finder = new FittedSpotter(new PretendSpotter(TimeProvider.System), SpotLimits.Default);
+        var looks = new PretendSpotter(TimeProvider.System);
+        var finder = new FittedSpotter(looks, SpotLimits.Default);
 
         var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null,
             picturesGoToTheAi: true, Untouched, wakes: true, spotter: finder);
 
-        Assert.That(pack.Spotter, Is.SameAs(finder));
+        // The pack has everybody take turns with it, so it is known by the look that reaches it.
+        var photo = new PhotoToSpot(7, new PictureToRead(new byte[] { 1 }, null), null);
+        await pack.Spotter!.Spotter.LookAsync(photo, CancellationToken.None);
+        Assert.That(looks.Asked, Is.EqualTo(new[] { 7L }));
     }
 
     /// <summary>

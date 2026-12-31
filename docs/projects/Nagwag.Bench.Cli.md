@@ -2098,6 +2098,23 @@ read as part of it here, so take photos without one. It judges nothing, so exit 
 A paid model costs money, and the run stops by itself once it has spent $0.05. A model with no line in `prices.json` is
 stopped after its first answer, since nobody knows then what it costs.
 
+### A folder's photos, played as a visit
+
+You can also play kept photos through the watch itself, to see whom it finds in them and what the chat would have said.
+It starts no Eye. The person finder and the model are the real ones, with the settings of `gemma-gemma.json`, and the
+Manager is scripted: it reads its text and answers nothing. You say how many photos, whether each is a visit of its own
+(`apart`) or all are one long visit (`together`), which photos really have people in them, and where the results go:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- visits C:\some\photos 30 apart 5,6 C:\some\results
+```
+
+`VisitsRun` plays them in the order of their numbers. It refuses a model that isn't on this computer, so no photo leaves
+it, and it doesn't begin while the person finder can't look. It stops by itself after 10 minutes. The results folder gets
+one text file with each photo's verdict, the chat's lines and what the Manager read. The summary counts the photos with a
+sure person, a maybe, nobody and "can't tell", and names those where somebody was made up or missed. Which lines "tell of
+people" is judged by words alone, so read the lines themselves before you believe that part.
+
 ### The lines typed into the real program
 
 The eval talks to the agent and never starts `Program.cs`, so it can't see what sits between your keyboard and the

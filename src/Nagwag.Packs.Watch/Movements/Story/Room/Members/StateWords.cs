@@ -15,7 +15,8 @@ internal static class StateWords
         var holds = new WordsHoles(seen.Holds ?? "");
         var held = holds.Words.Length == 0 ? "" : MessageText.Format(RoomMessage.Holds, holds);
         string[] known = [TellSpot(seen.Spot), seen.Posture.Tell(), seen.Does, held];
-        return string.Join(", ", known.Where(words => words.Length > 0));
+        // A model may put how somebody stands into what they do as well.
+        return string.Join(", ", known.Where(words => words.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Where in the picture that is; empty when it can't be told.</summary>

@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.ViewTool;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Describing.Checking;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
@@ -20,6 +21,9 @@ public sealed class PhotoReading(PictureReader? reader, IPhotoScreen screen, Fun
     /// <summary>How the reader's words are framed, under the name of the tool that showed the photo.</summary>
     private static readonly PhotoWords Words = new(nameof(PhotoTools.ShowPhoto));
 
+    /// <summary>What holds the people it tells of against the person finder; none where there is no finder.</summary>
+    internal IPeopleCheck? Check { get; init; }
+
     /// <inheritdoc />
     public Task<string> TellAsync(OfferedPhoto photo, PhotoOpener opener, string? whyNotShown,
         CancellationToken cancellationToken)
@@ -34,7 +38,8 @@ public sealed class PhotoReading(PictureReader? reader, IPhotoScreen screen, Fun
         }
 
         return tryTakeReading()
-            ? new MarkedReading(reader, screen, people).ReadAsync(photo, opener, Words, cancellationToken)
+            ? new MarkedReading(reader, screen, people) { Check = Check }
+                .ReadAsync(photo, opener, Words, cancellationToken)
             : Told(ViewToolMessage.ShownNotRead);
     }
 

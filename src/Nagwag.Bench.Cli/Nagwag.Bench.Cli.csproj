@@ -60,6 +60,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
     <InternalsVisibleTo Include="Nagwag.Bench.Testing" />
+    <!-- Kept photos, played through a visit again and told in the chat's own lines. -->
+    <InternalsVisibleTo Include="Nagwag.Bench.Checks" />
     <!-- The line to the Eye, tried with a stand-in for ssh. -->
     <InternalsVisibleTo Include="Nagwag.Bench.ScriptedSsh" />
     <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />

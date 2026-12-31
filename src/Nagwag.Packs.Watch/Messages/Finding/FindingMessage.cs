@@ -44,5 +44,31 @@ public enum FindingMessage
 
     [Description("Not sure, maybe another person: {Who}.")]
     [Holes(typeof(MaybeWhoHoles))]
-    MaybeWho
+    MaybeWho,
+
+    [Description("""
+        Who said what of people in this picture: RF-DETR, which only finds people and animals: {Finder}. The looking
+        model, asked only that: {Model}.
+        """)]
+    [Holes(typeof(WhoSaidWhatHoles))]
+    WhoSaidWhat,
+
+    [Description("""
+        Sure: {Sure}. There may be more, up to {Most}, and that is not sure. Say so with who said what, and tell of
+        anybody beyond the sure ones only as a maybe.
+        """)]
+    [Holes(typeof(MoreUnsureHoles))]
+    MoreUnsure,
+
+    [Description("""
+        So nobody is sure to be there, and nobody is sure to be gone. If one of the two saw somebody, say who did, and
+        that somebody may be there. Give no number and describe nobody.
+        """)]
+    NobodySure,
+
+    [Description("""
+        This answer comes from the looking model alone, which can take a thing for a person. If it speaks of somebody
+        whom the check of this picture didn't make sure, tell of them only as a maybe.
+        """)]
+    AnswerUnchecked
 }

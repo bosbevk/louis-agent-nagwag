@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.ViewTool;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Describing.Checking;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -35,6 +36,9 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
 
     private readonly PhotoOpener _opener = opener ?? new PhotoOpener(screen);
 
+    /// <summary>What holds the people it tells of against the person finder; none where there is no finder.</summary>
+    internal IPeopleCheck? Check { get; init; }
+
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
     /// <summary>Takes one new picture, shows it and has it read. A picture is never shown or read twice.</summary>
@@ -66,7 +70,7 @@ public sealed class ViewTools(EyePhotographer photographer, IPhotoScreen screen,
             var opened = await _opener.OpenAsync(photo.Id, () => photo, cancellationToken);
             // Only a picture the person was given goes to a model.
             var read = opened.WhyNot is null
-                ? await new MarkedReading(reader, screen, people)
+                ? await new MarkedReading(reader, screen, people) { Check = Check }
                     .ReadAsync(photo, _opener, Words, cancellationToken)
                 : MessageText.Format(ViewToolMessage.NotSent);
             return $"{Words.TellShown(photo.Photo, opened.WhyNot)}\n{read}";

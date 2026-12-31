@@ -72,7 +72,7 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
     ];
 
     /// <summary>The marks without anybody who isn't kept, each of the others by their new place in the list.</summary>
-    private static PhotoMarks? KeepMarks(PhotoMarks? marks, List<int> kept) => marks is null
+    public static PhotoMarks? KeepMarks(PhotoMarks? marks, List<int> kept) => marks is null
         ? null
         : marks with
         {
@@ -100,7 +100,8 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
         Opinion = SecondOpinion.None
     };
 
-    private static PhotoMarks? LeaveOutPeople(PhotoMarks? marks) => marks is null
+    /// <summary>The marks with nobody among them, and with no word that may mean somebody.</summary>
+    public static PhotoMarks? LeaveOutPeople(PhotoMarks? marks) => marks is null
         ? null
         : marks with
         {

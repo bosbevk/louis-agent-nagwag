@@ -35,7 +35,7 @@ public sealed record AskedPhotos(IReadOnlyList<string> Files, string MarkedFolde
     }
 
     /// <summary>Whether this folder, or one it is in, is the root of the repository or of a copy of it.</summary>
-    private static bool IsInTheRepository(string folder)
+    internal static bool IsInTheRepository(string folder)
     {
         for (var above = new DirectoryInfo(folder); above is not null; above = above.Parent)
             if (File.Exists(Path.Combine(above.FullName, RootFile)))

@@ -538,6 +538,16 @@ are drawn, with "Here it is with the marks." So the boxes and the words come fro
 does all of this too, where a photo may be read. With a model that gives no places the photo stays as it opened, and the
 reader is asked for no more than the reading.
 
+Where a program fits a person finder, `AskedPhotoCheck` holds the people in such a photo against it, as the watch does
+for its own. The finder looks first, for at most 3 seconds. Then the model describes the photo, and beside that it is
+asked one short question: who is there? The finder and that short answer give the verdict. When nobody is sure to be
+there, every sentence about people is left out of the description, and what it says of cars, animals and things stays.
+The agent also reads who said what, and when more people were counted than are sure, it hears that the rest are only a
+maybe. A finder that is late or broken never loses the photo and is never told as "nobody". Each photo is judged by
+itself, so nobody the watch saw makes somebody here sure. `LookNow` goes through the same check. An answer to a question
+about a photo isn't checked, so the agent is told that it comes from the model alone, and it no longer raises the count
+of people. The watch and your own questions share the one finder through `SharedSpotter`, where the second waits its turn.
+
 The program also says what that model sees, a `PictureSight`. One that can't see is given no picture, and the agent hears
 so. For one nobody tried, an answer that lists nothing and sees nobody is told as "can't tell".
 
@@ -1890,6 +1900,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
 | `Spotting/Stills/` | `StillBook`, one look for each photo of a visit, and `StillFinds`, what was found on one |
+| `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
+| `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
+| `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
 | `Photos/Cutting/SpotCloseUp.cs` | Cuts the square round one place |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look, weighs the two and writes it down; `CloseUpChoice`, which places go along |
@@ -2326,7 +2339,9 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `StillBookTests` holds one look for each photo and that a hanging one is left. `JudgedLookTests` and `JudgedPacketTests`,
 in `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
 raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
-that a second one only it counts is a doubt. `MaybePeopleTests` holds who may be there from photo to photo.
+that a second one only it counts is a doubt. `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo
+somebody asks for, in `DescribeView`, `ShowPhoto` and `LookNow`.
+`MaybePeopleTests` holds who may be there from photo to photo.
 `JudgedKeepingTests`, beside them, holds that a photo is kept after the finder looked and before the model gets it, also
 with a finder that is broken or never answers.
 `CloseUpRequestTests` holds the words that go out, letter for letter.

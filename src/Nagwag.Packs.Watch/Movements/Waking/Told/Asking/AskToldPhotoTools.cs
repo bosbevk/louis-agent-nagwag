@@ -36,14 +36,17 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
     /// <summary>The chat's shared opener, which may hold the original of its latest ShowPhoto.</summary>
     internal PhotoOpener? Opener { get; init; }
 
+    /// <summary>Whether a person finder checks who is in the photos, which an answer about one isn't.</summary>
+    internal bool IsChecked { get; init; }
+
     /// <summary>
     /// Both tools of the set for what was told: the one that shows its photo, and this one, which reads it again.
     /// </summary>
     public static object[] MakeSet(WatchNotes notes, Func<string?>? findMessage, PictureReader? reader,
-        Func<bool> tryTakeReading, PictureSight sight, PhotoOpener? opener = null) =>
+        Func<bool> tryTakeReading, PictureSight sight, PhotoOpener? opener = null, bool isChecked = false) =>
     [
         new ToldPhotoTools(notes, findMessage ?? (() => null)),
-        new AskToldPhotoTools(notes, reader, tryTakeReading, sight) { Opener = opener }
+        new AskToldPhotoTools(notes, reader, tryTakeReading, sight) { Opener = opener, IsChecked = isChecked }
     ];
 
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
@@ -102,7 +105,8 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         try
         {
             var answer = await allowedReader.AskAsync(photo.ToPictureToRead(), asked, cancellationToken);
-            var read = new ReadAgainHoles(at, AnswerWords.Tell(answer, Words));
+            var read = new ReadAgainHoles(at,
+                IsChecked ? AnswerWords.TellUnchecked(answer, Words) : AnswerWords.Tell(answer, Words));
             return MessageText.Format(AskToldToolMessage.ReadAgain, read);
         }
         catch (ReadingFailedException failure)

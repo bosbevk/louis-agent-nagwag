@@ -16,6 +16,9 @@ public enum ChecksCommand
     /// <summary>Has the model look at a folder's photos twice each, and draws the boxes of both looks.</summary>
     Looks,
 
+    /// <summary>Plays a folder's kept photos through a visit of the watch, on this computer alone.</summary>
+    Visits,
+
     /// <summary>Plays a kept run back, with no model asked.</summary>
     Replay,
 
