@@ -61,7 +61,7 @@ internal static class AwakeStage
         new("", tool, arguments.ToDictionary(argument => argument.Name, argument => argument.Value));
 
     /// <summary>How the program itself tells of the man in <see cref="OneMan"/>.</summary>
-    public const string ManOneIsThere = "Man 1 is there: on the left, sitting, types.";
+    public const string ManOneIsThere = "Somebody is sitting on the left.";
 
     /// <summary>What the reader answers about a photo of one man, in the short form.</summary>
     /// <param name="does">What he does.</param>

@@ -51,6 +51,9 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
     /// <summary>Whether the finder never had a place for them.</summary>
     public bool HasNoPlace => _area is null;
 
+    /// <summary>Whether they are only a higher count of people of whom others are sure.</summary>
+    public bool IsOneMoreOfSome => HasNoPlace && beside > 0;
+
     /// <summary>Whether the person read of them.</summary>
     public bool WasTold => _toldAt is not null;
 
@@ -124,7 +127,7 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
     /// </summary>
     public string? TellHowMany()
     {
-        if (!HasNoPlace || beside == 0) return null;
+        if (!IsOneMoreOfSome) return null;
 
         var many = new MaybeMoreHoles(CountWords.Tell(beside), Math.Max(_most, beside + 1));
         return MessageText.Format(RoomMessage.MaybeMore, many);

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Telling.Blocks;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -36,6 +37,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private readonly LineWords _words;
     private readonly WaitingText _last;
     private readonly WaitingText _passing;
+    private readonly BlockPlace _place;
     private readonly ShowLine _show;
     private readonly NoticingSensors _sensors;
     private readonly TimeProvider _clock;
@@ -43,9 +45,6 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     /// <summary>The end of the listening or the chat, once told. It answers every word typed later.</summary>
     private News? _lastWord;
-
-    /// <summary>The photo whose lines stand last on the screen; none once something else was said.</summary>
-    private PhotoHead? _standing;
 
     private int _timeWaits;
     private volatile bool _isOfferStanding;
@@ -61,19 +60,19 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
-        var timed = _words.Timed(show);
-        _show = text =>
-        {
-            // Whatever is said next stands under this, and no longer under a photo's own lines.
-            _standing = null;
-            return timed(text);
-        };
+        _place = new BlockPlace(_words.Timed(show), clock, turn => _turns.Writer.TryWrite(turn));
+        _show = _place.Show;
         _last = new WaitingText(_show);
         _passing = new WaitingText(_show);
         _sensors = sensors;
         _clock = clock;
         _telling = Task.Run(TellAsync);
     }
+
+    /// <summary>
+    /// Whether the watch says what is in each photo, so what a sensor noticed waits a moment to stand above it.
+    /// </summary>
+    public bool AwaitsPhotos { init => _place.AwaitsPhotos = value; }
 
     /// <summary>Hands in news. What comes of it is said when its turn comes.</summary>
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
@@ -82,7 +81,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// Shows a short line that only says the watching goes on. It takes the place of an earlier one that can't be seen
     /// yet.
     /// </summary>
-    public void SayPassing(string text) => _turns.Writer.TryWrite(() =>
+    public void SayPassing(ChatText text) => _turns.Writer.TryWrite(() =>
     {
         if (!_passing.TryReplace(text)) _passing.Show(text);
     });
@@ -106,14 +105,14 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <param name="text">The line.</param>
     /// <param name="offer">The photo it offers; none when it offers none.</param>
     /// <param name="news">What the watchman's line is about, for the log; none for a line of the program's.</param>
-    /// <param name="head">What stands above it unless it does already; none when it needs nothing above it.</param>
-    public void Say(string text, ShownOffer? offer, AwakeNews? news = null, PhotoHead? head = null) =>
+    /// <param name="head">The photo whose lines it belongs to; none when it stands alone.</param>
+    public void Say(ChatText text, ShownOffer? offer, AwakeNews? news = null, PhotoHead? head = null) =>
         _turns.Writer.TryWrite(() =>
     {
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
-        _show(head is null || head == _standing ? text : $"{head.Words}\n{text}");
-        _standing = head;
+        if (head is null) _show(text);
+        else _place.ShowOf(head, text);
         // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
         if (offer is not null) (_offer, _isOfferStanding) = (offer, true);
         // Only now, since a screen that blocks may have kept it from the person for a while.
@@ -186,6 +185,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
             await using var beat = _clock.CreateTimer(_ => AskForTime(), null, Beat, Beat);
             await foreach (var turn in _turns.Reader.ReadAllAsync())
                 TakeTurn(turn);
+            // Nothing a sensor noticed goes unsaid because the chat ends just then.
+            TakeTurn(_place.Release);
         }
         catch (Exception fault)
         {
@@ -259,7 +260,10 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         // These never join a number, so they are texts of their own beside the one that may be replaced.
         if (line is not ({ ComesLast: true } or { Kind: EyeNews.PhotoOpened }))
         {
-            SayLast(Join([said, gathered]), held);
+            var voice = LineWords.VoiceOf(line, message);
+            var at = voice is ChatVoice.Sensor && gathered is null ? line?.LastAt ?? line?.When : null;
+            SayLast(Join([said, gathered]) is { } all ? new ChatText(all) { Voice = voice, NoticedAt = at } : null,
+                held);
             return;
         }
 
@@ -270,17 +274,22 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
             return;
         }
 
-        SayLast(gathered, held);
-        if (said is not null) _show(said);
+        SayLast(gathered is null ? null : new ChatText(gathered) { Voice = LineWords.VoiceOf(null, message) }, held);
+        if (said is not null) _show(new ChatText(said) { Voice = LineWords.VoiceOf(line, message: null) });
     }
 
     /// <summary>Says this in the place of the text that waits, or as a new one.</summary>
-    private void SayLast(string? text, bool held)
+    private void SayLast(ChatText? text, bool held)
     {
         if (text is null || (held && _last.TryReplace(text))) return;
 
         // The person could see it just as we looked, so only what is new since then is left to say.
-        if (held) text = _words.For(_door.Rest());
+        if (held)
+        {
+            var rest = _door.Rest();
+            text = _words.For(rest) is { } left ? new ChatText(left) { Voice = LineWords.VoiceOf(null, rest) } : null;
+        }
+
         if (text is not null) _last.Show(text);
     }
 

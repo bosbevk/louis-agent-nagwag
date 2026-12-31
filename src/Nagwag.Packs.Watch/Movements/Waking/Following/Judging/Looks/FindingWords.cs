@@ -30,9 +30,29 @@ internal static class FindingWords
     public static HelperSight SightOf(CountReading? count) => count?.Count switch
     {
         null => HelperSight.CannotTell,
-        0 => HelperSight.Nobody,
+        0 => NamesAnAnimal(count.What) ? HelperSight.OnlyAnAnimal : HelperSight.Nobody,
         _ => HelperSight.Somebody
     };
+
+    /// <summary>How many people the finder has; none when it didn't look.</summary>
+    public static int? CountPeople(StillFinds? finds) => finds is { HasLooked: true }
+        ? finds.Boxes.Count(box => box.Kind is SpottedKind.Person)
+        : null;
+
+    /// <summary>What a model calls an animal beside those the finder knows.</summary>
+    private static readonly string[] OtherAnimals =
+    [
+        "animal", "puppy", "kitten", "goat", "pig", "monkey", "baboon", "donkey", "buck", "rabbit", "fox", "jackal",
+        "rat", "snake", "chicken", "duck", "goose", "owl"
+    ];
+
+    /// <summary>Whether these words of a model's name an animal, one or several.</summary>
+    private static bool NamesAnAnimal(string what) =>
+        what.ToLowerInvariant().Split([' ', ',', '.', ';'], StringSplitOptions.RemoveEmptyEntries)
+            .Any(word => IsAnAnimal(word) || (word.EndsWith('s') && IsAnAnimal(word[..^1])));
+
+    private static bool IsAnAnimal(string word) =>
+        OtherAnimals.Contains(word) || Enum.GetValues<AnimalKind>().Any(kind => kind.Wire() == word);
 
     /// <summary>What the person finder has.</summary>
     public static string Tell(StillFinds? finds)

@@ -25,12 +25,12 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
     /// </summary>
     /// <param name="finds">What the finder found on the photo.</param>
     /// <param name="question">The question for the full description, whose photo passed already.</param>
-    /// <param name="hear">Hears what the model found, and whether it sees anybody, as soon as it answers.</param>
+    /// <param name="hear">Hears at once what the model found, whether it sees anybody and how many.</param>
     /// <param name="raised">Hears a verdict that a late find raised, or that a failed reading leaves.</param>
     /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
     /// <param name="stop">What ends it.</param>
     public async Task<JudgedReading> ReadAsync(PhotoFinds finds, StoryQuestion question,
-        Action<string, HelperSight> hear, Action<WatchVerdict> raised, Action thinksNow, CancellationToken stop)
+        Action<string, HelperSight, int?> hear, Action<WatchVerdict> raised, Action thinksNow, CancellationToken stop)
     {
         var picture = question.Pictures[^1].Picture;
         // Side by side, so the short one costs no time and the photo after this one waits no longer.
@@ -43,10 +43,11 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
         var judged = count is null ? null : judge.Judge(finds, ModelOpinion.Of(count), raised, stop);
-        hear(FindingWords.Tell(count, judged?.Verdict.Verdict), FindingWords.SightOf(count));
+        hear(FindingWords.Tell(count, judged?.Verdict.Verdict), FindingWords.SightOf(count), count?.Count);
 
         var (story, failure) = await telling;
         stop.ThrowIfCancellationRequested();
+        story = story is null ? null : judge.HoldToItsList(story, finds.Photo);
         // Without the short answer the description has to say who is there, held against the finder all the same.
         judged ??= judge.Judge(finds, story is null ? ModelOpinion.NoAnswer : ModelOpinion.Of(story), raised, stop);
         if (failure is not null && (count is null || failure.Why is ReadingFailure.NoCredit))
@@ -56,11 +57,12 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
             throw failure;
         }
 
+        story = story is null ? null : CopiedPeople.LeaveOut(story, judged.Look, count);
         var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, count, finds.Maybes.HasOpen);
         if (story is null || judged.Verdict.Verdict is not PersonVerdict.Person) return read;
 
         finds.Maybes.NoteMore(judged.Look, JudgedReading.CountMost(story, judged));
-        if (FindingWords.TellMore(story, count) is { } more) hear(more, HelperSight.Somebody);
+        if (FindingWords.TellMore(story, count) is { } more) hear(more, HelperSight.Somebody, story.MostPeople);
         return read;
     }
 

@@ -45,7 +45,7 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// The longest a movement's line may be held while somebody is to look after it. It is no setting: whatever the
     /// others are, the person hears of a movement within this.
     /// </summary>
-    public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
+    public static TimeSpan MostHeld { get; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// How long it waits before it tries again while the provider has no credit for it or its spending limit is
@@ -102,6 +102,9 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
+
+    /// <summary>How long nobody has to come back before the person hears that it is quiet again.</summary>
+    public TimeSpan QuietAgainAfter { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// How long the AI's words may take before the program tells by itself what has to be told. None: it tells that at

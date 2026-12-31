@@ -37,7 +37,7 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
             return;
         }
 
-        Tell(judge.Maybes.TakeSure());
+        Tell(judge.Maybes.TakeSure(), isUnsure: false);
         if (judge.Maybes.HasWaiting && LeftOf(judge.LinesEvery) <= TimeSpan.Zero) TellWaiting(judge.Maybes);
     }
 
@@ -53,12 +53,12 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
 
     private void TellWaiting(MaybePeople maybes)
     {
-        Tell(maybes.TakeWaiting());
+        Tell(maybes.TakeWaiting(), isUnsure: true);
         _lineAt = clock.GetTimestamp();
     }
 
     /// <summary>One line, which offers the photo it is about.</summary>
-    private void Tell(MaybeLine? line)
+    private void Tell(MaybeLine? line, bool isUnsure)
     {
         if (line is null) return;
 
@@ -67,7 +67,8 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
         var at = line.Photo?.TakenAt ?? clock.GetUtcNow();
         var news = new AwakeNews(at, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: line.Photo?.TakenAt)
         {
-            Steps = line.Words
+            Steps = line.Words,
+            IsUnsure = isUnsure
         };
         tell(news, hasPhoto ? offered : null);
     }

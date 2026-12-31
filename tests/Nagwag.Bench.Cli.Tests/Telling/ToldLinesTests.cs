@@ -205,6 +205,33 @@ public sealed class ToldLinesTests
         await rig.UntilSaidAsync(ended, ended, ended);
     }
 
+    /// <summary>
+    /// Photos that failed while the chat showed nothing are counted in one text, under what was noticed each time.
+    /// </summary>
+    [Test]
+    public async Task PhotosThatFailedWhileItWaited_AreCountedInOneText()
+    {
+        await using var rig = new ToldLinesRig();
+        rig.Screen.Hold();
+        rig.Tell(PhotoMissing, rig.Tell(BothNoticed));
+        await rig.UntilDrawnAsync("""
+
+                                  ! 18:00:00  Photos that didn't open since 18:00:00: 1.
+                                    The motion sensor and the radar noticed something at 18:00:00.
+
+                                  """);
+        rig.Pass(32);
+        rig.Tell(PhotoMissing, rig.Tell(BothNoticed));
+
+        await rig.UntilDrawnAsync("""
+
+                                  ! 18:00:32  Photos that didn't open since 18:00:00: 2.
+                                    The motion sensor and the radar noticed something 2 times from 18:00:00 to
+                                    18:00:32.
+
+                                  """);
+    }
+
     /// <summary>What waited is told before another Eye is, and nothing at all after it.</summary>
     [Test]
     public async Task AnotherEye_ComesAfterWhatWaited_AndIsTheLast()

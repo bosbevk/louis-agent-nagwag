@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
@@ -56,8 +57,14 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>Whether they are there.</summary>
     public Presence Presence { get; private set; }
 
+    /// <summary>Whether it is a person, and there.</summary>
+    public bool IsSomebodyHere => Other is null && Presence is Presence.Here;
+
     /// <summary>How they were when they were last seen, as far as anything is known of it.</summary>
     public Sighting Last { get; private set; } = first;
+
+    /// <summary>What they were last read as doing. A look that says nothing of it changes nothing.</summary>
+    public string LastDid { get; private set; } = first.Does;
 
     /// <summary>Whether they may be somebody or something else.</summary>
     public bool IsUnsure { get; set; }
@@ -74,6 +81,14 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>Whether the person has to hear that they came, went or may be another: not of a mere thing.</summary>
     public bool Matters => Other is null or not { Kind: OtherKind.Thing };
 
+    /// <summary>Puts whoever went longest ago first, and whoever is there last.</summary>
+    public static IComparer<RoomMember> WentLongestAgo { get; } = Comparer<RoomMember>.Create((one, other) =>
+        (one.Presence is Presence.Here, one.LastSeenAt).CompareTo((other.Presence is Presence.Here, other.LastSeenAt)));
+
+    /// <summary>Somebody who is seen for the first time in the visit.</summary>
+    public static RoomMember Of(SeenPerson person, Sighting now, DateTimeOffset at) =>
+        new(person.Number, MemberName.NameOf(person), other: null, now, at) { Stranger = person.Stranger };
+
     /// <summary>They are in this look too: what happened since the last one, in order.</summary>
     public IReadOnlyList<(StepKind Kind, string Words)> See(Sighting now, DateTimeOffset at)
     {
@@ -81,6 +96,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         NoteDone(now.Does);
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
+        if (now.Does.Length > 0) LastDid = now.Does;
         return steps;
     }
 

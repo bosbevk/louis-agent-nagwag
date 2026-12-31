@@ -36,6 +36,9 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public string? Steps { get; init; }
 
+    /// <summary>Whether those sentences only say who may be there.</summary>
+    public bool IsUnsure { get; init; }
+
     /// <summary>
     /// Whether another look follows by itself after this one, so the line about a failed one may say so.
     /// </summary>

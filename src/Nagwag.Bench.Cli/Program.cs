@@ -180,8 +180,8 @@ try
     VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
-    var shown = host.Services.GetRequiredService<ChatLines>();
-    ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
+    using var terminal = SingleQuestion.IsIn(args) ? null : ChatTerminal.Open();
+    ShowLine show = terminal?.ShowIn(host.Services.GetRequiredService<ChatLines>()) ?? (_ => null);
 
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat. Ours is put over the reader the agent
@@ -217,7 +217,7 @@ try
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
         ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
-    if (!SingleQuestion.IsIn(args)) said = $"{said}\n{kept.Describe()}";
+    if (!SingleQuestion.IsIn(args)) said = ChatTerminal.Fit($"{said}\n{kept.Describe()}");
     var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
     {
         Version = VersionLine.Of(stamp, TimeProvider.System)

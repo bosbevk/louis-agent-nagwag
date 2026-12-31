@@ -18,10 +18,10 @@ internal sealed class ToldLinesRig : IAsyncDisposable
 
     /// <summary>Lines that run already, at six in the evening.</summary>
     public ToldLinesRig(NoticingSensors sensors = NoticingSensors.MotionSensor | NoticingSensors.Radar,
-        FakeTimeProvider? clock = null)
+        FakeTimeProvider? clock = null, bool awaitsPhotos = false)
     {
         Clock = clock ?? new FakeTimeProvider(Began);
-        Told = new ToldLines(LineLimits.Default, Screen.Show, sensors, Clock, _log);
+        Told = new ToldLines(LineLimits.Default, Screen.Show, sensors, Clock, _log) { AwaitsPhotos = awaitsPhotos };
     }
 
     /// <summary>When every test begins.</summary>
@@ -50,6 +50,13 @@ internal sealed class ToldLinesRig : IAsyncDisposable
     {
         await WaitAsync(() => Screen.Texts.SequenceEqual(texts));
         Assert.That(Screen.Texts, Is.EqualTo(texts));
+    }
+
+    /// <summary>Waits until the screen, drawn 80 wide, reads like this.</summary>
+    public async Task UntilDrawnAsync(string rows)
+    {
+        await WaitAsync(() => Screen.Draw(80) == rows);
+        Assert.That(Screen.Draw(80), Is.EqualTo(rows));
     }
 
     /// <summary>Waits until the log has this many lines.</summary>

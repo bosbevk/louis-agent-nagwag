@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
+using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
@@ -40,6 +41,26 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private bool _saidInThisLook;
     private bool _owesQuiet;
 
+    /// <summary>The visit as code knows it; none where the AI alone looks.</summary>
+    private Func<VisitRoom?> FindRoom { get; init; } = () => null;
+
+    /// <summary>Whether somebody may be there whom nobody is sure of.</summary>
+    private Func<bool> MayHoldMore { get; init; } = () => false;
+
+    /// <summary>The one for a waking with these parts.</summary>
+    public static SignOfLifeWatch Of(AwakeParts parts, WakeLimits limits, TimeProvider clock, Func<bool> isQuiet) =>
+        new(parts.Host, parts.Log, limits, clock, isQuiet)
+        {
+            FindRoom = () => parts.Story?.Room,
+            MayHoldMore = () => parts.Story?.Judge?.Maybes.HasOpen is true
+        };
+
+    /// <summary>When it may be said that it is quiet again.</summary>
+    private QuietWatch QuietAgain => field ??= new QuietWatch(limits.QuietAgainAfter, clock, () =>
+    {
+        lock (_gate) TellQuietAgain();
+    });
+
     /// <summary>What the sensors say now.</summary>
     public SensorsNow Sensors
     {
@@ -66,6 +87,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             _sensors = now;
             _silence.Hear(now is SensorsNow.Notices && !isQuiet());
             if (!_isLooking) TellQuiet();
+            TellQuietAgain();
         }
     }
 
@@ -121,6 +143,13 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate)
         {
             _isLooking = false;
+            if (FindRoom() is { } room)
+            {
+                var isClear = _sawInThisLook && _latest is { People: not PeopleSeen.CannotTell };
+                QuietAgain.Take(room.HoldsSomebody(), isClear && !MayHoldMore());
+                TellQuietAgain();
+            }
+
             TellQuiet();
             if (_sensors is not SensorsNow.Notices || _saidInThisLook || isQuiet()) return;
 
@@ -152,12 +181,34 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             Tell(SignKind.SensorsQuiet, seen, clock.GetUtcNow());
     }
 
-    /// <summary>Shows one line, and writes down that it was.</summary>
+    /// <summary>
+    /// Says once that nobody came back, when that is so for long enough and every sensor is quiet. When the person
+    /// asked for quiet it is dropped for good.
+    /// </summary>
+    private void TellQuietAgain()
+    {
+        if (!QuietAgain.IsDue || _isLooking || _sensors is not SensorsNow.Nothing) return;
+
+        QuietAgain.End();
+        var now = clock.GetUtcNow();
+        if (!isQuiet()) Show(SignKind.QuietAgain, new Sight(now, clock.GetTimestamp(), PeopleSeen.None, []), now);
+    }
+
+    /// <summary>
+    /// Shows one line, and writes down that it was. Where code knows the visit it is only that whoever was told of is
+    /// still there, once.
+    /// </summary>
     private void Tell(SignKind kind, Sight seen, DateTimeOffset at)
+    {
+        if (FindRoom() is not { } room || seen.People is PeopleSeen.CannotTell) Show(kind, seen, at);
+        else if (room.TakeStillThere() is { Length: > 0 } words) Show(SignKind.StillThere, seen, at, words);
+    }
+
+    private void Show(SignKind kind, Sight seen, DateTimeOffset at, string words = "")
     {
         _saidAt = clock.GetTimestamp();
         _silence.NoteLine();
-        host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who));
+        host.TellSign(new SignOfLife(kind, at, seen.PhotoAt, seen.People, seen.Who) { Words = words });
         log.Write(at, kind);
     }
 

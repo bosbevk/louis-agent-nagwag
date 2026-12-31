@@ -31,9 +31,12 @@ internal sealed class VisitHost : IAwakeHost, IAsyncDisposable
         _turn = turn;
         Told = new ToldLines(limits.Lines, text =>
         {
-            Keep(VisitReader.Person, text);
+            Keep(VisitReader.Person, text.Words);
             return null;
-        }, NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance);
+        }, NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance)
+        {
+            AwaitsPhotos = true
+        };
         _chat = new AwakeHost(null!, new ChatPause(), Told.Say, Told.SayBeside, Told.SayPassing, TimeProvider.System,
             new WatchNotes(TimeProvider.System));
     }

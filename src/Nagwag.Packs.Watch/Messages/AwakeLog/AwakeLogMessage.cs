@@ -69,6 +69,11 @@ public enum AwakeLogMessage
     [Holes(typeof(PhotoJudgedHoles))]
     PhotoJudged,
 
+    [Description("The full description of the photo of {PhotoAtUtc} counts {Counted} people and lists {Listed}, so " +
+                 "its own count is left out.")]
+    [Holes(typeof(CountLeftOutHoles))]
+    CountLeftOut,
+
     [Description("no verdict")] NoVerdict,
 
     [Description("nothing")] NoNews,
@@ -124,5 +129,9 @@ public enum AwakeLogMessage
 
     [Description("still can't see")] StillCannotSee,
 
-    [Description("the sensors are quiet")] SensorsQuiet
+    [Description("the sensors are quiet")] SensorsQuiet,
+
+    [Description("somebody is still there")] StillThere,
+
+    [Description("it is quiet again")] QuietAgain
 }

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
+using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
@@ -91,6 +92,17 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         Take(judged, finds);
         if (finds.IsLate) _ = RaiseAsync(finds, model, judged.Verdict, raised, stop);
         return judged;
+    }
+
+    /// <summary>
+    /// The description with no more people than it lists, when it counts more than that. The odd count is written down.
+    /// </summary>
+    public StoryReading HoldToItsList(StoryReading story, EyePhoto photo)
+    {
+        if (!story.CountsPastItsList) return story;
+
+        log.WriteCountLeftOut(photo.TakenAt ?? clock.GetUtcNow(), story.Count!.Value, story.Persons.Count);
+        return story with { Count = story.Persons.Count };
     }
 
     private async Task<PhotoFinds> FindAsync(IReadOnlyList<SentPhoto> sent, bool hasNumbers, TimeSpan longest,

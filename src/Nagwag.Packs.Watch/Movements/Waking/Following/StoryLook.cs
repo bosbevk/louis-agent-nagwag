@@ -200,7 +200,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         var at = photo.TakenAt ?? clock.GetUtcNow();
         var finds = Judge is null ? null : await Judge.FindAsync(photo, stop);
         if (finds is not null)
-            Hear(HelperName.PersonFinder, FindingWords.Tell(finds.Newest), FindingWords.SightOf(finds.Newest));
+            Hear(HelperName.PersonFinder, FindingWords.Tell(finds.Newest), FindingWords.SightOf(finds.Newest),
+                FindingWords.CountPeople(finds.Newest));
         var (listed, others) = (people.List(), Room.ListOthers());
         // It passes once, and every question about it is asked with this same copy.
         var picture = new StoryPicture(Passed.Pass(photo, stop), TellTime(at));
@@ -219,17 +220,19 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
         var looks = new LookReader(reader, _thinking, Judge!);
         var judged = await looks.ReadAsync(finds, question,
-            (words, sees) => Hear(HelperName.LookingAgent, words, sees), RecordVerdict, thinksNow, stop);
+            (words, sees, count) => Hear(HelperName.LookingAgent, words, sees, count), RecordVerdict, thinksNow, stop);
         return new AskedPhoto(photo, at, listed, others, judged.Reading, skipped)
         {
             Verdict = judged.Judged.Verdict,
-            Doubt = judged.Doubt
+            Doubt = judged.Doubt,
+            More = judged.More
         };
 
-        void Hear(HelperName who, string words, HelperSight sees)
+        void Hear(HelperName who, string words, HelperSight sees, int? count)
         {
+            var finding = new HelperFinding(who, words, sees, at) { People = count };
             // Quiet ends the turn, and from then on nobody is told anything of it.
-            if (!stop.IsCancellationRequested) Found?.Invoke(new HelperFinding(who, words, sees, at));
+            if (!stop.IsCancellationRequested) Found?.Invoke(finding);
         }
 
         void RecordVerdict(WatchVerdict verdict) => RecordTestRead?.Invoke(
@@ -267,7 +270,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             Skipped = skipped,
             Verdict = asked.Verdict,
-            Doubt = asked.Doubt
+            Doubt = asked.Doubt,
+            More = asked.More
         };
     }
 

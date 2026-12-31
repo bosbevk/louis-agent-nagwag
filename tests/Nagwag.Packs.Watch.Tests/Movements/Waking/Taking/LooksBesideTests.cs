@@ -72,7 +72,7 @@ public sealed class LooksBesideTests
         {
             Assert.That(beforeItsWords, Is.EqualTo((string[])
             [
-                "Man 1 is there: on the left, sitting, types.", "Woman 2 is there: on the right, sitting, reads."
+                "Somebody is sitting on the left.", "Somebody else is sitting and reading, on the right."
             ]));
             Assert.That((visit.Rig.Told[2].Said, visit.Rig.Told[2].IsOlder),
                 Is.EqualTo(("Man 1 holds a crowbar.", true)));
@@ -105,7 +105,8 @@ public sealed class LooksBesideTests
         await PassAsync(visit, photos: 2);
         await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 2, "The AI's next turn");
 
-        Assert.That((before, visit.Steps[1]), Is.EqualTo((1, "Woman 2 is there: on the right, sitting, reads.")));
+        Assert.That((before, visit.Steps[1]),
+            Is.EqualTo((1, "Somebody else is sitting and reading, on the right.")));
     }
 
     /// <summary>A photo from before something moved can't show it, so the look for that has a new one.</summary>

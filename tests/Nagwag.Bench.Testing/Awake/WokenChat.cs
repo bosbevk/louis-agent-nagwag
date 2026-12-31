@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
@@ -78,12 +79,12 @@ public sealed class WokenChat : IAsyncDisposable
     public ValueTask DisposeAsync() => _listening.DisposeAsync();
 
     /// <summary>The chat's place for a line.</summary>
-    private Func<string, bool>? Show(string text)
+    private Func<ChatText, bool>? Show(ChatText text)
     {
         var isVisitLine = VisitLine is null && _lines.IsEmpty &&
-                          text.EndsWith("noticed something.", StringComparison.Ordinal);
-        if (isVisitLine) VisitLine = text;
-        else _lines.Enqueue(text);
+                          text.Words.EndsWith("noticed something.", StringComparison.Ordinal);
+        if (isVisitLine) VisitLine = text.Words;
+        else _lines.Enqueue(text.Words);
         return null;
     }
 }

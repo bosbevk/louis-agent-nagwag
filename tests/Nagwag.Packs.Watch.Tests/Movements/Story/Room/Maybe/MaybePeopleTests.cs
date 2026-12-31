@@ -144,6 +144,21 @@ public sealed class MaybePeopleTests
         Assert.That(_people.IsAny, Is.False);
     }
 
+    /// <summary>
+    /// Once nobody is there at all, the sure ones are told of as gone, so nothing more is said of who may have been
+    /// with them. While the sure one is still there it is said.
+    /// </summary>
+    [TestCase(true, "")]
+    [TestCase(false, "I no longer see what may have been a person.")]
+    public void OneMoreThanTheSure_GoesWithThem(bool allGone, string told)
+    {
+        See(Person(counted: 2, sure: 1, Bush));
+        var after = allGone ? Nobody() : Person(counted: 1, sure: 1, Bush);
+        See(after);
+
+        Assert.That((See(after), _people.IsAny), Is.EqualTo((told, false)));
+    }
+
     /// <summary>A higher count that comes only with the full description is told as a doubt too, and once.</summary>
     [Test]
     public void AHigherCountThatComesLater_IsADoubtToldOnce()

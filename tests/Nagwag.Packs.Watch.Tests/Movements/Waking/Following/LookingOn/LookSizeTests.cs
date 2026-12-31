@@ -11,7 +11,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.LookingOn;
 public sealed class LookSizeTests
 {
     private const int Small = 640;
-    private const string Gone = "Man 1 is no longer seen, and wasn't seen leaving.";
+    private const string Gone = "They are gone. I didn't see which way they went.";
     private const string TooDark = FollowRig.TooDark;
 
     /// <summary>

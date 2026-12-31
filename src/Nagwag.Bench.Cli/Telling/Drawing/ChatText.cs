@@ -1,0 +1,27 @@
+namespace Nagwag.Bench.Cli.Telling.Drawing;
+
+/// <summary>A text of the chat's own: its words and how they are meant, but no colours or columns.</summary>
+/// <param name="Words">
+/// The words, on one line or more. A line may begin with its time, or with the sign of what a helper found.
+/// </param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+internal sealed record ChatText(string Words)
+{
+    /// <summary>How it is meant.</summary>
+    public ChatVoice Voice { get; init; }
+
+    /// <summary>When a sensor noticed what this tells of, which a photo may still join; none for all else.</summary>
+    public DateTimeOffset? NoticedAt { get; init; }
+
+    /// <summary>The time all else says, if any, so a photo's lines that come late can't say an earlier one.</summary>
+    public DateTimeOffset? At { get; init; }
+
+    /// <summary>Whether it goes on under the lines before it, so no time of its own is looked for in it.</summary>
+    public bool Hangs { get; init; }
+
+    /// <summary>Who is there, as whoever read this knows it.</summary>
+    public WhoIsThere Leaves { get; init; }
+
+    /// <summary>These words, said by the Eye and sure.</summary>
+    public static implicit operator ChatText(string words) => new(words);
+}

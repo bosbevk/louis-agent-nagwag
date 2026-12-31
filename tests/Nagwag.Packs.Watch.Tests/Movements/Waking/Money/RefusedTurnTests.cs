@@ -81,7 +81,8 @@ public sealed class RefusedTurnTests
         rig.Model = (_, _) => throw Refuse(rig, HttpStatusCode.TooManyRequests, people);
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
-        await rig.UntilAsync(() => rig.Calls.Count > 1 || rig.Clock.Runs(WakeLimits.AfterAFailure),
+        // The first such wait is that of the sensor's line, which is held as long.
+        await rig.UntilAsync(() => rig.Calls.Count > 1 || rig.Clock.CountSet(WakeLimits.AfterAFailure) > 1,
             "What follows the first turn");
         var atOnce = rig.Calls.Count;
         rig.Clock.Advance(WakeLimits.AfterAFailure);

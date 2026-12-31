@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Telling;
+using Nagwag.Bench.Cli.Telling.Drawing;
 
 namespace Nagwag.Bench.Cli.Tests.Telling;
 
@@ -24,8 +25,15 @@ internal sealed class PretendScreen
     {
         get
         {
-            lock (_gate) return [.. _lines.Select(line => line.Text)];
+            lock (_gate) return [.. _lines.Select(line => line.Text.Words)];
         }
+    }
+
+    /// <summary>The same, row for row as it is drawn in a window this wide.</summary>
+    public string Draw(int? width, bool hasColour = false)
+    {
+        var rows = new ChatRows(new ChatColours(hasColour));
+        lock (_gate) return string.Concat(_lines.Select(line => rows.Draw(line.Text, width))).ReplaceLineEndings("\n");
     }
 
     /// <summary>Holds back what comes from now on, as an open question does.</summary>
@@ -51,14 +59,14 @@ internal sealed class PretendScreen
     public ShowLine Show => text =>
     {
         _open.Wait();
-        OnShow(text);
+        OnShow(text.Words);
         var line = new Line(text, _holds);
         lock (_gate) _lines.Add(line);
         return next => TryReplace(line, next);
     };
 
     /// <summary>Puts these words in the line's place while it waits.</summary>
-    private bool TryReplace(Line line, string next)
+    private bool TryReplace(Line line, ChatText next)
     {
         _open.Wait();
         bool isLook;
@@ -76,9 +84,9 @@ internal sealed class PretendScreen
     }
 
     /// <summary>One line, and whether a person can't see it yet.</summary>
-    private sealed class Line(string text, bool waits)
+    private sealed class Line(ChatText text, bool waits)
     {
-        public string Text { get; set; } = text;
+        public ChatText Text { get; set; } = text;
         public bool Waits { get; set; } = waits;
     }
 }

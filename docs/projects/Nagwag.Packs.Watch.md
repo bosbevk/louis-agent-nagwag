@@ -656,6 +656,12 @@ anybody as told of, so what is told later is the same as without it. A look that
 line. Nor does a look after which it stops, with no credit, say what it saw. One sensor quiet
 while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
 
+Where the program's own code follows the visit, both of those become one line, `SignKind.StillThere`: whoever you were
+told of is still there, with what they do and where, by the `VisitRoom`'s facts. It comes once until there is something
+new of them. `QuietWatch` then waits until nobody is there any more, sure or maybe, and you were told that they are gone.
+When nobody came for `WakeLimits.QuietAgainAfter`, five minutes, you get `SignKind.QuietAgain`, once, as soon as every
+sensor is quiet.
+
 The line never takes somebody for gone whom one look missed. `TurnEnd.MissesSomebody` says that there is one: a photo
 with nobody else then "can't tell", and one that shows another person names no one.
 
@@ -747,8 +753,8 @@ A look that misses somebody is followed by another at once, however long `WakeLi
 small one that shows less while a sensor notices something. With no sensor noticing anything, that is one look and never
 two in a row.
 
-When something did happen, `StepTeller` tells you at once who came or left, such as "Man 1 is there: on the left,
-sitting, types.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
+When something did happen, `StepTeller` tells you at once who came or left, such as "Somebody is sitting on the
+left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
 that one where somebody came or more people are counted, or `TurnedOutNew` says that somebody you were told of as unknown
 is new. `VisitBook` remembers that it asked, and `AwakeNews.Asks` carries it to whoever writes the line.
@@ -860,7 +866,7 @@ program's own sentence, such as "I see man 1. Want to see it?", or "I see somebo
 other case the held line is shown: one line with the time of the movement, or with the times of the first and the last
 and how many there were if there were more.
 
-No line is held longer than five minutes, whatever the settings say. So somebody noticed reaches you by one line or the
+No line is held longer than ten seconds, whatever the settings say. So somebody noticed reaches you by one line or the
 other.
 
 A photo that was told of is kept by `OfferedPhotos`, in memory alone, until the chat ends: the newest 50, and no more
@@ -1123,9 +1129,9 @@ one it was. So a cat that one look calls a dog is still the cat. Of a kind, the 
 
 A doubt says why. Each person is remembered by how they last clearly looked, part by part, since a poor look says
 nothing of them. When a doubted look clearly differs from that in the clothes, the hat or the shoes, you read it at
-once: "Man 1 wears a red jacket now, not a blue shirt. It may be somebody else." Near garments and colours are no
+once: "They are wearing a red jacket now, not a blue shirt. It may be somebody else." Near garments and colours are no
 difference, and what somebody carries is left out, since anybody puts things down. When nothing clearly differs, or it
-is an animal, you read "I can't see enough to tell if this is still man 1." That one is held back for a look: it goes
+is an animal, you read "I can't see enough to tell if it is still them." That one is held back for a look: it goes
 with the next line about them, or comes alone when the next look still can't tell, and is dropped when it can. That
 somebody is there is never held back.
 
@@ -1150,13 +1156,17 @@ showed them on their way out. Otherwise it says that nobody saw them leave. An a
 many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
 Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
-once: "A man is there: in the middle, sitting. I can't tell yet if it's man 1." While they wait, whoever they may be
-isn't gone. When the next clear photo decides, all they did meanwhile goes to whoever they are, and you hear that as
-well: "The man I couldn't place looks like man 1", or that he is new, with his number. So nobody is in the story twice.
+once, with "I can't tell yet if I've seen them before." While they wait, whoever they may be isn't gone. When the next
+clear photo decides, all they did meanwhile goes to whoever they are, and you hear that as well: "They look like the one
+from before.", or "I haven't seen them before." So nobody is in the story twice.
 If they go first, you hear that they are no longer seen.
 
 `TellStory` puts it in words for an AI: who is there and since when, what each did with the times, who went, and what you
-were told. `StepWords.Tell` puts single steps in the program's own sentences, such as "Man 1 is sitting now." Both hold
+were told. `StepWords.Tell` puts single steps in the words an AI reads, such as "Man 1 is sitting now.", since it needs
+the numbers. You read the same facts from `StoryVoice`, in `Telling/Plain/`, which says "somebody" and then "they".
+`DoingWords` there makes a model's "walk along road" into "walking along the road". It knows a fixed list of words, and
+what isn't on it is left out and never guessed. A parked vehicle is told of once: a reader forgets it in one photo and
+has it again in the next, so `OthersNews` tells more of it only when it moves. The story and the steps hold
 words of the reader's, so the story goes to an AI only in a frame. Of a picture with writing meant for the reader the
 memory keeps no word of the reader's and no mere thing, since the writing may have given it those, and they would go
 along with every later look.
@@ -1679,6 +1689,11 @@ is dropped.
 When a person is there, how many can still be in doubt. The sure ones are those the spotter and the model agree on. If
 any of the three counts more, you read "I see 1 person, maybe 2.", and the Manager reads who counted what. Whoever is
 beyond the sure ones gets no number.
+
+A small model sometimes counts more people than it lists: two in the list, and "3" as the count. Then the list holds, and
+the higher number comes from the list or from the short answer, never from that count alone. The log says how many it
+counted and how many it listed. When it lists nobody but counts somebody, or an entry of its list was lost, the count
+stands, so nobody is dropped.
 
 Somebody who only may be there is kept by `MaybePeople`, and `MaybeTeller` tells of them: "Maybe a person, on the left.
 I'm still looking.", and later that it is a person or can't be seen any more. It says at most one such line a minute,

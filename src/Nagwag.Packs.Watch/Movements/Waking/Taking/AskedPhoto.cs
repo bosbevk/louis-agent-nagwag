@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -22,4 +23,7 @@ internal sealed record AskedPhoto(EyePhoto Photo, DateTimeOffset At, IReadOnlyLi
 
     /// <summary>What an AI reads of people who only may be in it too; empty when there are none.</summary>
     public string Doubt { get; init; } = "";
+
+    /// <summary>Those same people, for the sentences the person reads; none when there are none.</summary>
+    public MoreSeen? More { get; init; }
 }

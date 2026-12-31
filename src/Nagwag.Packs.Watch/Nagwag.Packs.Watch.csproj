@@ -39,6 +39,8 @@
     <InternalsVisibleTo Include="Nagwag.Packs.Watch.Tests" />
     <!-- Kept photos, played through a visit again. -->
     <InternalsVisibleTo Include="Nagwag.Bench.Checks" />
+    <!-- An evening's facts, played through the watch into the chat. -->
+    <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
   </ItemGroup>
 
 </Project>

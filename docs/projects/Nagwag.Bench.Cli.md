@@ -1057,21 +1057,42 @@ So you can ask "who is woman 2?" and hear what you were told of her, or type "wh
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours.
 
-With [the finder](Nagwag.Packs.Watch.md#the-finder-looks-first) on, the chat shows who says what. Each photo of the watch
-gets a number and a block of its own: what each helper found, by its name, and below that the answer. The answer is the
-Manager's, or the program's own while the Manager has said nothing:
+With [the finder](Nagwag.Packs.Watch.md#the-finder-looks-first) on, the chat shows who says what. Under what the sensor
+noticed stands what each helper found, by its name, and below that the answer. The answer has no name in front of it. It
+is the Manager's, or the program's own while the Manager has said nothing, and the log tells which:
 
 ```text
-17:58:11  Photo 1
-├ RF-DETR         1 person, 88% sure
-└ Looking agent   2 people · a white car, parked
-Manager: Person 1 walks along the road on the left, and woman 2 is crossing it. Want to see it?
+● 20:49:35  The motion sensor noticed something
+  ├ RF-DETR         1 person, 88% sure
+  └ Looking agent   2 people · a red tractor, parked
+  I see 1 person, maybe 2. One is crossing the yard, in the middle, and one is
+  walking along the path, on the right. Want to see it?
 ```
 
-A photo in which both see nobody is one line, "18:04:20  Photo 2: nobody, both agree". When the finder gave no answer it
-says "nobody, says the Looking agent". A photo that is too dark is never called empty. The first line waits up to three
-seconds for the second answer, and then comes alone. When something else was said in between, the photo's time and number
-stand above its next line again. `PhotoBlocks`, in `Telling/Blocks/`, does this.
+The sensor's line waits up to ten seconds for its photo, so it is said once and whole. Somebody in the photo, a doubt, a
+look that failed and a lost photo all come at once and bring the sensor's line with them. After ten seconds it comes
+alone, with the time the sensor noticed, and the helpers hang under it when they have looked. It is shown when the chat
+ends too, so what a sensor noticed isn't lost because a model hangs. When something else was said in between, the photo's own time
+stands above its next line, unless a later time is on the screen already. `PhotoBlocks` puts a photo's lines together, and
+`BlockPlace` finds their place on the screen.
+
+Somebody who stays is on photo after photo. Once you have read of them, a photo in which both count the same number of
+people shows nothing, and neither does the sensor's line before it. Its rows come after all when there is something to
+say of it, when the two don't agree, or ten minutes after you last read that somebody is there.
+
+When both see nobody, only the end of the sensor's line says so: "The motion sensor noticed something: nobody, both
+agree". When the finder gave no answer it ends "nobody, says the Looking agent". You read it once, and again after
+something else was told or ten minutes went by. After somebody was there, photos of nobody say nothing until a line
+tells that they are gone. A photo that is too dark is never called empty, and one that failed or was lost is told at
+once. The finder takes a bush for an animal now and then, so an animal it alone sees counts as nobody here, and only the
+log keeps it. When the Looking agent names an animal too, you read both rows.
+
+`ChatRows` alone decides where a row begins, where it breaks and what colour it has, by the width the window has just
+then. The framework would put a star before each line and cut it in the middle of a word. So `ChatPainter` stands in the
+console's output, hands the framework a short slip in place of the text, and draws our rows where that slip comes by.
+`ChatTerminal` gives the window its dark blue background and puts yours back at the end, also when the program is stopped
+with Ctrl+C. One empty row stands over "You:". With `NO_COLOR` set, or when the output goes to a file, no colour is
+written, and a file gets `*` and `-` in place of the round signs and the lines before a helper's name.
 
 Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
 where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
@@ -1122,14 +1143,16 @@ recording. The watch keeps its usual capture cadence and requests.
 The test folder stays after the chat ends. Windows grants access to your account, Windows itself and administrators.
 Move or delete the folder when you have finished with it, and copy out selected files when you want to share them.
 
-Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
-says what he saw, such as "09:04:12  I looked: man 1, on the left; woman 2, on the right.", or "I looked: I see
-nobody.", at most once in `Awake:StillLookingEvery` after any line of his. If that photo's reading places someone
-at a landmark, the line can say "at the desk on the right". With only the picture side, that is all it says.
-When every sensor goes quiet after a
-look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
-it never says the place is empty, and a sensor that can't be heard is no quiet. Whoever has no number yet is "a man I
-can't place yet" in both. The program writes both from the look's own reading. They offer no photo, so `yes` still opens
+Somebody who stands still soon gives the sensors nothing to notice. So when the last look showed somebody you were told
+of, and the sensors go quiet, or `Awake:StillLookingEvery` went by with no line of his, you read once "09:04:12  They
+are still there, standing in the middle." A look that can't tell whether anybody is there says so instead, at most once
+in that time: "I looked: I can't tell from the photo whether anybody is there."
+
+Once somebody was there and is gone, and nobody came for five minutes, one line says "09:11  It is quiet again. Nobody
+came back." It waits until every sensor is quiet, but a sensor that noticed something with nobody there doesn't start
+the five minutes again. It comes once, and not at all when somebody comes back within those minutes, while somebody may
+be there, or before you read that they are gone. A sensor that can't be heard is no quiet. The program writes both from
+the look's own reading. They offer no photo, so `yes` still opens
 the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
 them, and the log gets their kind and time alone. Each is a new line, since the framework's chat can't change a line
 that is on the screen already.
@@ -1156,7 +1179,7 @@ Code holds it back, not the model. While the sensors notice something it looks a
 one turn at a time. Only after three looks by itself in a row that show nobody and nothing new does it pause, for 2
 seconds, then 5, then `Awake:LongestPause`, and whatever moves is looked at at once all the same. It takes
 one photo a turn and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or have a question open. A turn that calls too many tools or takes too long is
-broken off. You still read who came or left, as "Man 1 is there: on the left, sitting, types. Want to see it?"
+broken off. You still read who came or left, as "Somebody is sitting on the left. Want to see it?"
 
 Money is the one thing code doesn't hold back here. Each request is counted and priced under its turn, and none is
 stopped for it. The limit is the one you set with the AI's provider. `ModelRefusals` reads from the provider's refusal
@@ -1195,6 +1218,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `AgentModels`, the two agents' ones and which profiles are asked anything; `ModelAddress`, which address it may be asked at; `ModelPictures`, what each profile sees and how much of it is sent; `ModelServers`, whether the server of a model on this computer runs that model |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
+| `Launching/ChatTerminal.cs` | The terminal while the chat is open: our lines drawn as ours and the window's background, put back at the end |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
 | `Launching/LoopbackBypassProxy.cs` | Has this computer's own addresses asked straight, and every other one by the computer's own proxy |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
@@ -1247,6 +1271,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
 | `Telling/Blocks/PhotoBlocks.cs`, `BlockWords.cs` | Shows what each helper found in a photo and the answer below it, `Take(finding)` and `TryAnswer(news, said, offer)`; and the words of those lines |
+| `Telling/Blocks/BlockPlace.cs`, `HeldNotice.cs` | Puts a photo's lines under what the sensor noticed, `ShowOf(head, text)`; and what a sensor noticed, while it waits for its photo |
+| `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
+| `Telling/Drawing/ChatPainter.cs` | Draws those rows where the framework writes a line, and lets all else through |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
@@ -1535,7 +1562,9 @@ screen the test holds, blocks or breaks. The first holds that time alone brings 
 question is one text, that a sentence or a screen that breaks costs one line, that a screen that blocks holds up neither
 the news, nor your words, nor the end, and that the loop's own end is said. The second holds the answers to `quiet` and
 `listen`: that quiet never hides that nothing is heard, and that listen names what still can't be. `NewsWordsTests` holds
-every sentence to the letter.
+every sentence to the letter. `PhotoBlocksTests` plays an evening and holds its whole text at 80 columns, and
+`ChatRowsTests` and `ChatPainterTests` hold the columns, the colours and what reaches the terminal. `EveningTests` plays
+what the sensors noticed and the models answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when

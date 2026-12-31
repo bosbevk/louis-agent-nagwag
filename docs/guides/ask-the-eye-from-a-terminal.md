@@ -245,14 +245,24 @@ With the person finder on, you also see who says what. RF-DETR, on your own comp
 the photo, and the line under them is the answer:
 
 ```text
-17:58:11  Photo 1
-├ RF-DETR         1 person, 88% sure
-└ Looking agent   2 people · a white car, parked
-Manager: Person 1 walks along the road on the left, and woman 2 is crossing it. Want to see it?
+● 20:49:35  The motion sensor noticed something
+  ├ RF-DETR         1 person, 88% sure
+  └ Looking agent   2 people · a red tractor, parked
+  I see 1 person, maybe 2. One is crossing the yard, in the middle, and one is
+  walking along the path, on the right. Want to see it?
 ```
 
-When both see nobody you read one short line, "Photo 2: nobody, both agree". When only one of them sees somebody you
-read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2." means that one is sure.
+The program tells it like a story. Somebody comes, and from then on it says "they": "They are gone. I didn't see which
+way they went." With more people it tells them apart by what they wear or where they stand, as in "The one in the black
+jacket is gone." It uses a number only when nothing else tells them apart. A parked car is told of once, and again when
+it drives off. Photos that show the same person again say nothing, and when the sensors go quiet you read once "They are
+still there, standing in the middle."
+
+When both see nobody, the sensor's line ends "nobody, both agree". You read that once, and again after something else
+happened or ten minutes went by. When nobody came for five minutes after somebody left, you read once "It is quiet
+again. Nobody came back." White words are sure, and yellow ones aren't, or say that something is wrong. When only one of
+them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
+means that one is sure.
 
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
 is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
@@ -309,7 +319,7 @@ right away.
 With a model on your own computer, most of these looks go by a smaller photo, which is read sooner. Somebody small or half
 hidden who joins while the number of people stays the same can then be missed for up to a minute.
 
-It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
+It holds the sensors' lines back while it looks, for about ten seconds at most. When it can't look, you get those
 lines and one that says why. It looks only in a chat, and each look costs a little. The program counts that
 cost and sets no limit to it. What it may cost you set with your AI's provider, as
 [the settings page](the-settings.md#what-looking-may-cost) says. Once the provider says no, you hear that he can't

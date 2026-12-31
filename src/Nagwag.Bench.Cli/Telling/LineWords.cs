@@ -6,6 +6,7 @@ using Nagwag.Bench.Cli.Messages.Eye.Holes.Sensors;
 using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes.Shown;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Telling;
@@ -60,6 +61,23 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
         var sound = message.Entries.Where(CanSay).ToArray();
         return sound.Length == 0 ? null : _words.Message(new GatheredNews(sound));
     }
+
+    /// <summary>How this news is meant: what a sensor noticed, what is wrong, or neither.</summary>
+    public static ChatVoice VoiceOf(News? line, GatheredNews? message)
+    {
+        EyeNews[] all = [.. (message?.Entries ?? []).Select(entry => entry.Now)];
+        if (line is not null) all = [.. all, line.Kind];
+        if (all.Any(IsWrong)) return ChatVoice.Wrong;
+
+        return all.All(kind => kind is EyeNews.MotionNoticed or EyeNews.RadarNoticed or EyeNews.BothNoticed)
+            ? ChatVoice.Sensor
+            : ChatVoice.Sure;
+    }
+
+    private static bool IsWrong(EyeNews kind) => kind is
+        EyeNews.EyeLost or EyeNews.MotionLost or EyeNews.RadarLost or EyeNews.BothLost or EyeNews.OnlyMotionLost or
+        EyeNews.OnlyRadarLost or EyeNews.AnotherEye or EyeNews.CutOffTwice or EyeNews.PhotoMissing or
+        EyeNews.OpenFailed or EyeNews.PhotoRefused or EyeNews.ListeningEnded;
 
     /// <summary>What still can't be heard, by its name.</summary>
     public static string ForStillLost(EyeNews lost)

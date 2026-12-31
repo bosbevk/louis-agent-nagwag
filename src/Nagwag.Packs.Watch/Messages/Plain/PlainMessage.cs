@@ -1,0 +1,173 @@
+using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.Room.Holes;
+
+namespace Nagwag.Packs.Watch.Messages.Plain;
+
+/// <summary>
+/// The story of a visit as the person reads it in the chat: whole sentences about somebody, with a number only when
+/// nothing else tells two people apart.
+/// </summary>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
+internal enum PlainMessage
+{
+    [Description("somebody")]
+    Somebody,
+
+    [Description("somebody else")]
+    SomebodyElse,
+
+    [Description("they are")]
+    TheyAre,
+
+    [Description("they have")]
+    TheyHave,
+
+    [Description("both of them are")]
+    BothAre,
+
+    [Description("they are all")]
+    AllAre,
+
+    [Description("{Words} is")]
+    [Holes(typeof(WordsHoles))]
+    OneIs,
+
+    [Description("{Words} has")]
+    [Holes(typeof(WordsHoles))]
+    OneHas,
+
+    [Description("{Words} people are")]
+    [Holes(typeof(WordsHoles))]
+    SeveralAre,
+
+    [Description("{Words} more people are")]
+    [Holes(typeof(WordsHoles))]
+    MoreAre,
+
+    [Description("the one {Words}")]
+    [Holes(typeof(WordsHoles))]
+    TheOne,
+
+    [Description("in the {Words}")]
+    [Holes(typeof(WordsHoles))]
+    InThe,
+
+    [Description("person {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Numbered,
+
+    [Description("the one I couldn't place")]
+    TheUnplaced,
+
+    [Description("{Before} {Words}.")]
+    [Holes(typeof(WithHoles))]
+    Now,
+
+    [Description("I think {Before} {Words}.")]
+    [Holes(typeof(WithHoles))]
+    NowIThink,
+
+    [Description("{Before} back{Words}.")]
+    [Holes(typeof(WithHoles))]
+    Back,
+
+    [Description("I think {Before} back{Words}.")]
+    [Holes(typeof(WithHoles))]
+    BackIThink,
+
+    [Description("{Before} still there{Words}.")]
+    [Holes(typeof(WithHoles))]
+    StillThere,
+
+    [Description("{Words} gone. I didn't see which way they went.")]
+    [Holes(typeof(WordsHoles))]
+    Gone,
+
+    [Description("{Words} gone.")]
+    [Holes(typeof(WordsHoles))]
+    IsGone,
+
+    [Description("{Words} left.")]
+    [Holes(typeof(WordsHoles))]
+    Left,
+
+    [Description("{Before} wearing {Words}. It may be somebody else.")]
+    [Holes(typeof(WithHoles))]
+    Wearing,
+
+    [Description("I can't see enough to tell if it is still {Words}.")]
+    [Holes(typeof(WordsHoles))]
+    CannotTellIfStill,
+
+    [Description("them")]
+    Them,
+
+    [Description("I can't tell yet if I've seen them before.")]
+    NotPlaced,
+
+    [Description("They look like the one from before.")]
+    LikeBefore,
+
+    [Description("The one I couldn't place looks like {Words}.")]
+    [Holes(typeof(WordsHoles))]
+    LikeOne,
+
+    [Description("I haven't seen them before.")]
+    New,
+
+    [Description("I see {Sure}, maybe {Most}.")]
+    [Holes(typeof(MaybeMoreHoles))]
+    MaybeMore,
+
+    [Description("there")]
+    There,
+
+    [Description("one is {Words}")]
+    [Holes(typeof(WordsHoles))]
+    One,
+
+    [Description("{Before}, and {Words}")]
+    [Holes(typeof(WithHoles))]
+    AndLast,
+
+    [Description("{Before} and {Words}")]
+    [Holes(typeof(WithHoles))]
+    And,
+
+    [Description("{Before} with {Words}")]
+    [Holes(typeof(WithHoles))]
+    With,
+
+    [Description("a {Words}")]
+    [Holes(typeof(WordsHoles))]
+    A,
+
+    [Description("an {Words}")]
+    [Holes(typeof(WordsHoles))]
+    An,
+
+    [Description("another {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Another,
+
+    [Description("parked {Words}")]
+    [Holes(typeof(WordsHoles))]
+    Parked,
+
+    [Description("{Words} now")]
+    [Holes(typeof(WordsHoles))]
+    ByNow,
+
+    [Description("two")]
+    Two,
+
+    [Description("three")]
+    Three,
+
+    [Description("four")]
+    Four,
+
+    [Description("five")]
+    Five
+}

@@ -13,4 +13,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Signs;
 /// <param name="Who">Everybody in it, when all of them have a number; none otherwise.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record SignOfLife(SignKind Kind, DateTimeOffset At, DateTimeOffset PhotoAt, PeopleSeen People,
-    IReadOnlyList<PersonInSight> Who);
+    IReadOnlyList<PersonInSight> Who)
+{
+    /// <summary>The whole sentence, for a line about whoever is still there; empty for any other.</summary>
+    public string Words { get; init; } = "";
+}

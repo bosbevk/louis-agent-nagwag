@@ -34,7 +34,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private readonly NameWall _names = new(parts.People);
 
     /// <summary>The short lines that say the watching goes on, which every line told here puts off.</summary>
-    public SignOfLifeWatch Signs { get; } = new(parts.Host, parts.Log, limits, clock, isQuiet);
+    public SignOfLifeWatch Signs { get; } = SignOfLifeWatch.Of(parts, limits, clock, isQuiet);
 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
     public ToldBefore? Before { get; private set; }
@@ -245,7 +245,8 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     public void Tell(AwakeNews news, OfferedPhoto? photo)
     {
         Signs.NoteLine();
-        if (news.HasPhoto) news = news with { Asks = visit.TryAsk() };
+        // Nobody has to get up for a parked car, so only a photo with somebody in it is asked about.
+        if (photo is { } shown && IsAnybody(shown.People)) news = news with { Asks = visit.TryAsk() };
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));
         if (photo is not null) parts.Host.RecordTestLine(news, () => parts.Offered.Find(photo.Id) ?? photo);
     }

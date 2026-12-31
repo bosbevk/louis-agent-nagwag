@@ -28,7 +28,7 @@ public sealed class PacketsBesideTests
         Assert.Multiple(() =>
         {
             Assert.That(rig.Ends, Is.Empty, "the burst goes on");
-            Assert.That(rig.Follow.Steps.Single(), Does.StartWith("Man 1 is there"));
+            Assert.That(rig.Follow.Steps.Single(), Is.EqualTo("Somebody is sitting on the left."));
             Assert.That(rig.Follow.Camera.Asks, Is.EqualTo(5), "the first look and the burst's four stills");
         });
     }

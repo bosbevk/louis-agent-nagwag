@@ -12,7 +12,10 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 /// </summary>
 public sealed class FollowedVisitTests
 {
-    private const string ManOneCame = "Man 1 is there: on the left, sitting, types.";
+    private const string ManOneCame = "Somebody is sitting on the left.";
+
+    /// <summary>The same for the AI, which needs the numbers.</summary>
+    private const string ToTheAi = "Man 1 is there: on the left, sitting, types.";
 
     /// <summary>
     /// A look at somebody who goes on as before asks one model one thing, and wakes nobody. What it knows goes along.
@@ -48,7 +51,7 @@ public sealed class FollowedVisitTests
         await visit.LookAsync();
 
         var looked = visit.Rig.Calls.Single().Looked;
-        Assert.That(looked, Does.Contain(ManOneCame).And.Contain("man 1: here since").And.Contain("man 1, new")
+        Assert.That(looked, Does.Contain(ToTheAi).And.Contain("man 1: here since").And.Contain("man 1, new")
             .And.Contain("don't call LookNow without a question"));
     }
 
@@ -114,7 +117,7 @@ public sealed class FollowedVisitTests
         {
             Assert.That(toldBefore, Is.EqualTo(1), "told before the AI was woken");
             Assert.That(visit.Rig.Told.Select(news => news.Steps), Is.EqualTo((string[])[ManOneCame]));
-            Assert.That(looked, Does.Contain("told the person this just now").And.Contain(ManOneCame));
+            Assert.That(looked, Does.Contain("told the person this just now").And.Contain(ToTheAi));
             Assert.That(looked, Does.Not.Contain("wasn't told of it"));
         });
     }
@@ -175,7 +178,7 @@ public sealed class FollowedVisitTests
         await visit.UntilEndedAsync("it told the person", 1);
 
         Assert.That(visit.Rig.Calls.Single().Looked,
-            Does.Contain(ManOneCame).And.Contain("already told how many people there are"));
+            Does.Contain(ToTheAi).And.Contain("already told how many people there are"));
         Assert.That(visit.Rig.Told.Select(news => news.Said), Is.EqualTo((string?[])[null, words]));
     }
 
@@ -223,7 +226,7 @@ public sealed class FollowedVisitTests
         await visit.LookAsync();
 
         Assert.That(visit.Steps, Is.EqualTo((string[])
-            [ManOneCame, "Man 1 is no longer seen, and wasn't seen leaving."]));
+            [ManOneCame, "They are gone. I didn't see which way they went."]));
         Assert.That(visit.Rig.Calls, Has.Count.EqualTo(2));
     }
 

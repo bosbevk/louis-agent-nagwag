@@ -243,27 +243,27 @@ public sealed class AwakeWordsTests
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:00  We were busy here, so I didn't look. Have a look yourself.",
-                "22:00  I can't reach the Eye. Check that it's on.",
-                "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
-                "22:00  I couldn't take a photo just now.",
-                "22:00  No photo came. Check the camera.",
-                "22:00  I can't look. Have a look yourself.",
-                "22:00  I couldn't make out the photo. Have a look yourself.",
-                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
-                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
-                "22:00  I looked, but my answer didn't come through. Have a look yourself.",
-                "22:00  I'm too slow with this photo. Have a look yourself.",
-                "22:00  I can see again.",
-                "22:00  I couldn't tell what it was. Have a look yourself.",
-                "22:00  I can't look any more: the AI's credit is used up or its limit is reached. The sensors " +
+                "22:02:00  We were busy here, so I didn't look. Have a look yourself.",
+                "22:02:00  I can't reach the Eye. Check that it's on.",
+                "22:02:00  The camera was busy, so I didn't see it. Have a look yourself.",
+                "22:02:00  I couldn't take a photo just now.",
+                "22:02:00  No photo came. Check the camera.",
+                "22:02:00  I can't look. Have a look yourself.",
+                "22:02:00  I couldn't make out the photo. Have a look yourself.",
+                "22:02:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:02:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:02:00  I looked, but my answer didn't come through. Have a look yourself.",
+                "22:02:00  I'm too slow with this photo. Have a look yourself.",
+                "22:02:00  I can see again.",
+                "22:02:00  I couldn't tell what it was. Have a look yourself.",
+                "22:02:00  I can't look any more: the AI's credit is used up or its limit is reached. The sensors " +
                 "still notice. I try again when something moves.",
-                "22:00  I can look again: the AI takes my photos again."
+                "22:02:00  I can look again: the AI takes my photos again."
             ]));
             // What the Eye said names a tool and a state, so the person never reads it.
             const string eyeSaid = "camera_capture_frame isn't allowed while the camera is in Watching";
             Assert.That(words.Write(new AwakeNews(At, null, NoLook.Refused, eyeSaid)), Is.EqualTo(
-                "22:00  I couldn't take a photo just now."));
+                "22:02:00  I couldn't take a photo just now."));
         });
     }
 
@@ -277,14 +277,14 @@ public sealed class AwakeWordsTests
         var news = new AwakeNews(At, null, NoLook.NoCredit) { Since = At.AddMinutes(minutes) };
 
         Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo(
-            $"22:00  I still can't look, since {since}: the AI's credit is used up or its limit is reached."));
+            $"22:02:00  I still can't look, since {since}: the AI's credit is used up or its limit is reached."));
     }
 
     /// <summary>A look that failed is said to be tried again only when another one follows.</summary>
-    [TestCase(NoLook.AnswerNotTheForm, "22:00  I looked, but my answer didn't come through. I'm trying again.")]
-    [TestCase(NoLook.ReaderTooSlow, "22:00  I'm too slow with this photo. I'm trying again.")]
-    [TestCase(NoLook.NotRead, "22:00  I couldn't make out the photo. I'm trying again.")]
-    [TestCase(NoLook.NoPhoto, "22:00  No photo came. Check the camera.")]
+    [TestCase(NoLook.AnswerNotTheForm, "22:02:00  I looked, but my answer didn't come through. I'm trying again.")]
+    [TestCase(NoLook.ReaderTooSlow, "22:02:00  I'm too slow with this photo. I'm trying again.")]
+    [TestCase(NoLook.NotRead, "22:02:00  I couldn't make out the photo. I'm trying again.")]
+    [TestCase(NoLook.NoPhoto, "22:02:00  No photo came. Check the camera.")]
     public void ALookThatIsTriedAgain_SaysSo(NoLook why, string line) =>
         Assert.That(new AwakeWords(Clock).Write(new AwakeNews(At, null, why) { TriesAgain = true }),
             Is.EqualTo(line));

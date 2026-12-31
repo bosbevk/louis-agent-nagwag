@@ -152,7 +152,7 @@ public sealed class SignOfLifeTests
 
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
 
-        var seen = visit.Rig.Signs.Single(sign => sign.Kind is SignKind.SensorsQuiet).Who.Single();
+        var seen = visit.Rig.Signs.Single(sign => sign.Kind is SignKind.StillThere).Who.Single();
         Assert.That((seen.Place, seen.Landmark), Is.EqualTo((FirstPlace.Left, landmark)));
     }
 

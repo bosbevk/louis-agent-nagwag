@@ -31,6 +31,12 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     public int MostPeople => Math.Max(Count ?? 0, Persons.Count);
 
     /// <summary>
+    /// Whether it counts more people than its own whole list has. With nobody on the list, or with an entry lost, the
+    /// count may still mean somebody.
+    /// </summary>
+    public bool CountsPastItsList => Persons.Count > 0 && Count > Persons.Count && !MayBeMore;
+
+    /// <summary>
     /// Whether something may be there that isn't in it, since the answer broke off, a list is missing or an entry was
     /// lost.
     /// </summary>

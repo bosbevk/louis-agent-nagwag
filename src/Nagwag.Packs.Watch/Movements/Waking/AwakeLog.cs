@@ -40,6 +40,8 @@ internal sealed class AwakeLog(ILogger log)
         {
             SignKind.StillLooking => AwakeLogMessage.StillLooking,
             SignKind.StillCannotSee => AwakeLogMessage.StillCannotSee,
+            SignKind.StillThere => AwakeLogMessage.StillThere,
+            SignKind.QuietAgain => AwakeLogMessage.QuietAgain,
             _ => AwakeLogMessage.SensorsQuiet
         };
         var sign = new AwakeHoles(UtcLogTime.Write(at), MessageText.Template(message));
@@ -208,6 +210,13 @@ internal sealed class AwakeLog(ILogger log)
             made.Verdict?.Wire() ?? MessageText.Template(AwakeLogMessage.NoVerdict), made.Finder.Wire(),
             made.Model.Wire(), made.Maybes, made.CloseUps, made.TooFaint);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotoJudged, judged));
+    }
+
+    /// <summary>Writes that a description counts more people than it lists, in counts alone.</summary>
+    public void WriteCountLeftOut(DateTimeOffset photoAt, int counted, int listed)
+    {
+        var odd = new CountLeftOutHoles(UtcLogTime.Write(photoAt), counted, listed);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.CountLeftOut, odd));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>

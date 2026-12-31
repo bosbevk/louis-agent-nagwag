@@ -28,6 +28,19 @@ internal sealed class PlayedVisit
     /// <summary>The last look.</summary>
     public RoomLook Last { get; private set; } = null!;
 
+    /// <summary>What the chat says of the last look, all that has to be told; empty for nothing.</summary>
+    public string InTheChat { get; private set; } = "";
+
+    /// <summary>What the chat says once of whoever is still there now; empty when that was said.</summary>
+    public string TakeStillThere() => _room.TakeStillThere();
+
+    /// <summary>What the chat says after a look at these people and others.</summary>
+    public string Tell(params object[] seen)
+    {
+        See(seen);
+        return InTheChat;
+    }
+
     /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
     public string Story => _room.TellStory(TimeOf);
 
@@ -52,6 +65,7 @@ internal sealed class PlayedVisit
         var at = Start.AddSeconds(3 * _looks++);
         Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
         var said = StepWords.Tell(Last.Untold);
+        InTheChat = _room.TellPlainly([.. Last.Untold.Where(step => step.MustBeTold)]);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);
         return said;
     }

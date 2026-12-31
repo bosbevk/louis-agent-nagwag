@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
@@ -77,15 +78,79 @@ public sealed class ToldAsSeenTests
         rig.Follow.Show(FollowRig.TwoPeople());
         rig.Follow.ShowCount(1, "a person on a road");
 
-        await rig.LookUntilToldAsync(2);
+        await rig.Follow.LookAsync("told");
 
-        Assert.That(rig.Follow.Steps, Has.Some.EqualTo("I see 1 person, maybe 2."));
-        Assert.That(rig.Follow.Steps, Has.None.Contains("2 is there"), "the maybe one got a number");
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[]
+        {
+            "I see 1 person, maybe 2. One is sitting on the left, and one is sitting and reading, on the right."
+        }));
+        Assert.That(rig.Follow.Rig.Told[0] is { IsUnsure: true, Asks: true }, Is.True);
         var read = rig.Follow.Rig.Calls[^1].Looked!.ToString();
         Assert.That(read, Does.Contain("Sure: 1 person. There may be more, up to 2")
             .And.Contain("Not sure, maybe another person: woman, black dress"));
         Assert.That(rig.Follow.Rig.Findings.Select(finding => finding.Words).Take(2),
             Is.EqualTo(new[] { "1 person, 87% sure", "1 person · a person on a road" }));
+    }
+
+    /// <summary>
+    /// The description lists the same one twice, word for word. That is no second person while the finder and the short
+    /// answer have one, and it stays a doubt when either of them has two.
+    /// </summary>
+    [TestCase(1, 1, "")]
+    [TestCase(2, 1, "I see 1 person, maybe 2.")]
+    [TestCase(1, 2, "I see 1 person, maybe 2.")]
+    public async Task TheSamePersonListedTwice_IsNoSecondOne(int found, int counted, string doubt)
+    {
+        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6) };
+        await using var rig = new JudgeRig(null, [.. new[] { JudgeRig.Person, second }.Take(found)]);
+        rig.Follow.Show(FollowRig.TwoAlike());
+        rig.Follow.ShowCount(counted);
+
+        await rig.Follow.LookAsync("told");
+
+        var said = string.Join(' ', rig.Follow.Steps);
+        Assert.That(said, doubt.Length == 0 ? Does.Not.Contain("maybe") : Does.Contain(doubt));
+        Assert.That(rig.Follow.Rig.Findings[^1].Words,
+            Does.StartWith(doubt.Length == 0 ? "1 person" : "2 people"));
+    }
+
+    /// <summary>
+    /// The description counts more people than it lists. Those it lists and the short answer say how many there may be,
+    /// and its bare count only goes to the log.
+    /// </summary>
+    [TestCase(1, 2)]
+    [TestCase(2, 2)]
+    [TestCase(4, 4)]
+    public async Task ACountOfMoreThanAreListed_AddsNobody(int counted, int most)
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Follow.Show(Counting(3, FollowRig.TwoPeople()));
+        rig.Follow.ShowCount(counted);
+
+        await rig.Follow.LookAsync("told");
+
+        Assert.That(string.Join(' ', rig.Follow.Steps), Does.StartWith($"I see 1 person, maybe {most}."));
+        Assert.That(rig.Follow.Rig.Log.Lines.Select(line => line.Text),
+            Has.One.EndsWith("counts 3 people and lists 2, so its own count is left out."));
+    }
+
+    /// <summary>
+    /// The bare count stands when the description lists nobody, or when somebody of its list was lost on the way.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ACountWithNoWholeList_DropsNobody(bool losesOne)
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Follow.Show(losesOne
+            ? Counting(3, FollowRig.AMan()).Replace("\"persons\":[", "\"persons\":[5,", StringComparison.Ordinal)
+            : """{"people":3,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":""}""");
+        rig.Follow.ShowCount(1);
+
+        await rig.Follow.LookAsync("told");
+
+        Assert.That(string.Join(' ', rig.Follow.Steps), Does.Contain("maybe 3."));
+        Assert.That(rig.Follow.Rig.Log.Lines.Select(line => line.Text), Has.None.Contains("is left out"));
     }
 
     /// <summary>On a maybe no clothes, posture or deed of the description reach anybody.</summary>
@@ -151,6 +216,10 @@ public sealed class ToldAsSeenTests
         Assert.That(full.Words(), Does.Contain("hoodie"));
         Assert.That(full.Shown(), Has.Some.EqualTo(short2.Shown()[1]), "another photo");
     }
+
+    /// <summary>The same description with this count.</summary>
+    private static string Counting(int people, string story) =>
+        $$"""{"people":{{people}}{{story.Trim()[story.Trim().IndexOf(',', StringComparison.Ordinal)..]}}""";
 
     private static bool HasWord(string text, string word) => $" {text.ToLowerInvariant()} "
         .Split([' ', '.', ',', ':', '"', '\n', '·', ';']).Contains(word);

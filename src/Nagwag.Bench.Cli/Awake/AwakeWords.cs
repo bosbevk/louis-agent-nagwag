@@ -38,8 +38,10 @@ internal sealed class AwakeWords(TimeProvider clock)
             return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }
 
-        var reason = ReasonFor(news);
-        return (reason, null, MessageText.Format(AwakeUserText.CantTell, new NoLookHoles(at, reason)));
+        // It is about the looking and not about a photo, so it has the time of now, to the second.
+        var (now, reason) = (clock.GetUtcNow(), ReasonFor(news));
+        var why = new NoLookHoles(_times.Time(now, clock.GetLocalNow()), reason);
+        return (reason, null, MessageText.Format(AwakeUserText.CantTell, why));
     }
 
     /// <summary>

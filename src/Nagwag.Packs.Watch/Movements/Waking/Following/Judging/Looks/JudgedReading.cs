@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Messages.Finding;
 using Nagwag.Packs.Watch.Messages.Finding.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -23,6 +24,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, string Doubt)
 {
+    /// <summary>Who may be there beside the sure ones; none when nobody may.</summary>
+    public MoreSeen? More { get; init; }
+
     /// <summary>The description as far as this verdict bears it out.</summary>
     /// <param name="story">What the model said when it was asked for everything.</param>
     /// <param name="judged">The verdict.</param>
@@ -46,7 +50,17 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
             Persons = [.. kept.Select(index => story.Persons[index])],
             Marks = KeepMarks(story.Marks, kept)
         };
-        return new JudgedReading(cut, judged, TellDoubt(story, judged, count, kept));
+        var most = CountMost(story, judged);
+        if (most <= look.Sure) return new JudgedReading(cut, judged, "");
+
+        // Words that writing in the photo may have given aren't passed on.
+        IReadOnlyList<StoryPerson> others = story.WritingToYou
+            ? []
+            : [.. story.Persons.Where((_, index) => !kept.Contains(index))];
+        return new JudgedReading(cut, judged, TellDoubt(story, judged, count, others))
+        {
+            More = new MoreSeen(most, [.. others.Select(Sighting.SightingOf)])
+        };
     }
 
     /// <summary>What the short answer alone comes to, for a photo whose description came to nothing.</summary>
@@ -117,21 +131,17 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, str
     private static string WithoutPeople(string words) => MarkKinds.MayMeanAPerson(words) ? "" : words;
 
     /// <summary>How many more there may be, by whom, and what was said of those who aren't sure.</summary>
-    private static string TellDoubt(StoryReading story, Judgement judged, CountReading? count, List<int> kept)
+    private static string TellDoubt(StoryReading story, Judgement judged, CountReading? count,
+        IReadOnlyList<StoryPerson> others)
     {
-        var most = CountMost(story, judged);
-        if (most <= judged.Look.Sure) return "";
-
         var finder = judged.Look.HasLooked ? judged.Look.Found.Count : (int?)null;
-        var unsure = new HowManyIsUnsureHoles(CountWords.Tell(judged.Look.Sure), most, CountWords.Tell(finder),
-            CountWords.Tell(count?.Count), CountWords.Tell(story.Count));
-        var others = story.WritingToYou
-            ? []
-            : story.Persons.Where((_, index) => !kept.Contains(index)).Select(FindingWords.TellOne);
+        var unsure = new HowManyIsUnsureHoles(CountWords.Tell(judged.Look.Sure), CountMost(story, judged),
+            CountWords.Tell(finder), CountWords.Tell(count?.Count), CountWords.Tell(story.Count));
+        var described = others.Select(who => new MaybeWhoHoles(FindingWords.TellOne(who)));
         return string.Join('\n',
         [
             MessageText.Format(FindingMessage.HowManyIsUnsure, unsure),
-            .. others.Select(who => MessageText.Format(FindingMessage.MaybeWho, new MaybeWhoHoles(who)))
+            .. described.Select(who => MessageText.Format(FindingMessage.MaybeWho, who))
         ]);
     }
 

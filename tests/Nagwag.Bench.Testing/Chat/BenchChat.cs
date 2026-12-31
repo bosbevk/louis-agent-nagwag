@@ -211,7 +211,8 @@ public sealed class BenchChat
             await RunHostAsync(model, settings, async host =>
             {
                 var chat = host.Services.GetRequiredService<ChatLines>();
-                ShowLine show = text => chat.TryShow(text, out var line) ? line.TryReplace : null;
+                ShowLine show = text =>
+                    chat.TryShow(text.Words, out var line) ? next => line.TryReplace(next.Words) : null;
                 await using var lines = told = new ToldLines(LineLimits.Default, show,
                     NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance);
                 using var looked = new TypedLines(Console.In, eye, () => Task.FromResult(now()), lines);

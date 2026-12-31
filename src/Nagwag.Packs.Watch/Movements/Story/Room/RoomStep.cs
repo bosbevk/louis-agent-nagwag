@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room;
 
@@ -10,6 +11,12 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, string Words)
 {
+    /// <summary>Whom or what it is about, for the sentences of the chat; none when it is about nobody.</summary>
+    internal RoomMember? Of { get; init; }
+
+    /// <summary>How they were then, as far as is known; none when it is about nobody.</summary>
+    internal Sighting? How { get; init; }
+
     /// <summary>Whether it is about a person, and not about an animal or a thing.</summary>
     public bool IsOfAPerson { get; init; }
 
@@ -30,11 +37,17 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
 
     /// <summary>
     /// Whether it matters enough to ask the person once more if they want to see: a person came, or more people are
-    /// counted.
+    /// counted. A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
     /// </summary>
     public bool AsksAgain =>
-        // A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
         Kind is StepKind.MorePeople || (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+
+    /// <summary>Whether the person still has to hear this of somebody.</summary>
+    internal bool IsOwedOfAPerson => IsOfAPerson && MustBeTold;
+
+    /// <summary>Whether a doubt about this one goes with it, so it needs no step of its own.</summary>
+    internal bool HasDoubtOf(RoomMember member) => Who == member.Name.Tell() && Kind is StepKind.Came
+        or StepKind.CameBack or StepKind.Unsure or StepKind.TurnedOutKnown;
 
     /// <summary>What kind of step it is, for a log say, and nothing a model said.</summary>
     public override string ToString() => $"{nameof(RoomStep)} {Enum.GetName(Kind)}";

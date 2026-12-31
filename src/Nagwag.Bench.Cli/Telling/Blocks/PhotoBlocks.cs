@@ -1,3 +1,4 @@
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
@@ -5,14 +6,14 @@ using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 namespace Nagwag.Bench.Cli.Telling.Blocks;
 
 /// <summary>
-/// Shows who says what of each photo: what every helper found under the photo's time and number, and the answer below
-/// that. A photo in which all see nobody is one short line.
+/// Shows who says what of each photo: one row for each helper, and the answer below them. Of a photo in which all see
+/// nobody only that is said, behind what the sensor noticed.
 /// </summary>
 /// <param name="say">Where a line goes.</param>
 /// <param name="clock">The time, and the person's own time of day.</param>
 internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
 {
-    /// <summary>How long a photo's first line waits for the other answer, which decides what shape it has.</summary>
+    /// <summary>How long a photo's first row waits for the other answer, which decides what shape it has.</summary>
     internal static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(3);
 
     /// <summary>How many photos are remembered, since an answer may come some photos later.</summary>
@@ -23,12 +24,16 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
     private readonly BlockWords _words = new(clock);
     private int _numbers;
 
-    /// <summary>Takes in what a helper found, and shows it as soon as the photo's shape is known.</summary>
+    /// <summary>
+    /// Takes in what a helper found, and shows it as soon as the photo's shape is known. What a helper finds later in
+    /// the same photo gets no row of its own.
+    /// </summary>
     public void Take(HelperFinding finding)
     {
         lock (_gate)
         {
             var block = Find(finding.PhotoAt) ?? Begin(finding.PhotoAt);
+            if (finding.Sees is HelperSight.Somebody) block.Who = WhoIsThere.Somebody;
             if (finding.Who is HelperName.PersonFinder)
             {
                 block.Finder = finding;
@@ -36,12 +41,15 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
                 return;
             }
 
+            if (block.Model is not null) return;
+
+            block.Model = finding;
             var isFirst = !block.IsShown;
-            if (isFirst && _words.TellNobody(block.At, block.Head.Number, block.Finder, finding) is { } nobody)
+            if (isFirst && BlockWords.TellNobody(block.Finder, finding) is { } nobody)
             {
                 block.EndWaiting();
-                block.IsShown = true;
-                say(nobody, offer: null);
+                (block.IsShown, block.Who) = (true, WhoIsThere.Nobody);
+                say(nobody, offer: null, head: block.Head with { EndsNotice = true });
                 return;
             }
 
@@ -64,7 +72,10 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
             if (news.Why is not null || news.PhotoAt is not { } at || Find(at) is not { } block) return false;
 
             ShowWaiting(block);
-            say(BlockWords.TellAnswer(news, said), offer, news, block.Head);
+            var answer = BlockWords.TellAnswer(news, said);
+            // A doubt under a photo of nobody is the other way round: somebody may be there after all.
+            var isDoubt = block.Who is WhoIsThere.Nobody && answer.Voice is not ChatVoice.Sure;
+            say(answer with { Leaves = isDoubt ? WhoIsThere.Somebody : block.Who }, offer, news, block.Head);
             return true;
         }
     }
@@ -75,12 +86,19 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
         lock (_gate) _blocks.ForEach(block => block.EndWaiting());
     }
 
+    /// <summary>
+    /// The other answer takes long. Whoever the finder sees is shown now, and anything else waits on, since it is no
+    /// news by itself.
+    /// </summary>
     private void ShowLate(Block block)
     {
-        lock (_gate) ShowWaiting(block);
+        lock (_gate)
+        {
+            if (block.Finder?.Sees is HelperSight.Somebody) ShowWaiting(block);
+        }
     }
 
-    /// <summary>Shows the first line of a photo that still waits for the other answer.</summary>
+    /// <summary>Shows the first row of a photo that still waits for the other answer.</summary>
     private void ShowWaiting(Block block)
     {
         if (block is { Waiting: not null, Finder: { } finder }) Show(block, BlockWords.TellFound(finder));
@@ -90,14 +108,19 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
     {
         block.EndWaiting();
         block.IsShown = true;
-        say(rows, offer: null, head: block.Head);
+        var found = new ChatText(rows)
+        {
+            Hangs = true,
+            Leaves = block.Who
+        };
+        say(found, offer: null, head: block.Head with { People = block.CountPeople() });
     }
 
-    private Block? Find(DateTimeOffset at) => _blocks.Find(block => block.At == at);
+    private Block? Find(DateTimeOffset at) => _blocks.Find(block => block.Head.PhotoAt == at);
 
     private Block Begin(DateTimeOffset at)
     {
-        var block = new Block(at, _words.HeadOf(at, ++_numbers));
+        var block = new Block(_words.HeadOf(at, ++_numbers));
         _blocks.Add(block);
         if (_blocks.Count > MostKept)
         {
@@ -109,15 +132,25 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
     }
 
     /// <summary>One photo, and how much of it the person read.</summary>
-    private sealed class Block(DateTimeOffset at, PhotoHead head)
+    private sealed class Block(PhotoHead head)
     {
-        public DateTimeOffset At => at;
         public PhotoHead Head => head;
         public HelperFinding? Finder { get; set; }
+        public HelperFinding? Model { get; set; }
         public bool IsShown { get; set; }
+
+        /// <summary>Who is in it, going by all that was found so far.</summary>
+        public WhoIsThere Who { get; set; }
 
         /// <summary>What ends the wait for the other answer; none while nothing waits.</summary>
         public ITimer? Waiting { get; set; }
+
+        /// <summary>How many people all who answered see; none when nobody does, or when they don't agree.</summary>
+        public int? CountPeople()
+        {
+            int?[] counts = [.. new[] { Finder, Model }.OfType<HelperFinding>().Select(one => one.People).Distinct()];
+            return counts is [> 0 and var people] ? people : null;
+        }
 
         public void EndWaiting()
         {

@@ -1,4 +1,4 @@
 namespace Nagwag.Bench.Cli.Messages.Awake.Blocks.Holes;
 
-/// <summary>Who gives the answer about a photo, and what they say.</summary>
-public sealed record AnswerRowHoles(string Who, string Said);
+/// <summary>What the person is told of a photo they may ask to see.</summary>
+public sealed record AnswerRowHoles(string Said);

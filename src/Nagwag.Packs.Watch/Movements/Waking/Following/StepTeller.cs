@@ -1,8 +1,10 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -31,8 +33,11 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>What the person was told of already, by whomever.</summary>
     private readonly HashSet<RoomStep> _told = [];
 
-    /// <summary>What the program told them of this look; empty while it said nothing.</summary>
+    /// <summary>What the program told them of this look, as an AI reads it; empty while it said nothing.</summary>
     private string _said = "";
+
+    /// <summary>The same as the person reads it.</summary>
+    private string _read = "";
 
     /// <summary>Whether the visit heard of what matters in this look, which it does once.</summary>
     private bool _isWeighed;
@@ -61,6 +66,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         NoteWhatMatters();
         var due = ListDue();
         if (due.Count > 0) teller.TellSeesAgain(movementAt);
+        TellMaybeMore(movementAt, moved, due);
         while (due.Count > 0)
         {
             var fits = Math.Max(1, Enumerable.Range(1, due.Count)
@@ -142,12 +148,33 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     }
 
     /// <summary>Whether these words hold anything that the program didn't tell.</summary>
-    private bool AddsTo(string words) => _said.Length == 0 || ComparedWords.SayMore(words, _said);
+    private bool AddsTo(string words) => _said.Length == 0 || ComparedWords.SayMore(words, $"{_said} {_read}");
+
+    /// <summary>
+    /// When everybody in the photo just came and more may be there, one line tells of them all, and nothing more is
+    /// said of the doubt.
+    /// </summary>
+    private void TellMaybeMore(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> due)
+    {
+        var came = due.FindAll(step => step is { IsOfAPerson: true, Kind: StepKind.Came } && step.At == look.InRoom.At);
+        if (look.More is not { } more || came.Count == 0 || came.Count != look.InRoom.People.Count) return;
+
+        var words = SeveralWords.TellMaybeMore([.. came.Select(step => step.How!)], more.Others, more.Most);
+        TellInOneLine(movementAt, moved, came, words);
+        parts.Story?.Judge?.Maybes.NoteTold(look.Seen.Seen!);
+        due.RemoveAll(came.Contains);
+    }
 
     /// <summary>One line of the program's own, which offers the photo.</summary>
-    private void TellInOneLine(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> steps)
+    /// <param name="movementAt">When the movement began.</param>
+    /// <param name="moved">What moved that it was for.</param>
+    /// <param name="steps">What it tells.</param>
+    /// <param name="unsure">Its words when they hold a doubt; left out, the room has them.</param>
+    private void TellInOneLine(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> steps,
+        string? unsure = null)
     {
         var (seen, words) = (look.Seen, StepWords.Tell(steps));
+        var plain = unsure ?? room.TellPlainly(steps);
         // The program's words point at nothing by a letter, so only people get a box.
         var offered = new OfferedPhoto(seen.Seen!, seen.Marks?.KeepTold(""), seen.MostPeople, seen.Names!.Count);
         var hasPhoto = parts.Offered.TryKeep(offered);
@@ -155,11 +182,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         visit.NoteTold(seen.MostPeople);
         var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
         {
-            Steps = words
+            Steps = plain,
+            IsUnsure = unsure is not null
         };
         teller.Tell(news, hasPhoto ? offered : null);
         _told.UnionWith(steps);
-        _said = $"{_said} {words}";
+        (_said, _read) = ($"{_said} {words}", $"{_read} {plain}");
         room.NoteTold(look.InRoom with { Untold = steps }, words, clock.GetUtcNow());
         parts.Log.Write(movementAt, AwakeLogMessage.ToldSteps);
     }

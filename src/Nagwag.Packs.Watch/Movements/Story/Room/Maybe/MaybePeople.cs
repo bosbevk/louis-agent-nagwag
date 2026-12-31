@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Room;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -102,7 +103,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
             foreach (var one in before.Except(seen))
             {
                 if (sure.Any(one.IsAt) || one.IsAmong(look)) EndAsAPerson(one, look);
-                else if (!look.Found.Any(one.IsAt) && one.Miss(look)) EndAsGone(one);
+                else if (!look.Found.Any(one.IsAt) && one.Miss(look)) EndAsGone(one, look);
             }
         }
     }
@@ -168,6 +169,12 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
         lock (_gate) _all.ForEach(one => one.NoteTold());
     }
 
+    /// <summary>The person read of whoever may be in this photo in other words.</summary>
+    public void NoteTold(EyePhoto photo)
+    {
+        lock (_gate) _all.FindAll(one => ReferenceEquals(one.Photo, photo)).ForEach(one => one.NoteTold());
+    }
+
     /// <summary>The person asked for quiet, so nothing of until now is told any more.</summary>
     public void Hush()
     {
@@ -230,9 +237,12 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
             _sure = new MaybeLine(one.Tell(RoomMessage.SeesAPerson, RoomMessage.SeesSomebodyElse), look.Photo);
     }
 
-    private void EndAsGone(MaybePerson one)
+    private void EndAsGone(MaybePerson one, WeighedLook look)
     {
         _all.Remove(one);
+        // Those it was counted with are told of as gone too, and that says it of all of them.
+        if (one is { WasTold: true, IsOneMoreOfSome: true } && look.SeesNobody) return;
+
         _gone.Add(one.WasTold
             ? MessageText.Format(RoomMessage.MaybeGone)
             : one.Tell(RoomMessage.MaybeWasThere, RoomMessage.MaybeElseWasThere));

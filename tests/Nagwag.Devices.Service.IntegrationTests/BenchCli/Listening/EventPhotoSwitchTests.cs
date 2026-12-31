@@ -71,7 +71,8 @@ public class EventPhotoSwitchTests
             Assert.That(ReadLog(),
                 Does.Match($@"\[INFO\] {ByItself}[\dT:.-]+Z: the camera was asked, but no photo arrived\."));
             // This plain screen writes nothing until the chat next does, so all that waited is one text with counts.
-            Assert.That(written, Does.Match(@"\d\d:\d\d:\d\d Photos that didn't open since \d\d:\d\d:\d\d: 2\.\r?\n" +
+            Assert.That(written, Does.Match(@"\n! \d\d:\d\d:\d\d  Photos that didn't open " +
+                                            @"since \d\d:\d\d:\d\d: 2\.\r?\n" +
                                             @" +The motion sensor and the radar noticed something 2 times from "));
             Assert.That(written, Does.Not.Contain("by itself").And.Not.Contain("open by themselves"));
         });
@@ -165,7 +166,7 @@ public class EventPhotoSwitchTests
         {
             Assert.That(eye.Camera.PicturesAsked, Is.Zero);
             Assert.That(ReadLog(), Does.Contain("Z: not asked for, since no photo can be opened here."));
-            Assert.That(written.Split("The motion sensor and the radar noticed something."), Has.Length.EqualTo(2),
+            Assert.That(written.Split("The motion sensor and the radar noticed something"), Has.Length.EqualTo(2),
                 written);
         });
     }

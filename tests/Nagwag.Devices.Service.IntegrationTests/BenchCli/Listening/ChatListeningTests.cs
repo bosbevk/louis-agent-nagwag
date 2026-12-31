@@ -68,7 +68,7 @@ public class ChatListeningTests
             Assert.That(ReadLog(), Does.Match(
                 @"\[INFO\] The Eye noticed something at \d{4}-\d\d-\d\dT[\d:]{8}\.\d{3}Z, by the motion sensor\."));
             Assert.That(written.Split('\n').Where(line => line.Contains("noticed")),
-                Has.One.Items.And.All.Match(@"\d\d:\d\d:\d\d The motion sensor noticed something\.\r?$"));
+                Has.One.Items.And.All.Match(@"^\* \d\d:\d\d:\d\d  The motion sensor noticed something\r?$"));
             Assert.That(model.Requests, Is.Zero);
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });
@@ -103,7 +103,7 @@ public class ChatListeningTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on."));
-            Assert.That(written, Does.Contain("The motion sensor and the radar noticed something."));
+            Assert.That(written, Does.Contain("The motion sensor and the radar noticed something"));
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });
     }

@@ -36,7 +36,7 @@ public sealed class WalkingTests
         Assert.Multiple(() =>
         {
             Assert.That(visit.Rig.Calls, Has.Count.EqualTo(5));
-            Assert.That(visit.Steps, Is.EqualTo((string[])["Man 1 is there: on the left, sitting, types."]));
+            Assert.That(visit.Steps, Is.EqualTo((string[])["Somebody is sitting on the left."]));
             Assert.That(steps.Select(look => look.Select(step => step.Kind)), Is.EqualTo(new StepKind[][]
             {
                 [StepKind.Came], [StepKind.Posture, StepKind.Does],

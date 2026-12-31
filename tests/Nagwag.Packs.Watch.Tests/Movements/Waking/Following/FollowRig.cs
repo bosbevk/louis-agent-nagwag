@@ -126,6 +126,13 @@ internal sealed class FollowRig : IAsyncDisposable
         Somebody("man", "hoodie", "types", "sitting", man, "left"),
         Somebody("woman", "dress", "reads", "sitting", woman, "right"));
 
+    /// <summary>One man, whom the reader wrote down twice.</summary>
+    public static string TwoAlike()
+    {
+        var man = Somebody("man", "hoodie", "types", "sitting", null, "left");
+        return Picture(man, man);
+    }
+
     /// <summary>The man of <see cref="AMan"/> at his typing, and beside him another in other clothes.</summary>
     public static string TwoMen() => Picture(
         Somebody("man", "hoodie", "types", "sitting", 1, "left"),

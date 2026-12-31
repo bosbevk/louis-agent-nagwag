@@ -52,7 +52,10 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         if (SingleQuestion.IsIn(args) || _told is not null) return;
 
         // The words a person types are answered on an Eye with no sensor too.
-        _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
+        _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>())
+        {
+            AwaitsPhotos = Awake is not null && pack.Spotter is not null
+        };
         if (sensors is NoticingSensors.None) return;
 
         _awake = Awake is null

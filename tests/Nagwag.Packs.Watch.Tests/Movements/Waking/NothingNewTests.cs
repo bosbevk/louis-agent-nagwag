@@ -101,9 +101,9 @@ public sealed class NothingNewTests
         DateTimeOffset first = default, last = default;
         rig.Model = async (_, _) =>
         {
-            first = rig.MoveAfterSeconds(5, NoticingSensors.Radar);
-            rig.MoveAfterSeconds(10, NoticingSensors.MotionSensor);
-            last = rig.MoveAfterSeconds(10, NoticingSensors.Radar);
+            first = rig.MoveAfterSeconds(3, NoticingSensors.Radar);
+            rig.MoveAfterSeconds(3, NoticingSensors.MotionSensor);
+            last = rig.MoveAfterSeconds(3, NoticingSensors.Radar);
             rig.FindNothingNew(PeopleSeen.None);
             await rig.SayAsync("A man sits at the desk.");
         };
@@ -132,8 +132,14 @@ public sealed class NothingNewTests
             room.Task.Wait(TimeSpan.FromSeconds(20));
             return room.Task;
         };
-        for (var movement = 0; movement < 25; movement++) rig.MoveAfterSeconds(4);
-        rig.Clock.Advance(TimeSpan.FromSeconds(30));
+        // All within the ten seconds a line is held.
+        for (var movement = 0; movement < 25; movement++)
+        {
+            rig.Clock.Advance(TimeSpan.FromMilliseconds(300));
+            rig.Move();
+        }
+
+        rig.Clock.Advance(TimeSpan.FromSeconds(1));
         room.SetResult(true);
         await rig.UntilWokenAsync(2);
         rig.Lines.GiveUp();
