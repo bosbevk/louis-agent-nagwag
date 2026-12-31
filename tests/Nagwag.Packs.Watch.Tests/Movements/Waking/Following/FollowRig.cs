@@ -197,6 +197,7 @@ internal sealed class FollowRig : IAsyncDisposable
            "changed":"","cannot_see":""}
           """;
 
-    private int CountEnds(string end) =>
+    /// <summary>How many looks ended with this in the log.</summary>
+    public int CountEnds(string end) =>
         Rig.Log.Lines.Count(line => line.Text.Contains(end, StringComparison.Ordinal));
 }

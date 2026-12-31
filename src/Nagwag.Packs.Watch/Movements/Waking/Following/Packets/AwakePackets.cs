@@ -96,7 +96,7 @@ internal sealed class AwakePackets
             // Quiet asked for right before the look began has its token already behind it, so it is asked by itself.
             if (_quiet.IsNow || _teller.Money.IsOutOfCredit) return;
 
-            var offer = new PacketOffer(photo, new BurstStills(photo, _clock), movementAt, eventAt,
+            var offer = new PacketOffer(photo, new BurstStills(photo, _clock, packetQuiet), movementAt, eventAt,
                 () => Volatile.Read(ref _sensorStops) != sensorStops ||
                       _teller.Signs.Sensors is not SensorsNow.Notices, packetQuiet);
             runner.Offer(offer);

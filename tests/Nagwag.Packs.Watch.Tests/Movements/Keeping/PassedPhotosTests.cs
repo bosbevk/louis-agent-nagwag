@@ -12,6 +12,7 @@ using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Tests.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Keeping;
@@ -71,6 +72,59 @@ public sealed class PassedPhotosTests : IPhotoKeeper
         await visit.UntilEndedAsync("quiet was asked for", 1);
 
         Assert.That((_kept.Count, visit.Reader.Asks.Count), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>
+    /// Quiet stops a photo that lands before the look's or the burst's own stop has heard of it, also when quiet is
+    /// lifted again by then. It goes to no model and isn't kept.
+    /// </summary>
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task APhotoThatLandsBeforeTheStopHearsOfQuiet_GoesNowhere(bool isOfABurst, bool isLifted)
+    {
+        await using var burst = new PacketBurstRig();
+        var (visit, still) = (burst.Follow, TimeSpan.FromMilliseconds(70));
+        visit.Rig.Passed.Keeper = this;
+        if (isOfABurst)
+        {
+            await burst.MoveAsync();
+            await burst.PassAsync(5);
+            await burst.UntilPausedAsync();
+        }
+
+        // The sensors still notice something during a burst, so a look of its own follows once quiet is lifted.
+        var allowed = (isOfABurst, isLifted) switch
+        {
+            (true, true) => 2,
+            (true, false) => 1,
+            _ => 0
+        };
+        visit.Camera.StillTakes = still;
+        if (isOfABurst) await burst.PassAsync(1);
+        else visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Clock.Runs(still), "The still on its way");
+        // Whoever hears of quiet last is told first, so this one keeps every stop waiting.
+        using var stopsMayHear = new ManualResetEventSlim();
+        using var first = visit.Rig.Passed.Quiet.Hushed.Register(stopsMayHear.Wait);
+        try
+        {
+            visit.Rig.Watch.SetQuiet(true);
+            visit.Camera.StillTakes = TimeSpan.Zero;
+            if (isLifted) visit.Rig.Watch.SetQuiet(false);
+            if (allowed == 2) await visit.Rig.UntilAsync(() => visit.Rig.TurnsCounted == allowed, "The next look");
+            visit.Rig.Clock.Advance(still);
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count > allowed ||
+                (visit.CountEnds("quiet was asked for") > 0 && visit.Reader.Asks.Count == allowed), "The photo's end");
+        }
+        finally
+        {
+            stopsMayHear.Set();
+        }
+
+        Assert.That((_kept.Count, visit.Reader.Asks.Count), Is.EqualTo((allowed, allowed)));
+        if (allowed == 2) Assert.That(visit.Camera.Asks, Is.EqualTo(9), "the next look took a photo of its own");
     }
 
     /// <summary>One photo is kept once however often it is passed, and one that a stop came before never is.</summary>

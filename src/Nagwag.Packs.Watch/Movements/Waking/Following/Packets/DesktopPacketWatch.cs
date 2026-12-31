@@ -93,6 +93,8 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
         async Task InterpretAsync(VisitPacket packet, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            // Quiet itself too: the token hears of it later, and a newer look may have begun after it by then.
+            quiet.ThrowIfCancellationRequested();
             // Nothing is booked for a packet no model can be asked about.
             if (!action.CanRead(story) || action.MakeQuestion(packet) is not { } question)
             {
