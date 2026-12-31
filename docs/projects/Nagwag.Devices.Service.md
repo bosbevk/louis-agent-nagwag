@@ -51,7 +51,8 @@ state, the generation and lease that keep work inside its state, the ledger of w
 and the controller that puts them all to work, the lights among them. The gate comes last, which lets a caller's tool
 in only in a state that allows it, and its action, which for the lights is their *on* or their *off*. The lights have
 no part of their own: their turn is told with the start in part 1, their reading in part 12, the controller's own
-lighting in part 16 and their tool in part 18. The types and the settings come after it, to look things up.
+lighting in part 16 and their tool in part 18. Part 19 tells two parts for a watch that stand ready and that nothing
+in the running service uses yet. The types and the settings come after it, to look things up.
 
 ## How it works
 
@@ -2193,6 +2194,81 @@ the resources it guards.
 *Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
 [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md).
 
+### 19. A watch: a permission that runs out, and photos kept for a moment
+
+Nothing in the running service makes these two parts yet. No tool, resource or setting reaches them, and the camera
+opens and closes as if they weren't there.
+
+The first is `WatchLease`, the rule for how long a program on another computer may keep the camera open. It works as a
+lease: a permission that ends by itself. The program asks again and again with `Renew`, and 10 seconds after it last
+asked the watch is over. So a program that dies never leaves the camera open. There is no way to stop a watch early,
+since all programs share the one lease and one of them could close the camera on another.
+
+Asking never opens the camera. `Renew` only notes that somebody asked, and answers what the Eye's last look gave. The
+Eye itself looks, with `Look`, and hands it what holds at that moment. Only that look ever changes the answer to open, so
+a program that asks in the middle of a heat stop can't open the camera by it. The first answer to a new watch may
+therefore still say `not_renewed`.
+
+Asking isn't enough either. The camera may open only when the Eye's own sensors noticed something in the last 10
+seconds, and an open watch ends once five minutes pass without a new sign, however often somebody asks. `Read` takes
+each reading of the sensors, with only the halves that count. A sensor that is broken or can't be counted gives no sign,
+and it never means that nobody is there: when the radar's word doesn't count, the answer is `sensors_not_counted`, not
+`no_sign`. The heat sensor's quiet alone gives the same answer.
+
+One sensor that says yes for hours may be a loose wire, so one alone may do less than two, which `WatchSigns` keeps. Both
+sensors within 10 seconds of each other begin the five minutes again each time. One alone opens the camera too, but it
+gets those five minutes once and nothing renews them. After that the answer is `one_sensor_alone` until both have noticed
+something again. It costs something: with one sensor broken, or somebody only the radar sees, a watch ends after five
+minutes and doesn't come back until both sensors notice something.
+
+The heat and the Eye's state come first, and `WatchConditions` holds both. A camera stopped by its heat is `stopped`
+whatever else is true, and so is one nobody can tell the heat of. One slowed by its heat is `slowed`, and only a camera
+that is `open` may be kept open. When it is held back because a thermometer can't be read, the reason is `heat_unread` and
+never `heat`. To open again after a stop, a refusal by the Eye's state or a slowing, the watch needs a fresh sign. Every
+answer says since when it holds, by the Eye's time of day. That clock can be set meanwhile, so `SinceUtc` is no way to
+count how long something lasted.
+
+The second part is `KeptPictures`, a bounded queue in memory. It draws its own `StartName`, and each photo gets the next
+number of it as it comes in. A photo is given to a reader only once its strip is on it. One worker takes the photos in
+turn with `TryTakeForStrip` and hands each back with `FinishStrip`, or says with `NoteStripFailed` that it couldn't. When
+the photos pass 12 MiB together, the oldest goes. A photo also goes after ten minutes, by a timer, with nobody asking.
+
+A read ends before the first photo that has no strip yet, so a reader never steps over one. That is why a photo may not
+wait long for its strip. At most four wait, beside the one being drawn. When a fifth comes, the one that waited longest
+goes, told as `strips_behind`, so strips that are a little slower than the camera cost some photos and not all of them. A
+photo with no strip 15 seconds after it came goes as `strip_failed`, by the timer, whether a worker has it or not.
+
+`FrameStrip` draws one photo at a time, and one that finds the turn taken comes back without a strip and with
+`WasTurnTaken` set. For the queue that is no failure: the photo waits again, and keeps the time it came. The worker must
+pause before it takes the next, or it would spin until the turn is free. A drawn photo that isn't the one with that
+number, by the moment it was taken, is told as `strip_failed` and never given.
+
+A reader asks for all after the number it had last, and gets at most four, with the numbers in between that have no
+photo and why. Reading removes nothing, so an answer that got lost is asked for again. A photo that was due and never
+taken gets a number as well, by `NoteMissing`, so each loss is counted. At most a hundred separate gaps are kept with
+their reasons. Past that the oldest ones that touch are told together as `reason_forgotten`, and the count stays exact.
+Gaps with a photo between them can't be told together, so there can be more of them until those photos go. The count ends
+with the start: photos nobody had read when the service starts again are lost, and nothing counts them.
+
+It follows the rules of `FrameStore`, the store behind a picture's address, where they fit, and differs in four ways.
+Its room is 12 MiB and not 16, it has no limit on how many photos, no photo with settings of its own goes first, and it
+tells a photo's age by the steady clock, not the time of day. Its limits are in code, in `KeptLimits`, and no setting
+changes them.
+
+Whoever brings the two into the running service has six things to keep, since neither part can see to them itself. One
+loop looks at the lease at least once a second and closes the camera when it isn't `open`, because the lease only
+answers. The sensors' halves reach `Read` only through `PresenceEvidence`, which knows which of them count. The 12 MiB
+hold the photos alone, so the memory for drawing a strip and for answers on their way out comes on top. One read runs at a
+time, and its answer has a cap in bytes. Photos leave the Eye only through `resources/read`, with a rule of their own in
+`ReadGate`. And the setting that switches a watch on is off by default.
+
+*Decided in:* [decision record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) and
+[decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), and by the rule of
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) that a device's limits live in its own code.
+That a watch may keep the camera open by such a permission is approved by Louis on 31 December 2026, not in the record
+yet. That one sensor's word alone does so only within limits in the code is approved by Louis on 26 December 2026, not in
+the record yet either.
+
 ## Structure
 
 This is the place to look things up. Older write-ups call `DeviceHost` by its earlier name, `DeviceService`.
@@ -2336,6 +2412,13 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Speech/SpeechOptions.cs` | The `Speech` section, bound strictly, and `ToLimits()`, the speaker's limits from it |
 | `Speech/SpeechOptionsValidator.cs` | Refuses at the start each of the four settings outside its range |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
+| `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its three times in code, `HoldsFor`, `OpensWithin` and `GoesOnWithoutASign`; made by nothing yet |
+| `Camera/Watching/WatchSigns.cs` | What the sensors' signs still allow: `MayOpen` and `MayGoOn`, with both together, or with one alone, which has its five minutes once |
+| `Camera/Watching/WatchConditions.cs` | What comes before a watch: the camera's `Heat`, a `CameraHeatReply` with its stage and reason, none when nobody can tell, and `IsAllowedByState` |
+| `Kept/KeptPictures.cs` | A watch's photos in memory, each under its number of its own `Start`: `Add`, `NoteMissing`, `TryTakeForStrip`, `FinishStrip`, `NoteStripFailed`, `ReadAfter(after, most)` and `TotalBytes`; made by nothing yet |
+| `Kept/KeptLimits.cs` | How much it keeps, in code: 12 MiB, ten minutes, four photos in one read, a hundred gaps, four photos waiting for a strip and 15 seconds to get it |
+| `Kept/KeptShot.cs`, `KeptPicture.cs`, `KeptGroup.cs` | A photo as it comes in, with what was known then; the same with its strip and its `KeptFacts`; and what one read gives: the start, the photos, the gaps, the number read up to and the first still held |
+| `Kept/Holding/` | `HeldPhoto`, one photo in the queue, `StripStage`, how far it is on its way to its strip, and `KeptGaps`, the places without a photo |
 | `Frames/FrameId.cs` | A picture's capture id: 128 random bits, written as 22 URL-safe characters, read back only from that exact form |
 | `Frames/FrameLimits.cs` | How much the store keeps, 20 pictures, 16 MiB in all, ten minutes each unless set, made by `Create`, and the range each of the three may take |
 | `Frames/Keeping/PhotosOptions.cs` | The `Photos` section, bound strictly, and `ToLimits()`, the store's limits from it |
@@ -2349,7 +2432,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Frames/FrameAddress.cs` | A picture's address on this device, its template, and reading one back only when it rebuilds to itself |
 | `Frames/FrameResource.cs` | The pictures through `resources/read`, listed under the contract's `camera_frame`: an address of its own read from the store, anything else answered by `ResourceNotFound` |
 | `Frames/Strip/FrameStrip.cs` | Puts the strip under a photo, by `PutOnAsync(frame, calledAt, token)`, for `CameraTools`, which takes `NoteCall()` as each call comes in. With no words to put there, since nobody knows the time zone, every photo goes without. One is drawn at a time, on a thread of its own, and a photo that comes while the turn is taken goes without at once, as does one whose call has no time left. After 2 seconds, or what is left, the drawing is told to stop and the photo comes as it was; the turn goes back only when the painter has really ended. A failed drawing, a failure around it such as a timer that can't be made, a photo over 3 MiB or a picture more than 128 KiB larger than its photo gives the very same photo too, and a call that ends gets its cancellation |
-| `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the two sizes with the times, whose `FindWaitAfter(sinceTheCall)` says how long a strip may still take, if at all |
+| `Frames/Strip/IStripPainter.cs`, `PaintedStrip.cs`, `FrameWithStrip.cs`, `StripLimits.cs` | The port a painter fills and what it gives; the photo that comes out, with `HasStrip`, `WasTurnTaken` when it has none only because another was being drawn, how many of its rows are the strip's and the photo's, and `WriteReply()`, the contract's `StripReply` of it; and the two sizes with the times, whose `FindWaitAfter(sinceTheCall)` says how long a strip may still take, if at all |
 | `Frames/Strip/StripLog.cs` | Tells each reason for no strip once, a warning, and once that photos have it again; a log that fails holds no photo back. A turn already taken is no fault and isn't told |
 | `Frames/Strip/Words/` | `StripWords`, the photo's time in words and whether the camera is pretend, and `StripLabel`, which makes them for one zone from the photo's own time, cut to the minute, always in English: "24 December 2026, 14:35" |
 | `Messages/Strip/` | `StripMessage`, the log's lines about the strip, which name an error by its kind alone and tell nothing of a picture or its time; its hole in `Holes/` |
@@ -2931,6 +3014,22 @@ deadline and is asked for once. Those that break are told once a streak and the 
 nothing to prove runs none. A picture past its deadline keeps the module down after a health check, until the trial
 after the rest comes back. A late still that comes back whole proves nothing, and a trial is still owed. A question
 that breaks is told once a streak, and the runner looks on.
+
+`WatchLeaseTests`, in `Camera/Watching/`, holds the watch's rule on a clock the test moves: over ten seconds after it
+was last renewed, never open without a sign, over after five minutes without one though it is renewed, and heat and the
+Eye's state before all of it. It holds that a sensor that doesn't count is neither a sign nor quiet, that looking renews
+nothing and asking opens nothing, that after a stop or a refusal an old sign opens nothing, that a watch that ran out
+needs a new sign, since when each answer holds, and that a time of day set back makes nothing longer. `WatchSignsTests`
+holds what one sensor alone may do: one that says yes for a day has the camera open for five minutes of it. Both work
+through `WatchScene`.
+
+The `Kept/` tests hold a watch's photos, through `KeptScene`. `KeptPicturesTests` holds what a reader gets: a full queue
+drops the oldest and names the first still held, a repeated read gives the same again, and a photo whose strip isn't
+drawn, or failed, is never given. `KeptRoomTests` holds the room and the time, that a strip that comes too late changes
+nothing, and that nobody holds a gone photo's bytes. `KeptStripsTests` holds what a slow, busy, stuck or mixed-up drawing
+costs. `KeptLockTests` holds one call in the middle, on `HeldClock`, and sees every other wait for it. `KeptRacesTests`
+lets a camera, a strip worker and several readers run at once, and holds that every reader hears of every number exactly
+once, as a photo or as a loss.
 
 `PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
 on for 3 seconds. The Eye's own look at how lit the scene is waits until that program has gone, and starts none of its

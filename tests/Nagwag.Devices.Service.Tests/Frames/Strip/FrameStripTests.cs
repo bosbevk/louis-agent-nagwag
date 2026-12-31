@@ -59,7 +59,7 @@ public sealed class FrameStripTests
         var without = await rig.PutOnAsync(second);
         held.Set();
 
-        AssertIsWithout(without, second);
+        AssertIsWithout(without, second, wasTurnTaken: true);
         Assert.Multiple(async () =>
         {
             Assert.That((await first).HasStrip, Is.True);
@@ -87,7 +87,7 @@ public sealed class FrameStripTests
         await rig.RunOutOfTimeAsync(rig.PutOnAsync(FrameStripRig.Photo()));
 
         var next = FrameStripRig.Photo();
-        AssertIsWithout(await rig.PutOnAsync(next), next);
+        AssertIsWithout(await rig.PutOnAsync(next), next, wasTurnTaken: true);
         Assert.That(rig.Painter.Calls, Is.EqualTo(1), "a second drawing ran beside the late one");
 
         held.Set();
@@ -205,7 +205,13 @@ public sealed class FrameStripTests
         return FrameStripRig.Painted;
     }
 
-    /// <summary>The very photo that went in came out, and it says that it has no strip.</summary>
-    private static void AssertIsWithout(FrameWithStrip given, Contract.Camera.CameraFrame photo) =>
-        Assert.That(given, Is.EqualTo(new FrameWithStrip(photo, 0, 0)));
+    /// <summary>
+    /// The very photo that went in came out, and it says that it has no strip, and whether another photo had the turn.
+    /// </summary>
+    private static void AssertIsWithout(
+        FrameWithStrip given, Contract.Camera.CameraFrame photo, bool wasTurnTaken = false)
+    {
+        var without = new FrameWithStrip(photo, 0, 0) { WasTurnTaken = wasTurnTaken };
+        Assert.That(given, Is.EqualTo(without));
+    }
 }
