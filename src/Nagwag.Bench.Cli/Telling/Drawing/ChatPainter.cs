@@ -1,6 +1,7 @@
 using System.Text;
 using Nagwag.Bench.Cli.Telling.Drawing.Answers;
 using Nagwag.Bench.Cli.Telling.Drawing.Answers.Waiting;
+using Nagwag.Bench.Cli.Telling.Drawing.Room;
 using Nagwag.Bench.Cli.Telling.Drawing.Slips;
 using Nagwag.Bench.Cli.Typing.Answering;
 
@@ -41,15 +42,13 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     private readonly Lock _gate = new();
     private readonly LineSlips _slips = new();
     private readonly ChatRows _rows = new(new ChatColours(hasColour));
+    private readonly RoomOverYou _room = new();
 
     /// <summary>What was written of the framework's mark, until what follows says whose it is.</summary>
     private string _begun = "";
 
     /// <summary>Whether rows of ours stand last on the screen.</summary>
     private bool _isUnderRows;
-
-    /// <summary>Whether an empty row of ours stands right over "You:".</summary>
-    private bool _hasRoom;
 
     /// <summary>Whether what a person and the AI said stands last on the screen, and no event.</summary>
     private bool _isAfterTalk;
@@ -69,7 +68,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     private AnswerRows Answer =>
         field ??= new AnswerRows(screen, new ChatColours(hasColour), () => (findWidth(), FindHeight()), ShowDue);
 
-    private AnswerReader Reader => field ??= new AnswerReader(screen, Answer);
+    private AnswerReader Reader => field ??= new AnswerReader(screen, Answer, ShowDue);
 
     private HeldTexts Held => field ??= new HeldTexts(clock, OnTime);
 
@@ -224,7 +223,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     /// <summary>Shows a warning that is due, and has the answer go on after it.</summary>
     private void ShowDue()
     {
-        if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking) return;
+        if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking || Answer.Sign.IsAtBar) return;
 
         foreach (var held in Held.TakeWarnings()) DrawRows(held.Text);
         Answer.Resume();
@@ -235,7 +234,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     {
         _isAfterTalk |= Answer.Interrupt();
         // The framework has just gone back to where "You:" began, so the empty row is the one above.
-        if (_hasRoom && findWidth() is not null) screen.Write(BackOverRoom);
+        if (_room.IsRightAbove && findWidth() is not null) screen.Write(BackOverRoom);
         // What an answer cut off from the lines above it says its own time.
         if (_isAfterTalk && text is { Hangs: true, Alone: { } alone })
             text = text with { Words = alone, Hangs = false };
@@ -243,7 +242,8 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
         if (_isAfterTalk && !rows.StartsWith(Environment.NewLine, StringComparison.Ordinal))
             screen.Write(Environment.NewLine);
         screen.Write(rows);
-        (_isUnderRows, _hasRoom, _isAfterTalk) = (true, false, false);
+        (_isUnderRows, _isAfterTalk) = (true, false);
+        _room.Forget();
     }
 
     /// <summary>Writes what isn't ours: an answer in its rows, and all else with an empty row over "You:".</summary>
@@ -260,25 +260,23 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
         {
             // The framework's line breaks go too, so the answer stands right under the question.
             Answer.Open(hasGap: Held.IsAnswering && !_isAfterTalk);
-            (Held.IsAnswering, _isAfterTalk, _isUnderRows, _hasRoom) = (true, true, false, false);
+            (Held.IsAnswering, _isAfterTalk, _isUnderRows) = (true, true, false);
+            _room.Forget();
             return;
         }
 
         // In a window the person's Enter has ended their row already. A file has only what is written.
         if (text is PlainAnswerStart) text = $"{(findWidth() is null ? "\n" : "")}{AnswerRows.Label}";
-        text = text.Replace(RichYou, $"{ChatColours.Time}{You}", StringComparison.Ordinal);
+        text = text.Replace(RichYou, $"{ChatColours.Time}{You}", StringComparison.Ordinal)
+            .Replace(ScreenCodes.Grey, ChatColours.Quiet, StringComparison.Ordinal);
         var words = ScreenCodes.FindWords(text);
         if (_isUnderRows && text.AsSpan(words).StartsWith(You, StringComparison.Ordinal))
         {
             screen.Write(Environment.NewLine);
-            _hasRoom = true;
-        }
-        else if (text.Contains('\n'))
-        {
-            // The person's row has ended, or goes over several, so the empty one can't be found again.
-            _hasRoom = false;
+            _room.Put();
         }
 
+        _room.Follow(text);
         if (words < text.Length) _isUnderRows = false;
         screen.Write(text);
     }

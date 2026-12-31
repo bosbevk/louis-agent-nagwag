@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Tests.Photos.Streaming;
@@ -22,7 +24,10 @@ internal sealed class StreamRig : IAsyncDisposable
     /// <summary>One in which nothing moved yet.</summary>
     /// <param name="isFast">Whether the person switched the fast photos on.</param>
     /// <param name="atOnce">How many packets the model reads at once.</param>
-    public StreamRig(bool isFast = true, int atOnce = 1)
+    /// <param name="detector">What looks at each photo as it comes; left out, nothing does.</param>
+    /// <param name="judge">What has a person finder look before the model; left out, the model looks alone.</param>
+    public StreamRig(bool isFast = true, int atOnce = 1, DesktopPacketInput? detector = null,
+        Func<AwakeRig, PhotoJudge>? judge = null)
     {
         var limits = WakeLimits.Default with
         {
@@ -30,7 +35,8 @@ internal sealed class StreamRig : IAsyncDisposable
             PacketsAtOnce = atOnce,
             NextLookAfter = TimeSpan.FromSeconds(LaterSeconds)
         };
-        Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, stream: Open);
+        Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, packetInput: detector,
+            judge: judge, stream: Open);
         Queue.Still = Follow.Camera.Still;
     }
 

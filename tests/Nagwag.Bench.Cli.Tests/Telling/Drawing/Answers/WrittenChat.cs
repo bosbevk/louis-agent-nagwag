@@ -18,6 +18,7 @@ internal sealed class WrittenChat : IDisposable
     private readonly StringWriter _screen = new();
     private readonly List<Action> _later = [];
     private bool _isAsking;
+    private string _colour = Plain;
 
     /// <summary>One in a window of this many cells and rows.</summary>
     public WrittenChat(int width = 60, int height = 40)
@@ -36,6 +37,9 @@ internal sealed class WrittenChat : IDisposable
 
     /// <summary>Where the program puts a line of its own.</summary>
     public ShowLine Show { get; }
+
+    /// <summary>What stands in the row under what the person types or waits for; none as it starts.</summary>
+    public string Bar { get; init; } = "";
 
     /// <summary>All that was written, codes too.</summary>
     public string Raw => _screen.ToString();
@@ -90,6 +94,7 @@ internal sealed class WrittenChat : IDisposable
     public void Ask()
     {
         Write(Plain, Accent, "You: ", Plain);
+        if (Bar.Length > 0) WriteLast("You: ");
         _isAsking = true;
         foreach (var act in _later.ToList()) act();
         _later.Clear();
@@ -98,14 +103,21 @@ internal sealed class WrittenChat : IDisposable
     /// <summary>The person types this, and the AI begins to answer.</summary>
     public void Type(string line)
     {
+        // With each key the whole row is written again, and Enter takes the bar away.
+        if (Bar.Length > 0)
+        {
+            WriteLast("You: ", line);
+            Write("\r", "\e[0J", Accent, "You: ", Plain);
+        }
+
         Write($"{line}{Environment.NewLine}");
         _isAsking = false;
         Painter.BeginAnswer();
-        Write(Accent, "\nAssistant\n", Plain);
+        Write(Accent, "\nAssistant\n");
     }
 
     /// <summary>Pieces of the answer as they come from the model.</summary>
-    public void Answer(params string[] pieces) => Write(pieces);
+    public void Answer(params string[] pieces) => Write([Plain, .. pieces]);
 
     /// <summary>A line about a tool, in its colour and the rest of it in grey.</summary>
     public void TellTool(string start, string rest, string colour = Grey) =>
@@ -114,7 +126,7 @@ internal sealed class WrittenChat : IDisposable
     /// <summary>The turning sign while the chat waits for the model, taken away again.</summary>
     public void Wait(bool isOver = true)
     {
-        Write(Accent, "⠋", Plain, " Thinking");
+        WriteLast("⠋", " Thinking");
         if (isOver) Write("\r", "\e[0J");
     }
 
@@ -125,10 +137,16 @@ internal sealed class WrittenChat : IDisposable
         Ask();
     }
 
-    /// <summary>Writes these as they are, one by one.</summary>
+    /// <summary>Writes these one by one, but a colour that is on already isn't written again.</summary>
     public void Write(params string[] pieces)
     {
-        foreach (var piece in pieces) Painter.Write(piece);
+        foreach (var piece in pieces)
+        {
+            if (piece == _colour) continue;
+
+            if (piece is Accent or Plain or Grey) _colour = piece;
+            Painter.Write(piece);
+        }
     }
 
     /// <inheritdoc />
@@ -142,7 +160,19 @@ internal sealed class WrittenChat : IDisposable
     {
         if (_isAsking) Write("\r", "\e[0J");
         Write(Accent, "* ", Plain, $"{slip}{Environment.NewLine}");
-        if (_isAsking) Write(Accent, "You: ", Plain);
+        if (_isAsking) WriteLast("You: ");
         return _ => false;
+    }
+
+    /// <summary>
+    /// The last row in the place of the one before it, with the bar under it. The row is then written once more, which
+    /// is how the framework puts the cursor back in it.
+    /// </summary>
+    private void WriteLast(string start, string rest = "")
+    {
+        if (Bar.Length > 0) Write("\r", "\e[0J");
+        Write(Accent, start, Plain, rest);
+        if (Bar.Length > 0)
+            Write(Environment.NewLine, Grey, Bar, Plain, "\r", "\e[1A", Accent, start, Plain, rest);
     }
 }

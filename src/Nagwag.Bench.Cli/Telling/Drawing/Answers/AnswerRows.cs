@@ -86,7 +86,8 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
         _word.Clear();
         _sentence.Take();
         _again = [];
-        Ink = ChatColours.Said;
+        // The framework writes a colour only when it changes, and the one of "Assistant" is still on.
+        Ink = ChatColours.Helper;
     }
 
     /// <summary>The answer is over: its last word is written and its last row ended.</summary>

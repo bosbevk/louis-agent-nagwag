@@ -11,8 +11,6 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.Fast;
 [NonParallelizable]
 public class BarBesideChatTests
 {
-    private const string ToldInTheChat = "3 photos were lost: the disk was full.";
-
     /// <summary>The bar and the chat tell of the same lost photos, and the bar of as many as came.</summary>
     [Test]
     public async Task TheBarAndTheChat_TellTheSameNumbers()
@@ -24,7 +22,7 @@ public class BarBesideChatTests
             await UntilAsync(() => disk.Came >= 9, "The ninth photo");
             eye.Presence.Sense(Reading(someone: false));
 
-            await UntilAsync(() => woken.Lines.Contains(ToldInTheChat), "The loss in the chat",
+            await UntilAsync(() => woken.Lines.Any(IsTheLoss), "The loss in the chat",
                 () => string.Join(" | ", woken.Lines));
             await UntilAsync(() => bar.Line.EndsWith(LostOf(disk.Came)), "The loss in the bar", () => bar.Line);
 
@@ -61,7 +59,7 @@ public class BarBesideChatTests
             eye.Presence.Sense(Reading(someone: false));
             await PassAsksAsync(eye, 2);
             woken.Type("listen");
-            await UntilAsync(() => woken.Lines.Contains(ToldInTheChat), "The loss after quiet",
+            await UntilAsync(() => woken.Lines.Any(IsTheLoss), "The loss after quiet",
                 () => string.Join(" | ", woken.Lines));
             Assert.That(bar.Line, Does.Contain($"Photos lost: {LosingKeeper.Lost} of "));
         }, disk);
@@ -94,6 +92,10 @@ public class BarBesideChatTests
             Assert.That(longest, Is.LessThan(TimeSpan.FromSeconds(4)));
         }, disk);
     }
+
+    /// <summary>Whether this is the chat's line on the lost photos, which has the time before its words.</summary>
+    private static bool IsTheLoss(string line) =>
+        line.EndsWith("  3 photos were lost: the disk was full.", StringComparison.Ordinal);
 
     /// <summary>The bar's words on the photos, of which this many came.</summary>
     private static string LostOf(int came)

@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
@@ -13,6 +14,35 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
 /// </summary>
 public sealed class StreamedStoringTests
 {
+    /// <summary>A photo has to be on the disk before the person finder is asked about it.</summary>
+    [Test]
+    public async Task AStreamedPhoto_IsStored_BeforeTheFinderLooks()
+    {
+        var looks = 0;
+        var finder = new DesktopPacketInput(Checkpoints: 3, TimeSpan.FromMinutes(5), (_, _) =>
+        {
+            Interlocked.Increment(ref looks);
+            return Task.FromResult(VisitSubject.Person);
+        });
+        await using var rig = new StreamRig(detector: finder);
+        var (disk, clock) = (KeepIn(rig), rig.Follow.Rig.Clock);
+        var written = new TaskCompletionSource<LossCause?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await rig.MoveAsync();
+        var (stored, before) = (disk.Kept.Count, looks);
+        disk.Write = () => written.Task;
+
+        rig.Queue.Take();
+        await rig.Follow.Rig.UntilAsync(() => clock.Runs(TimeSpan.FromMilliseconds(500)), "The queue's pause");
+        clock.Advance(TimeSpan.FromMilliseconds(500));
+        await rig.Follow.Rig.UntilAsync(() => disk.Kept.Count > stored, "The write");
+        await Task.Delay(50);
+        var whileItWrote = looks;
+        written.SetResult(null);
+        await rig.Follow.Rig.UntilAsync(() => looks > before, "The finder's look");
+
+        Assert.That(whileItWrote, Is.EqualTo(before));
+    }
+
     /// <summary>
     /// A new movement gets its photos while a model still reads those of the one before, and their packets are read
     /// after each other.

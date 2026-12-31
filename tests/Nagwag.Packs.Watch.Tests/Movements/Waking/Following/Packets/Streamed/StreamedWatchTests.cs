@@ -1,7 +1,13 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Kept;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
 
@@ -115,6 +121,32 @@ public sealed class StreamedWatchTests
             Assert.That((rig.Queue.Asks, rig.Queue.Reads), Is.EqualTo((asks, reads)));
             Assert.That(rig.Ends.Single(), Does.Contain("Stills taken: 7."));
         });
+    }
+
+    /// <summary>A packet goes to the model after its wait for a slow finder, unless quiet came meanwhile.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task QuietDuringTheFindersLook_KeepsThePacketFromTheModel(bool isQuiet)
+    {
+        PretendSpotter finder = null!;
+        await using var rig = new StreamRig(judge: awake =>
+        {
+            finder = new PretendSpotter(awake.Clock);
+            var book = new StillBook(finder, new LocalTracker(new TrackLimits(), awake.Clock));
+            return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(awake.Log), awake.Clock);
+        });
+        await rig.MoveAsync();
+        finder.TakesToLook = TimeSpan.FromMinutes(5);
+        var (looks, asks) = (finder.Asked.Count, rig.Follow.Reader.Asks.Count);
+        await rig.TakeAsync(7);
+        await rig.Follow.Rig.UntilAsync(() => finder.Asked.Count > looks, "The finder's look at the packet");
+
+        rig.Follow.Rig.Watch.SetQuiet(isQuiet);
+        rig.Follow.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
+        if (!isQuiet) await rig.UntilAskedAsync(asks + 1);
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+        Assert.That(rig.Follow.Reader.Asks.Count, Is.EqualTo(isQuiet ? asks : asks + 1));
     }
 
     /// <summary>With the setting off, or while it is quiet, the Eye's queue is never even opened.</summary>

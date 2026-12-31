@@ -128,6 +128,24 @@ public sealed class JudgedLookTests
         Assert.That((rig.Verdicts[0].Verdict, rig.Verdicts[0].Maybes), Is.EqualTo((PersonVerdict.Person, 1)));
     }
 
+    /// <summary>Quiet asked for while the finder still looks keeps the photo from the reader.</summary>
+    [Test]
+    public async Task QuietDuringTheFindersLook_KeepsThePhotoFromTheReader()
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Finder.TakesToLook = TimeSpan.FromMinutes(5);
+        var (clock, waits) = (rig.Follow.Rig.Clock, SpotLimits.Default.LookWaits);
+        rig.Follow.Rig.MoveAfterSeconds(3);
+        await rig.Follow.Rig.UntilAsync(() => clock.Runs(waits) && rig.Finder.Asked.Count == 1, "The finder's look");
+
+        rig.Follow.Rig.Watch.SetQuiet(true);
+        rig.Follow.Rig.Watch.SetQuiet(false);
+        clock.Advance(waits);
+        await Task.Delay(100);
+
+        Assert.That(rig.Follow.Reader.Asks.Count, Is.Zero);
+    }
+
     /// <summary>In quiet nothing reaches the finder or the reader.</summary>
     [Test]
     public async Task InQuiet_NoPhotoReachesTheFinder()

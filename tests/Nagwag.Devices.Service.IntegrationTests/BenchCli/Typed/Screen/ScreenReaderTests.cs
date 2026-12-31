@@ -20,7 +20,7 @@ public class ScreenReaderTests
     /// <summary>A whole turn, from after the typed line to the next prompt, with one question in it.</summary>
     private const string OneQuestion = $"""
 
-        Orbi:I need to see where it faces first. {Prompt}is not a prompt here.
+        Orbi: I need to see where it faces first. {Prompt}is not a prompt here.
 
           > eye_camera_capture_frame
             done: <outside-text kind="tool-result" name="eye_camera_capture_frame" boundary="0f">
@@ -35,7 +35,7 @@ public class ScreenReaderTests
     /// <summary>Two questions, the second right after the answer to the first, as two orders in one line do.</summary>
     private const string TwoQuestions = $"""
 
-        Orbi:  ? Run eye_camera_set_pan degrees=0{Answers}  ? Run eye_camera_set_tilt degrees=0{Answers}{Ran}
+        Orbi:   ? Run eye_camera_set_pan degrees=0{Answers}  ? Run eye_camera_set_tilt degrees=0{Answers}{Ran}
           > eye_camera_set_tilt degrees=0
         Both done.
 
@@ -98,7 +98,7 @@ public class ScreenReaderTests
         const string reading = "  ? Run eye_motion_get_presence ? [y] yes, [a] yes for this chat, [n] no: ";
         List<string> answered = [];
 
-        await ReadAsync($"\nOrbi:{reading}  ? Run speak a=1{Answers}", answered);
+        await ReadAsync($"\nOrbi: {reading}  ? Run speak a=1{Answers}", answered);
 
         Assert.That(answered, Is.EqualTo(new[] { "eye_motion_get_presence", "speak a=1" }));
     }
@@ -108,7 +108,7 @@ public class ScreenReaderTests
     public async Task ColourCodes_AreNotRead()
     {
         const string coloured =
-            $"\nOrbi:\e[90mHm\e[0mm.\n  ? Run \e[1;33mspeak a=1\e[0m{Answers}\e[90m  > speak a=1\n\nYou\e[0m: ";
+            $"\nOrbi: \e[90mHm\e[0mm.\n  ? Run \e[1;33mspeak a=1\e[0m{Answers}\e[90m  > speak a=1\n\nYou\e[0m: ";
         List<string> answered = [];
 
         var turn = await ReadAsync(coloured, answered);
@@ -152,7 +152,7 @@ public class ScreenReaderTests
     [TestCase("    may have run, eye_camera_set_pan degrees=10: it stopped before its answer came.")]
     public async Task AResult_IsNeverTheModelsWords(string result)
     {
-        var turn = await ReadAsync($"\nOrbi:Both asked.\n{result}\nIt is done.\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: Both asked.\n{result}\nIt is done.\n\n{Prompt}");
 
         Assert.That(turn.Words, Is.EqualTo("Both asked.\nIt is done."));
     }
@@ -162,7 +162,7 @@ public class ScreenReaderTests
     [TestCase("    done with that, so here it is: it faces 10.")]
     public async Task TheModelsOwnLine_StaysItsOwn(string line)
     {
-        var turn = await ReadAsync($"\nOrbi:Look.\n{line}\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: Look.\n{line}\n\n{Prompt}");
 
         Assert.That(turn.Words, Does.Contain("it faces 10."));
     }
@@ -171,18 +171,18 @@ public class ScreenReaderTests
     [Test]
     public async Task AClosedScreen_HasEnded()
     {
-        var turn = await ReadAsync("\nOrbi:Good");
+        var turn = await ReadAsync("\nOrbi: Good");
 
         Assert.Multiple(() =>
         {
             Assert.That(turn.HasEnded, Is.True);
-            Assert.That(turn.Text, Is.EqualTo("\nOrbi:Good"));
+            Assert.That(turn.Text, Is.EqualTo("\nOrbi: Good"));
         });
     }
 
     /// <summary>A turn the chat broke off is told from one in which the model only writes about an error.</summary>
-    [TestCase($"\nOrbi:\nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
-    [TestCase($"\nOrbi:Error: that is what it said.\n\n{Prompt}", false)]
+    [TestCase($"\nOrbi: \nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: Error: that is what it said.\n\n{Prompt}", false)]
     public async Task ATurnThatBrokeOff_IsKnown(string screen, bool failed) =>
         Assert.That((await ReadAsync(screen)).HasFailed, Is.EqualTo(failed));
 
@@ -193,7 +193,7 @@ public class ScreenReaderTests
     [Test]
     public async Task AQuestionInsideASentence_IsNone()
     {
-        var turn = await ReadAsync($"\nOrbi:It would ask   ? Run speak a=1{Answers}and wait.\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: It would ask   ? Run speak a=1{Answers}and wait.\n\n{Prompt}");
 
         Assert.That(turn.Asked, Is.Empty);
     }
@@ -202,7 +202,7 @@ public class ScreenReaderTests
     /// After a typed line comes a reply, or the program's own answer to a command. What is left of an earlier reply is
     /// neither.
     /// </summary>
-    [TestCase("pan to 5", "\nOrbi:Done.\n\n", true)]
+    [TestCase("pan to 5", "\nOrbi: Done.\n\n", true)]
     [TestCase("/usage", "\nSession usage: 2 requests\n\n", true)]
     [TestCase("pan to 5", " and then you wait.\n\n", false)]
     [TestCase("pan to 5", "\n\n", false)]

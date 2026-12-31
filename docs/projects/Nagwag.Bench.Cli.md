@@ -1038,6 +1038,11 @@ It looks for a change once a second and is drawn again only for one. The framewo
 in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
 pipe and a single question have no such line, and nothing else changes there.
 
+The framework puts that line under "You:", and under the sign that turns while Orbi thinks, and then goes back up to
+where you type. The painter follows the cursor there with `RoomOverYou`, so an event still takes the place of the empty
+row over "You:", and `TurningSign` writes its row again with the line under it. A warning never comes between the two: it
+waits until both stand. The painter gives the line the chat's own grey, since the framework's is hard to read there.
+
 ### 14. The AI that is woken
 
 Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
@@ -1336,6 +1341,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
 | `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
+| `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
@@ -1550,7 +1556,8 @@ tests, that the real program stops when the file or the model's server isn't the
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
-counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `WatchPhotoCountTests`
+counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
+`Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `WatchPhotoCountTests`
 holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests' `BenchCli/Awake/Fast/`, holds
 on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet` stops both, and that the line waits
 for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`, holds what you read of a refused Eye.

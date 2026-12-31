@@ -1,8 +1,15 @@
+using System.Globalization;
+
 namespace Nagwag.Bench.Cli.Telling.Drawing.Answers;
 
 /// <summary>Reads the codes for the terminal that stand between the framework's words.</summary>
 internal static class ScreenCodes
 {
+    /// <summary>
+    /// The framework's colour for what stands behind the chat, such as the bar. On our background it is hard to read.
+    /// </summary>
+    public const string Grey = "\e[90m";
+
     /// <summary>Where the code that begins here ends: after its first letter, as in "\e[36m".</summary>
     public static int FindEnd(string text, int at)
     {
@@ -18,11 +25,15 @@ internal static class ScreenCodes
         return at;
     }
 
+    /// <summary>How many rows up this code takes the cursor, as "\e[2A" does two; none for anything else.</summary>
+    public static int CountRowsUp(string code) =>
+        code is ['\e', '[', .. var rows, 'A'] && int.TryParse(rows, CultureInfo.InvariantCulture, out var up) ? up : 0;
+
     /// <summary>The one of our colours that means the same as this one of the framework's sixteen.</summary>
     public static string FindInk(string code) => code switch
     {
         "\e[36m" => ChatColours.Helper,
-        "\e[90m" => ChatColours.Quiet,
+        Grey => ChatColours.Quiet,
         "\e[33m" or "\e[31m" => ChatColours.Unsure,
         _ => ChatColours.Said
     };
