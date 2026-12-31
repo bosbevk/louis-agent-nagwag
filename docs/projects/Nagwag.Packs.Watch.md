@@ -35,8 +35,10 @@ The story below first follows the read of the Eye, from the address to the answe
 the bytes. After that it tells how a sentence is asked for, how a voice says it can't, what the pretend one does, how a
 voice is chosen, how the settings that choose it are checked, who speaks when, how Azure's voice is asked, and how Piper's
 is. Then come three parts for the tools: one puts a photo in front of a person, one has it read as well, and one says
-how warm the Eye is. The last three are how a movement is noticed, the photo it can open by itself, and the one door for
-what the chat says by itself. The table after them is the place to look things up.
+how warm the Eye is. Then come how a movement is noticed, the photo it can open by itself, and the one door for what the
+chat says by itself. The last two are about the spotter, which draws boxes round people and animals, and the tracker,
+which says which box is still the same one a moment later. The table after
+them is the place to look things up.
 
 *Decided in:* [decision record 0021](../adr/0021-speech-is-made-on-the-main-computer.md) and
 [the framework's ADR 0027](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0027-engine-identities-and-packs.md).
@@ -1538,11 +1540,123 @@ sensor that joins a movement keeps to that movement, and so does the photo that 
 the log. The next ask of the Eye waits until `tell` returns, so it must be quick, and the bench's chat only puts the news
 in a queue there.
 
+### 19. Boxes round people and animals
+
+What is here is the shape a spotter keeps, with a pretend one behind it. The real one, with a model, is
+[its own library](Nagwag.Spotter.RfDetr.md). No program uses either of them yet.
+
+A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
+and `LookAsync` is how you ask. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
+it took it, if it said. A part of a photo is refused, since a box is told in shares of the whole view.
+
+You also say how carefully to look, with `SpotterCare`. `AllPieces` asks for the whole view and every piece of it, and is
+what you get unless you say otherwise. `NextPiece` asks for the whole view and the next piece in turn, for photos that
+come less than a second apart, so that together they cover the view.
+
+The answer carries your number back, so a late one can't land on another photo. It is `Spotted`, with its boxes and the
+care it looked with, or `NotSpotted`, with why it couldn't look. They are two types on purpose: whoever asks has to tell
+them apart, so a failure can't pass for an empty photo. Even `Spotted` with no box only says that none was found. It
+never says nobody is there.
+
+`Spotted` also says yes or no to `CallsForALook`: the spotter saw something too faint for a box that is worth a closer
+look. It tells no place, kind or score of it, so nobody can take it for a box.
+
+And it says in `Looked` where it looked. A quick look goes over the whole view roughly and over one part of it closely, so
+somebody small on the other side isn't found, and that says nothing about them. Each `LookedPlace` is a place with the
+narrowest box it can be trusted to find there. Ask `WouldShow` with a place, and you hear whether somebody standing there
+would likely have been found.
+
+Some spotters remember what stood still in earlier photos, so as not to ask about it each time. `Forget` clears that, for
+a new watch or a camera that was turned. A spotter that remembers nothing has nothing to write for it.
+
+A model gives a box as its four edges, and `SpottedBox.FromEdges` makes one of them. What reaches over the view is cut off.
+A side thinner than a hundredth of the view is widened to that and never dropped, since a thin box is somebody far away.
+An edge that isn't a number, edges in the wrong order, a box with no part in the view or a score outside 0 to 1 are
+refused.
+
+A spotter can be slow or hang, so `BoundedSpotter` goes round one. It lets one look run at a time. A second photo hears
+`Busy` at once, so nothing queues up. Each look gets a time, which whoever makes it gives. When that is up the answer is
+`TooSlow` and the look is told to stop. Some code can't be stopped halfway, so the place stays taken until the look really
+ends. Once it has run ten times its time the answer is `Stuck`, which a caller can tell from a busy moment. A look that
+throws is `Failed`, and the answer keeps what was thrown. A caller who leaves hears a cancel, which is no failure. A time
+of nothing or less, without end or over an hour is refused, since it would limit nothing. Letting the wrapper go takes no
+new look, asks the one that runs to stop and waits at most 2 seconds for it. It leaves the spotter inside to whoever made
+it.
+
+A look that hangs in somebody else's library never ends, and then the watch would be blind until the program starts again.
+`RecoveringSpotter` is for that, with the wrapper above inside it. You give it a spotter, a way to make another, and
+somebody to tell. When a look is `Stuck` it leaves that spotter behind and makes a new one beside the looks. Until that
+one is there each look is answered `Remaking`, at once. Making one may take 30 seconds, and one that fails is tried again
+after 10.
+
+What hangs can't be ended, so its thread and about half a gigabyte stay behind. That is why it stops: with three hanging it
+makes no other, and every look is answered `GivenUp`. If one of them ends after all, it is let go and there is room for a
+new one. Whoever you named hears each step once, as `RecoveryNews`: `Hung`, `Remade`, `NotMade` and `GivenUp`. If your
+method throws, as a log on a full disk might, the look still answers and the rest of the news is still told. It only
+notices when somebody asks for a look, so a watch has to go on asking.
+
+The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first, and calls for a look only when a test
+says so. A test can make it slow, make it throw, or make it deaf to being stopped. It keeps the numbers of the latest
+100 photos, and never a picture.
+
+### 20. The same one, from still to still
+
+The spotter looks at each still afresh, so it can't say that the person on the left now is the one from half a second ago.
+`LocalTracker` does that. You give `Follow` the spotter's answer and the clock's time when the still was taken, and you get
+a `TrackedStill` back, with a `LocalTrack` for everybody it holds. Each has a number that stays the same from still to
+still. No program uses it yet.
+
+That number is the tracker's own, and not a person's. It goes by boxes, where they are and when, and knows no face. A box
+near where a track last was, of the same kind, is that track. So somebody who arrives where another just left can take
+their number, and somebody who leaves and comes back later gets a new one. A number is never used twice.
+
+Where it may have got the wrong one, it keeps the number and doubts it. That is when two could be the same one, when the new
+box shares nothing with the old, when its height changed more than 1.3 times from the last time, or its width more than 1.5
+times since it was last doubted, when it was found again after more than four seconds, and when a look that would have shown
+it didn't in between. A doubt stays for as long as the track lasts. `DoubtedAt` holds the time of the still it was last
+doubted at, so you can ask whether it was doubted since you last read the photo whole.
+
+A track that isn't found in a still is held, and told as not seen. It ends after more than four seconds, but only at a look
+that would have shown it: one that went closely enough over the place where it last was. A look at the other side, or one
+that failed, says nothing about it. Past ten seconds it ends whatever was looked at, so none lives for ever unseen. The
+numbers of the ended ones are in `OutOfSight`, and that is all it means. It holds sixteen tracks at most, and people get a
+place before animals.
+
+`IsCertain` says whether the tracks stand for all the still could show. Its look covered the view, every box has a track and
+nothing faint asks for a look. Covering the view means that anybody at least 0.02 of it wide would likely have been found,
+wherever they stood. A look at every piece does that. A short look, at the whole view and one piece, doesn't, since somebody
+small in another part is too narrow for the whole view to show.
+
+A watch runs on short looks, so each still also says `WholeViewCoveredWithin`: how far back you must go for the close looks
+to cover the view between them. It promises that for anybody that wide, wherever they are, some look no older than that
+would likely have found them there. It doesn't promise that somebody who came into a part after its look has been seen. It
+is none when this still wasn't followed or didn't look at the whole view, when a box has no track, when something faint asks
+for a look, and until every part has had a close look in the last ten seconds. With the spotter's pieces taken in turn, half
+a second apart, it is two seconds once all five have had their turn.
+
+Don't read more into it than it says. The same number is not sure to be the same person. A track that isn't doubted can
+still have been swapped, since two who change places between stills, or one who steps into the spot another just left, look
+the same by their boxes. Certain is not "everybody in the photo is known". A number out of sight, or an empty list, is not
+somebody gone. And it knows nothing of what anybody does.
+
+So whoever uses it to leave out a read of the photo must still read the whole photo at any new number, any number out of
+sight, any doubt since the last whole read and any still that asks for a look or isn't covered lately enough. They also need
+a hard limit on the time since the last whole read, whatever the tracker says.
+
+Give it a still at least every 3.5 seconds or so. Past four seconds apart it doubts every track it finds again, for good, so
+a slower watch learns little from it. It takes one caller at a time. Two at once would spoil its tracks, and nothing in it
+stops them. `Clear` starts a new visit, and refuses every still taken before it. Call it too when the camera has turned,
+since the boxes and looks of before are of another view.
+
+The numbers it decides by are in `TrackLimits`: how far somebody may have gone, how much a box may change, how long a track
+is held, how close a look has to be. They are guesses and not yet measured on real stills. The view's shape is the
+camera's own. Each of the others may be set only toward more doubt and more new numbers, which cost a read.
+
 ## Structure
 
 What asks the Eye is in `Connection/`, `Health/` and `Photos/`, and what asks a model about a picture is in
 `Reading/`. What listens for a movement is in `Noticing/`, what opens a photo for one is in `Movements/`, and what
-decides what the chat says by itself is in `Telling/`. The voices
+decides what the chat says by itself is in `Telling/`. The spotter is in `Spotting/`, with the tracker. The voices
 are in `Speaking/`, but for the words a person reads, in `Messages/`, and the guides are in `skills/`.
 
 | File | What it is |
@@ -1686,6 +1800,15 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Speaking/Voices/Piper/PiperModelFiles.cs` | Where a voice's file belongs, `PathOf(options, voice)`, and what the file beside it says, `Find(options, voice)` |
 | `Speaking/Voices/Piper/PiperReaper.cs` | Ends a Piper and sees it gone, or keeps it: `EndAsync(child)` and `HoldsAChild` |
 | `Speaking/Voices/Pretend/PretendVoice.cs` | The pretend voice: a tone, what a test can set, and `Asked`, the latest 100, `MostKept`, each an `AskedVoice` |
+| `Spotting/ISpotter.cs`, `PhotoToSpot.cs` | What a spotter is, `LookAsync` and `Forget`, and the one whole photo it is handed |
+| `Spotting/SpotterCare.cs` | How much of a photo one look goes through |
+| `Spotting/BoundedSpotter.cs` | One look at a time, each within its time, round any spotter |
+| `Spotting/Recovery/` | `RecoveringSpotter`, which makes another spotter when one hangs, and `RecoveryNews`, what it tells |
+| `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
+| `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
+| `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
+| `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |
+| `Spotting/Tracks/Looks/CloseLooks.cs` | Where the looks of a visit went closely, and how far back they cover the view |
 | `Messages/PhotoTool/PhotoToolMessage.cs` | What the agent reads once it asked for a photo, ten answers, with the holes of three in `Holes/` |
 | `Messages/ViewTool/ViewToolMessage.cs` | What the agent reads once it asked what the camera sees, with the holes in `Holes/` |
 | `Messages/HealthTool/` | What the agent reads once it asked how the Eye is: the sentences, the parts' names and the reasons, with their holes in `Holes/` |
@@ -1701,7 +1824,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Messages/VoiceLog/VoiceLogMessage.cs` | The four lines in the log: made, failed, failed with a status, and a Piper that won't go, with the holes of the first three in `Holes/` |
 
 `Health/` and `Photos/` each use `Connection/`, never the other way round, and never each other. `Health/`'s tool uses its read
-alone. `Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
+alone. `Spotting/` uses `Reading/` for the photo and `Marks/` for how much two places overlap, takes the contract's
+`ViewArea`, and nothing in the pack uses it.
+`Photos/` uses `Reading/`, which knows of none of them, and both use `Outside/`. `People/` uses `Reading/` too, and
 `Reading/` never uses `People/`: it is handed a list and knows no names. `Marks/` uses neither: it is handed each
 person's name as words, and takes `Outside/` and the contract's `ViewArea`. None of these knows of the voices,
 and the voices know of none of them.
@@ -2101,6 +2226,20 @@ skip themselves where Piper isn't installed, so GitHub's check never proves that
 Piper, with
 `dotnet test tests/Nagwag.Devices.Service.IntegrationTests --filter "FullyQualifiedName~RealPiper"`.
 
+The spotter's tests are in `Spotting/`, on a clock the test moves. `BoundedSpotterTests` holds that a look which fails is
+never an empty list, each of its four reasons, that a caller who leaves hears a cancel, which times are refused, and that
+letting go stops the look and waits 2 seconds. `RecoveringSpotterTests` holds that a hung spotter is replaced and let go
+once when it ends, that it stops at the cap and says so, and that nothing goes untold.
+`SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract`, in
+`Nagwag.Packs.Watch.Testing`, holds what every spotter does, and `PretendSpotterTests` runs it over the pretend one.
+
+The tracker's tests are in `Spotting/Tracks/`, over boxes and seconds a test writes down, with no spotter and no picture.
+`LocalTrackerTests` holds who keeps a number, who gets a new one and who is doubted. `LocalTrackerTimeTests` holds what time
+does, and `LocalTrackerUnseenTests` that only a look which would have shown somebody counts against them, up to ten
+seconds. `LocalTrackerHiddenTests` holds that nobody new hides behind an old number: when a doubt comes, when a still is
+certain and how far back the view is covered. `TrackLimitsTests` holds how far each number may go. None of them shows that
+the numbers fit a real walk.
+
 ## Limits and plans
 
 The tests' photos all come from a pretend camera or a staged Eye. A photo is checked at its start, its end and its size, so
@@ -2136,6 +2275,9 @@ and over a socket on this computer. Only a run by hand asks the real Piper, so G
 and `StandInVoice` has had no real sound to give yet. That run was on Windows, and nobody has seen the real Piper start
 anywhere else. The check of the settings isn't given `PiperModelFiles` yet, so a wrong speaker or rate doesn't stop the
 start yet. The rate is looked at before each sentence. What comes next is in [the work log](../work-log.md).
+
+The tracker has only followed boxes a test wrote down, so its numbers are guesses until somebody measures them on real
+stills. No real spotter has hung here either: what replaces one was tried with pretend ones only.
 
 ## Related docs
 

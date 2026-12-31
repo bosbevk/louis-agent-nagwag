@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Cuts a place from a full-size JPEG and can lift its dark tones, and draws labelled boxes on a copy of one. Only
-       this library takes SkiaSharp. Of our projects it takes the contract alone, for a place in shares of a photo. -->
+  <!-- Cuts a place from a full-size JPEG and can lift its dark tones, draws labelled boxes on a copy of one, and
+       presses places of one into the squares of numbers a model takes. Only this library takes SkiaSharp. Of our
+       projects it takes the contract alone, for a place in shares of a photo. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Pictures</RootNamespace>
   </PropertyGroup>
