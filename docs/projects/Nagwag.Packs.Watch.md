@@ -1388,14 +1388,24 @@ never taken to mean that nobody was there. Sensors that can't be heard for a mom
 they don't end the photos.
 
 Six photos, and the one that closes the three seconds, make a packet, and the packet goes to the model as the same
-question as above. One packet is read at a time and one waits. When a newer one comes while one waits, the two become
-one: the newest photo, and six spread over all the time before it. The photos that found no place are counted. So a slow
-model reads less closely and never falls behind, and the memory it takes never grows. The answer may take 15 seconds, or
-as long as thinking needs. `WakeLimits.WordsWithin` doesn't shorten it here, since your words never wait for it.
+question as above. One packet is read at a time, and the others wait in memory. The newest always goes first, so the
+watch is never behind, and those that waited are read after it when there is time. The answer may take 15 seconds, or as
+long as thinking needs. `WakeLimits.WordsWithin` doesn't shorten it here, since your words never wait for it.
+
+At most twenty packets of a movement wait, which is a minute of photos. When one more comes, the two oldest become one:
+the newest photo of both, and six spread by their time over all that went before. The photos that found no place are
+counted. So of what waited longest a slow model reads less closely.
 
 Taking the photos and reading them each have a life of their own. A new movement gets its photos at once, also while a
-model still reads the last packet of the one before. `ReadingTurns` lets only one movement's packets be read at a time,
-and only the newest of the others waits.
+model still reads packets of the one before. `ReadingTurns` lets one packet at a time be read and gives the next turn to
+the newest movement that has one, so an older movement's packets wait until the newer one has none left. What waits is
+let go two minutes after its movement's last photo, with the time two answers may take on top. It is let go at once at
+quiet, another Eye, another visit while its photos still come, a provider without credit, and the end of the chat. The
+log counts those packets as dropped. Their photos are stored all the same.
+
+A packet that is read late never passes for what happens now. Its photos go to the model with the time each was taken,
+and its answer stands beside its own photo with the time it was read. It never takes the place of the chat's newest
+photo.
 
 The ordinary looks go on beside this and take the newest photo of the stream, as they do in a burst. Quiet, photos
 switched off, another Eye, the end of the chat and a provider without credit stop the asking for photos. Quiet, another
@@ -1406,6 +1416,10 @@ is slow. What it says holds no packet back.
 The Eye may say no, because it is too warm, can't tell how warm it is, doesn't have this switched on or is in a state
 that doesn't allow it. Then the watch goes on with single photos, as it does without the setting, and says why once in a
 chat. It asks again at a later look, a minute on when it was the warmth or the setting, else after ten seconds.
+
+An Eye with an older program than the PC's may leave out a fact of its photos that the watch needs, such as their age.
+Then none of them can be read. The watch stops asking at the first such answer, tells you to update the Eye, and goes on
+with single photos. It tries again a minute on.
 
 The log has the same line for its end as a burst, and a second one when photos were missing or left out, with how many
 and why. Here too, what the model says about a packet isn't told to you. It goes to the test recording and beside the
@@ -1647,9 +1661,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
-| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read |
-| `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns` lets one movement at a time be read, and `SinglePhotosInstead` remembers why the Eye gives none |
-| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPacket.cs` | Makes the packets of three seconds, and holds the one that waits, joined with a newer one by `EvenPick` |
+| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
+| `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns` lets one packet at a time be read, the newest movement's first, and `SinglePhotosInstead` remembers why the Eye gives none |
+| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
@@ -1971,7 +1985,8 @@ first word adds to the AI's and never holds it back or comes after it.
 showed and is no failure once that photo was read, `FormFaultTests` what the log keeps of a bad form, `PassedPhotosTests`,
 in `Movements/Keeping/`, which photos are handed over to be kept and which never are, `StoredPhotosTests`, beside it, that
 each is stored once as it comes in and never after quiet, and that each lost one is counted and told once,
-`StreamedStoringTests` the same for a whole movement with photos of the Eye's queue, and
+`StreamedStoringTests` the same for a whole movement with photos of the Eye's queue, `CatchUpTests` that what waited is
+read afterwards, the newest first, and not at all after a stop, and
 `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there
 may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an

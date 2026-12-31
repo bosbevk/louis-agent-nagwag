@@ -14,8 +14,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 /// has a model read them three seconds at a time. The ordinary looks go on beside it, and take the newest photo.
 /// </summary>
 /// <remarks>
-/// Producer and consumer: taking the photos in and reading them are two tasks with room for one packet between them, so
-/// photos go on coming however long a model thinks, those of the next movement too, and what waits never grows.
+/// Producer and consumer: taking the photos in and reading them are two tasks with room for a minute of packets between
+/// them, so photos go on coming however long a model thinks, those of the next movement too. The newest is read first
+/// and the rest after it, so the watch is never behind.
 /// </remarks>
 internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, StreamSource source, VisitAction action,
     TimeProvider clock)
@@ -25,9 +26,13 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
 
     private static readonly TimeSpan LookAtTheSensorsEvery = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long after a movement's photos what waited may still be read, beside its last packets.</summary>
+    private static readonly TimeSpan CatchUpWithin = TimeSpan.FromMinutes(2);
+
     private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, clock);
     private readonly SinglePhotosInstead _instead = new(parts, clock);
     private readonly ReadingTurns _turns = new();
+    private int _movements;
 
     /// <summary>What looks at each photo as it comes; none where the host has no detector.</summary>
     private readonly StillObserver? _observer = parts.PacketInput is { } input ? new StillObserver(input, clock) : null;
@@ -39,14 +44,16 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     {
         if (_instead.IsNow || !action.CanRead(story) || !offer.SensorsNotice()) return BurstRun.None;
 
-        var burst = new PacketBurst(Timeout.InfiniteTimeSpan, PacketReading.LongestFor(action, story), clock,
-            offer.Quiet, ending, offer.Stills)
-        { QuietChanges = offer.QuietChanges };
+        var readsWithin = PacketReading.LongestFor(action, story) + CatchUpWithin;
+        var burst = new PacketBurst(Timeout.InfiniteTimeSpan, readsWithin, clock, offer.Quiet, ending, offer.Stills)
+        {
+            QuietChanges = offer.QuietChanges
+        };
         // The detector has the newest photo. One it had no time for is counted and let go.
         var stills = Channel.CreateBounded<EyePhoto>(
             new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true },
             _ => burst.Tally.NoteNotLooked());
-        var waiting = new WaitingPacket();
+        var waiting = new WaitingPackets();
         var taking = new StreamTaking(parts, offer, burst, waiting, _observer is null ? null : stills.Writer,
             () => action.CanRead(story), clock);
         var taken = taking.RunAsync(_stream, _instead);
@@ -57,7 +64,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     /// <summary>
     /// Has the packets read, and writes down what all of it came to. Whether the model's provider had no money left.
     /// </summary>
-    private async Task<bool> FinishAsync(PacketOffer offer, PacketBurst burst, WaitingPacket waiting, Task taken,
+    private async Task<bool> FinishAsync(PacketOffer offer, PacketBurst burst, WaitingPackets waiting, Task taken,
         Task all)
     {
         var at = offer.First.TakenAt ?? clock.GetUtcNow();
@@ -110,67 +117,65 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     }
 
     /// <summary>
-    /// Has the packets read one after the other, once those of the movement before are, and only for a while after the
-    /// photos are over.
+    /// Has the packets read as they come, those that had to wait too, and after the last photo no longer than the burst
+    /// allows. What is left then is counted.
     /// </summary>
-    private async Task ReadAsync(WaitingPacket waiting, PacketReading reading, PacketBurst burst, Task taken)
+    private async Task ReadAsync(WaitingPackets waiting, PacketReading reading, PacketBurst burst, Task taken)
     {
-        var hasTurn = false;
-        try
-        {
-            hasTurn = await waiting.HasOneAsync(burst.Stop).ConfigureAwait(false) &&
-                      await _turns.BeginAsync(burst.Stop).ConfigureAwait(false);
-            if (hasTurn) await ReadInTurnAsync(waiting, reading, burst, taken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (burst.Stop.IsCancellationRequested)
-        {
-            // All of it was stopped.
-        }
-        catch
-        {
-            // With nobody left to read them, no more photos are taken.
-            await burst.EndStillsAsync(PacketEnd.Fault).ConfigureAwait(false);
-            throw;
-        }
-        finally
-        {
-            if (hasTurn) _turns.End();
-            // The last packet comes when the photos are over, and is counted too.
-            await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            if (waiting.TakeNow() is not null) burst.Tally.NoteDropped();
-        }
-    }
-
-    /// <summary>Has the packets read as they come, and after the last photo no longer than the burst allows.</summary>
-    private async Task ReadInTurnAsync(WaitingPacket waiting, PacketReading reading, PacketBurst burst, Task taken)
-    {
+        var movement = Interlocked.Increment(ref _movements);
         using var late = new CancellationTokenSource(Timeout.InfiniteTimeSpan, clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(burst.Stop, late.Token);
         var counting = CountDownAsync();
         try
         {
-            while (await waiting.TakeAsync(either.Token).ConfigureAwait(false) is { } packet)
-                await reading.ReadAsync(packet, either.Token).ConfigureAwait(false);
+            await ReadInTurnAsync(movement, waiting, reading, either.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (late.IsCancellationRequested)
+        catch (OperationCanceledException) when (either.IsCancellationRequested)
         {
-            // The last packets took too long.
+            // All of it was stopped, or the last packets took too long.
         }
         catch
         {
-            // The photos end first, since the countdown below waits for them.
+            // With nobody left to read them, no more photos are taken. The countdown below waits for their end.
             await burst.EndStillsAsync(PacketEnd.Fault).ConfigureAwait(false);
             throw;
         }
         finally
         {
+            // The last packet comes when the photos are over, and is counted too.
             await counting.ConfigureAwait(false);
+            while (waiting.TakeNow() is not null) burst.Tally.NoteDropped();
         }
 
         async Task CountDownAsync()
         {
             await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             late.CancelAfter(burst.ReadsWithin);
+        }
+    }
+
+    /// <summary>Has one packet after the other read, the newest of those that wait each time.</summary>
+    private async Task ReadInTurnAsync(int movement, WaitingPackets waiting, PacketReading reading,
+        CancellationToken stop)
+    {
+        Task? turn = null;
+        while (await waiting.HasOneAsync(stop).ConfigureAwait(false))
+        {
+            await (turn ?? _turns.BeginAsync(movement, stop)).ConfigureAwait(false);
+            try
+            {
+                // Taken only now, so one that came during the wait goes first.
+                if (waiting.TakeNow() is { } packet) await reading.ReadAsync(packet, stop).ConfigureAwait(false);
+            }
+            catch
+            {
+                _turns.End();
+                throw;
+            }
+
+            // In line again before the turn is given back, or an older movement would come in between.
+            turn = waiting.HasOne ? _turns.BeginAsync(movement, stop) : null;
+            _turns.End();
         }
     }
 }

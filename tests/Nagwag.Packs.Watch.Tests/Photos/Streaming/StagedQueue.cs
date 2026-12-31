@@ -40,6 +40,9 @@ internal sealed class StagedQueue(DeadlineClock clock)
     /// <summary>Whether every read hangs until it is given up.</summary>
     public bool Hangs { get; set; }
 
+    /// <summary>Whether the Eye's program is older, so what it says of its photos can't be read.</summary>
+    public bool IsOlder { get; set; }
+
     /// <summary>How long each read is on its way.</summary>
     public TimeSpan ReadTakes { get; set; }
 
@@ -161,6 +164,7 @@ internal sealed class StagedQueue(DeadlineClock clock)
         {
             Interlocked.Increment(ref queue._reads);
             if (queue.IsCut) throw new HttpRequestException();
+            if (queue.IsOlder) throw new OlderEyeException();
             if (queue.Hangs) await Task.Delay(Timeout.InfiniteTimeSpan, ending).ConfigureAwait(false);
             if (queue.ReadTakes > TimeSpan.Zero)
                 await Task.Delay(queue.ReadTakes, clock, ending).ConfigureAwait(false);

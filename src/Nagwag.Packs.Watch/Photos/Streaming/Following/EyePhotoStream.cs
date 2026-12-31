@@ -48,6 +48,12 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
                 _brokenOff = null;
                 return trouble;
             }
+            catch (OlderEyeException)
+            {
+                // Each further ask would keep its camera open for photos nobody can read.
+                _brokenOff = null;
+                return StreamTrouble.OlderEye;
+            }
             catch (Exception) when (!stop.IsCancellationRequested)
             {
                 // Whatever broke, the queue is still the Eye's, and the next line reads on from the same number.

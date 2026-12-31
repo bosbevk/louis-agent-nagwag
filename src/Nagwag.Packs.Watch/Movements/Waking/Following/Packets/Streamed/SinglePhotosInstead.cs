@@ -27,7 +27,8 @@ internal sealed class SinglePhotosInstead(AwakeParts parts, TimeProvider clock)
     /// </param>
     public void Begin(StreamTrouble why, bool isWanted)
     {
-        var isLong = why is StreamTrouble.NotOffered or StreamTrouble.TooWarm or StreamTrouble.WarmthUnread;
+        var isLong = why is StreamTrouble.NotOffered or StreamTrouble.OlderEye or StreamTrouble.TooWarm or
+            StreamTrouble.WarmthUnread;
         _rest = (clock.GetTimestamp(), isLong ? Long : Short);
         if (!isWanted || !_told.Add(why)) return;
 

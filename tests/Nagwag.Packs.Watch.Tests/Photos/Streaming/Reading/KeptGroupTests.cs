@@ -72,6 +72,20 @@ public sealed class KeptGroupTests
         Assert.Throws<PhotoFailedException>(() => KeptGroup.Of(answer, Queue, after: null));
     }
 
+    /// <summary>An older Eye leaves out a fact of each photo, which is told apart from a broken answer.</summary>
+    [TestCase("strip")]
+    [TestCase("ageMilliseconds")]
+    public void AFactThatIsMissing_IsAnOlderEye(string fact)
+    {
+        var facts = JsonSerializer.SerializeToNode(Reply([Facts(1)], [], upTo: 1), WatchWire.Options)!;
+        var wasThere = facts["pictures"]![0]!.AsObject().Remove(fact);
+        var text = new TextResourceContents { Uri = Queue.All, Text = facts.ToJsonString() };
+        var answer = new ReadResourceResult { Contents = [text, Picture(1)] };
+
+        Assert.Throws<OlderEyeException>(() => KeptGroup.Of(answer, Queue, after: null));
+        Assert.That(wasThere, Is.True);
+    }
+
     /// <summary>Only the queue of this very name, at an address written as ours, is read.</summary>
     [TestCase("camera_watch_photos", "nagwag://camera/front/watch{/start,place}", "front")]
     [TestCase("camera_watch_photos", "nagwag://camera/front/other{/start,place}", null)]

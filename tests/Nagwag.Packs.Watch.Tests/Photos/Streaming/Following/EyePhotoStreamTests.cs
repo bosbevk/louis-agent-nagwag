@@ -389,6 +389,20 @@ public sealed class EyePhotoStreamTests : IDisposable
         Assert.That((await run, _queue.Opened), Is.EqualTo((StreamTrouble.EyeLost, 10)));
     }
 
+    /// <summary>
+    /// An Eye whose program is too old to be read is let go at the first read, so its camera isn't kept open for
+    /// nothing.
+    /// </summary>
+    [Test]
+    public async Task AnOlderEye_IsLetGoAtOnce()
+    {
+        _queue.IsOlder = true;
+        var run = RunAsync();
+        await PassUntilDoneAsync(run);
+
+        Assert.That((await run, _queue.Reads, _queue.Asks), Is.EqualTo((StreamTrouble.OlderEye, 1, 1)));
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

@@ -126,6 +126,8 @@ public sealed class SignWordsTests
     [TestCase(StreamTrouble.TooWarm, "The Eye's camera is too warm for a photo every half second.")]
     [TestCase(StreamTrouble.NotOffered,
         "This Eye doesn't take a photo every half second, or that is switched off on it.")]
+    [TestCase(StreamTrouble.OlderEye,
+        "The Eye's program is older than mine, so I can't read its photos of every half second. Update the Eye.")]
     [TestCase(StreamTrouble.EyeLost, "I can't get the Eye's photos of every half second.")]
     public void SinglePhotos_AreTold(StreamTrouble why, string begins)
     {

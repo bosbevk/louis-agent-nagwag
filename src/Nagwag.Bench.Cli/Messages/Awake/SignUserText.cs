@@ -56,6 +56,10 @@ public enum SignUserText
                  "single photos.")]
     SinglesNotOffered,
 
+    [Description("The Eye's program is older than mine, so I can't read its photos of every half second. Update the " +
+                 "Eye. I go on with single photos.")]
+    SinglesOlderEye,
+
     [Description("The Eye's camera is too warm for a photo every half second. I go on with single photos.")]
     SinglesTooWarm,
 

@@ -40,6 +40,7 @@ internal sealed class SignWords(TimeProvider clock)
         var reason = why switch
         {
             StreamTrouble.NotOffered => SignUserText.SinglesNotOffered,
+            StreamTrouble.OlderEye => SignUserText.SinglesOlderEye,
             StreamTrouble.TooWarm => SignUserText.SinglesTooWarm,
             StreamTrouble.WarmthUnread => SignUserText.SinglesWarmthUnread,
             StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,

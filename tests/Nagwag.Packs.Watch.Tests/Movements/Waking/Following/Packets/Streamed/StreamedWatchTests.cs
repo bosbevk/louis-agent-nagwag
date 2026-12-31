@@ -31,15 +31,15 @@ public sealed class StreamedWatchTests
     }
 
     /// <summary>
-    /// While a model thinks for twenty seconds the photos go on coming. It gets one packet of all that time after it,
-    /// never a row of them, and the log says how many photos were left out and which the Eye didn't have.
+    /// While a model thinks for twenty seconds the photos go on coming. Afterwards it gets all of them, and the log
+    /// says how many it got and which the Eye didn't have.
     /// </summary>
     [Test]
-    public async Task WhileAModelThinks_ThePhotosGoOn_AndOnePacketWaits()
+    public async Task WhileAModelThinks_ThePhotosGoOn_AndAreReadAfterwards()
     {
         await using var rig = new StreamRig();
         var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        rig.Follow.ShowInTurn(Nobody, () => release.Task, Sits, Sits);
+        rig.Follow.ShowInTurn(Nobody, () => release.Task, Sits, Sits, Sits, Sits, Sits, Sits);
         await rig.MoveAsync();
         await rig.TakeAsync(7);
         await rig.UntilAskedAsync(2);
@@ -47,16 +47,16 @@ public sealed class StreamedWatchTests
         await rig.PassAsync(() => rig.Queue.Miss(2, GapReason.Heat));
         var asked = rig.Follow.Reader.Asks.Count;
         release.SetResult(PacketBurstRig.Sits);
-        await rig.UntilReadAsync(2);
+        await rig.UntilReadAsync(7);
         await EndBySensorsAsync(rig);
         await rig.Follow.Rig.UntilAsync(() => rig.Lines.Any(line => line.Contains("heat")), "The missing ones' line");
 
         Assert.Multiple(() =>
         {
             Assert.That(asked, Is.EqualTo(2));
-            Assert.That(rig.Packets, Has.Count.EqualTo(2));
-            Assert.That(rig.Ends.Single(), Does.Contain("Stills taken: 43.").And.Contain("packets read: 2, failed: 0"));
-            Assert.That(rig.Lines.Single(line => line.Contains("heat")), Does.Contain("2").And.Contain("30"));
+            Assert.That(rig.Ends.Single(), Does.Contain("Stills taken: 43.").And
+                .Contain("packets read: 7, failed: 0, dropped: 0"));
+            Assert.That(rig.Lines.Single(line => line.Contains("heat")), Does.Contain("no photo at 2 places"));
         });
     }
 

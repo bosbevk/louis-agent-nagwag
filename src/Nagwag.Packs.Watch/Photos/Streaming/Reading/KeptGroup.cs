@@ -13,6 +13,9 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Reading;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Parts, KeptNumber? ReadUpTo)
 {
+    /// <summary>What the list of the photos' facts is called in an answer.</summary>
+    private static readonly string Pictures = JsonNamingPolicy.CamelCase.ConvertName(nameof(KeptGroupReply.Pictures));
+
     /// <summary>
     /// The group in this answer. One whose numbers aren't in order, that repeats one the reader has, or whose photos
     /// don't go with its facts is a failure, and one bad photo costs that photo alone.
@@ -77,7 +80,27 @@ internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Part
         // A number or a gap the contract refuses throws as it is made. Its words may be the Eye's.
         catch (Exception wrong) when (wrong is JsonException or ArgumentException)
         {
-            throw Unusable();
+            throw LacksAFact(text) ? new OlderEyeException() : Unusable();
+        }
+    }
+
+    /// <summary>Whether a photo lacks one of its facts, as those of an Eye with an older program do.</summary>
+    private static bool LacksAFact(string text)
+    {
+        try
+        {
+            using var told = JsonDocument.Parse(text);
+            if (told.RootElement.ValueKind is not JsonValueKind.Object ||
+                !told.RootElement.TryGetProperty(Pictures, out var pictures) ||
+                pictures.ValueKind is not JsonValueKind.Array) return false;
+
+            var names = WatchWire.Options.GetTypeInfo(typeof(KeptFacts)).Properties.Select(fact => fact.Name).ToArray();
+            return pictures.EnumerateArray().Any(one => one.ValueKind is JsonValueKind.Object &&
+                                                        names.Any(name => !one.TryGetProperty(name, out _)));
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

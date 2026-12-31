@@ -28,10 +28,10 @@ public class FastPhotosTests
     private static readonly string Watch = DeviceTool.CameraWatch.Wire();
 
     /// <summary>
-    /// The photos go on at their pace while a model thinks longer than a packet lasts, and each packet it reads after
-    /// the first is of all the time that passed.
+    /// The photos go on at their pace while a model thinks longer than a packet lasts, and the packets that waited are
+    /// all read afterwards.
     /// </summary>
-    /// <param name="thinks">How many seconds the model needs for a packet.</param>
+    /// <param name="thinks">How many seconds the model needs for the first packet.</param>
     /// <param name="moves">How many seconds somebody moves.</param>
     [TestCase(7, 8)]
     public async Task ThePhotosGoOn_WhileTheModelThinks(int thinks, int moves)
@@ -39,8 +39,7 @@ public class FastPhotosTests
         var packets = 0;
         var log = await WatchAsync(hasFastPhotos: true, async stop =>
         {
-            Interlocked.Increment(ref packets);
-            await Task.Delay(TimeSpan.FromSeconds(thinks), stop);
+            if (Interlocked.Increment(ref packets) == 1) await Task.Delay(TimeSpan.FromSeconds(thinks), stop);
         }, async (eye, _) =>
         {
             await UntilAsync(() => Volatile.Read(ref packets) > 0, "The first packet at the model");
@@ -52,7 +51,7 @@ public class FastPhotosTests
         Assert.Multiple(() =>
         {
             Assert.That(CountIn(line, "Stills taken: "), Is.GreaterThan((moves - 4) * 3 / 2));
-            Assert.That(CountIn(line, "packets read: "), Is.EqualTo(packets).And.GreaterThan(1));
+            Assert.That(CountIn(line, "packets read: "), Is.EqualTo(packets).And.GreaterThan(2));
             Assert.That(line, Does.Contain("failed: 0, dropped: 0"));
         });
     }

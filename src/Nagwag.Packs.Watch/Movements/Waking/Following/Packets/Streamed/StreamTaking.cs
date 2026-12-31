@@ -21,7 +21,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 /// <param name="stills">Where the detector finds the photos; none where there is no detector.</param>
 /// <param name="canRead">Whether a model can be asked about a packet now.</param>
 /// <param name="clock">The time.</param>
-internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBurst burst, WaitingPacket waiting,
+internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBurst burst, WaitingPackets waiting,
     ChannelWriter<EyePhoto>? stills, Func<bool> canRead, TimeProvider clock)
 {
     private readonly PassedPhotos _passed = parts.Passed;

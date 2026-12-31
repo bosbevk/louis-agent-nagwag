@@ -21,6 +21,9 @@ public enum StreamTrouble
     /// <summary>The Eye can't be reached, or what it answers can't be used.</summary>
     [WireName("the Eye can't be reached for them")] EyeLost,
 
+    /// <summary>The Eye's program is older than this one, so what it says of its photos can't be read.</summary>
+    [WireName("the Eye's program is older and must be updated")] OlderEye,
+
     /// <summary>Another Eye answers than the one the chat opened with.</summary>
     [WireName("another Eye answers")] AnotherEye
 }

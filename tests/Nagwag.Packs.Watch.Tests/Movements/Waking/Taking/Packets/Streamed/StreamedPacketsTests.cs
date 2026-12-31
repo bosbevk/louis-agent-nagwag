@@ -5,14 +5,14 @@ using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Taking.Packets.Streamed;
 
-/// <summary>What becomes of photos that come every half second: packets of three seconds, and one may wait.</summary>
+/// <summary>What becomes of photos that come every half second: packets of three seconds, and some may wait.</summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class StreamedPacketsTests
 {
     private static readonly DateTimeOffset Began = new(2027, 1, 10, 18, 0, 0, TimeSpan.Zero);
 
     private readonly PacketMaker _maker = new();
-    private readonly WaitingPacket _waiting = new();
+    private readonly WaitingPackets _waiting = new();
 
     /// <summary>Six photos and the one that closes them, which begins the next packet too.</summary>
     [Test]
@@ -57,39 +57,61 @@ public sealed class StreamedPacketsTests
     }
 
     /// <summary>
-    /// However long the reader is busy, one packet waits. It has the newest photo and a few from all of the time, and
-    /// every photo that is in none is counted.
+    /// However long the reader is busy, no more than a minute of packets waits, the newest of them first and whole.
+    /// The two oldest become one each time, and every photo that is in none is counted.
     /// </summary>
     [Test]
-    public async Task WhileTheReaderIsBusy_OnePacketWaits_AndNoPhotoIsLostUncounted()
+    public void WhileTheReaderIsBusy_AMinuteOfPacketsWaits_AndNoPhotoIsLostUncounted()
     {
-        var leftOut = Take(Enumerable.Range(0, 61).Select(slot => slot * 0.5)).Sum(_waiting.Put);
+        var leftOut = Take(Enumerable.Range(0, 241).Select(slot => slot * 0.5)).Sum(_waiting.Put);
+        var packets = TakeAll();
 
-        var packet = await _waiting.TakeAsync(CancellationToken.None);
+        var photos = packets.SelectMany(one => one.Earlier.Append(one.Current)).Select(one => one!.Number).Distinct();
         Assert.Multiple(() =>
         {
-            Assert.That(packet!.Current.Number, Is.EqualTo(61));
-            Assert.That(packet.Earlier, Has.Count.EqualTo(6).And.All.Not.Null);
-            Assert.That(packet.Earlier[^1]!.Number, Is.EqualTo(60));
-            Assert.That(packet.Earlier.Count + 1 + leftOut, Is.EqualTo(61));
-            Assert.That(_waiting.TakeNow(), Is.Null);
+            Assert.That(packets, Has.Count.EqualTo(WaitingPackets.Most));
+            Assert.That(packets.Select(one => one.Number), Is.EqualTo(Enumerable.Range(21, 20).Reverse()));
+            Assert.That(photos.Count() + leftOut, Is.EqualTo(241));
         });
     }
 
-    /// <summary>A reader waits for the next packet, and hears when no more come.</summary>
+    /// <summary>
+    /// The photos of the oldest packet are spread over all of its time, however often newer ones joined it. Six over a
+    /// minute are twelve seconds apart, and none may be much further.
+    /// </summary>
+    [Test]
+    public void APacketThatWaitedLong_HasNoLongHole()
+    {
+        foreach (var packet in Take(Enumerable.Range(0, 241).Select(slot => slot * 0.5))) _waiting.Put(packet);
+
+        var seconds = TakeAll()[^1].Earlier.Select(one => (one!.At - Began).TotalSeconds).ToArray();
+        var holes = seconds.Zip(seconds.Skip(1), (one, next) => next - one);
+        Assert.That(seconds[0], Is.Zero);
+        Assert.That(holes.Max(), Is.LessThanOrEqualTo(18), string.Join(' ', seconds));
+    }
+
+    /// <summary>A reader waits for the next packet, and hears that no more come once it has taken the last.</summary>
     [Test]
     public async Task AReader_WaitsForThePacket_AndForTheEnd()
     {
-        var first = _waiting.TakeAsync(CancellationToken.None);
+        var first = _waiting.HasOneAsync(CancellationToken.None);
         var waited = !first.IsCompleted;
         _waiting.Put(Take([0, 0.5, 3]).Single());
-        _waiting.Put(Take([3.5, 6]).Single());
-        var packet = await first;
+        var came = await first;
         _waiting.Complete();
-        _ = await _waiting.TakeAsync(CancellationToken.None);
+        var isLeft = await _waiting.HasOneAsync(CancellationToken.None);
+        TakeAll();
 
-        Assert.That((waited, packet is null, await _waiting.TakeAsync(CancellationToken.None)),
-            Is.EqualTo((true, false, default(VisitPacket))));
+        Assert.That((waited, came, isLeft, await _waiting.HasOneAsync(CancellationToken.None)),
+            Is.EqualTo((true, true, true, false)));
+    }
+
+    /// <summary>Those that wait, in the order they are handed out.</summary>
+    private List<VisitPacket> TakeAll()
+    {
+        var packets = new List<VisitPacket>();
+        while (_waiting.TakeNow() is { } packet) packets.Add(packet);
+        return packets;
     }
 
     /// <summary>The packets that photos taken at these seconds make.</summary>
