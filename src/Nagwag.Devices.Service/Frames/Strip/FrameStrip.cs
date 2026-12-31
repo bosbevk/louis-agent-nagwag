@@ -64,7 +64,7 @@ public sealed class FrameStrip(
 
         // Somebody else's photo has the turn, or a late drawing still does. That is no fault, so nothing is logged.
         if (Interlocked.Exchange(ref _isDrawing, true))
-            return new FrameWithStrip(frame, 0, 0);
+            return new FrameWithStrip(frame, 0, 0) { WasTurnTaken = true };
 
         var (drawing, stop) = StartDrawing(frame, words);
         try
