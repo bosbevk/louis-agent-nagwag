@@ -1,0 +1,119 @@
+using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Open;
+using Nagwag.Devices.Contract.Kept;
+using Nagwag.Devices.Service.Camera.Watching;
+
+namespace Nagwag.Devices.Service.FastPhotos.Keeping;
+
+/// <summary>
+/// Keeps one photo every half second for as long as a watch may have the camera open, and tells each one that was due
+/// and didn't come. The watch's loop and whoever reads the camera both call it.
+/// </summary>
+internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
+{
+    /// <summary>How far apart the photos are.</summary>
+    public static TimeSpan Pace { get; } = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>
+    /// The least time between two that are kept. The camera's own beat isn't even, and one that comes a little early is
+    /// still the next one.
+    /// </summary>
+    private static readonly TimeSpan LeastApart = Pace * 0.75;
+
+    /// <summary>How long photos may wait for whoever reads them, in all.</summary>
+    private static readonly TimeSpan LongestWaiting = Pace * OpenCameraLimits.MostWaiting;
+
+    private readonly Lock _gate = new();
+
+    // Until when every photo that was due is kept or told as missing, on the steady clock, or none with no watch open.
+    private long? _toldUntil;
+
+    // When the newest photo kept was taken, or due if it came early, or none when the next is the first after a while.
+    private DateTimeOffset? _lastTakenAt;
+
+    /// <summary>A watch may have the camera open, just now or still, so photos are due.</summary>
+    public void Begin()
+    {
+        lock (_gate) _toldUntil ??= clock.GetTimestamp();
+    }
+
+    /// <summary>Takes one photo of the open camera, and keeps it if one is due and a watch is open.</summary>
+    public void Keep(CameraFrame frame)
+    {
+        lock (_gate)
+        {
+            if (_toldUntil is not { } since) return;
+
+            var passed = FindTimeBefore(frame, clock.GetElapsedTime(since));
+            if (_lastTakenAt is not null && passed < LeastApart) return;
+
+            // As many as fit between the two, and this photo is the last of them itself.
+            photos.NoteMissing(Math.Max(0, CountDue(passed + Pace / 2) - 1), GapReason.CameraFailed);
+            photos.Keep(frame);
+
+            // After one that came early the next is due no sooner, or a fast camera would have more of them kept.
+            var early = _lastTakenAt is not null && passed < Pace ? Pace - passed : TimeSpan.Zero;
+            _toldUntil = clock.GetTimestamp() + (long)(early.TotalSeconds * clock.TimestampFrequency);
+            _lastTakenAt = frame.TakenAtUtc + early;
+        }
+    }
+
+    /// <summary>Tells the photos that were due until now as missing for this reason, the camera giving none.</summary>
+    public void NoteNone(GapReason reason)
+    {
+        lock (_gate) TellMissing(reason);
+    }
+
+    /// <summary>
+    /// The watch may not have the camera open any more. What was due until now is told as missing, and an end by the
+    /// heat always as at least one, so whoever reads the photos hears of it.
+    /// </summary>
+    public void End(bool isByHeat)
+    {
+        lock (_gate)
+        {
+            if (_toldUntil is null) return;
+
+            var reason = isByHeat ? GapReason.Heat : GapReason.CameraFailed;
+            if (TellMissing(reason) == 0 && isByHeat) photos.NoteMissing(1, reason);
+            _toldUntil = null;
+            _lastTakenAt = null;
+        }
+    }
+
+    /// <summary>Tells every whole pace since the last photo or telling as missing, and gives their count.</summary>
+    private int TellMissing(GapReason reason)
+    {
+        if (_toldUntil is not { } since) return 0;
+
+        var passed = clock.GetElapsedTime(since);
+        var due = CountDue(passed);
+        if (due == 0) return 0;
+
+        photos.NoteMissing(due, reason);
+
+        // What is left of the pace under way counts for the next one.
+        var left = TimeSpan.FromTicks(passed.Ticks % Pace.Ticks);
+        _toldUntil = clock.GetTimestamp() - (long)(left.TotalSeconds * clock.TimestampFrequency);
+        _lastTakenAt = null;
+        return due;
+    }
+
+    /// <summary>
+    /// How long before this photo the last one was taken. The photo's own time says it best, since photos may have
+    /// waited, unless the time of day was set meanwhile: then the time they came says it.
+    /// </summary>
+    private TimeSpan FindTimeBefore(CameraFrame frame, TimeSpan betweenComing)
+    {
+        var betweenTaking = frame.TakenAtUtc - _lastTakenAt;
+        var isLikely = betweenTaking > -Pace && betweenTaking <= betweenComing + LongestWaiting;
+        return isLikely ? betweenTaking!.Value : betweenComing;
+    }
+
+    /// <summary>
+    /// How many photos were due in this time. No watch outlives its last asking by more, so a loop that slept for an
+    /// hour never tells an hour of them.
+    /// </summary>
+    private static int CountDue(TimeSpan time) =>
+        (int)((time < WatchLease.HoldsFor ? time : WatchLease.HoldsFor).Ticks / Pace.Ticks);
+}

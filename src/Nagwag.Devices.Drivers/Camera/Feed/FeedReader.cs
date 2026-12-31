@@ -22,8 +22,8 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
         ICameraFeed? feed = null;
         CaptureFailedException? failure = null;
 
-        // The opening has one limit from here to the picture that opens the camera, the start of the program in it.
-        using var overdue = new CancellationTokenSource(limits.LongestOpening, clock);
+        // The opening's limit begins once the camera is free, since the look for another program has its own.
+        using var overdue = new CancellationTokenSource(Timeout.InfiniteTimeSpan, clock);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(closing, overdue.Token);
         try
         {
@@ -31,6 +31,10 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
             var checks = CheckAtEachBeatAsync(beat, check, ending);
             try
             {
+                await port.EnsureVacantAsync(ending.Token);
+
+                // One limit from here to the picture that opens the camera, the start of the program in it.
+                overdue.CancelAfter(limits.LongestOpening);
                 feed = await port.OpenAsync(ending.Token);
                 await ReadAsync(feed, hand, overdue, ending.Token);
             }
@@ -46,9 +50,13 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
         {
             // Told to close, which is no failure of the camera.
         }
-        catch (OperationCanceledException) when (overdue.IsCancellationRequested)
+        catch (OperationCanceledException calledOff) when (overdue.IsCancellationRequested)
         {
-            failure = new CaptureFailedException(CameraCause.TimedOut);
+            // It may have said it was hot just before it fell silent, and then it is too hot and not only broken.
+            failure = new CaptureFailedException(CameraCause.TimedOut)
+            {
+                SensorCelsius = (calledOff as FeedCalledOffException)?.SensorCelsius
+            };
         }
         catch (CaptureFailedException failed)
         {
@@ -82,7 +90,11 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
             underneath = unforeseen;
         }
 
-        return new CaptureFailedException(CameraCause.Unreapable, failure?.Detail, underneath);
+        // How warm the camera was stays with it, since the heat hears only this failure.
+        return new CaptureFailedException(CameraCause.Unreapable, failure?.Detail, underneath)
+        {
+            SensorCelsius = failure?.SensorCelsius
+        };
     }
 
     /// <summary>

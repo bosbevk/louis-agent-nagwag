@@ -20,6 +20,8 @@ internal sealed class WatchedFeedPort(SteppedClock clock) : ICameraFeedPort
     private readonly Lock _making = new();
     private readonly TaskCompletionSource _openingReached = NewStep();
     private volatile TaskCompletionSource _closingReached = NewStep();
+    private readonly TaskCompletionSource _lookReached = NewStep();
+    private volatile TaskCompletionSource? _heldLook;
     private volatile TaskCompletionSource? _heldOpening;
     private volatile TaskCompletionSource? _heldRead;
     private volatile TaskCompletionSource? _heldClosing;
@@ -74,6 +76,19 @@ internal sealed class WatchedFeedPort(SteppedClock clock) : ICameraFeedPort
 
     /// <summary>The pretend feed that opening gave, counting from one and only the openings that worked.</summary>
     public Task<PretendCameraFeed> OpenedAsync(int number) => _port.OpenedAsync(number);
+
+    /// <summary>Done once a look for another program has begun, which comes before the first opening.</summary>
+    public Task LookReached => _lookReached.Task;
+
+    /// <summary>Keeps every look for another program waiting from now on, until the test lets them go.</summary>
+    public void HoldTheLook() => _heldLook = NewStep();
+
+    /// <summary>Ends the held looks: the camera is free, or this is in its way.</summary>
+    public void EndTheLook(CaptureFailedException? inTheWay = null)
+    {
+        if (inTheWay is null) _heldLook?.TrySetResult();
+        else _heldLook?.TrySetException(inTheWay);
+    }
 
     /// <summary>Keeps every opening waiting from now on, until the test lets them go or it is called off.</summary>
     public void HoldOpenings() => _heldOpening = NewStep();
@@ -137,6 +152,14 @@ internal sealed class WatchedFeedPort(SteppedClock clock) : ICameraFeedPort
     {
         lock (_gate)
             return _picturesRead == pictures && _reads > 0;
+    }
+
+    /// <summary>Ends at once, unless a test keeps the look for another program waiting.</summary>
+    public async Task EnsureVacantAsync(CancellationToken cancellationToken)
+    {
+        _lookReached.TrySetResult();
+        if (_heldLook is { } held) await held.Task.WaitAsync(cancellationToken);
+        await _port.EnsureVacantAsync(cancellationToken);
     }
 
     /// <inheritdoc />

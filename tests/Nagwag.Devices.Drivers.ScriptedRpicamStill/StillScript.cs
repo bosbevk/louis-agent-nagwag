@@ -18,8 +18,8 @@ public static class StillScript
     public const string CueFileVariable = "NAGWAG_RPICAM_CUE_FILE";
 
     /// <summary>
-    /// The line a still on cue adds below its process id as its last act, so a test can tell one that finished from one
-    /// that was ended.
+    /// The line a stand-in leaves as its last act, so a test can tell one that finished from one that was ended. A
+    /// still on cue adds it below its process id, and one that ends when it is asked writes it on its output.
     /// </summary>
     public const string FinishedMark = "finished";
 
@@ -72,6 +72,9 @@ public static class StillScript
                     ScriptedMetadata.Short(ScriptedMetadata.WallClock)),
             RpicamScenario.LongMetadata => await WriteAsync(output, ScriptedJpeg.Bytes, ScriptedMetadata.Long()),
             RpicamScenario.JpegOnCue => await WriteOnCueAsync(output),
+            RpicamScenario.EndsWhenAsked => await EndWhenAskedAsync(output),
+            RpicamScenario.Feed => await FeedUntilAskedAsync(output, errors),
+            RpicamScenario.DeafFeed => await FeedForEverAsync(output, errors),
             _ => UnknownScenarioExit
         };
     }
@@ -105,6 +108,55 @@ public static class StillScript
         int exitCode = await WriteAsync(output, ScriptedJpeg.Bytes);
         if (idFile is not null) await File.AppendAllTextAsync(idFile, $"{FinishedMark}\n");
         return exitCode;
+    }
+
+    /// <summary>
+    /// Waits until a line asks it to end, writes back the very bytes of that line and says that it finished.
+    /// </summary>
+    private static async Task<int> EndWhenAskedAsync(Stream output)
+    {
+        var line = await ReadTheAskingAsync();
+        return await WriteAsync(output, line, System.Text.Encoding.ASCII.GetBytes($"{FinishedMark}\n"));
+    }
+
+    /// <summary>
+    /// Sends pictures until it is asked to end, and says that it finished once all of them were read.
+    /// </summary>
+    private static async Task<int> FeedUntilAskedAsync(Stream output, Stream errors)
+    {
+        // On a thread of its own, since a read of the input holds the thread it is made on.
+        await ScriptedFeed.SendUntilAsync(Task.Run(ReadTheAskingAsync), output, errors);
+        if (Environment.GetEnvironmentVariable(IdFileVariable) is { } idFile)
+            await File.AppendAllTextAsync(idFile, $"{FinishedMark}\n");
+        return 0;
+    }
+
+    /// <summary>Sends pictures until it is ended, or until no test can be waiting for it any more.</summary>
+    private static async Task<int> FeedForEverAsync(Stream output, Stream errors)
+    {
+        await ScriptedFeed.SendUntilAsync(Task.Delay(LongestHang), output, errors);
+        return FailureExit;
+    }
+
+    /// <summary>
+    /// Reads its input a whole line at a time, as the camera's open program does, until a line asks it to end, and
+    /// gives that line. An input that closes first is no asking.
+    /// </summary>
+    private static async Task<IReadOnlyList<byte>> ReadTheAskingAsync()
+    {
+        await using var input = Console.OpenStandardInput();
+        var line = new List<byte>();
+        var next = new byte[1];
+        while (await input.ReadAsync(next) > 0)
+        {
+            line.Add(next[0]);
+            if (next[0] != '\n') continue;
+            if (line[0] == 'x') return line;
+            line.Clear();
+        }
+
+        await HangAsync();
+        return line;
     }
 
     /// <summary>Writes the error as one line, and fails as the utility does.</summary>

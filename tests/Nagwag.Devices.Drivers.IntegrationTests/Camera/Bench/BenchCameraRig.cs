@@ -148,7 +148,10 @@ public class BenchCameraRig : IBenchRig, ICameraRig
         ICameraHardware hardware, TimeProvider time, IPiThermometer thermometer, ICameraPower power)
     {
         var pi = new PiTemperatureReader(thermometer, time);
-        var watch = new HeatWatch(new CameraHeat(HeatLimits.Highest, time), pi, power, time);
+
+        // A camera that can stay open judges its own pictures, so the watch has to go by that same record.
+        var heat = hardware.OwnHeat ?? new CameraHeat(HeatLimits.Highest, time);
+        var watch = new HeatWatch(heat, pi, power, time);
         return DriverRoles.Of(new CameraDriver(hardware, watch, new OutputJournal(TestContext.Out, time), time));
     }
 

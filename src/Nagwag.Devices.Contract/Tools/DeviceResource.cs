@@ -16,5 +16,8 @@ public enum DeviceResource
     [WireName("health")] Health,
 
     /// <summary>The infrared lights' latest trusted reading, from their driver's memory.</summary>
-    [WireName("infrared")] Infrared
+    [WireName("infrared")] Infrared,
+
+    /// <summary>A group of the photos the device took for a watch, with the facts of each and every gap.</summary>
+    [WireName("camera_watch_photos")] CameraWatchPhotos
 }

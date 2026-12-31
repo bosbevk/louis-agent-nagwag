@@ -37,5 +37,26 @@ public enum StripMessage
     ZoneUnknown,
 
     [Description("Photos have their strip again.")]
-    WorksAgain
+    WorksAgain,
+
+    [Description("""
+        The strip's drawing was warmed up on made-up pictures nobody gets: {Count} drawn, the first in {First} ms, the
+        last in {Last} ms.
+        """)]
+    [Holes(typeof(WarmedUpHoles))]
+    WarmedUp,
+
+    [Description("""
+        The strip's drawing couldn't be warmed up on a made-up picture: {Error}. The first photos of a watch may be slow
+        to get theirs, and nothing else changes.
+        """)]
+    [Holes(typeof(WarmUpFailedHoles))]
+    WarmUpFailed,
+
+    [Description("""
+        The strip of a watch's photo took {Took} ms. Since the start {Drawn} of them got one, and {Lost} were lost for
+        want of one.
+        """)]
+    [Holes(typeof(WatchStripTookHoles))]
+    WatchStripTook
 }

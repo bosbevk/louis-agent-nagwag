@@ -144,6 +144,18 @@ internal sealed class CameraModuleState(TimeProvider clock)
     }
 
     /// <summary>
+    /// Keeps that the camera was held open until now, so it rests as after any photo, whoever its pictures went to.
+    /// </summary>
+    public void KeepTheEndOfAHold()
+    {
+        lock (_gate)
+        {
+            RestAgain();
+            _photoEndedAt = _lastUsedAt;
+        }
+    }
+
+    /// <summary>
     /// The refusal of a photo whose open camera the heat has just closed, given how the camera stands: a slowed one is
     /// asked again once it has rested, as after any photo.
     /// </summary>

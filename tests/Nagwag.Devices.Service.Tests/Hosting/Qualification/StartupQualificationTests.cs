@@ -380,6 +380,31 @@ public sealed class StartupQualificationTests
         });
     }
 
+    /// <summary>
+    /// A driver with a deadline of its own is waited for until then, while one that hangs beside it is still given up
+    /// on at the deadline every driver has.
+    /// </summary>
+    [Test]
+    public async Task ADriversOwnDeadline_IsItsAlone()
+    {
+        var camera = new LateCamera(() => HealthOf(DevicePart.CameraModule).Reason);
+        var lights = new HeldLights();
+        IReadOnlyList<QualifyingDriver> drivers =
+        [
+            new(camera, [DevicePart.CameraModule]) { OwnDeadline = Deadline * 2 },
+            new(lights, [DevicePart.InfraredLights])
+        ];
+        var running = QualificationOver(drivers, lights).RunAsync(CancellationToken.None);
+
+        _time.Advance(Deadline);
+        await UntilAsync(() => HealthOf(DevicePart.InfraredLights).Reason == PartReason.DriverTimedOut, "The lights");
+        Assert.That(camera.HeldWhenTold, Is.Empty, "the camera was given up on with the lights");
+        _time.Advance(Deadline);
+        await running.WaitAsync(Patience);
+
+        Assert.That(HealthOf(DevicePart.CameraModule).Reason, Is.EqualTo(PartReason.DriverTimedOut));
+    }
+
     /// <summary>Fails unless the start still waits just before two seconds, and leaves the clock at two.</summary>
     private async Task AssertItWaitsTwoSecondsAsync(Task running)
     {

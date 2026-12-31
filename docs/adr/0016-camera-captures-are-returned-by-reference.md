@@ -40,6 +40,10 @@ Reading each picture alone for "an animal" in an armed area stays as [record 000
 
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both"):* the photos the Eye takes may go to the AI model Louis chose for the Looking agent, where the rule said the AI model Louis chose.
 
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes to both", with the words shown to him as they stand):* a watch's photos came in. The Eye's half is built and off by default, and the PC stores what it hands the Looking agent.
+
+*Amended 2026-12-31 (Louis, 31 December 2026, "yes", shown the sentence word for word):* the photos Louis asks for in the chat came in.
+
 ## What it costs
 
 A caller that does want the picture makes a second request, and reading it still moves its bytes. A reference goes stale: today a picture is gone after ten minutes, or once twenty newer pictures or 16 MiB push it out, and a late read is answered as not found. Every device that takes pictures needs a store and a resource of its own, and every reader must follow a link instead of finding the image in the answer.

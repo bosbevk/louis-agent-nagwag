@@ -6,7 +6,7 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Output;
 internal sealed class StillCheck(RpicamLimits limits)
 {
     /// <summary>The utility's words when another process holds the camera.</summary>
-    private const string HeldWords = "failed to acquire camera";
+    internal const string HeldWords = "failed to acquire camera";
 
     /// <summary>
     /// The still a child that ended on its own gave, or why it isn't one: a failing exit, named as a held camera

@@ -59,9 +59,11 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// The service built around this camera and this speaker, the pretend one left out, with this change to its
     /// services, or the pretend speaker when given none.
     /// </summary>
-    private CameraScenario(ICamera camera, ISpeaker? speaker, Action<IServiceCollection> more, string[] args)
+    private CameraScenario(ICamera camera, ISpeaker? speaker, Action<IServiceCollection> more, string[] args,
+        DeadlineClock? clock = null)
     {
         Camera = camera;
+        Clock = clock ?? CreateClock();
 
         // The clock, the thermometer and the hold are given before the builder registers anything, so they are the
         // device's.
@@ -94,8 +96,18 @@ internal sealed class CameraScenario : IAsyncDisposable
         ICamera camera, ISpeaker speaker, ILoggerProvider logs, params string[] args) =>
         new(camera, speaker, services => services.AddSingleton(logs), args);
 
+    /// <summary>
+    /// A scenario with fast photos on, whose pretend camera runs on the device's own clock, with these arguments too.
+    /// </summary>
+    public static CameraScenario WithFastPhotos(params string[] args)
+    {
+        var clock = CreateClock();
+        string[] all = ["--CameraFeed:KeepOpen=True", "--CameraFeed:FastPhotos=True", .. args];
+        return new CameraScenario(new PretendCamera { Clock = clock }, null, static _ => { }, all, clock);
+    }
+
     /// <summary>The clock the whole device runs on, which knows the calls still at work.</summary>
-    public DeadlineClock Clock { get; } = new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
+    public DeadlineClock Clock { get; }
 
     /// <summary>The camera the service turns.</summary>
     public ICamera Camera { get; }
@@ -241,6 +253,9 @@ internal sealed class CameraScenario : IAsyncDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(5), CancellationToken.None);
         }
     }
+
+    /// <summary>A clock that stands still on an evening in December.</summary>
+    private static DeadlineClock CreateClock() => new(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
 
     /// <summary>Lets go of a hold still in place, closes the client, then stops the service.</summary>
     public async ValueTask DisposeAsync()

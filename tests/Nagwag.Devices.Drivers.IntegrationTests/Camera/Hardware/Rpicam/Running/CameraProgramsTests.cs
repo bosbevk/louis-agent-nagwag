@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
@@ -69,7 +70,7 @@ public sealed class CameraProgramsTests
 
         // The clock stands still, so neither a second try nor a child's own time can help either still.
         using var camera = new RpicamCameraHardware(new StillSettings(), RpicamLimits.Provisional,
-            new FakeTimeProvider(), arguments => new ProcessStillChild(StandInStill.ProgramFile, arguments),
+            new FakeTimeProvider(), arguments => new ProcessCameraChild(StandInStill.ProgramFile, arguments),
             _programs.FindRunning);
 
         var first = await StillOfAsync(camera);

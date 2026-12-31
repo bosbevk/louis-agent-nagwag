@@ -5,8 +5,9 @@ namespace Nagwag.Devices.Emulators.Camera;
 
 /// <summary>
 /// One open camera with no camera behind it: a picture every half second on the clock it is given, each a copy of the
-/// pretend camera's first night picture with the moment it was taken, and cool. A test makes it warm, send faster, go
-/// quiet, send a picture taken when it likes, too big, broken or without its time, die, or refuse to end.
+/// pretend camera's first night picture with the moment it was taken, cool and in settled light. A test
+/// makes it warm, change its light, send faster, go quiet, send a picture taken when it likes, too big, broken or
+/// without its time, die, or refuse to end.
 /// </summary>
 /// <remarks>
 /// Fowler's fake, at the open camera's port: whatever reads the real feed reads this one unchanged, so each way the
@@ -18,8 +19,11 @@ public sealed class PretendCameraFeed : ICameraFeed
     /// <summary>How far apart its pictures are until a test says otherwise.</summary>
     private static readonly TimeSpan UsualPace = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>How much it makes of the light until a test says otherwise.</summary>
+    private const double UsualLight = 1000;
+
     private readonly Lock _gate = new();
-    private readonly Queue<(long At, double? Celsius)> _sent = [];
+    private readonly Queue<FeedPicture> _sent = [];
     private readonly byte[] _picture;
     private readonly TimeProvider _clock;
     private readonly ITimer _camera;
@@ -27,8 +31,12 @@ public sealed class PretendCameraFeed : ICameraFeed
     private TimeSpan _pace = UsualPace;
     private long _next;
     private double? _sensorCelsius = PretendCameraHardware.UsualCelsius;
+    private bool _hasLightSettled = true;
+    private double? _light = UsualLight;
     private int _picturesSent;
     private CameraCause? _failed;
+    private double? _failedAtCelsius;
+    private double? _saidLast;
     private bool _refusesToEnd;
     private bool _disposed;
 
@@ -83,8 +91,29 @@ public sealed class PretendCameraFeed : ICameraFeed
             _sensorCelsius = celsius;
     }
 
+    /// <summary>
+    /// Makes every picture it sends from now on say this of the light: whether the camera has settled on it, and how
+    /// much it made of it, or nothing.
+    /// </summary>
+    public void SetLight(bool hasSettled, double? light)
+    {
+        lock (_gate)
+            (_hasLightSettled, _light) = (hasSettled, light);
+    }
+
     /// <summary>Sends nothing more from now on, though its program still runs.</summary>
     public void GoQuiet() => _camera.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+    /// <summary>
+    /// Says that its chip is this warm and then hangs: the picture that belongs to it never comes, though its program
+    /// still runs.
+    /// </summary>
+    public void HangAfterSaying(double celsius)
+    {
+        GoQuiet();
+        lock (_gate)
+            _saidLast = celsius;
+    }
 
     /// <summary>
     /// Sends one more picture now, saying its sensor took it at this timestamp of the clock's, whenever that is.
@@ -102,11 +131,13 @@ public sealed class PretendCameraFeed : ICameraFeed
     /// <summary>Sends a picture past the largest allowed, which ends the feed.</summary>
     public void SendOversized() => Fail(CameraCause.JpegOversized);
 
-    /// <summary>Sends a picture that isn't whole, which ends the feed.</summary>
-    public void SendBroken() => Fail(CameraCause.JpegInvalid);
+    /// <summary>Sends a picture that isn't whole but says how warm its chip is, which ends the feed.</summary>
+    public void SendBroken() => Fail(CameraCause.JpegInvalid, saysHowWarm: true);
 
-    /// <summary>Sends a picture that doesn't say when it was taken, which ends the feed.</summary>
-    public void SendWithoutTime() => Fail(CameraCause.TimeInvalid);
+    /// <summary>
+    /// Sends a picture that says how warm its chip is and not when it was taken, which ends the feed.
+    /// </summary>
+    public void SendWithoutTime() => Fail(CameraCause.TimeInvalid, saysHowWarm: true);
 
     /// <summary>Ends its program by itself, as one that crashed.</summary>
     public void Die() => Fail(CameraCause.ExitFailed);
@@ -130,11 +161,18 @@ public sealed class PretendCameraFeed : ICameraFeed
     {
         while (true)
         {
-            if (TryTake(out var change) is { } taken)
-                return new FeedPicture([.. _picture], taken.At) { SensorCelsius = taken.Celsius };
+            if (TryTake(out var change) is { } taken) return taken with { Jpeg = [.. _picture] };
 
-            await change.WaitAsync(cancellationToken);
+            await change.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (!change.IsCompleted) throw CallOff(cancellationToken);
         }
+    }
+
+    /// <summary>What a read that is called off hears, with the warmth the camera said last.</summary>
+    private FeedCalledOffException CallOff(CancellationToken calledOffBy)
+    {
+        lock (_gate)
+            return new FeedCalledOffException(_saidLast, calledOffBy);
     }
 
     /// <summary>Closes the feed, failing a read still waiting; a second close does nothing more.</summary>
@@ -145,17 +183,17 @@ public sealed class PretendCameraFeed : ICameraFeed
     }
 
     /// <summary>
-    /// Gives a read the moment of the next picture sent and how warm its chip was, or the failure after the last one;
-    /// or nothing yet, with the change to wait for.
+    /// Gives a read the next picture sent, or the failure after the last one; or nothing yet, with the change to wait
+    /// for.
     /// </summary>
-    private (long At, double? Celsius)? TryTake(out Task change)
+    private FeedPicture? TryTake(out Task change)
     {
         lock (_gate)
         {
             change = _change.Task;
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_sent.TryDequeue(out var taken)) return taken;
-            if (_failed is { } cause) throw new CaptureFailedException(cause);
+            if (_failed is { } cause) throw new CaptureFailedException(cause) { SensorCelsius = _failedAtCelsius };
 
             return null;
         }
@@ -175,20 +213,30 @@ public sealed class PretendCameraFeed : ICameraFeed
         }
     }
 
-    /// <summary>Sends a picture taken at this timestamp, with the chip as warm as it is now, under the lock.</summary>
+    /// <summary>
+    /// Sends a picture taken at this timestamp, with the chip as warm and the light as it is now, under the lock.
+    /// </summary>
     private void Send(long takenAt)
     {
-        _sent.Enqueue((takenAt, _sensorCelsius));
+        _sent.Enqueue(new FeedPicture(_picture, takenAt)
+        {
+            SensorCelsius = _sensorCelsius,
+            HasLightSettled = _hasLightSettled,
+            Light = _light
+        });
         _picturesSent++;
         Signal();
     }
 
-    /// <summary>Ends the feed for this cause after the pictures already sent; the first cause stays.</summary>
-    private void Fail(CameraCause cause)
+    /// <summary>
+    /// Ends the feed for this cause after the pictures already sent, with or without the chip's warmth as it is now;
+    /// the first cause stays.
+    /// </summary>
+    private void Fail(CameraCause cause, bool saysHowWarm = false)
     {
         lock (_gate)
         {
-            _failed ??= cause;
+            if (_failed is null) (_failed, _failedAtCelsius) = (cause, saysHowWarm ? _sensorCelsius : null);
             Signal();
         }
     }

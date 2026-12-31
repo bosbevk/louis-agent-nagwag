@@ -42,6 +42,11 @@ public class DeviceResourceTests
     public void Infrared_TravelsAsInfrared() =>
         Assert.That(WireNameOf(DeviceResource.Infrared), Is.EqualTo("infrared"));
 
+    /// <summary>A group of a watch's photos travels as camera_watch_photos.</summary>
+    [Test]
+    public void CameraWatchPhotos_TravelsAsCameraWatchPhotos() =>
+        Assert.That(WireNameOf(DeviceResource.CameraWatchPhotos), Is.EqualTo("camera_watch_photos"));
+
     /// <summary>Reads the name a resource is marked with, or nothing when it isn't marked.</summary>
     private static string? WireNameOf(DeviceResource resource) =>
         typeof(DeviceResource).GetField(resource.ToString())!.GetCustomAttribute<WireNameAttribute>()?.Name;

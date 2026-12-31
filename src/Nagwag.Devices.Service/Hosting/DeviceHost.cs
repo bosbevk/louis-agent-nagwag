@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Options;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
@@ -72,6 +73,7 @@ public sealed class DeviceHost : IAsyncDisposable
                 LogPretendParts(composition);
             LogNoMotors();
             LogPictureSwitch();
+            LogKeptOpen();
             LogUsualFocus();
             LogChangedSettings();
             await QualifyAsync(start.Token);
@@ -157,6 +159,16 @@ public sealed class DeviceHost : IAsyncDisposable
 
         var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
         logger.LogWarning("{Switch}", MessageText.Template(warning));
+    }
+
+    /// <summary>Tells whoever runs the device, once, that its board's camera can be kept open between photos.</summary>
+    private void LogKeptOpen()
+    {
+        if (_app.Services.GetService<ICameraHardware>() is not { CanStayOpen: true })
+            return;
+
+        var logger = _app.Services.GetRequiredService<ILogger<DeviceHost>>();
+        logger.LogInformation("{Started}", MessageText.Template(DeviceServiceStartMessage.CameraKeptOpen));
     }
 
     /// <summary>

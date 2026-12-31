@@ -36,6 +36,9 @@ public sealed class PretendCameraFeedPort(TimeProvider clock) : ICameraFeedPort
             return FeedAt(number).Task;
     }
 
+    /// <summary>Ends at once, since nobody else has a pretend camera.</summary>
+    public Task EnsureVacantAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     /// <inheritdoc />
     public Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken)
     {

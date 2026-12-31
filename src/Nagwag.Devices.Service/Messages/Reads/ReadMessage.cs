@@ -5,7 +5,7 @@ using Nagwag.Devices.Service.Messages.Reads.Holes;
 namespace Nagwag.Devices.Service.Messages.Reads;
 
 /// <summary>
-/// What the service logs when the read gate meets a resource it has no rule for, or a read it let through fails.
+/// What the service logs when the read gate refuses a resource, or a read it let through fails.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum ReadMessage
@@ -15,6 +15,10 @@ public enum ReadMessage
         """)]
     [Holes(typeof(NoReadRuleHoles))]
     NoReadRule,
+
+    [Description("{Uri} may not be read while the camera is in {State}, so it was answered as not found.")]
+    [Holes(typeof(ReadStateRefusedHoles))]
+    ReadStateRefused,
 
     [Description("{Uri} failed with its part's fault, {Reason}.")]
     [Holes(typeof(ReadPartFailedHoles))]

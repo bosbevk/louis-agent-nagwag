@@ -13,6 +13,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Gate;
+using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Gate.Failures;
 using Nagwag.Devices.Service.Messages.Reads;
 using Nagwag.Devices.Service.Messages.Reads.Holes;
@@ -76,20 +77,83 @@ public class ReadGateTests
         _logs.Dispose();
     }
 
-    /// <summary>A camera's picture may be read whatever state the camera is in.</summary>
+    /// <summary>
+    /// A camera's picture, the device's health and the lights' reading may be read whatever state the camera is in.
+    /// </summary>
     [Test]
-    public void ACameraFrame_IsReadable_InEveryState([Values] OperatingState state) =>
-        Assert.That(ReadGate.Allows(DeviceResource.CameraFrame, state), Is.True);
+    public void APictureTheHealthAndTheLights_AreReadable_InEveryState(
+        [Values(DeviceResource.CameraFrame, DeviceResource.Health, DeviceResource.Infrared)] DeviceResource resource,
+        [Values] OperatingState state) =>
+        Assert.That(GateWith(CallPermissions.Camera).Allows(resource, state), Is.True);
 
-    /// <summary>The device's health may be read whatever state the camera is in, Fault above all.</summary>
+    /// <summary>
+    /// A watch's photos, whose address anybody can write, may be read exactly where a photo may be asked for: never in
+    /// Boot, and in Watching only with the bench's picture switch on.
+    /// </summary>
     [Test]
-    public void TheHealth_IsReadable_InEveryState([Values] OperatingState state) =>
-        Assert.That(ReadGate.Allows(DeviceResource.Health, state), Is.True);
+    public void AWatchsPhotos_AreReadable_OnlyWhereAPhotoMayBeAskedFor([Values] OperatingState state)
+    {
+        const DeviceResource photos = DeviceResource.CameraWatchPhotos;
+        var withTheSwitch = CallPermissions.Camera.WithPicturesInWatching();
 
-    /// <summary>The lights' reading may be read whatever state the camera is in.</summary>
+        Assert.Multiple(() =>
+        {
+            Assert.That(GateWith(CallPermissions.Camera).Allows(photos, state),
+                Is.EqualTo(state is not (OperatingState.Boot or OperatingState.Watching)));
+            Assert.That(GateWith(withTheSwitch).Allows(photos, state), Is.EqualTo(state is not OperatingState.Boot));
+        });
+    }
+
+    /// <summary>
+    /// A watch's photos asked for in a state that allows none aren't read: the reader hears not found, and the log
+    /// says that it was the state.
+    /// </summary>
     [Test]
-    public void TheLightsReading_IsReadable_InEveryState([Values] OperatingState state) =>
-        Assert.That(ReadGate.Allows(DeviceResource.Infrared, state), Is.True);
+    public async Task AWatchsPhotosInTheWrongState_AreRefusedAsNotFound_AndTheLogSaysWhy()
+    {
+        var logger = new RecordingLogger<ReadGate>();
+        await using var gated = await ServedAsync(logger, UnruledResource("camera_watch_photos"));
+
+        var refused = await RefusalAsync(gated.Client, Unruled);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_unruledRead, Is.False);
+            Assert.That(refused.ErrorCode, Is.EqualTo(McpErrorCode.InvalidParams));
+            Assert.That(logger.Lines, Is.EqualTo(new[]
+            {
+                (LogLevel.Warning,
+                    $"{Unruled} may not be read while the camera is in boot, so it was answered as not found.")
+            }));
+        });
+    }
+
+    /// <summary>
+    /// A read let in while photos were allowed waits, and by the time it could be answered the state allows none. The
+    /// reader hears not found, and nothing of the photos.
+    /// </summary>
+    [Test]
+    public async Task AWatchsPhotos_WhoseStateEndsWhileTheReadWaits_AreRefused()
+    {
+        var logger = new RecordingLogger<ReadGate>();
+        using var states = new CameraStates(TimeProvider.System);
+        states.TryChange(StateInput.PartsReady(afterFirstCheck: true), out _);
+        states.TryChange(StateInput.PresenceSensed(isNewVisit: true), out _);
+        var gate = new ReadGate(states, CallPermissions.Camera, logger);
+        var photos = McpServerResource.Create((RequestContext<ReadResourceRequestParams> _) =>
+        {
+            states.TryChange(StateInput.RequiredLost(afterFirstCheck: true), out var _);
+            states.TryChange(StateInput.FaultCleared(), out var _);
+            return Secret;
+        }, new McpServerResourceCreateOptions { UriTemplate = Unruled, Name = "camera_watch_photos" });
+        await using var gated = await InMemoryMcp.StartAsync([], [photos],
+            filters: filters => filters.ReadResourceFilters.Add(gate.Guard));
+
+        var refused = await RefusalAsync(gated.Client, Unruled);
+
+        Assert.That(refused.ErrorCode, Is.EqualTo(McpErrorCode.InvalidParams));
+        Assert.That(logger.Lines.Single().Text, Does.Contain("may not be read while the camera is in boot"));
+    }
 
     /// <summary>
     /// An address nothing serves goes on to the SDK, which answers it exactly as it does with no gate, and nothing is
@@ -297,9 +361,13 @@ public class ReadGateTests
     /// </summary>
     private static Task<InMemoryMcp> ServedAsync(RecordingLogger<ReadGate> logger, McpServerResource resource)
     {
-        var gate = new ReadGate(new CameraStates(TimeProvider.System), logger);
+        var gate = new ReadGate(new CameraStates(TimeProvider.System), CallPermissions.Camera, logger);
         return InMemoryMcp.StartAsync([], [resource], filters: filters => filters.ReadResourceFilters.Add(gate.Guard));
     }
+
+    /// <summary>A read gate that goes by these permissions, for a test that only asks it.</summary>
+    private static ReadGate GateWith(CallPermissions permissions) =>
+        new(new CameraStates(TimeProvider.System), permissions, new RecordingLogger<ReadGate>());
 
     /// <summary>
     /// A server with this resource behind a read gate, both logging here, with a filter outside the gate that notes
@@ -307,7 +375,8 @@ public class ReadGateTests
     /// </summary>
     private Task<InMemoryMcp> LoggedAsync(McpServerResource resource)
     {
-        var gate = new ReadGate(new CameraStates(TimeProvider.System), _factory.CreateLogger<ReadGate>());
+        var gate = new ReadGate(new CameraStates(TimeProvider.System), CallPermissions.Camera,
+            _factory.CreateLogger<ReadGate>());
         return InMemoryMcp.StartAsync([], [resource], filters: filters =>
         {
             filters.ReadResourceFilters.Add(Watch);

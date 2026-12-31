@@ -100,11 +100,12 @@ public static class CameraComposition
     ];
 
     /// <summary>
-    /// The real camera's driver, over what it was given, with the watch over the one record of that camera's heat.
+    /// The real camera's driver, over what it was given, with the watch over the one record of that camera's heat: its
+    /// hardware's own when it keeps one.
     /// </summary>
     private static CameraDriver RealCamera(CameraInputs inputs)
     {
-        var heat = new CameraHeat(HeatLimits.Highest, inputs.Time);
+        var heat = inputs.Hardware.OwnHeat ?? new CameraHeat(HeatLimits.Highest, inputs.Time);
         return new CameraDriver(inputs.Hardware, inputs.BuildWatch(heat), inputs.Journal, inputs.Time);
     }
 

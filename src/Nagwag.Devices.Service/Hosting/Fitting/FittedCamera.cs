@@ -20,10 +20,12 @@ using Nagwag.Devices.Service.Control.Presence;
 using Nagwag.Devices.Service.Control.Work;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Frames.Keeping;
+using Nagwag.Devices.Service.Frames.Strip;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Hosting.Fitting.Checking;
+using Nagwag.Devices.Service.Hosting.Fitting.Opening;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
 using Nagwag.Devices.Service.Settings;
@@ -64,6 +66,7 @@ internal static class FittedCamera
         services.AddSingleton(RpicamLimits.Provisional);
         services.AddSingleton<IValidateOptions<CameraStillOptions>, CameraStillOptionsValidator>();
         CameraStillOptions.AddTo(services).ValidateOnStart();
+        FittedFeed.AddSettings(services);
         if (camera.ImplementationFactory is not null)
             AddDriversInputs(services);
 
@@ -72,8 +75,8 @@ internal static class FittedCamera
         // sensor, and with it the limits its driver holds.
         services.AddSingleton<IValidateOptions<ControllerOptions>, ControllerOptionsValidator>();
 
-        // Every camera is asked with them whether it can stay open, one handed in too, since it may not beside the real
-        // sensors.
+        // Every camera is asked with them whether it can stay open, one handed in too, since only with fast photos may
+        // it stand beside the real sensors.
         services.AddSingleton<IValidateOptions<ControllerOptions>, MovementPhotoValidator>();
         services.AddOptions<ControllerOptions>().BindConfiguration(ControllerOptions.Section).ValidateOnStart();
 
@@ -93,7 +96,9 @@ internal static class FittedCamera
         // Ahead of the picture's tool, so a camera that turns lists its turns first.
         if (profile.Turns)
             AddHeadTools(services);
-        services.AddSingleton(provider => CreateCameraTools(provider, profile, isPretend));
+        // One strip for every photo of the camera, whoever asked for it, since only one is ever drawn at a time.
+        services.AddSingleton(provider => FittedStrip.CreateStrip(provider, isPretend));
+        services.AddSingleton(provider => CreateCameraTools(provider, profile));
         services.AddOptions<McpServerOptions>()
             .Configure<CameraTools>((server, cameraTools) => FittedParts.AddTools(server, cameraTools.ServerTools));
         services.AddOptions<McpServerOptions>().Configure<FrameResource>(FittedParts.AddResource);
@@ -159,7 +164,7 @@ internal static class FittedCamera
     private static void AddDriversInputs(IServiceCollection services)
     {
         // The hardware is the container's, which lets it go, unless a test gave its own first.
-        services.TryAddSingleton<ICameraHardware>(CreateCameraHardware);
+        FittedFeed.AddHardware(services);
 
         // Its power is read from the kernel's file, unless a test gave a switch of its own. On a computer with no such
         // file it can't be read, which is an answer too, and the camera is watched all the same.
@@ -172,14 +177,6 @@ internal static class FittedCamera
         services.AddSingleton<IValidateOptions<QualificationOptions>, RealCameraDeadlinesValidator>();
         services.AddSingleton<IValidateOptions<OrderlyStopOptions>, RealCameraDeadlinesValidator>();
     }
-
-    /// <summary>
-    /// The board's own camera, on the still's checked numbers. It starts no program until a still is asked for.
-    /// </summary>
-    // It reads the still's settings alone, never the camera's ranges, whose check needs the very camera made here.
-    private static RpicamCameraHardware CreateCameraHardware(IServiceProvider services) =>
-        new(services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToSettings(),
-            services.GetRequiredService<RpicamLimits>(), services.GetRequiredService<TimeProvider>());
 
     /// <summary>The tools that turn the head, for a camera that turns.</summary>
     private static void AddHeadTools(IServiceCollection services)
@@ -203,7 +200,7 @@ internal static class FittedCamera
     /// The camera's picture tools, within the deadline its checked settings give, for this kind of device, with the
     /// strip its photos get.
     /// </summary>
-    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile, bool isPretend)
+    private static CameraTools CreateCameraTools(IServiceProvider services, DeviceProfile profile)
     {
         var settings = services.GetRequiredService<IOptions<CameraOptions>>().Value;
         var camera = services.GetRequiredService<ICamera>();
@@ -213,7 +210,7 @@ internal static class FittedCamera
         var calls = services.GetRequiredService<PartCalls>();
         var pace = services.GetRequiredService<CallersPace>();
         var usual = services.GetRequiredService<IOptions<CameraStillOptions>>().Value.ToUsualPicture();
-        var strip = FittedStrip.CreateStrip(services, isPretend);
+        var strip = services.GetRequiredService<FrameStrip>();
         return new CameraTools(camera, store, address, work, calls, pace, settings.CaptureDeadline, profile.Turns,
             usual, strip);
     }
@@ -222,7 +219,7 @@ internal static class FittedCamera
     private static CameraTrials CreateCameraTrials(IServiceProvider services) =>
         new(ProvingIn(services), services.GetRequiredService<CameraWork>(),
             services.GetRequiredService<CameraStates>(), services.GetRequiredService<PartCalls>(),
-            services.GetRequiredService<HealthRegister>(), services.GetRequiredService<IOptions<CameraOptions>>(),
+            services.GetRequiredService<HealthRegister>(), FittedFeed.TrialDeadlineIn(services),
             services.GetRequiredService<IOptions<RetriesOptions>>(),
             services.GetRequiredService<TimeProvider>(), services.GetRequiredService<StartupSignal>(),
             services.GetRequiredService<ILogger<CameraTrials>>());
