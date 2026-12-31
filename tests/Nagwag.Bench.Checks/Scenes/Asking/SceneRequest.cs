@@ -44,9 +44,16 @@ public static class SceneRequest
     public static IReadOnlyList<ChatMessage> Write(SceneAsk ask) =>
         [new ChatMessage(ChatRole.System, Voice.Value), new ChatMessage(ChatRole.User, WriteWaking(ask))];
 
-    /// <summary>The scene in the form that was asked for.</summary>
-    internal static string WriteScene(SceneAsk ask, WrittenScene written) =>
-        SceneForms.Write(new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene), ask.Form.Parts);
+    /// <summary>
+    /// The scene in the form that was asked for. Its drawing has the invented yard's background, which the program
+    /// leaves out for a model, so an answer that was kept stays comparable.
+    /// </summary>
+    internal static string WriteScene(SceneAsk ask, WrittenScene written)
+    {
+        var sheet = new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene);
+        return string.Join("\n\n", ask.Form.Parts.Select(form =>
+            form is SceneForm.Svg ? SceneSvg.Write(sheet) : SceneForms.Write(sheet, [form])));
+    }
 
     /// <summary>The words the program wakes the watchman with. The scene comes last and in a frame.</summary>
     private static string WriteWaking(SceneAsk ask)

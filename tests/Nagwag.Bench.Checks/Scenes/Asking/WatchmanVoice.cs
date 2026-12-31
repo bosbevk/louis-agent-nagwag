@@ -32,6 +32,7 @@ internal static class WatchmanVoice
             // The trials ask with words of their own on the scene, so an answer that was kept stays comparable.
             "The scene" or "Look closer" => "",
             "What you call people" => MessageText.Format(SceneVoiceText.WhatYouCallThem),
+            "How you say it" => MessageText.Format(SceneVoiceText.HowYouSayIt),
             _ => part
         }).Where(part => part.Length > 0).ToList();
         if (kept.Count != parts.Length - 2) throw Outgrown();

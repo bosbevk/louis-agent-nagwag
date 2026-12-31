@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
@@ -35,6 +36,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     private readonly List<RoomStep> _untold = [];
     private readonly List<(DateTimeOffset At, string Said)> _told = [];
     private readonly SceneTaker _scenes = new();
+    private readonly MaybeSomebody _maybe = new();
     private RoomLook? _last;
     private (DateTimeOffset At, string Words)? _changed;
     private bool _hasWriting;
@@ -71,11 +73,11 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         {
             // Words that such writing gave would go along with every later look.
             var kept = reading.WritingToYou ? reading.WithoutWords() : reading;
-            var (look, before) = (kept.ToLook(), _last?.Reading);
+            var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, _counted);
             var seen = people.Name(look, sentPeople, keepsMissed: true);
             TakePeople(kept, at, seen, PeopleInThisChat.ShowsEverybody(look), isQuiet ? 1 : MissedWhenGone);
             TakeOthers(kept, at, sentOthers.Select(other => other.Number).ToHashSet());
-            TakeTheRest(kept, at);
+            TakeTheRest(kept, at, wereThere);
             Forget();
             MissesSomebody = Missed.Count > 0;
             return _last = new RoomLook(at, reading, seen, [.. _untold], before) { MissesSomebody = MissesSomebody };
@@ -185,10 +187,10 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         var seen = new HashSet<RoomMember>();
         foreach (var (index, (member, isUnsure)) in new OthersMatch(known, sent).Match(reading.Others).Index())
         {
-            var other = reading.Others[index];
+            var (other, now) = (reading.Others[index], Sighting.SightingOf(reading.Others[index]));
             var isNewDoubt = isUnsure && member is { WasDoubted: false };
-            seen.Add(See(member, () => new RoomMember(++_others, NameNew(other), other, Sighting.SightingOf(other), at),
-                Sighting.SightingOf(other), at, isUnsure, isNewDoubt));
+            seen.Add(See(member, () => new RoomMember(++_others, NameNew(other), other, now, at)
+            { WasThereFirst = _last is null }, now, at, isUnsure, isNewDoubt));
             if (member?.Learn(other) is true)
                 member.Name = MemberName.NameOf(member.Other!, _members.Where(one => one != member).Select(NameOf));
         }
@@ -205,7 +207,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     }
 
     /// <summary>What a look says of no one in particular.</summary>
-    private void TakeTheRest(StoryReading reading, DateTimeOffset at)
+    private void TakeTheRest(StoryReading reading, DateTimeOffset at, int wereThere)
     {
         if (reading.Changed.Length > 0)
         {
@@ -214,6 +216,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             _changed = (at, reading.Changed);
         }
 
+        if (_maybe.TakeNew(reading, wereThere) is { } maybe) Note(null, at, StepKind.MayBeSomebody, maybe, false);
         if (reading.WritingToYou && !_hasWriting) Note(null, at, StepKind.WritingToYou, "", mustBeTold: true);
         _hasWriting = reading.WritingToYou;
     }
@@ -259,6 +262,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <summary>Keeps a step for the person, and for the story of the one it is about.</summary>
     private void Note(RoomMember? member, DateTimeOffset at, StepKind kind, string words, bool mustBeTold)
     {
+        mustBeTold = mustBeTold && member?.OnlyStands(kind) is not true;
         var step = new RoomStep(at, kind, member?.Name.Tell() ?? "", words)
         {
             IsOfAPerson = member is { Other: null },

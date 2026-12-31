@@ -48,7 +48,21 @@ internal static class ModelScenes
         {
             SettingsSection.RequireGroups(settings, profile.Path, Forms);
             FormsOf(settings, profile.Key);
+            RequireOneList(settings, ConfigurationPath.Combine(profile.Path, Forms));
         }
+    }
+
+    /// <summary>
+    /// .NET lays the lists of two places over each other entry by entry, so forms nobody asked for could stay.
+    /// </summary>
+    private static void RequireOneList(IConfiguration settings, string name)
+    {
+        if (settings is not IConfigurationRoot root) return;
+
+        var lengths = root.Providers.Select(place => place.GetChildKeys([], name).Distinct().Count())
+            .Where(length => length > 0).ToList();
+        if (lengths.Count > 0 && lengths[^1] < lengths.Max())
+            throw new DamagedSettingsException(SettingUserText.SceneFormsLeftOver, new SettingKeyHoles(name));
     }
 
     /// <summary>Whether the list stands there at all, an empty one too.</summary>

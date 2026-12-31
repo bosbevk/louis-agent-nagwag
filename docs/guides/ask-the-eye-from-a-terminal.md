@@ -238,7 +238,7 @@ With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice somet
 says what it sees in one or two sentences and offers the photo:
 
 ```text
-14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
+14:02  Man 1 sits at the desk, hands behind his head. Want to see it?
 ```
 
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
@@ -366,14 +366,19 @@ and `what-it-saw.json`, which says when each was taken, which sensors noticed so
 model. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
 administrators.
 
+Beside them is what the watchman was told in place of the photo. `scene.json` has it for each look, with its time, its
+photo and whether somebody in it is only a maybe. `scene.svg` is a simple drawing of the newest look that you can open
+in a browser, on your own drawing of the place if you [gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene).
+`scene-for-model.svg` is the same without the place, the one an AI may read.
+
 A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
 goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
 Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
-event's `what-it-saw.json` is damaged, its photos still go once they are too old, and that file stays. How long, how much
-and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
+event's `what-it-saw.json` is damaged, its photos and scenes still go once they are too old, and that file stays. How long,
+how much and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
 
 The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat
 `quiet`, so then only the photos you ask for are kept. With `Pictures:GoToTheAi` off you can still ask to be shown a

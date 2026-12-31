@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
@@ -10,6 +12,7 @@ using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Tests.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
@@ -24,6 +27,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Keeping;
 public sealed class PassedPhotosTests : IPhotoKeeper
 {
     private readonly List<(PhotoEvent During, EyePhoto Photo)> _kept = [];
+    private readonly List<PhotoScene> _scenes = [];
 
     /// <inheritdoc />
     void IPhotoKeeper.Keep(PhotoEvent during, EyePhoto photo) => _kept.Add((during, photo));
@@ -31,6 +35,35 @@ public sealed class PassedPhotosTests : IPhotoKeeper
     /// <inheritdoc />
     void IPhotoKeeper.NoteRead(WatchPhotoRead read)
     {
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.KeepScene(PhotoScene scene) => _scenes.Add(scene);
+
+    /// <summary>
+    /// Each look's scene is kept with its photo in every form, though the AI gets text alone, and only the person's
+    /// drawing has the background.
+    /// </summary>
+    [Test]
+    public async Task EachLooksScene_IsKeptInEveryForm()
+    {
+        await using var visit = new FollowRig(most: WakeLimits.Default with
+        {
+            Scene = new SceneSetup([SceneForm.Text]) { Background = Yard.Background }
+        });
+        visit.Rig.Passed.Keeper = this;
+        await visit.LookAsync();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+
+        var scene = _scenes[^1];
+        Assert.That(_scenes.Select(one => one.CaptureSequence),
+            Is.EqualTo(_kept.Select(one => one.Photo.CaptureSequence)));
+        Assert.That(scene.IsMaybe, Is.False);
+        Assert.That(scene.Json, Does.StartWith("{\"place\":").And.Contain("P1"));
+        Assert.That(scene.Text, Does.Contain("PEOPLE\nP1: sure"));
+        Assert.That(scene.ForPerson, Does.Contain("water-tank"));
+        Assert.That(scene.ForModel, Does.Contain("P1").And.Not.Contain("water-tank").And.Not.Contain("background"));
     }
 
     /// <summary>

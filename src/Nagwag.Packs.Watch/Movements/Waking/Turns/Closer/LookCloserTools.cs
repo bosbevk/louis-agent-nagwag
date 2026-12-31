@@ -55,7 +55,8 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> LookCloser(
         [Description("""
-            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1".
+            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1". Somebody of the scene
+            goes by their id too, such as "P1".
             """)]
         string place,
         [Description("""

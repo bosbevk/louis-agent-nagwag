@@ -5,6 +5,8 @@ using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -207,6 +209,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 [.. look.People.Select(person => person.TellPlate())])
             : null;
         Photos.NoteRead(photo, marks, look.People.Count > 0);
+        Passed.Keeper?.KeepScene(DrawScene(photo, look));
         if (RecordTestRead is { } record)
         {
             var evidence = reading.WritingToYou ? reading.WithoutWords() : reading;
@@ -221,6 +224,17 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 : [.. reading.Persons.Select(one => LandmarkWords.FindInActivity(one.Does))]
         };
         return new FollowedLook(look, seen) { Skipped = skipped };
+    }
+
+    /// <summary>
+    /// The scene as it stands after this look, in every form whichever the Manager agent gets, to look up later.
+    /// </summary>
+    private PhotoScene DrawScene(EyePhoto photo, RoomLook look)
+    {
+        var taken = Room.TakeScene(look.Untold, clock.GetUtcNow(), limits.Scene.Background);
+        var sheet = new SceneFit(TellTime, SceneLimits.Default).Fit(taken.Scene);
+        return new PhotoScene(photo.CaptureSequence, look.At, look.IsMaybe, SceneJson.Write(sheet),
+            SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
     }
 
     /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>

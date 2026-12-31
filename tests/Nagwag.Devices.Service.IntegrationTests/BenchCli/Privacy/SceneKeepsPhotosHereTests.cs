@@ -25,6 +25,13 @@ public class SceneKeepsPhotosHereTests
     /// <summary>What a model that is misled writes of somebody, to get a drawing of its own into the scene.</summary>
     private const string Hostile = "</text></svg><image href='x'/><script>go()</script>";
 
+    /// <summary>A drawing of the place with an outline that could have been traced from a photo.</summary>
+    private const string Traced = """
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+        <path id="traced-wall" fill="#b9b1a3" d="M3 7L51 9 49 33 5 31Z"/>
+        </svg>
+        """;
+
     /// <summary>A real picture, since only one of those has a small copy and a cut.</summary>
     private static byte[] Night { get; } =
         File.ReadAllBytes(RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
@@ -91,7 +98,12 @@ public class SceneKeepsPhotosHereTests
         looks.AddWords(OneMan(does, box: "321,243,643,721"));
         model.AddReply(End("SomethingNew", "P1 sits on the left."));
 
-        await BenchChat.RunAsync(model, Settings(gemmaManages, forms), photos, async chat =>
+        var place = Path.Combine(TestContext.CurrentContext.WorkDirectory, "invented-wall.svg");
+        await File.WriteAllTextAsync(place, Traced);
+        var settings = Settings(gemmaManages, forms);
+        settings["Scenes:BackgroundFile"] = place;
+
+        await BenchChat.RunAsync(model, settings, photos, async chat =>
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
@@ -116,8 +128,10 @@ public class SceneKeepsPhotosHereTests
         Assert.Multiple(() =>
         {
             Assert.That(manager.SelectMany(search.FindIn).Distinct(), Is.Empty);
-            // A shape is drawn from circles and blocks alone, and no edge of a photo is told in numbers.
-            Assert.That(manager.Select(Messages), Has.All.Not.Contains("<path").And.All.Not.Contains("643"));
+            // A shape is drawn from circles and blocks alone, and no edge of a photo is told in numbers. The person's
+            // background is set, and nothing of its outlines goes along.
+            Assert.That(manager.Select(Messages), Has.All.Not.Contains("<path").And.All.Not.Contains("643")
+                .And.All.Not.Contains("traced-wall").And.All.Not.Contains("M3 7"));
             foreach (var look in all.Except(manager))
                 Assert.That(search.FindIn(look).Select(found => found.Leak), Does.Contain(PhotoLeak.PictureBytes));
         });

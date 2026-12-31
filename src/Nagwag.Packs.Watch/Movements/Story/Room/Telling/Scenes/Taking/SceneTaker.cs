@@ -39,9 +39,11 @@ internal sealed class SceneTaker
         NoteIds(members);
         NoteMaybes(last, members);
 
-        // A step that only says again what was just said is neither news nor worth its room.
+        // A step that only says again what was just said is neither news nor worth its room. That a parked vehicle was
+        // first seen is no news either, and says how it stands.
         List<RoomStep> news = [.. untold.Where(step => !step.IsRepeat)];
-        var happened = members.SelectMany(member => member.Steps.Where(step => !step.IsRepeat)
+        var happened = members.SelectMany(member => member.Steps
+                .Where(step => !step.IsRepeat || step.Kind is StepKind.Came)
                 .SelectMany(step => StepHappenings.HappeningsOf(step, _known[member])))
             .Concat(news.Where(step => FindMember(step, members) is null)
                 .SelectMany(step => StepHappenings.HappeningsOf(step, FindMaybe(step))));

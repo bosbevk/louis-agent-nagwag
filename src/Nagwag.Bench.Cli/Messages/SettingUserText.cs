@@ -219,6 +219,13 @@ public enum SettingUserText
     SceneFormsUnread,
 
     [Description("""
+        {Key} is a list in two places, and the one that counts is shorter, so the end of the longer one would stay in
+        it. Make them the same length, or take one of them away.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SceneFormsLeftOver,
+
+    [Description("""
         The file {Key} names can't be used: it isn't there, is too large or isn't a plain SVG drawing. Mend it, or leave
         the setting blank.
         """)]

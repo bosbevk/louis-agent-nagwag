@@ -37,6 +37,26 @@ public sealed class ScenesOptionsTests
     public void AFormThatIsThereTwice_StopsTheStart() =>
         AssertStops(($"{Forms}:0", "json"), ($"{Forms}:1", "JSON"));
 
+    /// <summary>
+    /// A shorter list over a longer one would keep the end of it, so that stops the start too, and a list as long
+    /// doesn't.
+    /// </summary>
+    [Test]
+    public void AListThatWouldKeepOldForms_StopsTheStart()
+    {
+        IConfiguration Lay(params string[] forms) => new ConfigurationBuilder()
+            .AddConfiguration(Set(($"{Forms}:0", "text")))
+            .AddInMemoryCollection([new($"{Forms}:0", "text"), new($"{Forms}:1", "svg")])
+            .AddInMemoryCollection(forms.Index()
+                .Select(form => new KeyValuePair<string, string?>($"{Forms}:{form.Index}", form.Item)))
+            .Build();
+
+        Assert.That(Assert.Throws<DamagedSettingsException>(() => ModelScenes.RequireReadable(Lay("json")))!.Message,
+            Does.StartWith($"{Forms} is a list in two places"));
+        Assert.DoesNotThrow(() => ModelScenes.RequireReadable(Lay("json", "text")));
+        Assert.DoesNotThrow(() => ModelScenes.RequireReadable(Lay()));
+    }
+
     /// <summary>A drawing that can't be used stops the start by the setting's name, never by the path.</summary>
     [Test]
     public void ADrawingThatCannotBeUsed_StopsTheStart([Values] bool isThere)

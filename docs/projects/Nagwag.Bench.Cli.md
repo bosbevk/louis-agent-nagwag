@@ -758,6 +758,12 @@ and then renamed, the index only once it is on the disk itself. Each event's fol
 storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
 the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
 
+The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
+look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
+forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
+the same for you, with your own drawing of the place behind it. Those two are written over at each look. A scene whose
+photo isn't in the folder is left out.
+
 Nothing of this may hold up a look. `KeptPhotos` only puts a photo in a queue of 32, and one worker writes beside the
 watch. A disk that fails or hangs costs those photos, and you hear once that not every photo can be kept. The log gets the
 kind of the fault alone, since its words may name a folder. The end of the program waits five seconds at most for what is
@@ -765,13 +771,13 @@ still to be written.
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
-folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index
-and the photos that index names. Only those count as room taken. It follows no link, and a day or an event it can't look
-into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
+folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index,
+the photos that index names and the three scene files. Only those count as room taken. It follows no link, and a day or
+an event it can't look into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
-for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` go, with their `.saving` ones.
-The index and all else in it stay. A folder with no index at all is never touched.
+for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` and the scene files go,
+with their `.saving` ones. The index and all else in it stay. A folder with no index at all is never touched.
 
 ### 12. What the camera sees
 
@@ -1018,7 +1024,7 @@ the first word instead, for as long as you set there. It thinks as hard as the f
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
 first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
+example, "14:02  Man 1 sits at the desk, hands behind his head. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
@@ -1250,6 +1256,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
+| `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto` and each `KeptReading` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
 | `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
@@ -2107,7 +2114,9 @@ Each goes out as it is and with "sure" and "maybe" swapped, as text, as JSON, as
 288 questions. It starts no Eye, and asks the model you name here, whatever model you chat with. Both get the same
 questions. Haiku thinks a little first, and Gemma doesn't, as when she is the Manager agent. She is asked by the profile
 `gemma`, and only at an address of this computer. The instructions are the shipped
-`agents/awake/voice.md` with the parts changed that speak of pictures, looking, names and the scene, and the only tool is the real
+`agents/awake/voice.md` with the parts changed that speak of pictures, looking, names, the scene and how to say it. Those
+words are the trial's own, so a kept answer stays comparable when the watchman's change. For the same reason the trial's
+SVG has the yard behind the figures, which the program's own drawing for a model hasn't. The only tool is the real
 `Conclude`. `LookNow` isn't offered, since a question about a made-up photo has no answer.
 
 `AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,

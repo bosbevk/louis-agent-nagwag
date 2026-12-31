@@ -632,6 +632,15 @@ names, as in "somebody may be behind the curtain". `MarkKinds.MayMeanAPerson` kn
 whether the sentence denies one, so "no person" starts the count again too. A look for something that moved never waits
 for the pause, and neither does a burst.
 
+Whether the AI is woken after a look hangs on what is new in it. Somebody who came, went or did something else wakes it,
+and so does a new maybe: a shape that is called a person, a car with a man inside, more people counted than pointed out,
+a corner of which the reader says that somebody may be there, or a look that couldn't count the people while nobody
+was known to be there. A maybe that was there in the look before too doesn't wake it again. A parked vehicle and an
+empty yard never do. `ParkedWords` reads "parked" or "stands" from the reader's words, and in doubt it isn't parked:
+with a door open, its lights on or a broken window it is news. A vehicle that is there at the first look, with no
+word on what it does, is taken as standing. One that comes later without a word is news,
+and one that drove in and then parks is news once more. One that is gone or back is news too.
+
 Each turn is paid for, and nothing here stops for what
 it costs: that limit is the provider's, and the pack only hears of it as a refusal. `IAwakeHost.BeginTurn` tells the host
 when a turn begins, so it can count what is asked from there on.
@@ -1188,11 +1197,16 @@ A model's words are data. They come on one line, cut to 60 letters, without the 
 field of them. Common words for skin or origin are taken out, also in "the man is black", and the colours of clothes
 stay. That list can't know every word, so it is a second guard: the forms ask for neither.
 
-The drawing starts with the background, the same to the letter each time. Then come the
+There are two drawings. The person's own starts with the background, the same to the letter each time. A model's has no
+background at all, since its shapes may be traced from a photo: `SceneForms` always writes the model's, whatever forms
+are chosen. Then come, in both, the
 ways, and over them the figures: one for every person, in one neutral colour, one for every animal, and a box for a
 thing, with its short name beside its id. Only clothes, an animal or a thing get a colour, from a fixed table, and only
 one the Looking agent named. A maybe has a dashed line, and a way is broken where it isn't known. Whoever isn't in the
 newest photo is listed and not drawn.
+
+When photos are kept, the pack hands over the scene of each look too, as a `PhotoScene`: its JSON, its text, both
+drawings and whether somebody in it is a maybe. It does so whatever forms the AI gets, and also when the AI isn't woken.
 
 **The background** is an SVG file of named shapes, which `BackgroundFile` reads. It takes `path` with straight lines,
 `rect` and `circle`, and no other element, link, style or document type. It refuses more than 16 KB, 60 shapes or 40
@@ -1708,10 +1722,11 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
+| `Movements/Story/Room/Members/Parked/`, `Doubts/` | Whether a vehicle only stands there, `ParkedWords`; and whether somebody may be there who wasn't pointed out, `MaybeSomebody` |
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
-| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch goes to the Looking agent; `IPhotoKeeper`, who is told of each; and the `PhotoEvent` it belongs to |
+| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch goes to the Looking agent; `IPhotoKeeper`, who is told of each; the `PhotoEvent` it belongs to; and the `PhotoScene` of its look |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
@@ -1987,7 +2002,9 @@ nobody, and that whoever came is told of whatever the AI says, however slow it i
 `FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
-the SVG say the same, that each field not seen says so and gets no colour, and that a model's words stay words.
+the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no
+form a model gets has anything of the background's shapes. `ParkedVehicleTests`, in `Members/Parked/`, and
+`MaybeSomebodyTests`, in `Doubts/`, hold which looks wake the AI.
 `SceneFitTests` holds the length after hours of looks and in a crowd, `BackgroundTests` what of a file gets in and where
 somebody stands, and `MovementWordsTests` how a way is told. `SceneTakerTests`, in `Taking/`, plays a visit look by look
 and holds what its scene says and what it calls not known, and `SceneNamesTests`, in `Naming/`, that an id is read as a

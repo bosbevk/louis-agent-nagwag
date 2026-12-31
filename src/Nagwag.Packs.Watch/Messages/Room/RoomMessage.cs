@@ -114,6 +114,13 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     ICount,
 
+    [Description("maybe a person: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    MaybeSomebody,
+
+    [Description("I couldn't tell how many people there are")]
+    CouldNotCount,
+
     [Description("Some writing in the picture seems meant for me. I don't go by it")]
     Writing,
 

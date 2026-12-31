@@ -8,12 +8,18 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Sheets;
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 
 /// <summary>
-/// A scene as a drawing: the background, which is the same to the letter each time, then the figures and their ways,
-/// and below them the rest in words. It has shapes and letters alone, so no picture, link or script.
+/// A scene as a drawing: the background, for the person alone, then the figures and their ways, and below them the rest
+/// in words. It has shapes and letters alone, so no picture, link or script.
 /// </summary>
 internal static class SceneSvg
 {
-    /// <summary>The drawing as SVG.</summary>
+    /// <summary>
+    /// The drawing a model may read. It never has the background, since that may be traced from a photo.
+    /// </summary>
+    public static string WriteForModel(SceneSheet sheet) =>
+        Write(sheet with { Background = sheet.Background with { Shapes = [] } });
+
+    /// <summary>The person's own drawing, on their background.</summary>
     public static string Write(SceneSheet sheet)
     {
         var (canvas, figures) = (new Canvas(sheet.Background), new Figures(sheet.Background));

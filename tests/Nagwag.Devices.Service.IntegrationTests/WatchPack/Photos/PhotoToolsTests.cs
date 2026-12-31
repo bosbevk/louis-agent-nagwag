@@ -281,6 +281,11 @@ public class PhotoToolsTests
         public void NoteRead(WatchPhotoRead read)
         {
         }
+
+        /// <inheritdoc />
+        public void KeepScene(PhotoScene scene)
+        {
+        }
     }
 
     /// <summary>

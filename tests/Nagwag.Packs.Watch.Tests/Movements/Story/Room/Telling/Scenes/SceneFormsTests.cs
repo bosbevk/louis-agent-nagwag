@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds.Placing;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves;
@@ -370,6 +371,31 @@ public sealed class SceneFormsTests
 
         Assert.That(empty[..end], Does.Contain("water-tank"));
         Assert.That(full[..end], Is.EqualTo(empty[..end]));
+    }
+
+    /// <summary>
+    /// Whatever forms a model gets, it gets no shape of the background, which may be traced from a photo. The figures
+    /// stay, and so do the words on where somebody stands.
+    /// </summary>
+    [Test]
+    public void AModelsForms_NeverHaveTheBackground([Values("svg", "text svg", "svg json text")] string forms)
+    {
+        var sheet = new SceneFit(Yard.TellTime, SceneLimits.Default).Fit(Yard.Evening());
+        SceneForm[] parts = [.. forms.Split(' ').Select(form => Enum.Parse<SceneForm>(form, ignoreCase: true))];
+
+        var written = SceneForms.Write(sheet, parts);
+        var svg = SceneSvg.WriteForModel(sheet);
+
+        var ids = XElement.Parse(svg).DescendantsAndSelf().Attributes("id").Select(one => one.Value).ToList();
+        Assert.That(written, Does.Contain(svg));
+        Assert.That(ids, Does.Contain("P1").And.No.Member("background"));
+        foreach (var drawn in Yard.Background.Shapes.SelectMany(shape => shape.Attributes))
+        {
+            if (drawn.Key is "id") Assert.That(ids, Has.No.Member(drawn.Value));
+            if (drawn.Key is "d") Assert.That(written, Does.Not.Contain(drawn.Value));
+        }
+
+        Assert.That(svg, Does.Contain("Stands on: gravel"));
     }
 
     private static (List<string> Text, JsonElement Json, XElement Svg) Read(Scene scene)

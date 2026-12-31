@@ -19,14 +19,14 @@ internal sealed class Canvas(SceneBackground background)
     /// <summary>How high one line is.</summary>
     public double Line => LineShare * background.Height;
 
-    /// <summary>The whole drawing around these parts, the background first.</summary>
+    /// <summary>The whole drawing around these parts, the background first where there is one.</summary>
     public XElement MakeWhole(IEnumerable<XElement> parts)
     {
         var shapes = background.Shapes.Select(shape =>
             new XElement(Svg + shape.Element, shape.Attributes.Select(one => new XAttribute(one.Key, one.Value))));
         var size = $"0 0 {Write(background.Width)} {Write(background.Height * (1 + SheetShare))}";
         return new XElement(Svg + "svg", new XAttribute("viewBox", size),
-            MakeGroup("background", null, [.. shapes]), parts);
+            background.Shapes.Count == 0 ? null : MakeGroup("background", null, [.. shapes]), parts);
     }
 
     /// <summary>Some elements together, with the words that belong to them; none for no words.</summary>

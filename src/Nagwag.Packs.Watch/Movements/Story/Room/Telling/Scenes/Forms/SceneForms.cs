@@ -13,7 +13,7 @@ internal static class SceneForms
         string.Join("\n\n", forms.Select(form => form switch
         {
             SceneForm.Json => SceneJson.Write(sheet),
-            SceneForm.Svg => SceneSvg.Write(sheet),
+            SceneForm.Svg => SceneSvg.WriteForModel(sheet),
             _ => SceneText.Write(sheet)
         }));
 }

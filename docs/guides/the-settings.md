@@ -403,8 +403,13 @@ one better than another, so you choose it for each profile.
 A profile with no list gets `json`. The start stops at a list or a drawing it can't use, and names the setting. What a
 drawing may hold is [in the pack's page](../projects/Nagwag.Packs.Watch.md#the-scene-in-place-of-a-photo).
 
-.NET lays lists over each other place by place. So a list of one that you write over a list of two still has the second
-one of before. Write a longer list whole, in one place, and to go back to one form take your own list away.
+.NET lays lists over each other place by place. So a list of one that you write over a list of two would still have the
+second one of before. The program doesn't start on such a list, and names the setting: make both the same length, or
+take one of them away.
+
+The watchman never gets your drawing of the place itself, whatever forms you choose, only the words that follow from
+it, such as "Stands on: gravel". Your own copy of the scene, [beside the kept
+photos](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw), does have it.
 
 The defaults come from asking Haiku and Gemma about the same 24 invented scenes in each form, and in two forms
 together. These are the scenes each got right, out of 24. The form that stands first is down, and the second across.
@@ -417,7 +422,8 @@ Where the two are the same, it is that form alone.
 | `svg` | 21 | 23 | 24 | 10 | 10 | 9 |
 
 With all three together Haiku got 22 right, and Gemma 7. So more forms are no better, and Haiku manages better than
-Gemma. Sonnet and the Ollama model weren't asked: their `json` is what a profile gets when nobody measured it.
+Gemma. Sonnet and the Ollama model weren't asked: their `json` is what a profile gets when nobody measured it. The
+drawings asked about here had the yard behind the figures, which the watchman's own drawing leaves out.
 
 ### One program, a settings file for each pair
 

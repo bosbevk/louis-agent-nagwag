@@ -360,5 +360,10 @@ public sealed class VisitActionTests
         public void NoteRead(WatchPhotoRead read)
         {
         }
+
+        /// <inheritdoc />
+        public void KeepScene(PhotoScene scene)
+        {
+        }
     }
 }
