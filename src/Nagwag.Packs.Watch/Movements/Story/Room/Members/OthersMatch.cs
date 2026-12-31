@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.People.Knowing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
@@ -15,6 +16,17 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
 /// <param name="sent">The numbers of those the reader could name.</param>
 internal sealed class OthersMatch(IReadOnlyList<RoomMember> known, IReadOnlySet<int> sent)
 {
+    /// <summary>The animals and things among these, to send along with the next picture.</summary>
+    public static IReadOnlyList<ListedOther> List(IEnumerable<RoomMember> members) =>
+    [
+        .. from member in members
+           let other = member.Other
+           where other is not null
+           let number = member.Number.GetValueOrDefault()
+           orderby number
+           select new ListedOther(number, other.Kind, member.Name.What, other.Colour, other.Size)
+    ];
+
     /// <summary>
     /// The one of before that each of these is, in their order; none for a new one. It is unsure when it was read
     /// as something else, or when it had gone and the reader didn't name it.

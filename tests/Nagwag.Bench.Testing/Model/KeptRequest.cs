@@ -36,6 +36,10 @@ public sealed record KeptRequest(string Key, IReadOnlyDictionary<string, string>
             ["tools"] = string.Join(", ", tools.Select(tool => tool.Name))
         };
 
+        // The prompt above is its text alone, so whatever else stands in one is kept beside it.
+        var besides = system.SelectMany(message => message.Contents)
+            .Where(content => content is not TextContent).ToList();
+        if (besides.Count > 0) parts["message 0 (system)"] = Written(besides);
         foreach (var tool in tools)
             parts[$"tool {tool.Name}"] = $"{tool.Description} {(tool as AIFunctionDeclaration)?.JsonSchema}";
         foreach (var (at, message) in messages.Skip(system.Count).Index())

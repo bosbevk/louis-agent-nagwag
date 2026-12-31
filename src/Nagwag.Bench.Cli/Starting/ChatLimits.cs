@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Bench.Cli.Starting.Sections.Lines;
+using Nagwag.Bench.Cli.Starting.Sections.Scenes;
 using Nagwag.Bench.Cli.Starting.Sections.Waking;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
@@ -24,11 +25,11 @@ namespace Nagwag.Bench.Cli.Starting;
 public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHealthLimits Health,
     EventPhotoLimits EventPhotos, LineLimits Lines, WakeLimits Waking)
 {
-    /// <summary>
-    /// How hard the Manager agent thinks, in the chat and when it is woken; none leaves the chat to its model's profile
-    /// and the woken AI to its own limits.
-    /// </summary>
+    /// <summary>How hard the Manager agent thinks in the chat; none leaves it to its model's profile.</summary>
     public ReasoningEffort? ManagerEffort { get; init; }
+
+    /// <summary>How hard it thinks when it is woken; none leaves it to the waking's own limits.</summary>
+    public ReasoningEffort? WokenEffort { get; init; }
 
     /// <summary>The limits these settings give, each at its default where nobody set one.</summary>
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
@@ -44,22 +45,26 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
             KeepsToLookSide = ChosenModel.IsHere(CoreSettingsBinding.From(settings).Llm, agents.Looking.Profile),
             Effort = agents.Looking.FindReasoning()
         };
+        var awake = AwakeOptions.ReadFrom(settings, reading.OnePicture);
         return new ChatLimits(reading,
             EyePhotosOptions.ReadFrom(settings).ToLimits(),
             EyeHealthOptions.ReadFrom(settings).ToLimits(),
             eventPhotos,
             ChatLinesOptions.ReadFrom(settings).ToLimits(),
-            AwakeOptions.ReadFrom(settings, reading.OnePicture)
-                .ToLimits(eventPhotos, places is not null, reading.OnePicture) with
+            awake.ToLimits(eventPhotos, places is not null, reading.OnePicture) with
             {
                 People = RememberedPeopleOptions.ReadFrom(settings).ToLimits(),
+                Scene = ScenesOptions.ReadFrom(settings, agents.Manager.Profile),
                 PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
                 PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile),
                 PacketsAtOnce = ModelPictures.PacketsAtOnceOf(settings, agents.Looking.Profile) ??
                                 WakeLimits.Default.PacketsAtOnce
             })
         {
-            ManagerEffort = agents.Manager.FindReasoning()
+            ManagerEffort = agents.Manager.FindReasoning(),
+            WokenEffort = awake.ManagerThinking is { } woken
+                ? AgentChoice.ReasoningOf(woken)
+                : agents.Manager.FindReasoning()
         };
     }
 }

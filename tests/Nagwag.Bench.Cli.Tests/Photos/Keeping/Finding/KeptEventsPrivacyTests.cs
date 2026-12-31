@@ -15,6 +15,12 @@ public sealed class KeptEventsPrivacyTests : IDisposable
 {
     private const string Head = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 75">""";
 
+    /// <summary>What stands before and after the scene of one look, as the program writes it.</summary>
+    private const string Before =
+        """{"scenes":[{"at":"2026-12-31T18:15:04Z","photo":"photo-1.jpg","certainty":"sure","json":""";
+
+    private const string After = ""","text":"a yard"}]}""";
+
     private readonly WrittenEvents _written = new();
 
     /// <inheritdoc />
@@ -25,7 +31,7 @@ public sealed class KeptEventsPrivacyTests : IDisposable
     public async Task NeitherTool_GivesAPhotoAPathOrThePersonsDrawing()
     {
         await _written.WriteAsync();
-        PlantScene("scene.json", """{"place":"the drive"}""");
+        PlantScene("scene.json", $$"""{{Before}}{"place":"the drive"}{{After}}""");
         PlantScene("scene-for-model.svg", $"""{Head}<text x="1" y="2">the drive</text></svg>""");
         PlantScene("scene.svg", $"""{Head}<text x="1" y="2">MY-OWN-HOUSE</text></svg>""");
 
@@ -106,9 +112,12 @@ public sealed class KeptEventsPrivacyTests : IDisposable
     }
 
     /// <summary>A file with a picture, a path or an address in it, or that is no scene, is given in no part.</summary>
-    [TestCase("scene.json", """{"ground":"data:image/png;base64,LEAK"}""")]
-    [TestCase("scene.json", """{"LEAK":[{"photo":"C:\\Users\\me\\photo-1.jpg"}]}""")]
-    [TestCase("scene.json", """{"from":"file:///LEAK"}""")]
+    [TestCase("scene.json", $$"""{{Before}}{"ground":"data:image/png;base64,LEAK"}{{After}}""")]
+    [TestCase("scene.json", $$"""{{Before}}{"LEAK":[{"photo":"C:\\Users\\me\\photo-1.jpg"}]}{{After}}""")]
+    [TestCase("scene.json", $$"""{{Before}}{"from":"file:///LEAK"}{{After}}""")]
+    [TestCase("scene.json", $"{Before}\"LEAK\"{After}")]
+    [TestCase("scene.json", """{"place":"LEAK"}""")]
+    [TestCase("scene.json", """{"scenes":[null]}""")]
     [TestCase("scene.json", "LEAK")]
     [TestCase("scene-for-model.svg", """<!DOCTYPE svg [<!ENTITY a SYSTEM "file:///LEAK">]><svg>&a;</svg>""")]
     [TestCase("scene-for-model.svg", "<html><text>LEAK</text></html>")]
@@ -120,13 +129,19 @@ public sealed class KeptEventsPrivacyTests : IDisposable
         AssertNoScene();
     }
 
-    /// <summary>A long text or a large file could hold a picture written out as letters, so it isn't given.</summary>
-    [TestCase(1001)]
-    [TestCase(70_000)]
-    public async Task ALongText_IsNotGiven(int letters)
+    /// <summary>
+    /// A long text, or a lot of short ones, could be a picture written out as letters, so neither is given.
+    /// </summary>
+    [TestCase(1001, 1, 0)]
+    [TestCase(900, 80, 80)]
+    public async Task ALotOfText_IsNotGiven(int letters, int inTheScene, int inTheDrawing)
     {
         await _written.WriteAsync();
-        PlantScene("scene.json", $$"""{"LEAK":"{{new string('A', letters)}}"}""");
+        var piece = new string('A', letters);
+        var pieces = string.Join(',', Enumerable.Repeat($"\"{piece}\"", inTheScene));
+        PlantScene("scene.json", $$"""{{Before}}{"LEAK":[{{pieces}}]}{{After}}""");
+        var drawn = string.Concat(Enumerable.Repeat($"<text>LEAK{piece}</text>", inTheDrawing));
+        if (inTheDrawing > 0) PlantScene("scene-for-model.svg", $"{Head}{drawn}</svg>");
 
         AssertNoScene();
     }
@@ -171,7 +186,7 @@ public sealed class KeptEventsPrivacyTests : IDisposable
     }
 
     /// <summary>A file that is only a link to elsewhere isn't read, whichever of the three it is.</summary>
-    [TestCase("scene.json", "{}")]
+    [TestCase("scene.json", $$"""{{Before}}{"place":"LEAK"}{{After}}""")]
     [TestCase("scene-for-model.svg", $"{Head}</svg>")]
     [TestCase("what-it-saw.json", null)]
     public async Task ALinkedFile_IsNotRead(string file, string? text)

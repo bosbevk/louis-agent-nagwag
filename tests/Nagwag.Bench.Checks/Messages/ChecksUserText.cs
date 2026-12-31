@@ -34,11 +34,31 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- looks <folder>
             has the model look twice at each photo (*.jpg) of a folder outside the repository, quickly and in full
             and draws the boxes of each look on a copy of its own; it stops by itself once it has spent {ForLooks}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes
+            writes out the questions about twelve made-up scenes and what they would cost, and asks nothing
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
+            asks Haiku those questions, counts what is wrong with the answers, and goes on where it stopped before
+            it stops by itself once all its starts together have spent {ForScenes}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma
+            asks the Gemma on this computer the same, which costs nothing, and keeps her answers in a file of her own
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes count, or scenes count gemma
+            counts the kept answers again by the rules of now, and sets every two forms side by side
+            it asks nothing and changes no file
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json+svg, or scenes ask gemma json+svg
+            asks only the 72 questions with those two forms together, a trial with a file of its own
+            any two of text, json and svg will do, and the first one named stands first
+            scenes and scenes count take two forms as their last word too
+            it stops by itself once all its starts together have spent {ForPair}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json off
+            asks the 72 questions with that form alone and that effort, off, low, medium or high, in a file of its own
+            the model's usual effort isn't asked again, and scenes count json off sets both side by side
+            it stops at the same amount
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key
 
-        All but replay ask the real model, so each run of those costs a little. The conversations are:
+        All but scenes alone, scenes ask gemma, scenes count and replay ask a real model that is paid for, so each run
+        of those costs a little. The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]

@@ -9,6 +9,7 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
+using Nagwag.Bench.Cli.Starting.Sections.Scenes;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Testing;
@@ -60,6 +61,7 @@ public sealed class EverySettingTests
         "Llm:Profiles:ollama",
         "Llm:Profiles:gemma",
         "ModelPictures",
+        "ModelScenes",
         "ModelServers",
         "Pictures:GoToTheAi",
         "Pictures:StayHere",
@@ -253,6 +255,7 @@ public sealed class EverySettingTests
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         PictureConsent.StaysHere(builder.Configuration);
         ModelPictures.RequireReadable(builder.Configuration);
+        ModelScenes.RequireReadable(builder.Configuration);
         ModelServers.RequireReadable(builder.Configuration);
         ModelWarmthOptions.RequireReadable(builder.Configuration);
         EventPhotoSwitch.ReadFrom(builder.Configuration);

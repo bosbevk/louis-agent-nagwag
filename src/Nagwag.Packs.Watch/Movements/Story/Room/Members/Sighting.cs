@@ -22,6 +22,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
     public PersonLooks? Looks { get; init; }
 
+    /// <summary>Whether what they hold is as an earlier look had it, since this one can't tell.</summary>
+    public bool HoldsAsBefore { get; init; }
+
     /// <summary>How a person was.</summary>
     public static Sighting SightingOf(StoryPerson person) =>
         new(person.Spot, person.Area, person.Posture, person.Does, person.Holds) { Looks = person.Seen.Looks };
@@ -46,6 +49,7 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
         Spot = Spot is StorySpot.CannotTell ? before.Spot : Spot,
         Area = Area ?? before.Area,
         Posture = Posture is PersonPosture.CannotTell ? before.Posture : Posture,
-        Holds = Holds ?? before.Holds
+        Holds = Holds ?? before.Holds,
+        HoldsAsBefore = Holds is null
     };
 }

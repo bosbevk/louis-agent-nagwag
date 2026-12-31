@@ -1,6 +1,7 @@
 using System.Globalization;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -21,10 +22,12 @@ internal sealed class EventFolder
     /// <summary>Where each photo stands in the index, by its number in the camera's order.</summary>
     private readonly Dictionary<long, int> _places = [];
 
+    private readonly SceneFiles _scenes;
+
     private KeptEvent _index;
 
     private EventFolder(string path, KeptEvent index, TimeProvider clock) =>
-        (Path, _index, _clock) = (path, index, clock);
+        (Path, _index, _clock, _scenes) = (path, index, clock, new SceneFiles(path));
 
     /// <summary>The folder's full path.</summary>
     public string Path { get; }
@@ -158,6 +161,12 @@ internal sealed class EventFolder
     /// <summary>Writes which photos of the event were lost, beside those that are here.</summary>
     public void NoteLost(IReadOnlyList<PhotoLoss> losses) =>
         Write(_index with { Lost = [.. _index.Lost, .. losses] });
+
+    /// <summary>Writes the scene of a look beside its photo. One of a photo that isn't here is left out.</summary>
+    public void KeepScene(PhotoScene scene)
+    {
+        if (_places.TryGetValue(scene.CaptureSequence, out var place)) _scenes.Add(scene, NameOf(place + 1));
+    }
 
     /// <summary>What a photo's file is called.</summary>
     public static string NameOf(int number) => string.Create(CultureInfo.InvariantCulture, $"photo-{number}.jpg");

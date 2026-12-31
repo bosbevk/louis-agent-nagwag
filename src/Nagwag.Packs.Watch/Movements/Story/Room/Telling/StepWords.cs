@@ -30,6 +30,8 @@ public static class StepWords
             StepKind.PickedUp => MessageText.Format(RoomMessage.NowHolds, words),
             StepKind.PutDown => MessageText.Format(RoomMessage.NoLongerHolds, words),
             StepKind.MorePeople => MessageText.Format(RoomMessage.ICount, words),
+            StepKind.MayBeSomebody when step.Words.Length == 0 => MessageText.Format(RoomMessage.CouldNotCount),
+            StepKind.MayBeSomebody => MessageText.Format(RoomMessage.MaybeSomebody, words),
             StepKind.WritingToYou => MessageText.Format(RoomMessage.Writing),
             _ => step.Words
         };

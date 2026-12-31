@@ -41,8 +41,8 @@ public sealed class PairFilesTests
     }
 
     /// <summary>
-    /// Each holds the two profiles, and the switch that keeps photos here where the Looking agent runs here. It holds
-    /// nothing else, so no key is ever in one.
+    /// Each holds the two profiles, the switch that keeps photos here where the Looking agent runs here, and how hard
+    /// a woken Haiku thinks. It holds nothing else, so no key is ever in one.
     /// </summary>
     [TestCase("haiku-sonnet", false)]
     [TestCase("haiku-haiku", false)]
@@ -52,10 +52,13 @@ public sealed class PairFilesTests
     public void EachFile_HoldsTheTwoProfiles_AndWhetherPhotosStay(string file, bool stays)
     {
         var held = new ConfigurationBuilder().AddJsonFile(PathOf(file)).Build();
-        string[] both = ["Agents:ManagerAgent:Profile", "Agents:LookingAgent:Profile"];
+        List<string> known = ["Agents:ManagerAgent:Profile", "Agents:LookingAgent:Profile"];
+        if (stays) known.Add(PictureConsent.StayHere);
+        // Haiku thinks a little when it is woken, and Gemma not at all.
+        if (file.StartsWith("haiku", StringComparison.Ordinal)) known.Add("Awake:ManagerThinking");
 
         Assert.That(held.AsEnumerable().Where(setting => setting.Value is not null).Select(setting => setting.Key),
-            Is.EquivalentTo(stays ? [.. both, PictureConsent.StayHere] : both));
+            Is.EquivalentTo(known));
         Assert.That(PictureConsent.StaysHere(held), Is.EqualTo(stays));
     }
 

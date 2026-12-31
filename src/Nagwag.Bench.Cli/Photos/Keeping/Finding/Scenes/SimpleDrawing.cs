@@ -74,7 +74,7 @@ internal static class SimpleDrawing
 
     /// <summary>A line of words; none for another element, or for words no scene has.</summary>
     private static XElement? KeepText(XElement text) =>
-        text.Name.LocalName is "title" or "text" && !text.HasElements && KeptScene.IsPlain(text.Value)
+        text.Name.LocalName is "title" or "text" && !text.HasElements && PlainScene.IsPlain(text.Value)
             ? new XElement(Svg + text.Name.LocalName, KeepAttributes(text), text.Value)
             : null;
 

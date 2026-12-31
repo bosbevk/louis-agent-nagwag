@@ -43,4 +43,9 @@ internal sealed class LosingKeeper(int hangsAt = 0) : IPhotoKeeper
     public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
     {
     }
+
+    /// <inheritdoc />
+    public void KeepScene(PhotoScene scene)
+    {
+    }
 }

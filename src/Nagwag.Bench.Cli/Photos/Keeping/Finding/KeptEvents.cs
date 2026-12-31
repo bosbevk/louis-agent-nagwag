@@ -69,7 +69,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         cancellationToken.ThrowIfCancellationRequested();
         if (asDrawing)
         {
-            return KeptScene.ReadDrawing(place.Path) is { } drawing
+            return PlainScene.ReadDrawing(place.Path) is { } drawing
                 ? new EventLines(EventLookUp.Read, [drawing])
                 : EventLines.Of(EventLookUp.NoDrawing);
         }
@@ -83,7 +83,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
     /// <summary>The scene in one line, or that there is none.</summary>
     private static string TellScene(string folder)
     {
-        if (KeptScene.ReadJson(folder) is not { } json) return MessageText.Format(EventWordsText.NoScene);
+        if (PlainScene.ReadJson(folder) is not { } json) return MessageText.Format(EventWordsText.NoScene);
 
         var scene = new JustWordsHoles(json);
         return MessageText.Format(EventWordsText.Scene, scene);

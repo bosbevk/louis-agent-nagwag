@@ -2,6 +2,9 @@ using System.Globalization;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
@@ -30,6 +33,12 @@ internal sealed class PlayedVisit
 
     /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
     public string Story => _room.TellStory(TimeOf);
+
+    /// <summary>The scene of the visit as text, with all that the last look left untold as new.</summary>
+    public string Scene => new SceneSetup([SceneForm.Text]).Write(TakeScene().Scene, TimeOf);
+
+    /// <summary>The scene of the visit at the last look, and its names.</summary>
+    public TakenScene TakeScene() => _room.TakeScene(Last.Untold, Last.At, SceneBackground.Blank);
 
     /// <summary>Whether every sensor is quiet while the next looks are read; not, until a test says so.</summary>
     public bool IsQuiet { get; set; }

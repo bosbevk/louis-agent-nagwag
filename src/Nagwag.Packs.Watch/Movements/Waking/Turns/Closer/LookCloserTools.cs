@@ -55,7 +55,8 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> LookCloser(
         [Description("""
-            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1".
+            The label of a place LookNow listed, just as it stands there, such as "B" or "man 1". Somebody of the scene
+            goes by their id too, such as "P1".
             """)]
         string place,
         [Description("""
@@ -94,7 +95,7 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             var picture = new PictureToRead(part.Jpeg, Strip: null, IsPart: true, IsLightened: part.Brighter);
             var answer = await reader.AskAsync(picture, question, either.Token);
             turn.NoteMorePeople(answer.People, stop);
-            var told = CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words);
+            var told = CloserWords.Tell(look.Called, part.Brighter, answer, Words);
             recordTestRead?.Invoke(new WatchPhotoRead(look.Photo, WatchPhotoStage.Closer, null, told));
             return TellWithLeft(told, look.Asking);
         }

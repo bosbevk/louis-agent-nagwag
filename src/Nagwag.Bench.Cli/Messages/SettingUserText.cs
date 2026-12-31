@@ -213,6 +213,26 @@ public enum SettingUserText
     PlacesUnread,
 
     [Description("""
+        {Key} can't be read. It is a list of one to three of text, json and svg, each once. Mend it, or take it away.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SceneFormsUnread,
+
+    [Description("""
+        {Key} is a list in two places, and the one that counts is shorter, so the end of the longer one would stay in
+        it. Make them the same length, or take one of them away.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SceneFormsLeftOver,
+
+    [Description("""
+        The file {Key} names can't be used: it isn't there, is too large or isn't a plain SVG drawing. Mend it, or leave
+        the setting blank.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    BackgroundNotUsed,
+
+    [Description("""
         {Key} can't be read. A model that gives places in pixels needs a whole number above 0 there. Mend it, or set
         Places beside it to none.
         """)]

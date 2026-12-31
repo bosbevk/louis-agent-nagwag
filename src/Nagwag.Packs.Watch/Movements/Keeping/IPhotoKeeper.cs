@@ -22,6 +22,9 @@ public interface IPhotoKeeper
     /// <summary>Keeps what the Looking agent read in a photo that was kept before.</summary>
     void NoteRead(WatchPhotoRead read);
 
+    /// <summary>Keeps the scene of the visit after a look at a photo that was kept before.</summary>
+    void KeepScene(PhotoScene scene);
+
     /// <summary>Keeps which photos of this event were lost, and why.</summary>
     void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses);
 

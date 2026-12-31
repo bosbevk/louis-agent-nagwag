@@ -70,6 +70,41 @@ public sealed class KeptPhotosTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// The scene of each look stands beside its photo to look up, and the newest is drawn twice: for a model and for
+    /// the person. One of a photo that isn't there is left out.
+    /// </summary>
+    [Test]
+    public async Task EachScene_IsKeptBesideItsPhoto()
+    {
+        await using (var kept = Open())
+        {
+            _ = kept.KeepAsync(Event(Began), Photo(4));
+            kept.KeepScene(Scene(4, isMaybe: true, "first"));
+            _ = kept.KeepAsync(Event(Began), Photo(5));
+            kept.KeepScene(Scene(5, isMaybe: false, "can't"));
+            kept.KeepScene(Scene(6, isMaybe: false, "of no photo"));
+        }
+
+        var folder = Path.Combine(Root, "2026-12-31", "20-15-03");
+        const string expected = """
+            {"scenes":[
+            {"at":"2026-12-31T18:15:07Z","photo":"photo-1.jpg","certainty":"maybe",
+            "json":{"new":"first"},"text":"first"},
+            {"at":"2026-12-31T18:15:08Z","photo":"photo-2.jpg","certainty":"sure",
+            "json":{"new":"can't"},"text":"can't"}
+            ]}
+            """;
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene.json")),
+                Is.EqualTo(expected.ReplaceLineEndings("")));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene-for-model.svg")), Is.EqualTo("model can't"));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "scene.svg")), Is.EqualTo("person can't"));
+            Assert.That(NamesIn(folder), Has.Length.EqualTo(6), "nothing half written stays");
+        });
+    }
+
     /// <summary>A second start in the same second never writes into the folder of the first.</summary>
     [Test]
     public async Task AnotherEventOfTheSameSecond_HasAFolderOfItsOwn()
@@ -295,6 +330,9 @@ public sealed class KeptPhotosTests : IDisposable
         CaptureSequence = number,
         TakenAt = Began.AddSeconds(number)
     };
+
+    private static PhotoScene Scene(long number, bool isMaybe, string words) => new(number,
+        Began.AddSeconds(number), isMaybe, $$"""{"new":"{{words}}"}""", words, $"model {words}", $"person {words}");
 
     private static string[] NamesIn(string folder) =>
         [.. new DirectoryInfo(folder).GetFileSystemInfos().Select(one => one.Name).Order(StringComparer.Ordinal)];

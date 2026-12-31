@@ -41,4 +41,9 @@ internal sealed class NotedPhotos : IPhotoKeeper
     {
         foreach (var loss in losses) Lost.Enqueue((during, loss));
     }
+
+    /// <inheritdoc />
+    public void KeepScene(PhotoScene scene)
+    {
+    }
 }

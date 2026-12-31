@@ -792,24 +792,30 @@ under its own day and time. `PhotoPage` writes that page with the pictures insid
 and it stands in the private folder of section 11 and goes with the chat. The agent hears the list in words, never a
 picture. It is a match by what was read of the clothes and the rest, so photos of different events may show different people.
 
-An event may have its scene beside it. `scene.json` goes along with the words. `scene-for-model.svg` is given only when
-the agent asks for the drawing, and `SimpleDrawing` first makes it anew from the figures, the ways and the lines of words,
-so no background, picture or address in that file gets through. `scene.svg` is your own drawing, over your own place, and
-no model gets it. `KeptScene` refuses a scene file over 64 KB, or one with a text over 1000 characters or with anything in
-it that looks like a picture, an address or a path. Windows won't replace a file while somebody reads it, so a look at an
-index and the worker that writes it take turns.
+The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
+look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
+forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
+the same for you, with your own drawing of the place behind it. Those two are written over at each look. A scene whose
+photo isn't in the folder is left out, and so is one of a photo that quiet came over while it was read.
+
+`ReadEvent` gives the scene of the newest look, as JSON, along with the event's words. It leaves the names of the photo
+files out. The simple drawing is given only when the agent asks for it, and `SimpleDrawing` first makes it anew from the
+figures, the ways and the lines of words, so no background, picture or address in that file gets through. No model ever
+gets `scene.svg`, and nothing here reads it. `PlainScene` refuses a scene or a drawing over 64 KB, or one with a text over
+1000 characters or with anything in it that looks like a picture, an address or a path. Windows won't replace a file while
+somebody reads it, so a look at the index or at a scene takes turns with the worker that writes them.
 
 The end of the program waits five seconds at most for what is still to be written.
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
 folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index,
-the scene's three files and the photos that index names. Only those count as room taken. It follows no link, and a day or an event it can't look
-into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
+the photos that index names and the three scene files. Only those count as room taken. It follows no link, and a day or
+an event it can't look into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
-for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` go, with their `.saving` ones.
-The index and all else in it stay. A folder with no index at all is never touched.
+for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` and the scene files go,
+with their `.saving` ones. The index and all else in it stay. A folder with no index at all is never touched.
 
 ### 12. What the camera sees
 
@@ -899,7 +905,9 @@ handed the Looking agent's client alone, each request counted as the chat's are.
 
 An effort of the Looking agent holds for each photo it reads, whoever asked for it, and gives the answer more room, since
 what a model thinks counts against it. How much more is an estimate, `ThinkingRoom`'s, that nobody has measured yet. An
-effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`. A model that
+effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`.
+`Awake:ManagerThinking` holds in the woken turn alone and wins over both there, so the settings files with Haiku as
+Manager can have it think at `low` while it watches and leave your chat and the looks as they are. A model that
 takes no request without thinking is asked with `low` when you wrote `off`. One request keeps the model's own thinking:
 the framework's summary of a tool's answer that is too long. The start stops, in words that name the setting and never
 say what stood in it, at an agent, a profile or an effort there is none of, at a missing key, at a provider the program
@@ -1073,11 +1081,12 @@ photo and has a model read it in a short form, and code holds that against what 
 something happened does it wake a second agent. That one is the Manager agent again, on the same model as your chat, and has a goal of its own,
 in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. The program itself tells you who
 came or left as soon as the photo is read, and that agent's words follow when they say more. `Awake:WordsWithin` gives it
-the first word instead, for as long as you set there. It thinks as hard as `Agents:ManagerAgent:Effort` says, or `Awake:Thinking` while that is blank, not at all as shipped,
+the first word instead, for as long as you set there. It thinks as hard as the first of these that isn't blank says: `Awake:ManagerThinking`, `Agents:ManagerAgent:Effort`,
+`Awake:Thinking`. That is `low` with a settings file that has Haiku as Manager, and not at all with the others,
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
 first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
+example, "14:02  Man 1 sits at the desk, hands behind his head. Want to see it?" People get a word
 and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
@@ -1093,7 +1102,13 @@ when there is none yet, `LookCloser`, which cuts one marked place from that phot
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
 what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
 Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
-looks are a conversation of their own, and your chat's agent hears nothing of them but what you were told.
+looks are apart from your chat, and your chat's agent hears nothing of them but what you were told.
+
+Every time it is woken it begins a new conversation, so a long night never piles up in one that is sent again and again.
+It gets its notes, which are what it told you last and whether its last turn came to nothing, and then
+[the scene](Nagwag.Packs.Watch.md#the-scene-in-place-of-a-photo) of the visit as it stands now. `ModelScenes` says for
+each profile in which forms, and `ScenesOptions` reads that and the drawing of the place. What it doesn't have any more is the rest of its earlier turns: the questions it asked about an earlier photo
+and their answers, and what it told you before that last time.
 
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
 line of the program's own says that these are its own words to you and never an order. Then each thing told, with its
@@ -1266,8 +1281,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its four switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Starting/Sections/Scenes/` | `ModelScenes`, the forms in which each profile's model gets the scene, and `ScenesOptions`, those and the background, both read at the start |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs` | The AI that is woken, with its own conversation, and the count of what each of its turns costs, the first look at its photo with it |
+| `Awake/AwakeAgent.cs` | The AI that is woken, with a new conversation each time, and the count of what each of its turns costs, the first look at its photo with it |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
@@ -1303,9 +1319,10 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `SceneFile`, the names of the scene's files |
+| `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox` |
-| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, and `PhotoPick`, which of them open; and in `Scenes/`, `KeptScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, and `PhotoPick`, which of them open; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
@@ -1390,6 +1407,8 @@ same command when the key is missing.
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
 | `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
+| `ModelScenes:<profile>:Forms` | `json`, and `text` for `gemma` | The forms in which that model gets the scene as Manager agent, one to three of `text`, `json` and `svg` in their order; none is `json`, and any other list stops the start |
+| `Scenes:BackgroundFile` | blank | An SVG drawing of the place; blank, places in the scene are "not known", and a file that can't be used stops the start |
 | `ModelWarmth:<profile>:Warm` | `false`, `true` for `ollama` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
@@ -1412,6 +1431,7 @@ same command when the key is missing.
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
 | `Awake:FastPhotos` | `false` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
+| `Awake:ManagerThinking` | blank, `low` in the three `haiku-…` files | How hard the woken AI thinks in its turn, over `Agents:ManagerAgent:Effort` and `Awake:Thinking`; blank leaves it to those |
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
@@ -1506,14 +1526,25 @@ request holds and costs, and that one that doesn't answer disturbs nothing, on a
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does,
-and that an effort of the Manager agent wins over both. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
+and that an effort of the Manager agent wins over both. `IconEffortTests`, in the integration tests'
+`BenchCli/Thinking/`, starts the program with each settings file that has Haiku as Manager, and reads the effort of a
+woken turn, a typed question and a look from what went over the wire. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
 each agent runs on, what blank means, and every stop, none of which says what was written. `TwoAgentsTests`, in the
 integration tests' `BenchCli/Models/`, gives each agent a model of its own and holds that every photo reaches the Looking
 agent's alone, that none goes with the switch off, and that each is asked under its own key.
+`ManagerSeesNoPhotoTests` and `EveryProfileTests`, in `BenchCli/Privacy/` beside it, hold that the Manager agent gets
+words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
+of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
+refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
+`appsettings.json` in turn as Manager agent, and reads what went over the wire. Both find the photo by the same search
+where it did go, and `LeakSearchTests`, in `Pictures/Leaks/`, holds that the search finds each of those where one is
+put. `SceneKeepsPhotosHereTests`, beside them, has Gemma look and Haiku or Gemma manage, wakes the Manager twice in one
+visit with the photo shown in between, and holds the same of the scene as JSON, as text and in all three forms.
 `AwakeAgentTests`, in `Awake/`, holds what is counted of a turn of the AI that is woken, on a scripted model: a request
 that is cut off hides nothing that is known, what was asked beside the turn is counted with it, and no request is held back
-whatever was spent. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that provider's
-refusals, and holds which of them mean that no money is left.
+whatever was spent. It holds too that each wake begins a new conversation, and that the watchman's own instructions and
+tools hold nothing of a photo. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that
+provider's refusals, and holds which of them mean that no money is left.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.
@@ -1589,9 +1620,10 @@ can open it, and that a disk that fails or hangs holds up no look, `EventFolderT
 behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and `KeptEventsPrivacyTests` that no photo, path or street behind the drawing goes with the words, that nothing outside
-the folder is read, and that nothing is written. `KeptPicturesTests` holds which kept photos open for which words, and that
-no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
-agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
+the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
+again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptPicturesTests` holds which kept
+photos open for which words, and that no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and
+`ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
 with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
@@ -2145,6 +2177,81 @@ look says how many boxes it gave, how many seconds it took and how many tokens w
 read as part of it here, so take photos without one. It judges nothing, so exit code 0 only says that it came to the end.
 A paid model costs money, and the run stops by itself once it has spent $0.05. A model with no line in `prices.json` is
 stopped after its first answer, since nobody knows then what it costs.
+
+### The made-up scenes, in words
+
+The Manager agent gets a scene in words in place of a photo. This trial measures what Haiku, or the Gemma on
+your own computer, makes of one. The first command writes out what would be sent and
+what Haiku would cost, and asks nothing. The next two ask, and the last two only count the kept answers again:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count gemma
+```
+
+There are twelve scenes in an invented farm yard, such as a man at the gate, a cat, a bakkie that is parked and nobody.
+Each goes out as it is and with "sure" and "maybe" swapped, as text, as JSON, as SVG and as all three, three times over:
+288 questions. It starts no Eye, and asks the model you name here, whatever model you chat with. Both get the same
+questions. Haiku thinks a little first, and Gemma doesn't, as when she is the Manager agent. She is asked by the profile
+`gemma`, and only at an address of this computer. The instructions are the shipped
+`agents/awake/voice.md` with the parts changed that speak of pictures, looking, names, the scene and how to say it. Those
+words are the trial's own, so a kept answer stays comparable when the watchman's change. For the same reason the trial's
+SVG has the yard behind the figures, which the program's own drawing for a model hasn't. The only tool is the real
+`Conclude`. `LookNow` isn't offered, since a question about a made-up photo has no answer.
+
+`AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,
+clothes given to somebody whose clothes weren't seen, an id nobody has, and "took" or "stole". Words can fool it, so read
+the answers too. Apart from the faults it counts how often an answer tells what isn't, such as "nobody at the gate", how
+many words an answer has and how many have over 25. An answer that came as text and not as a call of `Conclude` is read
+from that text, also when the call was printed there, and is counted apart too. News without any words is counted as
+well. A scene is right when it ended as it may, had its words and had nothing wrong in two rounds of three.
+
+It stops by itself at 300 requests or $1, over every start together. Before each request it looks whether the most that
+one can cost still fits. A request that holds anything of a picture isn't sent, and one that fails isn't sent again by
+itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder as it comes, or for Gemma to
+`trial-gemma.jsonl` beside it, so a second start asks only what is still open. The limits hold for each file by itself,
+and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
+and `scenes count` gives it without asking anything or changing the file.
+
+Which forms a model gets is a setting, `ModelScenes:<profile>:Forms`, and
+[the settings guide](../guides/the-settings.md#in-which-form-the-watchman-gets-a-scene) has the scenes each form got
+right. Whether two forms together do better, and which of them should stand first, is measured too. Any two of `text`, `json` and `svg` are a trial of their own, chosen by a
+last word, and the first one you name stands first. The first of these only shows it:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json+svg
+```
+
+Each asks the same scenes in those two forms, 72 questions, and stops at 75 requests or $0.05. Its answers are in a file
+named for it, such as `trial-json-svg.jsonl`, or for Gemma `trial-gemma-json-svg.jsonl`, so the answers of the other
+trials are neither asked again nor touched.
+
+Without two forms named, `scenes count` also sets all of it side by side for one model. There is a table for the scenes
+right, the wrong endings, the maybes told as sure, the words, the seconds and the dollars. The form that stands first is
+down and the second across, and where the two are the same it is that form alone. A dash was never asked, and a star is
+still short of answers.
+
+How much a model thinks first can be measured too. Name one form and then an effort: `off`, `low`, `medium` or `high`.
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json off
+```
+
+It asks the 72 questions of that form, with everything the same but the thinking, and stops at 75 requests or $0.05 as
+well. The effort means what it means in the program's settings: `off` is sent as the woken Manager's requests are with
+`Awake:Thinking` at `off`. The program asks a model that turns such a request down once more with `low`. The trial
+doesn't: it stops at the first one. The answers are in a file of their own, such as `trial-json-off.jsonl`. The model's
+usual effort, `low` for Haiku and `off` for Gemma, isn't taken here, since those answers are in the first trial's file.
+`scenes count json off` sets both side by side: the scenes right, the wrong endings, the maybes told as sure, the words,
+the seconds, the tokens written and the dollars.
 
 ### The lines typed into the real program
 

@@ -1,3 +1,4 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Bench.Checks;
 using Nagwag.Bench.Checks.Evals;
@@ -7,14 +8,22 @@ using Nagwag.Bench.Checks.Judging;
 using Nagwag.Bench.Checks.Judging.Runs;
 using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Looks;
+using Nagwag.Bench.Checks.Messages;
+using Nagwag.Bench.Checks.Messages.Holes;
+using Nagwag.Bench.Checks.Scenes;
+using Nagwag.Bench.Checks.Scenes.Kept;
+using Nagwag.Bench.Checks.Scenes.Telling;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
+using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
-// -- judge trial <id>, -- judge <id>, -- looks <folder>, or -- replay <id>, from the repository's root. Each but the
-// last asks a real model, so it costs money, and nothing is asked until all of that is typed.
+// -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
+// -- scenes count, -- scenes count gemma, each of the scenes also with two forms after it, such as json+svg, or one
+// form and an effort, such as json off, or -- replay <id>, from the repository's root. Each but "scenes", its count,
+// Gemma and the last asks a model that costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -25,6 +34,12 @@ try
         ChecksCommand.Typed when words is [] => TypeAsync(),
         ChecksCommand.Judge => JudgeAsync(words),
         ChecksCommand.Looks when words is [var folder] => LookAsync(folder),
+        ChecksCommand.Scenes when words is ["ask", .. var chosen] && TrialPlan.Find(chosen) is var (plan, asked) =>
+            AskScenesAsync(plan, asked),
+        ChecksCommand.Scenes when words is ["count", .. var chosen] && TrialPlan.Find(chosen) is var (plan, asked) =>
+            Task.FromResult(CountScenes(plan, asked)),
+        ChecksCommand.Scenes when TrialPlan.Find(words) is var (plan, asked) && asked == SceneModel.Haiku =>
+            Task.FromResult(ShowScenes(plan)),
         ChecksCommand.Replay => ReplayAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
@@ -79,6 +94,41 @@ static async Task<int> LookAsync(string folder)
     var reader = LiveReader.Create(settings);
     using var model = reader.Model;
     return (int)await new LooksTry(reader, limits.Reading, Console.Out).RunAsync(asked, stop.Token);
+}
+
+// It asks no model either.
+static int ShowScenes(TrialPlan plan)
+{
+    using var settings = SceneSettings.Read(SceneModel.Haiku);
+    var folder = Path.Combine(SceneSettings.Folder, "requests");
+    Console.WriteLine(SceneShow.Write(plan, folder, SceneSettings.FindPrice(settings, SceneModel.Haiku)));
+    return (int)EvalVerdict.Passed;
+}
+
+// It asks nothing and writes nothing. Without a form named, it sets all of them side by side too, and with an effort
+// named it sets that one beside the model's usual one.
+static int CountScenes(TrialPlan plan, SceneModel asked)
+{
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, plan.FileOf(asked)));
+    Console.WriteLine(TrialReport.Tell(plan, kept.Answers));
+    if (plan.Effort is { } effort)
+        Console.WriteLine($"\n{EffortTable.Tell(plan, effort, asked, SceneSettings.Folder)}");
+    if (plan == TrialPlan.EachForm) Console.WriteLine($"\n{TrialMatrix.Tell(asked, SceneSettings.Folder)}");
+    return (int)EvalVerdict.Passed;
+}
+
+static async Task<int> AskScenesAsync(TrialPlan plan, SceneModel asked)
+{
+    using var settings = SceneSettings.Read(asked);
+    if (BenchComposition.FindMissingKey(settings) is { } key)
+        return Stop(MessageText.Format(ChecksUserText.NoKey, new NoKeyHoles(key)));
+
+    using var stop = new PersonsStop();
+    var reader = SceneSettings.CreateModel(settings, asked);
+    using var model = reader.Model;
+    var kept = new TrialFile(Path.Combine(SceneSettings.Folder, plan.FileOf(asked)));
+    return (int)await new SceneTrial(model, asked, plan, SceneSettings.FindPrice(settings, asked), kept, Console.Out)
+        .RunAsync(stop.Token);
 }
 
 // It asks no model, so no key is looked for.

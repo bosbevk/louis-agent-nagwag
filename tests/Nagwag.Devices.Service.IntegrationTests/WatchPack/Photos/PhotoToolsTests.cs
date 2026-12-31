@@ -291,6 +291,11 @@ public class PhotoToolsTests
         public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
         {
         }
+
+        /// <inheritdoc />
+        public void KeepScene(PhotoScene scene)
+        {
+        }
     }
 
     /// <summary>

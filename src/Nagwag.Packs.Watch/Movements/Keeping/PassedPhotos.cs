@@ -22,8 +22,8 @@ internal sealed class PassedPhotos
     /// <summary>Those that were stored before, by the photo itself. It holds on to none of them.</summary>
     private readonly ConditionalWeakTable<EyePhoto, object> _stored = [];
 
-    /// <summary>Those the Looking agent was given before, in the same way.</summary>
-    private readonly ConditionalWeakTable<EyePhoto, object> _passed = [];
+    /// <summary>Those the Looking agent was given before, likewise, each with quiet's count at that time.</summary>
+    private readonly ConditionalWeakTable<EyePhoto, StrongBox<int>> _passed = [];
 
     /// <summary>The newest event, and when its last turn began or its last photo came.</summary>
     private volatile Latest? _latest;
@@ -108,7 +108,8 @@ internal sealed class PassedPhotos
     {
         stop.ThrowIfCancellationRequested();
         // Quiet is asked itself, since the stop hears of it only a moment later.
-        if (!Quiet.TryDo(quietChanges ?? Volatile.Read(ref _quietChanges), () => NotePassed(photo)))
+        var since = quietChanges ?? Volatile.Read(ref _quietChanges);
+        if (!Quiet.TryDo(since, () => NotePassed(photo, since)))
             throw new OperationCanceledException();
 
         return photo.ToPictureToRead();
@@ -132,6 +133,19 @@ internal sealed class PassedPhotos
     {
         if (read.Marks is { } marks) _newest.Mark(read.Photo, marks);
         Keeper?.NoteRead(read);
+    }
+
+    /// <summary>
+    /// Keeps the scene a look at this photo left, by the rule of the photo itself: quiet that came since stops it.
+    /// </summary>
+    /// <param name="photo">The photo, which was passed before.</param>
+    /// <param name="draw">Draws the scene, which is asked only where somebody keeps it.</param>
+    public void KeepScene(EyePhoto photo, Func<PhotoScene> draw)
+    {
+        if (Keeper is not { } keeper || !_passed.TryGetValue(photo, out var since)) return;
+
+        var scene = draw();
+        Quiet.TryDo(since.Value, () => keeper.KeepScene(scene));
     }
 
     /// <summary>Photos of the watch were lost, those <see cref="LossBook.NoteTaken"/> has counted.</summary>
@@ -161,11 +175,11 @@ internal sealed class PassedPhotos
     }
 
     /// <summary>The Looking agent gets this one, which makes it the newest it was given.</summary>
-    private void NotePassed(EyePhoto photo)
+    private void NotePassed(EyePhoto photo, int quietChanges)
     {
         // Whoever has no way in of its own, such as a test's camera, still never has one read that isn't stored.
         _ = StoreOnce(photo);
-        if (_passed.TryAdd(photo, this)) _newest.Note(new OfferedPhoto(photo));
+        if (_passed.TryAdd(photo, new StrongBox<int>(quietChanges))) _newest.Note(new OfferedPhoto(photo));
     }
 
     /// <summary>What was lost in the event that is over goes to the keeper and to the person.</summary>

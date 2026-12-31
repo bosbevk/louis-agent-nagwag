@@ -32,7 +32,7 @@ namespace Nagwag.Bench.Cli.Photos.Keeping;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 {
-    /// <summary>The most photos and readings that wait for the disk.</summary>
+    /// <summary>The most photos, readings and scenes that wait for the disk.</summary>
     private const int MostWaiting = 32;
 
     private const long Gigabyte = 1024 * 1024 * 1024;
@@ -112,6 +112,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
             if (_open is { } open && (capture is not null || line.At >= open.At)) open.Folder.NoteTold(told, capture);
         });
     }
+
+    /// <inheritdoc />
+    public void KeepScene(PhotoScene scene) => Queue(() => _open?.Folder.KeepScene(scene));
 
     /// <inheritdoc />
     public IKeptEvents Events => new KeptEvents(_root, _clock);
