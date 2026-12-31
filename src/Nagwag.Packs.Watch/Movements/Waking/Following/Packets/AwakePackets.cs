@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -19,8 +20,10 @@ internal sealed class AwakePackets
     private readonly AwakeTeller _teller;
     private readonly CancellationTokenSource _ending;
 
-    /// <summary>What runs the bursts; none where nothing hands the watch a detector.</summary>
+    /// <summary>What runs the bursts; none with neither the Eye's fast photos nor a detector for asked ones.</summary>
     private readonly PacketRunner? _runner;
+
+    private readonly WakeLimits _limits;
 
     private readonly StoryLook? _story;
 
@@ -39,11 +42,20 @@ internal sealed class AwakePackets
     {
         (_clock, _quiet, _teller, _story) = (clock, quiet, teller, parts.Story);
         _ending = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        _limits = limits;
         // With photos at a pace of their own, the camera has no room for a burst's.
-        if (parts is not { PacketInput: { } input, Story: { } story } || limits.PhotoEvery != TimeSpan.Zero) return;
+        if (parts.Story is not { } story || limits.PhotoEvery != TimeSpan.Zero) return;
+        if (FindRun(story) is { } run) _runner = new PacketRunner(run, story.Pace, parts.Log, _ending.Token);
 
-        var watch = new DesktopPacketWatch(parts, story, input, action, limits, clock);
-        _runner = new PacketRunner(watch.RunAsync, story.Pace, parts.Log, _ending.Token);
+        // The Eye's own photos of every half second go before the ones that are asked for one at a time.
+        Func<PacketOffer, CancellationToken, Task<bool>>? FindRun(StoryLook looks) => parts switch
+        {
+            { Stream: { } source } when limits.FastPhotos =>
+                new StreamedPacketWatch(parts, looks, source, action, clock).RunAsync,
+            { PacketInput: { } input } when !limits.FastPhotos =>
+                new DesktopPacketWatch(parts, looks, input, action, limits, clock).RunAsync,
+            _ => null
+        };
     }
 
     /// <summary>Done once nothing of a burst runs any more, after the end.</summary>
@@ -77,7 +89,8 @@ internal sealed class AwakePackets
         var eventAt = _clock.GetTimestamp();
         var packetQuiet = _quiet.Hushed;
         var wasRefused = runner.IsRefused;
-        if (sensorEvent) story.PhotoLanded = LeaveForABurst;
+        // Fast photos also begin at a later look, so an Eye that didn't allow them is asked again while somebody stays.
+        if (sensorEvent || (_limits.FastPhotos && Notices())) story.PhotoLanded = LeaveForABurst;
         try
         {
             await look();
@@ -97,9 +110,11 @@ internal sealed class AwakePackets
             if (_quiet.IsNow || _teller.Money.IsOutOfCredit) return;
 
             var offer = new PacketOffer(photo, new BurstStills(photo, _clock), movementAt, eventAt,
-                () => Volatile.Read(ref _sensorStops) != sensorStops ||
-                      _teller.Signs.Sensors is not SensorsNow.Notices, packetQuiet);
+                () => Volatile.Read(ref _sensorStops) != sensorStops || !Notices(), Notices, packetQuiet);
             runner.Offer(offer);
         }
     }
+
+    /// <summary>Whether a sensor notices something now.</summary>
+    private bool Notices() => _teller.Signs.Sensors is SensorsNow.Notices;
 }

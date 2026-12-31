@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using Nagwag.Devices.Contract.Kept;
+
 namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 
 /// <summary>
@@ -12,6 +15,9 @@ internal sealed class PacketTally
     private int _failed;
     private int _notLooked;
     private int _detectorFailures;
+    private long _missing;
+    private int _leftOut;
+    private readonly ConcurrentDictionary<GapReason, bool> _why = [];
 
     /// <summary>The stills the camera gave.</summary>
     public int Stills => Volatile.Read(ref _stills);
@@ -33,6 +39,25 @@ internal sealed class PacketTally
 
     /// <summary>How often the detector broke, or took so long that its answer was worth nothing.</summary>
     public int DetectorFailures => Volatile.Read(ref _detectorFailures);
+
+    /// <summary>Photos the Eye never had, or that came and couldn't be used.</summary>
+    public long Missing => Volatile.Read(ref _missing);
+
+    /// <summary>Photos that made way for newer ones, since the model couldn't keep up.</summary>
+    public int LeftOut => Volatile.Read(ref _leftOut);
+
+    /// <summary>Why photos were missing, each reason once, by the names the Eye has for them.</summary>
+    public IReadOnlyList<GapReason> WhyMissing => [.. _why.Keys.Order()];
+
+    /// <summary>The Eye has no photo at so many places, for this reason; none for one that couldn't be used.</summary>
+    public void NoteMissing(long photos, GapReason? why)
+    {
+        Interlocked.Add(ref _missing, photos);
+        if (why is { } reason) _why.TryAdd(reason, true);
+    }
+
+    /// <summary>So many photos went to no model, since newer ones came meanwhile.</summary>
+    public void NoteLeftOut(int photos) => Interlocked.Add(ref _leftOut, photos);
 
     /// <summary>The camera gave a still.</summary>
     public void NoteStill() => Interlocked.Increment(ref _stills);

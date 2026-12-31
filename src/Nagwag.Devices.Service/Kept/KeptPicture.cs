@@ -13,7 +13,7 @@ public sealed record KeptPicture(KeptFacts Facts, FrameWithStrip Picture)
     {
         // The time is the shot's own, so nothing the strip's drawing does can change when it was taken.
         var facts = new KeptFacts(number, shot.Frame.TakenAtUtc, withStrip.Frame.Jpeg.Length,
-            MeasurementReply.Of(shot.CameraCelsius), shot.Movement, shot.IsLightSettled);
+            MeasurementReply.Of(shot.CameraCelsius), shot.Movement, shot.IsLightSettled, withStrip.WriteReply());
         return new KeptPicture(facts, withStrip);
     }
 }

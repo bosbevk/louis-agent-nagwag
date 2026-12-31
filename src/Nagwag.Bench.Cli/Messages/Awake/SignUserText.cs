@@ -50,5 +50,22 @@ public enum SignUserText
 
     [Description("{Name}, {Where}")]
     [Holes(typeof(PersonPlaceHoles))]
-    Placed
+    Placed,
+
+    [Description("This Eye doesn't take a photo every half second, or that is switched off on it. I go on with " +
+                 "single photos.")]
+    SinglesNotOffered,
+
+    [Description("The Eye's camera is too warm for a photo every half second. I go on with single photos.")]
+    SinglesTooWarm,
+
+    [Description("The Eye can't tell how warm its camera is, so it takes no photo every half second. I go on with " +
+                 "single photos.")]
+    SinglesWarmthUnread,
+
+    [Description("The Eye doesn't allow a photo every half second now. I go on with single photos.")]
+    SinglesNotAllowed,
+
+    [Description("I can't get the Eye's photos of every half second. I go on with single photos.")]
+    SinglesEyeLost
 }

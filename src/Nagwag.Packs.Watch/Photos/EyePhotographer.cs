@@ -7,6 +7,8 @@ using Nagwag.Packs.Watch.Messages.PhotoLog;
 using Nagwag.Packs.Watch.Messages.PhotoLog.Holes;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Photos.Streaming.Reading;
 
 namespace Nagwag.Packs.Watch.Photos;
 
@@ -25,9 +27,8 @@ public sealed class EyePhotographer
 
     /// <summary>One for the Eye at this address, or for none.</summary>
     public EyePhotographer(Uri? address, PhotoLimits limits)
-        : this(ending => EyePhotoLine.OpenAsync(address, limits, ending), limits, TimeProvider.System)
-    {
-    }
+        : this(ending => EyePhotoLine.OpenAsync(address, limits, ending), limits, TimeProvider.System) =>
+        Stream = new StreamSource(ending => EyeWatchLine.OpenAsync(address, limits, ending), NumberNext);
 
     /// <summary>One that reaches its Eye in this way, on this clock.</summary>
     internal EyePhotographer(Func<CancellationToken, Task<IPhotoLine>> open, PhotoLimits limits, TimeProvider clock)
@@ -40,6 +41,14 @@ public sealed class EyePhotographer
 
     /// <summary>Where the Eye's words of a refused photo go.</summary>
     internal ILogger Log { get; set; } = NullLogger.Instance;
+
+    /// <summary>
+    /// Where the same Eye's photos of every half second come from; none where a test reaches its Eye another way.
+    /// </summary>
+    internal StreamSource? Stream { get; }
+
+    /// <summary>The place of the next photo of this Eye among all that are asked for or read here.</summary>
+    internal long NumberNext() => Interlocked.Increment(ref _captureSequence);
 
     /// <summary>Gets each photo a person asked for, as soon as it is here. It must be quick and never throw.</summary>
     internal Action<EyePhoto>? WhenAskedFor { get; set; }
@@ -138,7 +147,7 @@ public sealed class EyePhotographer
             ending.Token.ThrowIfCancellationRequested();
             guard?.NoteAsked();
             // The next ask can start before this JPEG is fetched or read.
-            var sequence = ++_captureSequence;
+            var sequence = NumberNext();
             var askedAt = _clock.GetTimestamp();
             asking = turn.AskAsync(line.AskAsync);
             var answer = await asking.WaitAsync(ending.Token);

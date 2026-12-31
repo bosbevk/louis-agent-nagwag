@@ -1343,6 +1343,43 @@ and missed, and how many stills the detector didn't judge. It holds no word of t
 One thing is missing, and it matters before this can be switched on. What the model says about a packet reaches nobody:
 it isn't told to you and the visit doesn't remember it.
 
+#### A photo every half second, from the Eye's own queue
+
+With `Awake:FastPhotos` on, the watch doesn't ask for its photos one by one. A sensor wakes it, it has its ordinary
+look, and beside that it asks the Eye to hold its camera open. The Eye then takes a photo every half second by itself,
+real or pretend, and keeps each for a while in a queue of its own. The watch reads that queue. So photos go on coming
+however long a model thinks. `Awake:FastPhotos` is off by default, and the Eye has two settings of its own that must
+allow it, `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos`. No detector is needed: the photos go on for as long as the
+sensors notice something, and three seconds longer.
+
+`EyePhotoStream` does the reading. It asks the Eye for its camera again every three seconds, and the Eye stops by itself
+ten seconds after the last time. There is no way to say "stop now" to the Eye. So after a stop it may take photos for up
+to ten seconds more, and none of those is ever read into the watch: each new run first passes over what is in the queue.
+Every photo has a number, so each comes once and in order. When the line is lost, the next one reads on after the last
+number, and what the Eye took meanwhile still comes, as far as its queue goes back. An Eye that was started again begins
+its numbers anew, so the watch looks at the Eye's health first, and goes on only if it is still the same kind of Eye.
+Where the Eye has no photo, it says for which numbers and why. That is counted, and never taken to mean that nobody was
+there.
+
+Six photos, and the one that closes the three seconds, make a packet, and the packet goes to the model as the same
+question as above. One packet is read at a time and one waits. When a newer one comes while one waits, the two become
+one: the newest photo, and six spread over all the time before it. The photos that found no place are counted. So a slow
+model reads less closely and never falls behind, and the memory it takes never grows. The answer may take 15 seconds, or
+as long as thinking needs. `WakeLimits.WordsWithin` doesn't shorten it here, since your words never wait for it.
+
+The ordinary looks go on beside this and take the newest photo of the stream, as they do in a burst. Quiet, photos
+switched off, another Eye, the end of the chat and a provider without credit stop the photos and the reading at once.
+A host that has a detector gives it in `DesktopPacketInput`, and it then gets each photo as it comes, the newest when it
+is slow. What it says holds no packet back.
+
+The Eye may say no, because it is too warm, can't tell how warm it is, doesn't have this switched on or is in a state
+that doesn't allow it. Then the watch goes on with single photos, as it does without the setting, and says why once in a
+chat. It asks again at a later look, a minute on when it was the warmth or the setting, else after ten seconds.
+
+The log has the same line for its end as a burst, and a second one when photos were missing or left out, with how many
+and why. Here too, what the model says about a packet isn't told to you. It goes to the test recording and beside the
+photo that is kept.
+
 ### 15. Saying how the Eye is
 
 `ReadEyeHealth` is for "how is the Eye doing?" and "how warm are you?". It takes nothing, and each time it reads the
@@ -1578,6 +1615,9 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/AskingAgain.cs` | Whether a photo is asked for again, and when: `WaitAfter(answer)` |
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
+| `Photos/Streaming/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(check, hear, stop)` hands on each `StreamPart`, a photo or a gap, and ends with a `StreamTrouble`, why the Eye gives none; in the same folder `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read |
+| `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos: takes them in, and has the packets read beside that; `SinglePhotosInstead` remembers why the Eye gives none |
+| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPacket.cs` | Makes the packets of three seconds, and holds the one that waits, joined with a newer one by `EvenPick` |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |

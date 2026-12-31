@@ -386,7 +386,9 @@ public sealed class BenchChat
             DisableDefaults = true
         };
         var builder = Host.CreateApplicationBuilder(bare);
-        builder.Configuration.AddJsonFile(BenchProgram.PathOf("appsettings.json"));
+        // The test's own go in first too, since its Eye may listen on another port than the committed one, and only
+        // that Eye may be asked for its tools.
+        builder.Configuration.AddJsonFile(BenchProgram.PathOf("appsettings.json")).AddInMemoryCollection(settings);
 
         var forThisTest = new Dictionary<string, string?>
         {

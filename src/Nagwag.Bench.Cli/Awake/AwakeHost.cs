@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Streaming;
 
 namespace Nagwag.Bench.Cli.Awake;
 
@@ -33,6 +34,9 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
 
     /// <inheritdoc />
     public void TellSign(SignOfLife sign) => pass(_signs.Write(sign));
+
+    /// <inheritdoc />
+    public void TellSingles(StreamTrouble why) => sayBeside(SignWords.Write(why));
 
     /// <inheritdoc />
     public void BeginTurn() => agent.BeginTurn();

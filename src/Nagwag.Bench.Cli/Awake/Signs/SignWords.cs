@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Signs;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 
@@ -31,6 +32,20 @@ internal sealed class SignWords(TimeProvider clock)
 
         var said = Quiet(sign, _times.Minute(sign.PhotoAt, now));
         return MessageText.Format(AwakeUserText.Told, new ToldHoles(_times.Minute(sign.At, now), said));
+    }
+
+    /// <summary>Why the watch goes on with single photos.</summary>
+    public static string Write(StreamTrouble why)
+    {
+        var reason = why switch
+        {
+            StreamTrouble.NotOffered => SignUserText.SinglesNotOffered,
+            StreamTrouble.TooWarm => SignUserText.SinglesTooWarm,
+            StreamTrouble.WarmthUnread => SignUserText.SinglesWarmthUnread,
+            StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,
+            _ => SignUserText.SinglesNotAllowed
+        };
+        return MessageText.Format(reason);
     }
 
     /// <summary>What a look that found nothing new saw.</summary>

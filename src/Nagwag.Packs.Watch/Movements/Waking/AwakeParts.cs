@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 
@@ -33,6 +34,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     /// <summary>The local packet input, when the desktop host can supply one for the pretend camera.</summary>
     public DesktopPacketInput? PacketInput { get; init; }
 
+    /// <summary>Where the Eye's photos of every half second come from; none where nothing may look.</summary>
+    public StreamSource? Stream { get; init; }
+
     /// <summary>What the watch's photos go through on their way to the reader.</summary>
     public PassedPhotos Passed { get; init; } = new();
 
@@ -45,6 +49,7 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         return this with
         {
             Passed = passed,
+            Stream = photographer.Stream,
             First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
             {
                 RecordTestRead = record,

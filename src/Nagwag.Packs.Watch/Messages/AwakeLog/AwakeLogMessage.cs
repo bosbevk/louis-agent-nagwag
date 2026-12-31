@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 
 namespace Nagwag.Packs.Watch.Messages.AwakeLog;
@@ -61,6 +62,17 @@ public enum AwakeLogMessage
                  "Stills the detector didn't judge: {NotLooked}, of them by a failure: {DetectorFailures}.")]
     [Holes(typeof(PacketBurstHoles))]
     PacketBurst,
+
+    [Description("In the burst after the photo of {PhotoAtUtc} the Eye had no photo at {Missing} places ({Why}), and " +
+                 "{LeftOut} photos went to no model since newer ones came.")]
+    [Holes(typeof(PhotosLostHoles))]
+    PhotosLost,
+
+    [Description("no reason")] NoReason,
+
+    [Description("From {MovementAtUtc} the watch goes on with single photos: {Outcome}.")]
+    [Holes(typeof(AwakeHoles))]
+    Singles,
 
     [Description("nothing")] NoNews,
 

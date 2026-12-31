@@ -9,10 +9,11 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 /// <param name="MovementAt">When the movement began that the look was for.</param>
 /// <param name="EventAt">When the look began, by the steady clock.</param>
 /// <param name="SensorsQuiet">Whether the sensors died down since then.</param>
+/// <param name="SensorsNotice">Whether they notice something now, also after they died down in between.</param>
 /// <param name="Quiet">The person asks for quiet.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record PacketOffer(EyePhoto First, BurstStills Stills, DateTimeOffset MovementAt, long EventAt,
-    Func<bool> SensorsQuiet, CancellationToken Quiet)
+    Func<bool> SensorsQuiet, Func<bool> SensorsNotice, CancellationToken Quiet)
 {
     /// <summary>Whether something outside the burst ended it, so another may take its place.</summary>
     public bool IsCalledOff() => Quiet.IsCancellationRequested || Stills.StoppedFor is not null;

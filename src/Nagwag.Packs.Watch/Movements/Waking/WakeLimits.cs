@@ -132,6 +132,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public bool ReadVisitActions { get; init; }
 
     /// <summary>
+    /// Whether the Eye takes a photo every half second while its sensors notice something, read three seconds at a time
+    /// beside the ordinary looks. An Eye that doesn't allow it is looked at with single photos.
+    /// </summary>
+    public bool FastPhotos { get; init; }
+
+    /// <summary>
     /// How many photos go to the model to say what somebody does, each on its own, spread evenly and with the newest
     /// among them. None: the earlier ones go as one collage, and the newest whole after it.
     /// </summary>

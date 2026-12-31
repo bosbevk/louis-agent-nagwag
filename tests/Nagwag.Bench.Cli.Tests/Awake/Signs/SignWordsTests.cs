@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
@@ -119,6 +120,22 @@ public sealed class SignWordsTests
             Assert.That(said, Is.EqualTo((string[])["18:00:00  I looked: man 1."]));
             Assert.That(notes.TakeNew().Notes, Is.Empty);
         });
+    }
+
+    /// <summary>Why the watch goes on with single photos is said in words a person can use.</summary>
+    [TestCase(StreamTrouble.TooWarm, "The Eye's camera is too warm for a photo every half second.")]
+    [TestCase(StreamTrouble.NotOffered,
+        "This Eye doesn't take a photo every half second, or that is switched off on it.")]
+    [TestCase(StreamTrouble.EyeLost, "I can't get the Eye's photos of every half second.")]
+    public void SinglePhotos_AreTold(StreamTrouble why, string begins)
+    {
+        var said = new List<string>();
+        var host = new AwakeHost(null!, new ChatPause(), (_, _, _) => { }, said.Add, _ => { }, Clock,
+            new WatchNotes(Clock));
+
+        host.TellSingles(why);
+
+        Assert.That(said, Is.EqualTo((string[])[$"{begins} I go on with single photos."]));
     }
 
     private static PersonInSight Somebody(int number, PersonWord word) => new(

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -178,6 +179,44 @@ public sealed class KeptPhotosTests : IDisposable
 
         Assert.That(await Task.WhenAny(adding, Task.Delay(TimeSpan.FromSeconds(10))), Is.SameAs(adding));
         isOver.Set();
+    }
+
+    /// <summary>
+    /// Five minutes of a photo every half second, given in packets of six, are all kept, past the most of one folder.
+    /// Each packet is on the disk well before the next one would come.
+    /// </summary>
+    [Test]
+    public async Task FiveMinutesOfFastPhotos_AreAllKept()
+    {
+        const int packets = 100;
+        var jpeg = new byte[600_000];
+        var slowest = TimeSpan.Zero;
+        await using (var kept = Open())
+        {
+            for (var packet = 1; packet <= packets; packet++)
+            {
+                var began = Stopwatch.GetTimestamp();
+                for (var one = 5; one >= 0; one--) kept.Keep(Event(Began), Photo(packet * 6 - one, jpeg));
+                kept.NoteRead(new WatchPhotoRead(Photo(packet * 6), WatchPhotoStage.Action, null, "sits", 1));
+                while (CountPhotos() < packet * 6 && Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(3))
+                    await Task.Delay(1);
+                var took = Stopwatch.GetElapsedTime(began);
+                slowest = took > slowest ? took : slowest;
+            }
+        }
+
+        await TestContext.Out.WriteLineAsync($"The slowest packet took {slowest.TotalMilliseconds:0} ms.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(slowest, Is.LessThan(TimeSpan.FromSeconds(3)));
+            Assert.That(NamesIn(Path.Combine(Root, "2026-12-31")), Is.EqualTo(new[] { "20-15-03", "20-15-03-2" }));
+            Assert.That(CountPhotos(), Is.EqualTo(packets * 6));
+            Assert.That(_said, Is.Empty);
+        });
+
+        int CountPhotos() => Directory.Exists(Root)
+            ? Directory.EnumerateFiles(Root, "photo-*.jpg", SearchOption.AllDirectories).Count()
+            : 0;
     }
 
     /// <summary>The start's line says where, how long and how much, and nothing is made for it.</summary>

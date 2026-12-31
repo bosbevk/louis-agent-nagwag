@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Contract.Time;
 
@@ -10,7 +11,7 @@ public sealed record KeptFacts
 {
     /// <summary>The facts of one photo. One of no bytes is refused, and so is a movement numbered under 1.</summary>
     public KeptFacts(KeptNumber number, DateTimeOffset takenAtUtc, long bytes, MeasurementReply cameraCelsius,
-        long? movement, bool isLightSettled)
+        long? movement, bool isLightSettled, StripReply strip)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(bytes, 1);
         if (movement is < 1)
@@ -22,6 +23,7 @@ public sealed record KeptFacts
         CameraCelsius = cameraCelsius;
         Movement = movement;
         IsLightSettled = isLightSettled;
+        Strip = strip;
     }
 
     /// <summary>Its number.</summary>
@@ -44,4 +46,7 @@ public sealed record KeptFacts
 
     /// <summary>Whether the camera had settled on the light. If not, the photo may be too dark or too bright.</summary>
     public bool IsLightSettled { get; }
+
+    /// <summary>The strip under it, so nobody takes its rows for what the camera saw.</summary>
+    public StripReply Strip { get; }
 }

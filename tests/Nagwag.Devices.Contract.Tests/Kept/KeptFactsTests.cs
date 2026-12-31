@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Contract.Measuring;
 
@@ -13,12 +14,14 @@ public class KeptFactsTests
     private static readonly StartName Start = StartName.New();
     private static readonly DateTimeOffset TakenAt = new(2026, 12, 31, 21, 30, 5, 500, TimeSpan.Zero);
 
+    private static readonly StripReply NoStrip = StripReply.WithoutStrip(StripOutcome.NotPutOn);
+
     /// <summary>A photo's facts are written exactly so, and come back the same.</summary>
     [Test]
     public void Facts_AreWrittenAndReadBack()
     {
         var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 634_000, new MeasurementReply(true, 41.5),
-            movement: 3, isLightSettled: true);
+            movement: 3, isLightSettled: true, new StripReply(StripOutcome.PutOn, 60, 1296));
 
         var json = JsonSerializer.Serialize(facts, KeptWire.Options);
 
@@ -27,7 +30,8 @@ public class KeptFactsTests
             Assert.That(json, Is.EqualTo(
                 $$$"""
                 {"number":{"start":"{{{Start}}}","place":7},"takenAtUtc":"2026-12-31T21:30:05.5Z","bytes":634000,
-                "cameraCelsius":{"measured":true,"value":41.5},"movement":3,"isLightSettled":true}
+                "cameraCelsius":{"measured":true,"value":41.5},"movement":3,"isLightSettled":true,
+                "strip":{"outcome":"put_on","stripRows":60,"photoRows":1296}}
                 """.ReplaceLineEndings("")));
             Assert.That(JsonSerializer.Deserialize<KeptFacts>(json, KeptWire.Options), Is.EqualTo(facts));
         });
@@ -41,7 +45,7 @@ public class KeptFactsTests
     public void WhatIsNotKnown_IsSaid()
     {
         var facts = new KeptFacts(new KeptNumber(Start, 7), TakenAt, 1, new MeasurementReply(false, null),
-            movement: null, isLightSettled: false);
+            movement: null, isLightSettled: false, NoStrip);
 
         var json = JsonSerializer.Serialize(facts, KeptWire.Options);
 
@@ -75,9 +79,9 @@ public class KeptFactsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => new KeptFacts(number, TakenAt, 0, unread, null, true),
+            Assert.That(() => new KeptFacts(number, TakenAt, 0, unread, null, true, NoStrip),
                 Throws.InstanceOf<ArgumentOutOfRangeException>());
-            Assert.That(() => new KeptFacts(number, TakenAt, 1, unread, 0, true),
+            Assert.That(() => new KeptFacts(number, TakenAt, 1, unread, 0, true, NoStrip),
                 Throws.InstanceOf<ArgumentOutOfRangeException>());
         });
     }

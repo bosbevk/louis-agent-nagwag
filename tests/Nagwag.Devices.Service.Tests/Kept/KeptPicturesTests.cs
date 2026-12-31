@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Service.Kept;
@@ -71,7 +72,8 @@ public class KeptPicturesTests
         var picture = _scene.Pictures.ReadAfter(null, 1).Pictures.SingleOrDefault();
 
         Assert.That(picture?.Facts, Is.EqualTo(new KeptFacts(
-            _scene.NumberAt(1), takenAt, 520, new MeasurementReply(false, null), 7, isLightSettled: false)));
+            _scene.NumberAt(1), takenAt, 520, new MeasurementReply(false, null), 7, isLightSettled: false,
+            new StripReply(StripOutcome.PutOn, 60, 1296))));
         Assert.That(picture?.Picture.Frame.Jpeg.Length, Is.EqualTo(520));
     }
 

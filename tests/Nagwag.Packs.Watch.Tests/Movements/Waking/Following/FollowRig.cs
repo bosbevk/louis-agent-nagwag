@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
@@ -49,10 +50,12 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="useReaderClock">Whether the reader's deadline follows the clock the test advances.</param>
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
     /// <param name="effort">How hard a person has the reader think; left out, nobody said.</param>
+    /// <param name="stream">Makes the Eye's queue of photos every half second; left out, the Eye has none.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
         bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
-        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null)
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null,
+        Func<AwakeRig, StreamSource>? stream = null)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -82,7 +85,7 @@ internal sealed class FollowRig : IAsyncDisposable
                 RecordTestRead = recordTestRead,
                 Passed = rig.Passed
             };
-        }, packetInput: packetInput);
+        }, packetInput: packetInput, stream: stream);
         End(Finding.NothingNew, "");
     }
 

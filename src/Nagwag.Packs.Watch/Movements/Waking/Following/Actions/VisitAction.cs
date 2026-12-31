@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Messages.Doing;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
+using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Streamed;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
@@ -27,7 +28,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// <summary>What somebody was doing, or none when an optional reading cannot be made or used.</summary>
     public async Task<DoingReading?> ReadAsync(StoryLook story, EyePhoto current, CancellationToken stop)
     {
-        if (!CanRead(story)) return null;
+        // An ordinary look asks for it only where a person set that. The photos of every half second bring their own.
+        if (!limits.ReadVisitActions || !CanRead(story)) return null;
 
         stop.ThrowIfCancellationRequested();
         var earlier = story.Photos.ListBefore(current, MostEarlier);
@@ -37,7 +39,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
         try
         {
-            return await ReadQuestionAsync(story, earlier, current, question, stop);
+            return await ReadQuestionAsync(story, earlier, current, question,
+                AnswerRoomOf(story, holdsUpWords: true), stop);
         }
         catch (ReadingFailedException)
         {
@@ -48,10 +51,15 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>Whether a still's action may be read by this host and its configured reader.</summary>
     public bool CanRead(StoryLook story) =>
-        limits.ReadVisitActions && !_unsupported && parts.CanLook && story.CanReadActions;
+        (limits.ReadVisitActions || limits.FastPhotos) && !_unsupported && parts.CanLook && story.CanReadActions;
 
     /// <summary>The longest one read by this reader may take.</summary>
-    public TimeSpan LongestReadBy(StoryLook story) => AnswerRoomOf(story).LongestAnswer;
+    public TimeSpan LongestReadBy(StoryLook story) => AnswerRoomOf(story, PacketsHoldUpWords).LongestAnswer;
+
+    /// <summary>
+    /// Whether the person's words may wait for a packet. With the photos of every half second they never do.
+    /// </summary>
+    private bool PacketsHoldUpWords => !limits.FastPhotos;
 
     /// <summary>What a model is asked about a packet; none when its stills can't make a question.</summary>
     public DoingQuestion? MakeQuestion(VisitPacket packet) =>
@@ -63,23 +71,25 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// </summary>
     public Task<DoingReading?> ReadPacketAsync(StoryLook story, VisitPacket packet, DoingQuestion question,
         CancellationToken stop) =>
-        ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question, stop);
+        ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question,
+            AnswerRoomOf(story, PacketsHoldUpWords), stop);
 
     /// <summary>
-    /// The room for an answer, thinking counted in, which is never longer than the person's words may wait.
+    /// The room for an answer, thinking counted in. One that holds up the person's words is never longer than those
+    /// may wait.
     /// </summary>
-    private DoingLimits AnswerRoomOf(StoryLook story)
+    private DoingLimits AnswerRoomOf(StoryLook story, bool holdsUpWords)
     {
         var answer = room with { AnswerTokens = limits.PacketAnswerTokens ?? room.AnswerTokens };
         var thinking = story.WithTimeToThink(answer);
-        return limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < thinking.LongestAnswer
+        return holdsUpWords && limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < thinking.LongestAnswer
             ? thinking with { LongestAnswer = limits.WordsWithin }
             : thinking;
     }
 
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
-        EyePhoto current, DoingQuestion made, CancellationToken stop)
+        EyePhoto current, DoingQuestion made, DoingLimits answer, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
@@ -93,7 +103,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         story.Passed.Pass(current, stop);
         try
         {
-            var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoomOf(story), stop));
+            var observation = OneObservation(await story.ReadActionAsync(question, answer, stop));
             Record(story.RecordTestRead, current, question, earlier, observation, null, stop);
             return observation;
         }
@@ -159,20 +169,10 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         var opened = earlier.Where(one => PictureSize.TryRead(one.Photo.Jpeg.Span) is not null).ToArray();
         if (opened.Length < Math.Min(LeastEarlier, most - 1)) return null;
 
-        var sent = PickEvenly([.. opened, newest], most);
+        var sent = EvenPick.Of([.. opened, newest], most);
         return new DoingQuestion(DoingWay.Separate,
             [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
             [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
-    }
-
-    /// <summary>This many of the photos with the same distance between them, as near as can be, and the last one
-    /// always.</summary>
-    private static IReadOnlyList<VisitPhoto> PickEvenly(IReadOnlyList<VisitPhoto> photos, int most)
-    {
-        if (photos.Count <= most) return photos;
-        if (most == 1) return [photos[^1]];
-
-        return [.. Enumerable.Range(0, most).Select(place => photos[place * (photos.Count - 1) / (most - 1)])];
     }
 
     /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>

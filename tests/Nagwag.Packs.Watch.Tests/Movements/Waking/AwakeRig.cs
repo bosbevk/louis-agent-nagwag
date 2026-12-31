@@ -19,6 +19,7 @@ using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Kinds;
@@ -58,9 +59,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// </param>
     /// <param name="first">Makes what gives the first word about a new visit; left out, nothing does.</param>
     /// <param name="story">Makes what looks without the AI, before the first; left out, the AI looks by itself.</param>
+    /// <param name="stream">Makes the Eye's queue of photos every half second; left out, the Eye has none.</param>
     public AwakeRig(WakeLimits? limits = null, NoticingSensors fitted = Both, bool canLook = true,
         HealthRead? opening = null, bool visitIsTold = true, Func<AwakeRig, FirstLook>? first = null,
-        Func<AwakeRig, StoryLook>? story = null, DesktopPacketInput? packetInput = null)
+        Func<AwakeRig, StoryLook>? story = null, DesktopPacketInput? packetInput = null,
+        Func<AwakeRig, StreamSource>? stream = null)
     {
         Limits = limits ?? WakeLimits.Default;
         Health = opening ?? EventPhotosRig.Pretend;
@@ -79,6 +82,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
             People, first?.Invoke(this), RefusalOf, looks)
         {
             PacketInput = packetInput,
+            Stream = stream?.Invoke(this),
             Passed = Passed
         };
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
@@ -175,6 +179,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <inheritdoc />
     public void TellSign(SignOfLife sign) => _signs.Enqueue(sign);
+
+    /// <summary>Why the person was told that the watch goes on with single photos, each time.</summary>
+    public ConcurrentQueue<StreamTrouble> Singles { get; } = new();
+
+    /// <inheritdoc />
+    public void TellSingles(StreamTrouble why) => Singles.Enqueue(why);
 
     /// <summary>Tells a provider's refusal by the status alone, as a test scripts it.</summary>
     public static ModelRefusal RefusalOf(Exception failure) => failure switch

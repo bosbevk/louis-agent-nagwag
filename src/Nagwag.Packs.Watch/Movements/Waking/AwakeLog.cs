@@ -5,6 +5,7 @@ using LouisAgent.Choices;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -13,6 +14,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 
@@ -197,6 +199,20 @@ internal sealed class AwakeLog(ILogger log)
         var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
             tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
+        if (tally is { Missing: 0, LeftOut: 0 }) return;
+
+        var gone = tally.WhyMissing is { Count: > 0 } reasons
+            ? string.Join(", ", reasons.Select(reason => reason.Wire()))
+            : MessageText.Template(AwakeLogMessage.NoReason);
+        var lost = new PhotosLostHoles(burst.PhotoAtUtc, tally.Missing, gone, tally.LeftOut);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotosLost, lost));
+    }
+
+    /// <summary>Writes why the watch goes on with single photos.</summary>
+    public void WriteSingles(DateTimeOffset at, StreamTrouble why)
+    {
+        var singles = new AwakeHoles(UtcLogTime.Write(at), why.Wire());
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.Singles, singles));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>

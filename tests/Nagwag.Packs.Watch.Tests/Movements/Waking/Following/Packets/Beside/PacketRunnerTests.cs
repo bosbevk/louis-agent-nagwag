@@ -104,6 +104,6 @@ public sealed class PacketRunnerTests
     {
         var first = new EyePhoto(StagedCamera.Picture, "") { CaptureSequence = sequence };
         return new PacketOffer(first, new BurstStills(first, TimeProvider.System), EventPhotosRig.Began, EventAt: 0,
-            () => false, CancellationToken.None);
+            () => false, () => true, CancellationToken.None);
     }
 }
