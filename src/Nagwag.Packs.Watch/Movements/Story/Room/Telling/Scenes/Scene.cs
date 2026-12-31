@@ -1,0 +1,61 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
+
+namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
+
+/// <summary>
+/// What an agent gets in place of a photo: the place, who and what is there, how they moved, what happened, and what
+/// isn't known. It has no room for a photo, a path to one, a traced outline or anybody's origin.
+/// </summary>
+/// <param name="Now">The time it is told at, in UTC.</param>
+/// <param name="Background">The drawing of the place, or a blank one.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
+internal sealed record Scene(DateTimeOffset Now, SceneBackground Background)
+{
+    /// <summary>What the place is called; blank when nobody named it.</summary>
+    public string Place { get; init; } = "";
+
+    /// <summary>The light, as the Looking agent reads it.</summary>
+    public SceneLight Light { get; init; }
+
+    /// <summary>When the watching started, while that still matters; none after that.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>Whether any photo was read yet. Without one, nobody seen says nothing.</summary>
+    public bool HasLooked { get; init; } = true;
+
+    /// <summary>The people, and what may be one.</summary>
+    public IReadOnlyList<ScenePerson> People { get; init; } = [];
+
+    /// <summary>The animals.</summary>
+    public IReadOnlyList<SceneAnimal> Animals { get; init; } = [];
+
+    /// <summary>The things and vehicles.</summary>
+    public IReadOnlyList<SceneThing> Things { get; init; } = [];
+
+    /// <summary>What happened, the oldest first.</summary>
+    public IReadOnlyList<SceneHappening> Happened { get; init; } = [];
+
+    /// <summary>The way each of them went.</summary>
+    public IReadOnlyList<SceneMove> Moved { get; init; } = [];
+
+    /// <summary>What the person wasn't told of yet, the oldest first.</summary>
+    public IReadOnlyList<SceneNews> News { get; init; } = [];
+
+    /// <summary>What the Looking agent says the camera can't see; empty when it says nothing of that.</summary>
+    public string CannotSee { get; init; } = "";
+
+    /// <summary>Who is there and had no room for more than their id.</summary>
+    public IReadOnlyList<ISceneEntry> LeftOut { get; init; } = [];
+
+    /// <summary>The scene when the program starts: no photo was read, so nothing is known.</summary>
+    public static Scene StartOf(DateTimeOffset now, SceneBackground background, string place) => new(now, background)
+    {
+        Place = place,
+        StartedAt = now,
+        HasLooked = false
+    };
+}
