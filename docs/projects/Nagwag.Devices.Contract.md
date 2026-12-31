@@ -200,6 +200,23 @@ never changes while the camera lives. It has a default on the interface, and tha
 as one that may. The device service refuses a start with such a camera beside the real sensors, as
 [its page](Nagwag.Devices.Service.md#1-starting-on-loopback-and-shut-until-its-checked) tells.
 
+A camera that can stay open can also be held open, so that one picture comes after another without a new start each time.
+That is `IStaysOpen`, in `Camera/Open/`, and it is meant for one owner inside the Eye's own service, never for a caller.
+The owner asks `CanStayOpen` first and then `OpenAsync`, which comes back once the first picture is there. What it gets is
+an `IOpenCamera`, one hold, and everything else is asked of that. So an owner that lets go of an old hold much too late
+never closes the camera somebody holds by then.
+
+The owner reads the pictures from `ReadPicturesAsync`, each with the moment it was really taken. At most ten wait, and
+then the oldest goes. It has to say `HoldOn` again and again. If it says nothing for 5 seconds, the camera closes by
+itself, so an owner that got stuck, or whose letting go was lost, can't keep the camera on. `LetGoAsync` closes it, and
+comes back once the camera's program is gone, or fails as the camera module after 7 seconds.
+
+A hold always ends with a reason. `Ended` gives an `OpenCameraEnd`: its owner asked or the device's state did, its owner
+fell silent, it got too warm, the camera was lost, or it was stopped. For the heat and a loss it carries the module's
+reason too. After any of them the camera isn't opened again for 30 seconds, and whoever asks hears `TooSoon` with the time
+left. Single photos may still be taken in that time. These four numbers are in `OpenCameraLimits`, in code, where no
+setting reaches them.
+
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
 sensor: `ICamera.Parts` is the camera module and the head's position, in that order, as a list no reader can change.
 The service's fitting and the camera's shared tests ask it rather than writing the pair out.
@@ -626,7 +643,13 @@ This is the place to look things up.
 | `Camera/Pictures/Reported/FocusResult.cs` | What came of focus, in the camera's own word: `Held`, `Found`, `NotFound` or `NotSaid` |
 | `Camera/CameraBusyException.cs` | What a picture's caller hears when the camera was busy and took none; no failure of a part |
 | `Camera/HeldBack/CameraHeldBackException.cs` | What a caller hears when a camera that works is held back, with its `Why` and, for a photo that came too soon, `Left` and `SecondsLeft`; made by `CreateKeptClosed()` or `CreateTooSoon(left)`; no failure of a part |
-| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time |
+| `Camera/HeldBack/HeldBackWhy.cs` | Why a camera is held back: `KeptClosed`, it may not stay open now, or `TooSoon`, it takes fewer photos for now and this one came before its time, or it still rests after it was held open |
+| `Camera/Open/IStaysOpen.cs` | A camera that can be held open: `CanStayOpen` and `OpenAsync(token)`, which gives the hold once its first picture is there |
+| `Camera/Open/IOpenCamera.cs` | One hold: `HoldOn()`, still wanted, with whether it is still held; `ReadPicturesAsync(token)`; `LetGoAsync(why)`; and `Ended`, why it ended |
+| `Camera/Open/LetGoWhy.cs` | What its owner lets go for: `Asked` or `State` |
+| `Camera/Open/OpenCameraEnd.cs` | Why a hold ended: `By` and, for the heat and a loss, the module's `Reason` |
+| `Camera/Open/OpenCameraEndedBy.cs` | `Asked`, `State`, `Silence`, `Heat`, `Lost` or `Stopped` |
+| `Camera/Open/OpenCameraLimits.cs` | 5 s without a word, 7 s for a closing, 30 s of rest after a hold, and ten pictures waiting |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
 | `Camera/CameraFrame.cs` | One picture: `Jpeg`, its own copy, read-only and never empty, `TakenAtUtc`, `Reading`, its `PictureReading`, and `IsLightUnsettled`, whether an open camera gave it before its light had settled, which no reply says; `CopyWithJpeg(jpeg)` is the same photo with other bytes |
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |

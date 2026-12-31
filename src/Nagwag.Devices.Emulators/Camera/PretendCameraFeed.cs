@@ -36,6 +36,7 @@ public sealed class PretendCameraFeed : ICameraFeed
     private int _picturesSent;
     private CameraCause? _failed;
     private double? _failedAtCelsius;
+    private double? _saidLast;
     private bool _refusesToEnd;
     private bool _disposed;
 
@@ -104,6 +105,17 @@ public sealed class PretendCameraFeed : ICameraFeed
     public void GoQuiet() => _camera.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
     /// <summary>
+    /// Says that its chip is this warm and then hangs: the picture that belongs to it never comes, though its program
+    /// still runs.
+    /// </summary>
+    public void HangAfterSaying(double celsius)
+    {
+        GoQuiet();
+        lock (_gate)
+            _saidLast = celsius;
+    }
+
+    /// <summary>
     /// Sends one more picture now, saying its sensor took it at this timestamp of the clock's, whenever that is.
     /// </summary>
     public void SendTakenAt(long timestamp)
@@ -151,8 +163,16 @@ public sealed class PretendCameraFeed : ICameraFeed
         {
             if (TryTake(out var change) is { } taken) return taken with { Jpeg = [.. _picture] };
 
-            await change.WaitAsync(cancellationToken);
+            await change.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (!change.IsCompleted) throw CallOff(cancellationToken);
         }
+    }
+
+    /// <summary>What a read that is called off hears, with the warmth the camera said last.</summary>
+    private FeedCalledOffException CallOff(CancellationToken calledOffBy)
+    {
+        lock (_gate)
+            return new FeedCalledOffException(_saidLast, calledOffBy);
     }
 
     /// <summary>Closes the feed, failing a read still waiting; a second close does nothing more.</summary>

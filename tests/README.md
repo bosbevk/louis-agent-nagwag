@@ -1152,6 +1152,11 @@ whose moment came before. The port asks a program to end before it kills it, nev
 once more on a board with no memory, and leaves none running when it is let go. In `Camera/Feed/Settling/` nobody gets a
 picture before the light has settled, or before 2 seconds, and then each unsettled one says so.
 
+A camera held open has two contracts in `Nagwag.Devices.Contract.Testing`, `CameraOpeningContract` and
+`HoldEndingContract`, and both run on the pretend camera and on the real driver, whose rig is `OpeningDriverRig`, in
+`Camera/Opening/`. `HeldTooWarmTests` and `HeldDriverTests` beside it hold what only the driver can show: that the heat
+ends a hold whatever its owner says, that there is one program whoever asks, and what comes of one that won't go.
+
 In `Camera/Feed/` they hold the camera that is kept open, over the pretend feed, with the camera's own driver on top of it
 in `FeedBench`. There is one program and one reader however many ask, and each caller gets the first picture taken after its
 call. Asking for a picture never opens the camera, a proof closes it again unless somebody keeps it open, and an opening

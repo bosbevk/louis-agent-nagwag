@@ -1,8 +1,11 @@
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.HeldBack;
+using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Settings;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Emulators.Camera.Opening;
 using Nagwag.Devices.Emulators.Camera.Sensor;
 using Nagwag.Devices.Emulators.Health;
 
@@ -20,7 +23,7 @@ namespace Nagwag.Devices.Emulators.Camera;
 /// </remarks>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0001-three-standing-rules.md">decision record 0001: every device tool has a pretend twin, built first</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed class PretendCamera : ICamera
+public sealed class PretendCamera : ICamera, IStaysOpen
 {
     /// <summary>The only kind of picture the camera takes.</summary>
     private const string JpegExtension = ".jpg";
@@ -37,6 +40,12 @@ public sealed class PretendCamera : ICamera
     private readonly List<PictureRequest> _requests = [];
     private string? _shown;
     private int _sceneReads;
+    private int _openings;
+    private int _closings;
+
+    // The hold on it while it is open, and when the last one ended, on its clock's steady count.
+    private PretendOpening? _held;
+    private long? _heldUntil;
 
     /// <summary>A camera with motors, that faces home and shows the first of its pictures.</summary>
     public PretendCamera() : this(Turning, ICamera.Parts)
@@ -54,7 +63,8 @@ public sealed class PretendCamera : ICamera
     /// <summary>
     /// A camera without motors: it takes its pictures as any other, answers for its module alone and refuses every aim.
     /// </summary>
-    public static PretendCamera WithoutMotors() => new(HomeAlone, ICamera.FixedParts);
+    public static PretendCamera WithoutMotors(TimeProvider? clock = null) =>
+        new(HomeAlone, ICamera.FixedParts) { Clock = clock ?? TimeProvider.System };
 
     /// <summary>The folder it takes its pictures from: its own night pictures beside the program, unless set.</summary>
     public string PicturesFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "Camera", "Pictures");
@@ -71,7 +81,16 @@ public sealed class PretendCamera : ICamera
     /// <summary>The Eye's own limits, as the real camera's driver keeps them.</summary>
     public PictureLimits Limits => PictureLimits.Provisional;
 
-    /// <summary>No: it has no module to keep open.</summary>
+    /// <summary>Yes, on its own clock, with the pictures it shows.</summary>
+    public bool CanStayOpen => true;
+
+    /// <summary>How often it was opened to be held, whatever came of it.</summary>
+    public int Openings => Volatile.Read(ref _openings);
+
+    /// <summary>How many of those holds have ended.</summary>
+    public int Closings => Volatile.Read(ref _closings);
+
+    /// <summary>No: it has no real module to keep open, though it can be held open itself.</summary>
     public bool MayKeepItsModuleOpen => false;
 
     /// <summary>The lens, which a test tells what comes of each picture's focus.</summary>
@@ -148,10 +167,102 @@ public sealed class PretendCamera : ICamera
         if (!Limits.Allows(request))
             throw new ArgumentOutOfRangeException(nameof(request), request, null);
 
+        if (NextOfTheOpenCamera(request) is { } next)
+            return await next.WaitAsync(cancellationToken) ?? throw RefusalAfterAnEnd();
+
         Keep(request);
         var jpeg = await File.ReadAllBytesAsync(Path.Combine(PicturesFolder, Shown()), cancellationToken);
-        return new CameraFrame(jpeg, Clock.GetUtcNow(), Sensor.AddTo(Lens.Read(request.Focus), request));
+        return FrameOf(jpeg, request);
     }
+
+    /// <inheritdoc />
+    public async Task<IOpenCamera> OpenAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var opening = BeginHold();
+        try
+        {
+            if (await opening.NextAsync().WaitAsync(cancellationToken) is null)
+            {
+                ThrowIfItMayNotOpen();
+                throw new CameraBusyException();
+            }
+
+            // Its owner's time to say something begins only now, with the camera in hand.
+            opening.HoldOn();
+            return opening;
+        }
+        catch (OperationCanceledException)
+        {
+            await opening.LetGoAsync(LetGoWhy.Asked);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Refuses an opening while the module has failed, or is too warm to be open or nobody can tell.
+    /// </summary>
+    private void ThrowIfItMayNotOpen()
+    {
+        if (ModuleFault() is { } moduleFault) throw moduleFault;
+        if (_health.Of(DevicePart.CameraModule).Reason is PartReason.Overheated or PartReason.HeatUnread)
+            throw CameraHeldBackException.CreateKeptClosed();
+    }
+
+    /// <summary>
+    /// Begins a hold, or refuses it: the module may not be opened, somebody holds it, or it still rests.
+    /// </summary>
+    private PretendOpening BeginHold()
+    {
+        ThrowIfItMayNotOpen();
+        lock (_gate)
+        {
+            if (_held is not null) throw new InvalidOperationException();
+
+            var left = _heldUntil is { } since
+                ? OpenCameraLimits.RestAfterAHold - Clock.GetElapsedTime(since)
+                : TimeSpan.Zero;
+            if (left > TimeSpan.Zero) throw CameraHeldBackException.CreateTooSoon(left);
+
+            Interlocked.Increment(ref _openings);
+            return _held = new PretendOpening(TakeForTheHold, () => _health.Of(DevicePart.CameraModule), EndHold,
+                Clock);
+        }
+    }
+
+    /// <summary>Hears that the hold has ended, so the camera rests from now on.</summary>
+    private void EndHold()
+    {
+        lock (_gate)
+        {
+            (_held, _heldUntil) = (null, Clock.GetTimestamp());
+            Interlocked.Increment(ref _closings);
+        }
+    }
+
+    /// <summary>The usual picture of what the camera shows now.</summary>
+    private CameraFrame TakeForTheHold() =>
+        FrameOf(File.ReadAllBytes(Path.Combine(PicturesFolder, Shown())), PictureRequest.Usual);
+
+    /// <summary>
+    /// The next picture of the open camera, which began with its settings and takes no others, or none at rest.
+    /// </summary>
+    private Task<CameraFrame?>? NextOfTheOpenCamera(PictureRequest request)
+    {
+        PretendOpening? held;
+        lock (_gate) held = _held;
+        if (held is not null && request != PictureRequest.Usual)
+            throw new ArgumentOutOfRangeException(nameof(request), request, null);
+
+        return held?.NextAsync();
+    }
+
+    /// <summary>What whoever still waited hears once a hold ended: the module's fault, or that it was busy.</summary>
+    private Exception RefusalAfterAnEnd() => (Exception?)ModuleFault() ?? new CameraBusyException();
+
+    /// <summary>The picture of these bytes taken now, as it was asked for.</summary>
+    private CameraFrame FrameOf(byte[] jpeg, PictureRequest request) =>
+        new(jpeg, Clock.GetUtcNow(), Sensor.AddTo(Lens.Read(request.Focus), request));
 
     /// <summary>How lit the scene is, as the camera answers it: what a test sets, unknown until then.</summary>
     public SceneLight Scene { get; set; } = SceneLight.Unknown;

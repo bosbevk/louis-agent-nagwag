@@ -432,6 +432,18 @@ The drivers' `FedCameraHardware` runs over this twin, with the camera's real dri
 `SetSensorCelsius` makes each picture sent from then on say how warm the camera's chip is, or say nothing of it. A new
 feed says 40 °C, cool enough to stay open. A picture that waits to be read keeps the temperature it was sent with.
 
+`HangAfterSaying` makes the feed say one more temperature and then send nothing, as a camera that hangs in the middle of a
+picture does. No picture ever carries that number, so a read hears it when it is called off, in the
+`FeedCalledOffException` it ends with.
+
+**The pretend camera itself can be held open too.** `PretendCamera` fills the contract's `IStaysOpen`, with its motors or
+without. `OpenAsync` gives a hold on it, a `PretendOpening`, which takes the shown picture every half second on `Clock` and
+asks the module's health before each one. So a test that shows another picture sees that one next. One that answers
+`Overheated` or `HeatUnread` for the module ends the hold by its heat, and one that makes the module unavailable ends it as
+lost. A photo asked for meanwhile is the next picture of that hold. `Openings` and `Closings` count, so a test can see
+that nothing was left open. `MayKeepItsModuleOpen` still says no, since that asks about a real camera module, and there
+is none here.
+
 ### 16. The switch of the camera's power
 
 A camera cools down by itself only while it has no power, so the drivers ask whether it has any. `PretendCameraPower`, in
@@ -449,7 +461,7 @@ This is the place to look things up.
 
 | File | What it is |
 |---|---|
-| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; `WithoutMotors()`, one that never turns, refuses every aim and has only its camera module; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module, and its head's position if it has motors, ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `MayKeepItsModuleOpen`, no; `Lens`, a `PretendLens`; `Sensor`, a `PretendImageSensor`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
+| `Camera/PretendCamera.cs` | A camera with no hardware: starts at 0, turns at once, reach -35 to 35, no turn for a token already cancelled; `WithoutMotors()`, one that never turns, refuses every aim and has only its camera module; takes the shown picture from `PicturesFolder`, stamped by `Clock`; `Show(fileName)`; its camera module, and its head's position if it has motors, ok until `Answer(health)`; with its head failed a pan fails naming the head, and with its module failed a picture fails naming the module, though not while the module is only degraded; `Limits`, the contract's `PictureLimits.Provisional`, a picture past them refused; `MayKeepItsModuleOpen`, no; `CanStayOpen`, yes, and `OpenAsync(token)`, a hold on it, with `Openings` and `Closings`; `Lens`, a `PretendLens`; `Sensor`, a `PretendImageSensor`; `Requests`, what each picture it began was asked for with; `Scene`, what a scene read answers, and `SceneReads` |
 | `Camera/PretendLens.cs` | What a pretend camera says of its lens: held at `HeldAtDioptres`, 1; a search found at 2 dioptres until `EndSearches(result, lensDioptres)`; sent to a distance, held there; no score until `SetFocusScore(score)` |
 | `Camera/Sensor/PretendImageSensor.cs` | What a pretend camera says of a picture's framing and light: the framing worked out from what was asked until `SayNothingOfFraming()`; 20 ms and a gain of 2 until `SetLight(light)` |
 | `Camera/Pictures/` | Ten night pictures, `night-001.jpg` to `night-010.jpg`, with `pictures.json`, their scenes, expected observations and licences, and `CREDITS.md` |
@@ -470,7 +482,8 @@ This is the place to look things up.
 | `Lights/HeldCall.cs` | One held call: `Reached`, once the call waits at the hold, and `Release()` |
 | `Lights/LightsCall.cs` | `Switch`, `ReadOutput` or `Read`, the calls a test may hold or fail |
 | `Camera/PretendCameraFeedPort.cs` | The open camera's port with no camera, filling the drivers' `ICameraFeedPort`: each `OpenAsync` a fresh feed on the clock it was given; `OpenedAsync(number)`; `EnsureVacantAsync`, done at once, since nobody else has a pretend camera; `HoldsAChild`, once a feed that refuses to end is closed, each open refused until its program ends at last |
-| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, 40 °C by default; `SetLight(hasSettled, light)`, how the light stands in each from then on, settled by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`, the broken picture and the one without a time saying how warm the chip is; closing it fails a waiting read |
+| `Camera/Opening/PretendOpening.cs` | One hold on the pretend camera, the contract's `IOpenCamera`: a picture every half second, the module's health asked before each |
+| `Camera/PretendCameraFeed.cs` | One pretend open camera, filling `ICameraFeed`: a picture every half second with its timestamp, or as often as `SendEvery(pace)` says; `SendTakenAt(timestamp)`, one more by hand, taken whenever the test says; `SetSensorCelsius(celsius)`, how warm the chip is in each picture sent from then on, 40 °C by default; `SetLight(hasSettled, light)`, how the light stands in each from then on, settled by default; `PicturesSent`, how many it sent, read or not; `GoQuiet()`, `HangAfterSaying(celsius)`, `SendOversized()`, `SendBroken()`, `SendWithoutTime()`, `Die()`, `RefuseToEnd()` and `EndAtLast()`, the broken picture and the one without a time saying how warm the chip is; closing it fails a waiting read |
 | `Camera/PretendCameraHardware.cs` | The camera module's hardware with no camera, filling the drivers' `ICameraHardware`: each still a copy of the first night picture by name, with the sensor time `SetSensorTime(at)` gave, none by default, the temperature `SetSensorCelsius(celsius)` gave, 40 °C by default, and the reading its `Lens`, a `PretendLens`, and its `Sensor`, a `PretendImageSensor`, give; `Fail(cause, celsius)`, how warm the camera had said it was left out by default, until `Mend()`; `HoldsAChild`, from a still that failed as unreapable until `Mend()`, each still refused meanwhile; `Hold()`, which a call-off ends at once with no picture, and `HoldPastItsCallOff()`, which only the test ends, as a real photo runs on, and which then gives its picture whether or not it was called off; `StillsStarted`, and `Requests`, what each of them was asked for with |
 | `Camera/Heat/PretendCameraPower.cs` | The switch of the camera's power with no camera, filling the drivers' `ICameraPower`: off at first; `Show(status)` and `FailReads()`; `HangRead()`, a `HungCall`; `StartedReads` |
 | `Camera/HeldCapture.cs` | One held still: `Reached`, once it waits at the hold, `Release()`, which gives the still, called off or not, and `Fail(cause)` |
@@ -688,6 +701,16 @@ pretend one and the real camera's driver keep the same words. Such a camera says
 its reach is fixed and answers for its camera module and nothing else, still ok after it was asked to turn. An aim any
 other camera could reach and one far past every reach are refused in the same way, with a `NotSupportedException`,
 and it still faces home. An aim at home is refused too. An aim already cancelled ends as a cancellation, not as a refusal.
+
+`CameraOpeningContract` and `HoldEndingContract`, in `Camera/Opening/`, hold what every camera keeps that can be held open.
+They run on the pretend camera, with its motors and without, through `OpeningPretendCameraRig`, and in the drivers' tests on
+the real driver, through `OpeningDriverRig`. The first holds that the pictures come half a second apart with their own
+times, that an opening called off leaves nothing open, that a second owner is refused, that a photo asked for meanwhile
+comes from the open camera, that a photo with settings of its own is refused, that a slow reader misses the oldest, and
+that a failed or too warm camera isn't opened. The second holds each way a hold ends, that an owner's silence ends it and
+its word keeps it, the 30 seconds of rest, and that a late letting go never closes a later hold.
+`HeldPretendCameraTests` holds the pretend camera's own: another picture shown, its head turned, and a picture it can't
+read.
 
 `PretendSensorLineTests`, in `Presence/`, holds that a held read blocks its thread until it is let go and then answers
 the line's level, and that reads after that pass at once.

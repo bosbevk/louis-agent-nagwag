@@ -121,10 +121,14 @@ public sealed class RpicamFeedPort : ICameraFeedPort, IDisposable
             await feed.DisposeAsync();
             if (!HoldsAChild) throw;
 
-            var failed = why as CaptureFailedException;
-            throw new CaptureFailedException(CameraCause.Unreapable, failed?.Detail, why)
+            throw new CaptureFailedException(CameraCause.Unreapable, (why as CaptureFailedException)?.Detail, why)
             {
-                SensorCelsius = failed?.SensorCelsius
+                SensorCelsius = why switch
+                {
+                    CaptureFailedException failed => failed.SensorCelsius,
+                    FeedCalledOffException calledOff => calledOff.SensorCelsius,
+                    _ => null
+                }
             };
         }
     }

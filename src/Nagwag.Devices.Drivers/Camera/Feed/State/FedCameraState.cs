@@ -3,6 +3,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
@@ -41,7 +42,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     /// still, or a camera being closed. While the heat allows no opening, a proof may take a single still instead, on a
     /// stopped camera too once its cooling photo is due, and an opening is refused.
     /// </summary>
-    public CameraEntry JoinOrOpen(WaitPurpose purpose)
+    public CameraEntry JoinOrOpen(WaitPurpose purpose, IPictureHolder? holder)
     {
         lock (_gate)
         {
@@ -56,7 +57,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
 
             // One that is open though it no longer may be closes at its next picture or check, and then this one asks
             // again.
-            if (_run is { } open) return CameraEntry.Join(open, open.Join(NewWait(purpose)));
+            if (_run is { } open) return CameraEntry.Join(open, open.Join(NewWait(purpose, holder)));
 
             if (!allowed.MayStayOpen)
             {
@@ -67,7 +68,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
             // The feed's port refuses beside a program of its own, and knows nothing of the still's.
             if (stills.HoldsAChild) throw new CaptureFailedException(CameraCause.Unreapable);
 
-            var wait = NewWait(purpose);
+            var wait = NewWait(purpose, holder);
             _run = new FeedRun(wait);
             heat.BeginProgram();
             Start(_run);
@@ -150,11 +151,16 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
         }
     }
 
-    /// <summary>The run to close, whose pictures count for nobody from now on, if there is one.</summary>
-    public FeedRun? TakeRunToClose()
+    /// <summary>
+    /// The run to close, whose pictures count for nobody from now on, if there is one. For a holder that is only the
+    /// run held for it, never a later one.
+    /// </summary>
+    public FeedRun? TakeRunToClose(IPictureHolder? holder = null)
     {
         lock (_gate)
         {
+            if (holder is not null && _run?.Holder != holder) return null;
+
             _run?.MarkClosing();
             return _run;
         }
@@ -201,8 +207,8 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     }
 
     /// <summary>A caller's wait that begins now, on the camera as it is, under the lock.</summary>
-    private PictureWait NewWait(WaitPurpose purpose) =>
-        new(purpose, _run is { IsOpen: true }, clock.GetTimestamp(), limits, clock);
+    private PictureWait NewWait(WaitPurpose purpose, IPictureHolder? holder = null) =>
+        new(purpose, _run is { IsOpen: true }, clock.GetTimestamp(), limits, clock) { Holder = holder };
 
     /// <summary>Starts this run's reader on a thread of its own, so nothing it does runs under the lock.</summary>
     private void Start(FeedRun run) => Task.Run(async () =>
@@ -262,7 +268,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
 
         // Told first, so whoever hears the refusal finds the moment there.
         heat.HearOfAClosingForHeat();
-        run.CloseForHeat(allowed.Refusal());
+        run.CloseForHeat(allowed);
         return false;
     }
 

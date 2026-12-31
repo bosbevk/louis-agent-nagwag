@@ -2963,7 +2963,7 @@ own. Until then the camera is busy.
 
 `OnlyTheseMayAskTheCameraTests`, in `Camera/Asking/`, keeps a new way to a photo from being opened unseen. It holds a list
 of every type of the service that has something a photo can be had from: the camera, its driver or its hardware, what
-takes its trials, and the parts that take pictures or look at the light. A type has one when it is made with it, keeps it
+takes its trials, the way to hold it open and a hold on it, and the parts that take pictures or look at the light. A type has one when it is made with it, keeps it
 or is one itself, and what a lambda keeps counts as the type it is written in. So a new type that takes one fails the test
 until somebody has asked whether it could take the photo meant for a movement, and put it in the list. `HolderScan`, in
 `Scanning/`, finds them, and `CaughtCases/` holds a type for each way to have one, so the scan is seen to find each. It

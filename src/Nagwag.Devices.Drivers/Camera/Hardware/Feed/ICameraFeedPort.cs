@@ -24,8 +24,9 @@ public interface ICameraFeedPort
     Task EnsureVacantAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Opens a new feed, which the caller owns and disposes; called off, it leaves no program. While a program that
-    /// couldn't be ended is held it starts none, and throws a <see cref="CaptureFailedException"/> naming that.
+    /// Opens a new feed, which the caller owns and disposes; called off, it leaves no program, and one that waited for
+    /// a picture then says so by a <see cref="FeedCalledOffException"/>. While a program that couldn't be ended is held
+    /// it starts none, and throws a <see cref="CaptureFailedException"/> naming that.
     /// </summary>
     Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken);
 }

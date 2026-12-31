@@ -10,7 +10,8 @@ public enum HeldBackWhy
     KeptClosed,
 
     /// <summary>
-    /// It takes fewer photos for now, for the same reason, and the last one was too short a time ago.
+    /// It takes fewer photos for now, for the same reason, and the last one was too short a time ago. Or it was held
+    /// open until just now, and rests before it is opened again.
     /// </summary>
     TooSoon
 }

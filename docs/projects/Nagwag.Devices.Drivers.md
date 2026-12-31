@@ -2209,6 +2209,11 @@ is called off changes nothing. A program that won't go makes the loss an `Unreap
 program said goes with it. A camera that was closed on purpose isn't lost, it rests. A picture that still waited then hears
 that the camera is busy, and one asked for later is a single still.
 
+**What a hung camera said last still counts.** The program writes how warm the chip is after each picture. If it writes a
+hot number and then hangs, no whole picture ever carries it. So the read or the opening that is called off then ends in a
+`FeedCalledOffException` with that number, the `TimedOut` failure takes it along, and the heat judges it as it would any
+other. A camera at 60 °C that hangs is too hot, and not only broken.
+
 **A camera that goes quiet has failed too.** While it is open the reader gives it 2 s for each picture, and every picture
 starts that time again. When it is over the program is ended and the camera is lost, with the cause `TimedOut`. A camera
 that sends too fast is no failure: every picture is read all the same.
@@ -2237,10 +2242,20 @@ Nobody has to ask for a picture to learn of a loss. The driver asks the port for
 picture and when a trial may be due, so the module is down from then on, and part 25 tells how a trial brings it back and
 who writes the loss down.
 
-Two things aren't there yet. An `OpenAsync` straight after a loss opens the camera at once, without its rest, and when
-nobody had asked the driver anything since the loss, that loss is never noted; the driver's own way to open the camera,
-in N7.15.4, is to mend that. And nobody keeps the camera open: nothing on the device calls `OpenAsync` before N7.15.4,
-so a camera that can stay open is opened by a proof alone and closed again.
+**The driver is the one way to hold it open.** `CameraDriver` fills the contract's `IStaysOpen`, and `CameraHolding`, in
+`Camera/Holding/`, lets one owner in at a time. An opening through it meets the same questions a photo does: a loss is
+noted first, and a module that is down refuses, so a lost camera stays shut until a trial has proved it. Then the heat is
+asked whether the camera may be open. The hold it gives is a `HeldCamera`. It is handed every picture as it comes, the
+first one too, and a photo that somebody else asks for meanwhile is one of those same pictures. So there is never a second
+program.
+
+The camera closes by itself when that owner says nothing for 5 seconds. When it gets too warm it closes whatever the owner
+says, and the end says so. When it is lost while nobody asks anything, the end of the hold notes that loss. After every
+hold the camera rests for 30 seconds before it is opened again, and single stills may still be taken then. A letting go
+waits 7 seconds at most, longer than the 5 the program's end may take, and a program still there after that makes the
+module down for `CannotClose`. Over a camera that only takes single stills `CanStayOpen` is no, and an opening is refused.
+
+Nothing on the device asks for that yet, so a camera that can stay open is opened by a proof alone and closed again.
 
 **On the board the port is filled by `RpicamFeedPort`,** over Raspberry Pi's video program. It starts one `rpicam-vid`,
 which sends one JPEG after another on its output, each with a few lines of text after it that say when the sensor took
@@ -2728,6 +2743,9 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Hardware/CaptureFailedException.cs` | A failed capture: its `Cause`, what the program said as `Detail`, the module's health it gives as `Reason`, somebody else's `Program` when one was seen, `SensorCelsius`, how warm the camera had said it was, or none, `IsSomebodyElses`, whether another program was in the way, and `HadTheCamera`, whether its own program ran at the camera |
 | `Camera/Hardware/SeenProgram.cs` | Another program a look found, for the log alone: its `Name`, its `Id`, and its memory in the first look and in the last, none where it couldn't be read |
 | `Camera/Hardware/Feed/ICameraFeedPort.cs` | The port of a camera kept open: `EnsureVacantAsync(token)`, a look that no other camera program is there, before the opening's time begins; `OpenAsync(token)`, a fresh feed its caller owns; `HoldsAChild`, whether a closed feed's program couldn't be ended, no other opened while it is held |
+| `Camera/Hardware/Feed/FeedCalledOffException.cs` | A wait for an open camera's picture that was called off, with how warm the camera said it was since its last whole picture, or none |
+| `Camera/Hardware/Feed/Holding/IOpensForAHolder.cs` | A camera opened for one holder, `OpenAsync(holder, token)`, and closed for that one alone, `CloseAsync(holder)`; `FedCameraHardware` fills it |
+| `Camera/Hardware/Feed/Holding/IPictureHolder.cs` | Who it is held for: `Take(still)` for every picture, and `HearTheEnd(failure, heat)`, once |
 | `Camera/Hardware/Feed/ICameraFeed.cs` | One open camera: `ReadAsync(token)`, the next picture, or the feed's failure at every read from then on; `DisposeAsync()` ends its program |
 | `Camera/Hardware/Feed/FeedPicture.cs` | One picture: its `Jpeg` bytes, read and never changed, `SensorTimestamp`, when its sensor took it, on the device's `TimeProvider`, `SensorCelsius`, how warm the camera's chip said it was, if it said, `HasLightSettled` and `Light`, how much light it was set for |
 | `Camera/Hardware/Feed/FeedLimits.cs` | The open camera's limits, which no setting reaches: `LongestExposure`, how long after a call a picture must be taken to count, none or less refused; `LongestQuiet`, how long an open camera may send nothing, longer than an exposure; `LongestOpening`, how long an opening may take to its first picture, longer than a quiet; `LongestWait`, how long a caller waits for a picture, longer than a quiet; `Provisional`, 120 ms, 2 s, 7 s and 4 s |
@@ -2738,7 +2756,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Feed/State/CameraEntry.cs` | How a proof or an opening gets in: `Joined`, the run it waits on; `InTheWay`, what must end first; or `SingleStill`, the module for one single still |
 | `Camera/Feed/State/PictureWarmth.cs` | `Judge(celsius)`: what one opening's pictures say of the camera's warmth, told to `CameraHeat`, with none counted as lost only after `HeatLimits.LongestWithoutNumber`; and `JudgeNow()`, the same between two pictures, where a camera that sends nothing never counts as one without a number; and `JudgeFailure`, what the failure that ended it said of the warmth, if anything |
 | `Camera/Feed/FeedReader.cs` | The one reader: `ReadUntilItEndsAsync(hand, check, closing)` opens the camera, hands over every picture as it comes, makes the check once a second beside that until the program is to end, ends a camera that was quiet too long or whose first picture never came, and gives why the program ended once it is gone |
-| `Camera/Feed/FeedRun.cs` | One opening with everyone waiting on it, read and changed only under `FedCameraState`'s lock: `Join`, `Take`, which gives a picture to each caller it counts for and, as the camera opens, starts the longest wait of a proof or an opening it doesn't count for, `GiveUp`, `RunOutOfTime`, which ends the run for a caller who waited its longest, and keeps that in `Overdue`, or lets a picture that joined an opening leave as from a busy camera, `IsOpen`, `IsHeld`, whether somebody keeps it open or waits to, `IsClosing` and `Ended`; `CloseForHeat(refusal)`, which tells everyone but a proof at once, with `IsClosedForHeat`, and `CallOff`, which its own reader or the check beside it calls after that |
+| `Camera/Feed/FeedRun.cs` | One opening with everyone waiting on it, read and changed only under `FedCameraState`'s lock: `Join`, `Take`, which gives a picture to each caller it counts for and, as the camera opens, starts the longest wait of a proof or an opening it doesn't count for, `GiveUp`, `RunOutOfTime`, which ends the run for a caller who waited its longest, and keeps that in `Overdue`, or lets a picture that joined an opening leave as from a busy camera, `IsOpen`, `IsHeld`, whether somebody keeps it open or waits to, `IsClosing` and `Ended`; `Holder`, who it is held for and hears each picture and the end; `CloseForHeat(allowed)`, which tells everyone but a proof at once, with `IsClosedForHeat`, and `CallOff`, which its own reader or the check beside it calls after that |
 | `Camera/Feed/PictureWait.cs` | One caller's wait: `Counts(picture)`, whether that picture was taken late enough after the call; `FoundOpen`, whether the camera was open when it asked; `IsOverdueAsync(token)`, which waits and answers whether it waited its longest; `BeginLongestWait`, which starts that for a proof or an opening as the camera it joined opens; and `Still`, the still it was given, a failure, or none when the camera was closed on purpose |
 | `Camera/Feed/StillTurn.cs` | Whose turn it is while the camera isn't open, read and changed only under the same lock: `BeginStill`, `EndStill` and `StillEnded` for the single still that runs, `CountOpeners` for whoever waits to open it, and `IsFree`, whether a new still may begin |
 | `Camera/Feed/WaitPurpose.cs` | What a caller waits for: a `Picture`, a `Proof` or an `Opening` |
@@ -2768,7 +2786,10 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Camera/Hardware/Rpicam/Running/RunningProgram.cs` | A program that runs on this machine: its number, its name, when it started, its memory and its threads; `HasEnded`, no memory and every thread ended; `IsTheSameAs(other)`, the same number and the same start |
 | `Camera/Hardware/Rpicam/Running/ProgramWatch.cs` | Whether the program that looks keep finding is stuck: the same one, with no memory in every look for 5 seconds or more |
 | `Camera/Hardware/Rpicam/Running/VacancyCheck.cs` | `EnsureVacantAsync`: a still refused while another camera program runs or nobody can tell, the first one only after a wait for it to end; and `Look()`, one look that starts nothing and gives who is there, or none |
-| `Camera/CameraDriver.cs` | The camera over its port, with the `HeatWatch` it starts and ends: `QualifyAsync`, the watch's start, its first round waited for and one still, or none when the watch can't start; `Limits`, the contract's `PictureLimits.Provisional`; `MayKeepItsModuleOpen`, its hardware's `CanStayOpen`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, `Unknown` with no still, or the module's fault while it is known to be down; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again or a stopped one has cooled down, with whether it came back, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still, a lost camera or too much heat until a trial comes back and while the port holds a child, and nothing of a head; `AimAtAsync`, which refuses every aim; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open, ends the watch last and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home; and `ReadWarmth()`, the contract's `IReportsWarmth`, what its heat has to tell a person. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only a watch over that camera's own `CameraHeat`; it obeys the heat of both |
+| `Camera/Holding/CameraHolding.cs` | Who may hold the camera open: one at a time, never while its heat keeps it closed, and not before its rest after the last hold is over |
+| `Camera/Holding/HeldCamera.cs` | One hold, the contract's `IOpenCamera`: its newest ten pictures, its owner's silence timed, its bounded letting go and what ended it |
+| `Camera/Taking/StillTaker.cs` | Every picture the driver asks its port for, a proof, a photo or an opening: `TakeAsync`, the heat asked first and what came of it kept and noted; `KeepFailure`, `NoteTrouble`, `ThrowIfDown` and `Standing` |
+| `Camera/CameraDriver.cs` | The camera over its port, with the `HeatWatch` it starts and ends: `CanStayOpen` and `OpenAsync(token)`, the contract's `IStaysOpen`, through `CameraHolding`; `QualifyAsync`, the watch's start, its first round waited for and one still, or none when the watch can't start; `Limits`, the contract's `PictureLimits.Provisional`; `MayKeepItsModuleOpen`, its hardware's `CanStayOpen`; `CaptureAsync(request, token)`, a request past them refused, any other handed to the port as it came, with the still's own reading, stamped with the sensor's time when it is proven or within the call, else the reading before; `ReadSceneLightAsync`, `Unknown` with no still, or the module's fault while it is known to be down; `IsTrialDue`, `TakeTrialAsync` and `KeepTimeout(parts)`, the contract's `IProvesAgain`, one still to see whether a module that failed works again or a stopped one has cooled down, with whether it came back, and a missed deadline kept as its failure; `CheckHealthAsync`, the module, down after a failed still, a lost camera or too much heat until a trial comes back and while the port holds a child, and nothing of a head; `AimAtAsync`, which refuses every aim; `StopAsync(token)`, the contract's `IStops`, which calls off a still in flight, waits for it to run to its end, closes a camera kept open, ends the watch last and fails as the module's fault for a program that won't go; `Reach`, home alone, and `Aim`, home; and `ReadWarmth()`, the contract's `IReportsWarmth`, what its heat has to tell a person. It puts `MeasuredStills` around a camera that can't stay open, and for one that can it takes only a watch over that camera's own `CameraHeat`; it obeys the heat of both |
 | `Camera/CameraEnding.cs` | `HasEndedAsync(ending, token)`: whether what the driver's stop waits for ended well before the stop's deadline |
 | `Camera/MeasuredStills.cs` | Any camera's single stills, filling `ICameraHardware` around another: each still tells `CameraHeat` that its program begins, how warm the camera said it was, for a photo whose caller left or that failed too, and that the program is over; a photo whose caller left is then given to nobody |
 | `Camera/PictureStamps.cs` | `StampOf(still, before, after)`: when a picture was taken, by the sensor's time when it is proven or within the call, else as the call began, with the driver's note for a time that is missing or outside the call |
@@ -3298,6 +3319,14 @@ The driver also keeps the same contract the pretend camera keeps. The pretend de
 `CameraContract`, `CameraFaultContract`, `CameraFocusContract`, `CameraFramingContract` and `FixedCameraContract`, from
 `Nagwag.Devices.Contract.Testing`, on it through `CameraDriverRig`, as
 [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
+
+What it is to hold that camera open is tested in `Camera/Opening/`, where both of the pretend camera's contracts for it run on
+the driver through `OpeningDriverRig`. `HeldTooWarmTests` writes the heat's numbers out: at 48 °C in the camera or 70 in the
+Pi the hold ends and one photo comes in ten seconds, at 50 or 75 none does for ten minutes. `HeldDriverTests` holds one
+program through a minute of asking, a stop, a program that won't go, a closing that hangs, a loss noted once and mended
+by a trial alone, and an owner who leaves just as the first picture comes. `HotThenHungTests`, in
+`Camera/Hardware/Rpicam/Feed/Hanging/`, holds that a program that says 60 and hangs is told with that number, while it is
+open, while it opens, and when it won't end.
 
 The camera that is kept open has its tests in `Camera/Feed/`, over the pretend feed and a clock whose time of day a test can
 jump, through `FeedBench`. Its port there is `WatchedFeedPort`, which counts the openings, the programs and the reads at

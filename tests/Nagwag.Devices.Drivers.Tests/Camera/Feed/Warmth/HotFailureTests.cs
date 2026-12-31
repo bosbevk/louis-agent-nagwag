@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Heat;
 using Nagwag.Devices.Drivers.Tests.Camera.Cooling;
 using Nagwag.Devices.Emulators.Camera;
@@ -80,6 +81,26 @@ public sealed class HotFailureTests
 
         Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.Unreapable));
         Assert.That(bench.Heat.JudgeNow(), Is.EqualTo(HeatStage.Stopped));
+    }
+
+    /// <summary>
+    /// An open camera says 60 and hangs, so no picture ever carries that number. It is lost for sending nothing, and
+    /// too hot all the same: no trial comes until it has rested its ten minutes.
+    /// </summary>
+    [Test]
+    public async Task ACameraThatSaysItIsTooHot_AndHangs_IsStopped()
+    {
+        var (bench, feed) = await FeedBench.QualifiedAsync();
+
+        feed.HangAfterSaying(TooHot);
+        bench.Clock.Advance(FeedLimits.Provisional.LongestQuiet);
+        await bench.AssertLostAsync();
+        var module = await bench.ModuleAsync();
+        StoppedCamera.LetItRest(bench, CameraModuleState.FailureHoldOff);
+        await StoppedCamera.AssertNoneIsDueAsync(bench, "after the rest of a camera that only went quiet");
+
+        Assert.That(bench.Hardware.Lost?.Failure.Cause, Is.EqualTo(CameraCause.TimedOut));
+        Assert.That(module, Is.EqualTo(StoppedCamera.Overheated));
     }
 
     /// <summary>

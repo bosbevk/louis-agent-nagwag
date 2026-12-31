@@ -1,6 +1,9 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
+using Nagwag.Devices.Drivers.Camera.Heat.Allowing;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -16,6 +19,9 @@ internal sealed class FeedRun
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<PictureWait> _waits;
     private bool _held;
+
+    // What its heat said when that ended it, or none.
+    private PartReason? _heat;
 
     /// <summary>A run that this wait's caller begins.</summary>
     public FeedRun(PictureWait first) => _waits = [first];
@@ -34,6 +40,9 @@ internal sealed class FeedRun
 
     /// <summary>Whether somebody opened it to stay open, or still waits to.</summary>
     public bool IsHeld => _held || _waits.Exists(wait => wait.Purpose is WaitPurpose.Opening);
+
+    /// <summary>Who it is held open for and is given its every picture, or none.</summary>
+    public IPictureHolder? Holder { get; private set; }
 
     /// <summary>Called off once the run is to end.</summary>
     public CancellationToken Closing => _closing.Token;
@@ -62,7 +71,12 @@ internal sealed class FeedRun
 
         // A proof asks only whether the camera works, so it takes any picture. Everyone else gets one in good light.
         GiveTo(wait => wait.Purpose is WaitPurpose.Proof, arrived);
-        foreach (var good in givenOut) GiveTo(_ => true, good);
+        foreach (var good in givenOut)
+        {
+            // The one that opens it for a holder is that holder's first.
+            GiveTo(_ => true, good);
+            Holder?.Take(good.Still);
+        }
 
         // This picture came too early for whoever is left. One who may open waits on an open camera from now on.
         if (opensNow) _waits.FindAll(wait => wait.MayOpen).ForEach(wait => wait.BeginLongestWait());
@@ -74,6 +88,7 @@ internal sealed class FeedRun
     {
         var given = _waits.FindAll(wait => isMeant(wait) && wait.Counts(picture.Picture));
         _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
+        Holder ??= given.Find(wait => wait.Holder is not null)?.Holder;
         foreach (var wait in given) wait.Give(picture.Still);
         _waits.RemoveAll(given.Contains);
     }
@@ -119,10 +134,12 @@ internal sealed class FeedRun
     /// Lets no later picture count, since the camera may not stay open, and tells everyone who waits so at once,
     /// however long its program takes to end. Only a proof waits for that end, since it may ask once more then.
     /// </summary>
-    public void CloseForHeat(Exception refusal)
+    public void CloseForHeat(HeatAllowance allowed)
     {
+        _heat = allowed.Health.Reason;
         IsClosedForHeat = true;
         MarkClosing();
+        var refusal = allowed.Refusal();
         var refused = _waits.FindAll(wait => wait.Purpose is not WaitPurpose.Proof);
         foreach (var wait in refused) wait.End(refusal);
         _waits.RemoveAll(refused.Contains);
@@ -145,6 +162,7 @@ internal sealed class FeedRun
     {
         foreach (var wait in _waits) wait.End(failure);
         _waits.Clear();
+        Holder?.HearTheEnd(failure, _heat);
         _ended.SetResult(failure);
     }
 }

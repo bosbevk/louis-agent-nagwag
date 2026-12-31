@@ -8,9 +8,9 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 public interface ICameraFeed : IAsyncDisposable
 {
     /// <summary>
-    /// Gives the next picture, waiting as long as none comes; called off, only the wait ends. A picture too big or
-    /// broken, or a program that died, throws a <see cref="CaptureFailedException"/> naming it, now and at every read
-    /// after.
+    /// Gives the next picture, waiting as long as none comes; called off, only the wait ends, by a
+    /// <see cref="FeedCalledOffException"/>. A picture too big or broken, or a program that died, throws a
+    /// <see cref="CaptureFailedException"/> naming it, now and at every read after.
     /// </summary>
     Task<FeedPicture> ReadAsync(CancellationToken cancellationToken);
 }

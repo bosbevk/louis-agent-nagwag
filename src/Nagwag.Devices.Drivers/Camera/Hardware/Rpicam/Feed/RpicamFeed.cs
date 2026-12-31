@@ -55,9 +55,36 @@ internal sealed class RpicamFeed : ICameraFeed
         }
     }
 
+    /// <summary>
+    /// How warm the camera said it is since its last whole picture, or none. The one who reads its output keeps it here
+    /// for whoever gives up waiting, on another thread.
+    /// </summary>
+    private double? SaidSince
+    {
+        get
+        {
+            lock (_gate)
+                return field;
+        }
+        set
+        {
+            lock (_gate)
+                field = value;
+        }
+    }
+
     /// <summary>Ends once its first picture is there to be read, or throws why none will come.</summary>
-    public async Task WaitForFirstAsync(CancellationToken cancellationToken) =>
-        await _pictures.Reader.WaitToReadAsync(cancellationToken);
+    public async Task WaitForFirstAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _pictures.Reader.WaitToReadAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new FeedCalledOffException(SaidSince, cancellationToken);
+        }
+    }
 
     /// <inheritdoc />
     public async Task<FeedPicture> ReadAsync(CancellationToken cancellationToken)
@@ -69,6 +96,10 @@ internal sealed class RpicamFeed : ICameraFeed
         catch (ChannelClosedException closed) when (closed.InnerException is { } why)
         {
             throw why;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new FeedCalledOffException(SaidSince, cancellationToken);
         }
     }
 
@@ -152,6 +183,8 @@ internal sealed class RpicamFeed : ICameraFeed
                 last = picture.SensorTimestamp;
                 await _pictures.Writer.WriteAsync(picture, _closing.Token);
             }
+
+            SaidSince = _written.SaidCelsius;
         }
     }
 

@@ -50,9 +50,13 @@ internal sealed class FeedReader(ICameraFeedPort port, FeedLimits limits, TimePr
         {
             // Told to close, which is no failure of the camera.
         }
-        catch (OperationCanceledException) when (overdue.IsCancellationRequested)
+        catch (OperationCanceledException calledOff) when (overdue.IsCancellationRequested)
         {
-            failure = new CaptureFailedException(CameraCause.TimedOut);
+            // It may have said it was hot just before it fell silent, and then it is too hot and not only broken.
+            failure = new CaptureFailedException(CameraCause.TimedOut)
+            {
+                SensorCelsius = (calledOff as FeedCalledOffException)?.SensorCelsius
+            };
         }
         catch (CaptureFailedException failed)
         {

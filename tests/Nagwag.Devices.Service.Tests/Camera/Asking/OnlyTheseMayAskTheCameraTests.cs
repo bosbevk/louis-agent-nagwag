@@ -1,5 +1,6 @@
 using System.Reflection;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
@@ -34,7 +35,7 @@ public sealed class OnlyTheseMayAskTheCameraTests
     [
         typeof(ICamera), typeof(IProvesAgain), typeof(CameraDriver), typeof(ICameraHardware), typeof(CameraPictures),
         typeof(SceneReads), typeof(CameraTrials), typeof(CameraTools), typeof(ICameraFeedPort), typeof(RpicamFeedPort),
-        typeof(ICameraFeed)
+        typeof(ICameraFeed), typeof(IStaysOpen), typeof(IOpenCamera)
     ];
 
     /// <summary>
@@ -74,6 +75,8 @@ public sealed class OnlyTheseMayAskTheCameraTests
             Assert.That(found, Does.Contain(typeof(KeepsACameraInALambda)), "what a lambda keeps");
             Assert.That(found, Does.Contain(typeof(ProvesAgain)), "being one itself");
             Assert.That(found, Does.Contain(typeof(ReadsAnOpenCamera)), "an open camera's pictures");
+            Assert.That(found, Does.Contain(typeof(OpensTheCamera)), "the way to hold a camera open");
+            Assert.That(found, Does.Contain(typeof(KeepsAnOpenCamera)), "a hold on an open camera");
             Assert.That(found, Has.No.Member(typeof(LogsForTheTrials)), "a logger");
         });
     }
