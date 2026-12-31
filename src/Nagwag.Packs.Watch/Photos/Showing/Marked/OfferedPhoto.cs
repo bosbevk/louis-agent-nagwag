@@ -22,6 +22,9 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     /// <summary>What it is found by for as long as it is kept, so nothing else holds on to its picture.</summary>
     public Guid Id { get; } = Guid.NewGuid();
 
+    /// <summary>Whether a reader saw anybody in it.</summary>
+    public bool ShowsSomebody => FewestPeople > 0 || Marks is { People: > 0 };
+
     /// <summary>The fewest people it shows, by the reader's list and its count.</summary>
     private int FewestPeople => Math.Max(Listed, People switch
     {

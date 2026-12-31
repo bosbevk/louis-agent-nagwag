@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting.Sections.Finding;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Devices.Service.Control;
@@ -137,6 +138,8 @@ public sealed class SettingsPageTests
         ["Spotter:LongestLook"] = ReadFrom(SpotterRanges.LongestLook),
         ["Spotter:LookWaits"] = ReadFrom(SpotLimits.LookWaitsRange),
         ["Spotter:CloseUps"] = ReadFrom(SpotLimits.CloseUpsRange),
+        ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
+        ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),
         ["EyeLine:EyePort"] = ReadFrom(EyeLineRanges.EyePort),
         ["EyeLine:Patience"] = ReadFrom(EyeLineRanges.Patience),

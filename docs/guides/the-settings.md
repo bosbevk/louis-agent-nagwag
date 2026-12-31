@@ -250,6 +250,8 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
 | `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
 | `Spotter:CloseUps` | The most close-ups of what it found that the AI gets with one photo. Each makes the look dearer and slower | `2` | `1` to `4` |
+| `KeptPhotos:Days` | How many days an event's photos stay [on your PC](#the-photos-kept-on-your-pc) | `7` | `1` to `365` |
+| `KeptPhotos:Gigabytes` | How much room all those events may take together, in gigabytes | `20` | `1` to `2000` |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
@@ -402,7 +404,7 @@ Manager agent's model comes first, the Looking agent's second.
 & '.\louis-agent Eye.exe' --settings haiku-gemma.json
 ```
 
-The window's title then shows the pair, such as `claude-haiku-5-5 : gemma-4-e2b - louis-agent Eye`. Without
+The window's title then shows the pair, such as `claude-haiku-5-5 : gemma-4-e4b - louis-agent Eye`. Without
 `--settings` the title stays "louis-agent Eye". What the file holds
 counts over `appsettings.json`, and everything it doesn't name stays as it was. Your user secrets, the variables and the
 command line count over the file, so an agent's profile set in one of those wins over every pair. A file of your own
@@ -432,7 +434,7 @@ To try another model, change these together:
 
 | Setting | What it says | Default |
 |---|---|---|
-| `Llm:Profiles:gemma:Model` | The name the server gives the model, its `--alias` | `gemma-4-e2b` |
+| `Llm:Profiles:gemma:Model` | The name the server gives the model, its `--alias` | `gemma-4-e4b` |
 | `Llm:Profiles:gemma:Alias` | Your own short word for it, in lower case | `nagwag-gemma` |
 | `Llm:Profiles:gemma:Endpoint` | Where the server answers, with `/v1` at the end | `http://127.0.0.1:8080/v1` |
 | `ModelServers:gemma:StartWith` | The command the chat shows when nothing answers there, or another model does. Left blank, the chat doesn't look | the whole `llama serve` line |
@@ -441,10 +443,23 @@ Its photo size is `ModelPictures:gemma:LookSide`, [above](#whether-the-ai-marks-
 and the length of its answer are in [the chat's numbers](#the-chats-numbers). For the cost
 to be told, `prices.json` needs a line with the new model's name, all zeros.
 
-How many tokens one photo may take is the server's own setting, not the chat's: `--image-max-tokens`, 140 in the command
+How many tokens one photo may take is the server's own setting, not the chat's: `--image-max-tokens`, 280 in the command
 as it comes. [The server's page](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) says it counts only for
 models that take photos of any size. More tokens show more detail and take longer. After a change, start the server
 again and write the same number in `StartWith`.
+
+The command lets the server answer two questions at once, with `--parallel 2`, so a photo doesn't wait for a long answer
+of the Manager agent. `--ctx-size 32768` is the room for both together, 16384 tokens each. On an RX 7600 card, one photo
+with a short answer took 0.93 seconds alone and 1.77 seconds with two at once, and the server used 4.4 GB of the card's
+memory.
+
+Thinking must stay off, with `--reasoning off`: with it on, nearly every short answer came back empty. When that happens
+the log says "the model spent its answer on thinking; start it with --reasoning off".
+
+The command ends with `--spec-type draft-mtp --spec-draft-n-max 2`. With them a small helper model guesses the next two
+words or parts of words, and Gemma only checks them. The helper is 60 MB and llama.cpp downloads it by itself from the
+same place as Gemma. On an RX 7600 card, text went from 54.9 to 87.8 tokens a second, and a photo with a short answer
+from 54.9 to 101.3. If the server won't start on your PC, leave these two flags off and you have the old speed.
 
 ## Where your photos go
 
@@ -469,6 +484,19 @@ dotnet user-secrets set "Pictures:GoToTheAi" false
 The first three stop the chat's start at anything that is neither `true` nor `false`. `Pictures:GoToTheAi` was called
 `Pictures:GoToClaude` before. If you still have that name at `true`, the chat only tells you to take it away. At anything
 else it doesn't start, and says how to write your no under the new name.
+
+### The photos kept on your PC
+
+Each photo the AI is given while it watches is kept on your PC, a folder for each event, and so is each photo you ask
+for. [Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what
+is in one. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
+`KeptPhotos:Gigabytes`, the oldest first. Both are among [the chat's numbers](#the-chats-numbers). Clearing only happens
+while the program runs.
+
+They are kept in `Documents\louis-agent Eye\events` in your own user folder. Write another folder in `KeptPhotos:Folder`
+to have them there. Half a path counts from the program's folder. A folder that is there already keeps its own rights,
+and each event in it is closed to other people. So the disk must be one that keeps rights, such as NTFS. On an exFAT
+disk, as many USB sticks are, no photo is kept and the chat says so once.
 
 ## What your Eye has
 

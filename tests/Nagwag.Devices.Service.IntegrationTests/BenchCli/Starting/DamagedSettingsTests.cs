@@ -141,6 +141,8 @@ public class DamagedSettingsTests
             start.ArgumentList.Add(word);
         // .NET reads user secrets only in Development.
         start.Environment["DOTNET_ENVIRONMENT"] = Environments.Development;
+        // A start clears old events away, and never may that be the person's own.
+        start.Environment["KeptPhotos__Folder"] = Path.Combine(Path.GetTempPath(), "nagwag-no-events");
 
         using var program = Process.Start(start)!;
         program.StandardInput.Close();

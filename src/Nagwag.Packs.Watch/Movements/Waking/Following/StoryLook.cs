@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
@@ -57,6 +58,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     /// <summary>What has the person finder look first and weighs what is read; none where there is no finder.</summary>
     public PhotoJudge? Judge { get; init; }
+
+    /// <summary>What each photo goes through on its way to the reader.</summary>
+    public PassedPhotos Passed { get; init; } = new();
 
     /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
     public Action<EyePhoto>? PhotoLanded { get; set; }
@@ -118,6 +122,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>The question with its pictures as small as this reader's settings want them.</summary>
     public DoingQuestion MakeSmaller(DoingQuestion question) => reader.MakeSmaller(question);
 
+    /// <summary>Whether this question's pictures are small enough to be sent at all.</summary>
+    public bool Allows(DoingQuestion question) => reader.Allows(question.ListPictures());
+
     /// <summary>
     /// Asks the same reader what the earlier photos show somebody doing, with the reader's own effort, and without one
     /// with no thinking or the least the model takes.
@@ -163,7 +170,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         catch (ReadingFailedException failure) when (failure.Why is not ReadingFailure.NoCredit)
         {
             _sizes.NoteFailed();
-            turn.NoteRefused(failure.Fault, stop);
+            turn.NoteRefused(failure, stop);
             turn.NoteTrouble(Troubles.NoReadingFor(failure.Why), null, stop);
         }
 
@@ -186,7 +193,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         var finds = Judge is null ? null : await Judge.FindAsync(photo, stop);
         var at = photo.TakenAt ?? clock.GetUtcNow();
         var (listed, others) = (people.List(), Room.ListOthers());
-        var picture = new StoryPicture(photo.ToPictureToRead(), TellTime(at));
+        var picture = new StoryPicture(Passed.Pass(photo, stop), TellTime(at));
         var question = new StoryQuestion([picture], listed, others, TellStory())
         {
             IsSmaller = _sizes.BeginLook(),

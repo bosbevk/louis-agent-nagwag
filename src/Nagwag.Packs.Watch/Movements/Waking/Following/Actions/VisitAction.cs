@@ -85,6 +85,13 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         // Before it is sent, so what is recorded is what went out.
         var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop);
         var question = story.MakeSmaller(made) with { CloseUps = judged.CloseUps };
+        // A question that is too big never goes out, so none of its photos counts as given to the Looking agent.
+        if (!story.Allows(question)) throw new ReadingFailedException(ReadingFailure.TooBig);
+
+        // An earlier one that couldn't be drawn isn't in the question. The current one always is.
+        foreach (var one in earlier.Where(one => question.Photos.Any(sent => sent.Number == one.Number)))
+            story.Passed.Pass(one.Photo, stop);
+        story.Passed.Pass(current, stop);
         try
         {
             var answer = await story.ReadActionAsync(question, AnswerRoomOf(story), stop);

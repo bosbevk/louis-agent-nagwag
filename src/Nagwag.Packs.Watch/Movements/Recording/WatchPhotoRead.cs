@@ -19,6 +19,10 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
     /// <summary>What the program made of who is there; none where no person finder looks.</summary>
     public WatchVerdict? Verdict { get; init; }
 
+    /// <summary>Whether nothing was read, so all it holds is what the program made of who is there.</summary>
+    internal bool IsVerdictAlone =>
+        this is { Verdict: not null, Marks: null, Explanation: null, Count: null, Action: null };
+
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()
     {

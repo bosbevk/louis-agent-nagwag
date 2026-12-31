@@ -1,5 +1,7 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Logging;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
@@ -8,6 +10,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Listening;
 
@@ -77,17 +80,32 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     }
 
     /// <inheritdoc />
-    public bool TryShowPhoto(bool onlyStanding)
+    public bool TryShowPhoto(WhichPhoto which)
     {
-        if (_listening is not { } listening || _told is not { } told) return false;
-        if (onlyStanding && !told.IsOfferStanding) return false;
-        // Fixed as they pressed Enter: an offer the screen takes from now on isn't the one they answered.
-        if (told.Offer is not { } offer) return false;
+        if (_told is not { } told) return false;
 
-        var opening = new OfferOpening(listening.TryShowKeptAsync, line => told.Say(line, offer: null),
-            pack.Notes.NoteOpened, TimeProvider.System);
+        // Fixed as they pressed Enter: an offer the screen takes from now on isn't the one they answered.
+        if (which is not WhichPhoto.OfSomebody && _listening is { } listening && told.IsOfferStanding &&
+            told.Offer is { } offer)
+            return Open(offer, listening.TryShowKeptAsync, told);
+        if (which is WhichPhoto.Offered) return false;
+
+        var atHand = pack.AtHand;
+        if ((which is WhichPhoto.Newest ? atHand.FindNewest() : atHand.FindSomebody()) is var (photo, at))
+            return Open(new ShownOffer(photo.Id, at), async (_, stop) => await atHand.OpenAsync(photo, stop), told);
+        if (which is WhichPhoto.OfSomebody) return false;
+
+        told.SayBeside(MessageText.Format(TypedUserText.NoPhotoYet));
+        return true;
+    }
+
+    /// <summary>Opens this photo and says how that went. It is always done, whether or not the photo opened.</summary>
+    private bool Open(ShownOffer photo, Func<Guid, CancellationToken, Task<OpenedPhoto?>> open, ToldLines told)
+    {
+        var opening = new OfferOpening(open, line => told.Say(line, offer: null), pack.Notes.NoteOpened,
+            TimeProvider.System);
         // A disk that hangs holds the photo back, and never the person.
-        Task.Run(() => opening.OpenAsync(offer, _end.Token)).Wait(LongestWait);
+        Task.Run(() => opening.OpenAsync(photo, _end.Token)).Wait(LongestWait);
         return true;
     }
 

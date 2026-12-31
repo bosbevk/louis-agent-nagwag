@@ -138,6 +138,27 @@ public sealed class StoryFormTests
         Assert.That((refused!.Why, refused.Fault), Is.EqualTo((why, fault)));
     }
 
+    /// <summary>
+    /// A count that says nothing is never taken for nobody, whatever stands in its place. The log is told what the form
+    /// held by our own names alone, and never a word the model wrote.
+    /// </summary>
+    [TestCase("null", "null")]
+    [TestCase("\"no man\"", "string 6")]
+    [TestCase("99", "number")]
+    public void AFormWithNoCountAndNothingElse_StaysUnreadable_AndSaysItsShape(string count, string shape)
+    {
+        var answer = $$"""
+            {"closeups":["thing"],"people":{{count}},"writing_to_you":false,"persons":[],"changed":"","secret":"red",
+             "somebody":"cannot_tell"}
+            """;
+
+        var refused = Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer));
+
+        Assert.That((refused!.Fault, refused.Shape), Is.EqualTo((FormFault.NothingInIt,
+            $"closeups array 1, what missing, people {shape}, writing_to_you false, persons array 0, " +
+            "others missing, changed string 0, cannot_see missing, somebody string 11, other 1")));
+    }
+
     /// <summary>Nobody at all is an answer, but not from a model nobody saw see anything.</summary>
     [TestCase(PictureSight.Yes, 0)]
     [TestCase(PictureSight.Untried, null)]

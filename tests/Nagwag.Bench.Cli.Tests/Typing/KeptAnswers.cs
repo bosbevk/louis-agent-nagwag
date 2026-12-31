@@ -14,17 +14,23 @@ internal sealed class KeptAnswers : ITypedAnswers
     /// <inheritdoc />
     public void Listen() => Given.Add(nameof(Listen));
 
-    /// <summary>Whether there is an offered photo to open; none until a test says so.</summary>
-    public bool HasPhoto { get; set; }
+    /// <summary>Whether a photo with somebody in it was told of; none until a test says so.</summary>
+    public bool HasSomebody { get; set; }
 
     /// <summary>Whether the offer of one still stands.</summary>
     public bool IsOfferStanding { get; set; }
 
     /// <inheritdoc />
-    public bool TryShowPhoto(bool onlyStanding)
+    public bool TryShowPhoto(WhichPhoto which)
     {
-        Given.Add(onlyStanding ? "standing" : "any offered");
-        return onlyStanding ? IsOfferStanding : HasPhoto;
+        Given.Add($"{which}");
+        // Asking for the newest is always answered, if only with that there is none.
+        return which switch
+        {
+            WhichPhoto.Offered => IsOfferStanding,
+            WhichPhoto.OfSomebody => HasSomebody,
+            _ => true
+        };
     }
 
     /// <summary>What stands before the next line that goes to the AI; nothing until a test says so.</summary>

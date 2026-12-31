@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
@@ -36,5 +37,22 @@ public sealed class FormFaultTests
 
         Assert.That(rig.Log.Lines.Select(line => line.Text), Has.One.EndsWith($"could be used ({fault})."));
         Assert.That(rig.Log.Lines.Select(line => line.Text), Has.None.Contains("seven"));
+    }
+
+    /// <summary>A look's answer that held nothing says in the log what stood in it, with no word of its own.</summary>
+    [Test]
+    public async Task ALookWithNothingInIt_SaysInTheLogWhatItHeld()
+    {
+        await using var visit = new FollowRig();
+        visit.Show("""{"people":null,"writing_to_you":false,"persons":[],"others":[],"changed":"","seven":"seven"}""");
+
+        visit.Rig.Move();
+        await visit.Rig.UntilToldAsync(1);
+
+        var lines = visit.Rig.Log.Lines.Select(line => line.Text).ToList();
+        Assert.That(lines, Has.One.EndsWith("could be used (nothing_in_it: closeups missing, what missing, " +
+            "people null, writing_to_you false, persons array 0, others array 0, changed string 0, " +
+            "cannot_see missing, somebody missing, other 1)."));
+        Assert.That(lines, Has.None.Contains("seven"));
     }
 }

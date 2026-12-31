@@ -1,0 +1,243 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using Nagwag.Bench.Cli.Photos.Keeping;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Testing;
+
+namespace Nagwag.Bench.Cli.Tests.Photos.Keeping;
+
+/// <summary>
+/// What is cleared away: whole events, the oldest first, never the one being written, and never anything the program
+/// didn't put there.
+/// </summary>
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+public sealed class EventShelfTests : IDisposable
+{
+    /// <summary>What one planted photo takes.</summary>
+    private const int OnePhoto = 100_000;
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+
+    private readonly string _root = Directory.CreateTempSubdirectory("event-shelf-").FullName;
+
+    /// <summary>The folder goes, with whatever a test left in it.</summary>
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    /// <summary>An event past its days goes whole, and its day with it once that is empty.</summary>
+    [Test]
+    public void AnEventPastItsDays_Goes_AndItsEmptyDayToo()
+    {
+        Plant("2026-12-23", "08-00-00");
+        Plant("2026-12-24", "19-59-59");
+        Plant("2026-12-24", "20-00-01");
+
+        Shelf().Clean(open: null);
+
+        Assert.That(Events(), Is.EqualTo(new[] { "2026-12-24/20-00-01" }));
+        Assert.That(Directory.Exists(Path.Combine(_root, "2026-12-23")), Is.False);
+    }
+
+    /// <summary>When the room is too small the oldest go, as few as make it fit.</summary>
+    [Test]
+    public void WhenTheRoomIsTooSmall_TheOldestGoFirst()
+    {
+        Plant("2026-12-31", "10-00-00-10");
+        Plant("2026-12-31", "10-00-00-2");
+        Plant("2026-12-30", "23-00-00");
+        Plant("2026-12-31", "11-00-00");
+
+        var hasRoom = Shelf(room: 3 * OnePhoto).TryMakeRoom(OnePhoto / 2, open: null);
+
+        Assert.That(hasRoom, Is.True);
+        Assert.That(Events(), Is.EqualTo(new[] { "2026-12-31/10-00-00-10", "2026-12-31/11-00-00" }));
+    }
+
+    /// <summary>The event being written stays, however old it is and however little room there is.</summary>
+    [Test]
+    public void TheOpenEvent_Stays()
+    {
+        var open = Plant("2026-12-01", "10-00-00");
+        Plant("2026-12-31", "11-00-00");
+
+        var hasRoom = Shelf(room: OnePhoto).TryMakeRoom(OnePhoto, open);
+
+        Assert.That((hasRoom, string.Join(",", Events())), Is.EqualTo((false, "2026-12-01/10-00-00")));
+    }
+
+    /// <summary>
+    /// The person may keep their own things in the folder. What isn't ours stays, in a folder named as ours are, in one
+    /// with an index that isn't ours, and beside our own photos.
+    /// </summary>
+    [Test]
+    public void WhatTheProgramDidntPutThere_Stays()
+    {
+        string[] theirs =
+        [
+            "holiday/photo-1.jpg", "2020-01-01/photo-1.jpg", "2020-01-01/08-00-00/photo-1.jpg",
+            "2020-01-01/beach/what-it-saw.json", "2020-01-02/08-00-00/what-it-saw.json",
+            "2020-01-02/08-00-00/holiday.jpg", "2020-01-03/08-00-00/notes.txt", "2020-01-03/08-00-00/photo-2.jpg"
+        ];
+        Plant("2020-01-03", "08-00-00");
+        foreach (var path in theirs) Write(path, "mine");
+
+        Shelf(room: 1).Clean(open: null);
+
+        Assert.That(FilesLeft(), Is.EquivalentTo(theirs));
+    }
+
+    /// <summary>An index somebody changed can't have a file deleted that isn't a photo of its own folder.</summary>
+    [Test]
+    public void AnIndexThatNamesAnotherFile_DeletesNoOther()
+    {
+        Write("precious.txt", "mine");
+        Plant("2020-01-01", "08-00-00", named: "../../precious.txt");
+
+        Shelf().Clean(open: null);
+
+        Assert.That(FilesLeft(), Is.EqualTo(new[] { "precious.txt" }));
+    }
+
+    /// <summary>A large file of the person's own beside our photos takes no room, so it costs no event.</summary>
+    [Test]
+    public void AFileOfTheirs_TakesNoRoom()
+    {
+        Plant("2026-12-30", "10-00-00");
+        var newest = Plant("2026-12-31", "11-00-00");
+        File.WriteAllBytes(Path.Combine(newest, "film.mp4"), new byte[50 * OnePhoto]);
+
+        var hasRoom = Shelf(room: 4 * OnePhoto).TryMakeRoom(OnePhoto, open: null);
+
+        Assert.That((hasRoom, Events().Length), Is.EqualTo((true, 2)));
+    }
+
+    /// <summary>
+    /// An event whose index was damaged loses its photos once it is past its days, and nothing else in it. Before
+    /// that it stays, also when there is no room.
+    /// </summary>
+    [TestCase("")]
+    [TestCase("{\"startedAt\":")]
+    [TestCase("\0\0\0\0")]
+    public void ADamagedEvent_LosesItsPhotos_OnceItIsTooOld(string index)
+    {
+        foreach (var day in new[] { "2026-12-20", "2026-12-31" })
+        {
+            Plant(day, "08-00-00");
+            Write($"{day}/08-00-00/what-it-saw.json", index);
+            Write($"{day}/08-00-00/photo-2.jpg.saving", "half");
+            Write($"{day}/08-00-00/photo-01.jpg", "mine");
+        }
+
+        Shelf(room: 1).Clean(open: null, wanted: OnePhoto);
+
+        Assert.That(FilesLeft(), Is.EqualTo(new[]
+        {
+            "2026-12-20/08-00-00/photo-01.jpg", "2026-12-20/08-00-00/what-it-saw.json",
+            "2026-12-31/08-00-00/photo-01.jpg", "2026-12-31/08-00-00/photo-1.jpg",
+            "2026-12-31/08-00-00/photo-2.jpg.saving", "2026-12-31/08-00-00/what-it-saw.json"
+        }));
+    }
+
+    /// <summary>A day and an event that can't be looked into hold up nothing: the old ones beside them go.</summary>
+    [Test]
+    [Platform("Win")]
+    [SupportedOSPlatform("windows")]
+    public void WhatCantBeLookedInto_StopsNoCleaning()
+    {
+        Plant("2026-12-01", "08-00-00");
+        Plant("2026-12-02", "08-00-00");
+        var locked = Plant("2026-12-03", "08-00-00");
+        Plant("2026-12-03", "09-00-00");
+        var closed = new DirectoryInfo(Path.Combine(_root, "2026-12-01"));
+        var nobody = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory,
+            AccessControlType.Deny);
+        var rights = closed.GetAccessControl();
+        rights.AddAccessRule(nobody);
+        closed.SetAccessControl(rights);
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => closed.GetDirectories(), "it can't be looked into");
+            using var index = File.Open(Path.Combine(locked, "what-it-saw.json"), FileMode.Open, FileAccess.Read,
+                FileShare.None);
+
+            Shelf().Clean(open: null);
+        }
+        finally
+        {
+            rights.RemoveAccessRule(nobody);
+            closed.SetAccessControl(rights);
+        }
+
+        Assert.That(Events(), Is.EqualTo(new[] { "2026-12-01/08-00-00", "2026-12-03/08-00-00" }));
+        Assert.That(FilesLeft(), Has.Length.EqualTo(4), "a locked index isn't a damaged one, so its photo stays");
+    }
+
+    /// <summary>A link in the folder is never followed, wherever it leads.</summary>
+    [Test]
+    public void ALink_IsNotFollowed()
+    {
+        var elsewhere = Directory.CreateTempSubdirectory("event-shelf-elsewhere-").FullName;
+        try
+        {
+            Plant("2020-01-01", "08-00-00", under: elsewhere);
+            FolderLink.Make(Path.Combine(_root, "2020-01-01"), Path.Combine(elsewhere, "2020-01-01"));
+
+            Shelf().Clean(open: null);
+
+            Assert.That(Directory.GetFiles(elsewhere, "*", SearchOption.AllDirectories), Has.Length.EqualTo(2));
+        }
+        finally
+        {
+            Directory.Delete(elsewhere, recursive: true);
+        }
+    }
+
+    /// <summary>An event with a photo somebody has open stays known as ours, and goes at a later time.</summary>
+    [Test]
+    [Platform("Win")]
+    public void AnEventSomebodyLooksAt_GoesLater()
+    {
+        var path = Plant("2020-01-01", "08-00-00");
+        using (File.Open(Path.Combine(path, "photo-1.jpg"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Shelf().Clean(open: null);
+        Assert.That(Events(), Has.Length.EqualTo(1));
+
+        Shelf().Clean(open: null);
+
+        Assert.That(Events(), Is.Empty);
+    }
+
+    private EventShelf Shelf(long room = 100 * OnePhoto) =>
+        new(_root, TimeSpan.FromDays(7), room, new TwoHoursAhead(Now));
+
+    /// <summary>An event of ours with one photo, by its folders.</summary>
+    private string Plant(string day, string time, string named = "photo-1.jpg", string? under = null)
+    {
+        var path = Path.Combine(under ?? _root, day, time);
+        Directory.CreateDirectory(path);
+        new KeptEvent(Now, NoticingSensors.Radar, "looker", "manager", [new KeptPhoto(named, Now, false, [])])
+            .Write(path, isFirst: true);
+        File.WriteAllBytes(Path.Combine(path, "photo-1.jpg"), new byte[OnePhoto]);
+        return path;
+    }
+
+    private void Write(string path, string text)
+    {
+        var whole = Path.Combine(_root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(whole)!);
+        File.WriteAllText(whole, text);
+    }
+
+    private string[] Events() =>
+    [
+        .. FilesLeft().Where(path => path.EndsWith("/what-it-saw.json", StringComparison.Ordinal))
+            .Select(path => path[..path.LastIndexOf('/')])
+    ];
+
+    private string[] FilesLeft() =>
+    [
+        .. Directory.GetFiles(_root, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(_root, path).Replace('\\', '/')).Order(StringComparer.Ordinal)
+    ];
+}

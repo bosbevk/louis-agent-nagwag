@@ -63,7 +63,8 @@ internal sealed class FollowRig : IAsyncDisposable
             ? null
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
                 new PictureReader(new PretendModel(_ => firstWord()), ReadingLimits.Default, TimeProvider.System),
-                EventPhotoLimits.Default);
+                EventPhotoLimits.Default)
+            { Passed = rig.Passed };
         Rig = new AwakeRig(limits, opening: opening, first: first, story: rig =>
         {
             Camera = new StagedCamera(rig.Clock);
@@ -82,7 +83,8 @@ internal sealed class FollowRig : IAsyncDisposable
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
                 RecordTestRead = recordTestRead,
-                Judge = judge?.Invoke(rig)
+                Judge = judge?.Invoke(rig),
+                Passed = rig.Passed
             };
         }, packetInput: packetInput);
         End(Finding.NothingNew, "");

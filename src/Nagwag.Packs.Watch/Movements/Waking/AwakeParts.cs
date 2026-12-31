@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -39,19 +40,28 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     /// <summary>What weighs the person finder against the model; none where the program has no finder.</summary>
     public PhotoJudge? Judge { get; init; }
 
-    /// <summary>Fits the watch's readers and, when the person requested one, the sink for test readings.</summary>
+    /// <summary>What the watch's photos go through on their way to the reader.</summary>
+    public PassedPhotos Passed { get; init; } = new();
+
+    /// <summary>Fits the watch's readers, where their readings go, and what their photos go through.</summary>
     public AwakeParts WithReaders(PictureReader? reader, EyePhotographer photographer, WakeLimits limits,
-        Action<WatchPhotoRead>? record)
+        Action<WatchPhotoRead>? record, PassedPhotos passed)
     {
         if (reader is null) return this;
 
         return this with
         {
-            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking) { RecordTestRead = record },
+            Passed = passed,
+            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
+            {
+                RecordTestRead = record,
+                Passed = passed
+            },
             Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
             {
                 RecordTestRead = record,
-                Judge = Judge
+                Judge = Judge,
+                Passed = passed
             }
         };
     }
@@ -83,10 +93,13 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         return refusal is ModelRefusal.BudgetReached ? ModelRefusal.NotRefused : refusal;
     }
 
-    /// <summary>A turn begins, and with a visit's first one nobody is known to be here any more.</summary>
-    public void BeginTurn(bool isNewVisit)
+    /// <summary>
+    /// A turn begins for this, and with a visit's first one nobody is known to be here any more.
+    /// </summary>
+    public void BeginTurn(bool isNewVisit, PhotoEvent now)
     {
         Lines.BeginTurn();
+        Passed.BeginTurn(isNewVisit, now);
         if (isNewVisit) People.BeginVisit();
     }
 

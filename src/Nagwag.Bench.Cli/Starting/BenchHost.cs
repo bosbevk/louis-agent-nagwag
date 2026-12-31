@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Finding;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Sections.Warming;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -73,6 +74,7 @@ public static class BenchHost
         EyeParts.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
         SpotterOptions.ReadFrom(builder.Configuration);
+        KeptPhotosOptions.ReadFrom(builder.Configuration);
         return builder;
     }
 

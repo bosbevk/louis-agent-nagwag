@@ -1,12 +1,15 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Pretend;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
@@ -77,12 +80,56 @@ public sealed class WatchPackTests
         Assert.That(read?.Verdict?.Verdict, Is.EqualTo(mayRead ? PersonVerdict.Nobody : (PersonVerdict?)null));
     }
 
+    /// <summary>
+    /// A photo is kept though its reading fails. The verdict on it goes to the test's record alone, since nothing was
+    /// read that could stand beside the photo.
+    /// </summary>
+    [Test]
+    public void AVerdictOnAFailedReading_IsNotKeptWithThePhoto()
+    {
+        var (keeper, recorded) = (new ListKeeper(), new List<WatchPhotoRead>());
+        var model = PretendModel.Saying("not the form");
+        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), () => model, ReadingLimits.Default,
+            EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default, wakes: true)
+        {
+            Spotter = new FittedSpotter(new PretendSpotter(TimeProvider.System), SpotLimits.Default),
+            PhotoKeeper = keeper,
+            RecordTestRead = recorded.Add
+        };
+        var lines = new MovementLines(_ => { }, TimeProvider.System, (_, _) => { });
+        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
+        var photo = new EyePhoto(ReadingTry.Jpeg(1), "") { CaptureSequence = 5 };
+
+        Assert.ThrowsAsync<ReadingFailedException>(() =>
+            parts.Story!.ReadAsync(photo, () => { }, CancellationToken.None));
+
+        Assert.That(recorded.Single().Verdict, Is.Not.Null);
+        Assert.That(keeper.Kept, Is.EqualTo(new[] { photo }));
+        Assert.That(keeper.Reads, Is.Empty);
+    }
+
     /// <summary>The tools of the pack's view set, with this for its model.</summary>
     private static IEnumerable<object> MakeViewTools(Func<IChatClient>? readingModel)
     {
         var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), readingModel, ReadingLimits.Default,
             EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default);
         return [.. pack.Toolsets.Single(set => set.Name == WatchPack.View).CreateTools(null!)];
+    }
+
+    /// <summary>Lists what it is given to keep.</summary>
+    private sealed class ListKeeper : IPhotoKeeper
+    {
+        /// <summary>The photos.</summary>
+        public List<EyePhoto> Kept { get; } = [];
+
+        /// <summary>What was read in them.</summary>
+        public List<WatchPhotoRead> Reads { get; } = [];
+
+        /// <inheritdoc />
+        public void Keep(PhotoEvent during, EyePhoto photo) => Kept.Add(photo);
+
+        /// <inheritdoc />
+        public void NoteRead(WatchPhotoRead read) => Reads.Add(read);
     }
 
     /// <summary>A screen no test here ever shows a photo on.</summary>

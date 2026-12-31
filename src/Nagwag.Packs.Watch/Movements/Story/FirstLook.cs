@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -24,6 +25,9 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
 
+    /// <summary>What its photo goes through on its way to the reader.</summary>
+    public PassedPhotos Passed { get; init; } = new();
+
     /// <summary>
     /// The turn's photo and who is in it; none when no photo came or it shows nobody, since that is never told.
     /// </summary>
@@ -38,7 +42,7 @@ internal sealed class FirstLook(EyePhotographer photographer, PictureReader read
         // Quiet may have come while the photo was taken, and then it goes to no model.
         if (photo is null || attempt.IsHushed) return null;
 
-        var picture = photo.ToPictureToRead();
+        var picture = Passed.Pass(photo, stop);
         var sight = await _thinking.ReadAsync(hard => reader.ReadFirstAsync(picture, hard, stop), thinksNow);
         RecordTestRead?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.First, sight.Boxes, null, sight.Count));
         return sight.Count > 0 ? (photo, sight) : null;

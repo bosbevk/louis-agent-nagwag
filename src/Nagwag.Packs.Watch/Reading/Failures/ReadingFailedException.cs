@@ -12,4 +12,7 @@ public sealed class ReadingFailedException(ReadingFailure why) : Exception(null)
 
     /// <summary>What was wrong with the form, for the log; none when that isn't why, or nobody looked closer.</summary>
     public FormFault? Fault { get; init; }
+
+    /// <summary>What a form with nothing in it held, by our own names and counts; none for any other failure.</summary>
+    public string? Shape { get; init; }
 }

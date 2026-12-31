@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -205,7 +206,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private async Task WakeAsync(DateTimeOffset movementAt, CancellationToken stop)
     {
         var (quietChanges, isNew, movedAt) = (_quiet.Changes, _visit.IsNew, _visit.NewestAt);
-        _parts.BeginTurn(isNew);
+        _parts.BeginTurn(isNew, new PhotoEvent(movementAt, _visit.WokenBy));
         var call = new WakeCall(_visit.BeginTurn(), _visit.Lost, isNew, _parts.CanLook, _teller.Before,
             _teller.LastFailed);
         using var over = new CancellationTokenSource(_limits.TurnTime, _clock);

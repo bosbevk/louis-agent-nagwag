@@ -85,6 +85,18 @@ internal sealed class OfferedPhotos(WakeLimits limits, IPhotoScreen screen, Phot
         lock (_gate) return _photos.FirstOrDefault(kept => kept.Id == id);
     }
 
+    /// <summary>The newest kept one that shows somebody; none when none does.</summary>
+    public OfferedPhoto? FindSomebody()
+    {
+        lock (_gate) return _photos.FindLast(kept => kept.ShowsSomebody);
+    }
+
+    /// <summary>The newest offer of this very photo; none when it wasn't offered, or was let go.</summary>
+    public OfferedPhoto? FindOffer(EyePhoto photo)
+    {
+        lock (_gate) return _photos.FindLast(kept => ReferenceEquals(kept.Photo, photo));
+    }
+
     /// <summary>Opens the last one on the person's screen, and says when it can't be.</summary>
     public Task<OpenedPhoto> TryShowLastAsync(CancellationToken cancellationToken) =>
         LastOffer is { } offered

@@ -88,6 +88,34 @@ public class ListedSomebodyTests
     }
 
     /// <summary>
+    /// A photo of nobody isn't offered, and still opens for a person who asks to see it, with no new picture taken.
+    /// Somebody in it can't be shown, so asking for that goes to the AI.
+    /// </summary>
+    [Test]
+    public async Task APhotoOfNobody_OpensWhenAskedFor()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddWords("""{"people":0,"writing_to_you":false,"persons":[],"others":[],"changed":""}""");
+        model.AddReply(End("NothingNew", ""));
+
+        await BenchChat.RunAsync(model, Switches(), photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            await UntilAsync(() => model.Requests.All.Count > 0, "The look");
+            var typed = (woken.Type("but show it, please"), woken.Type("show the person"));
+            await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
+
+            Assert.That(typed.Item1, Is.Empty);
+            Assert.That(typed.Item2, Does.EndWith("show the person"));
+            Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
+            Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
     /// The photo opens with a mark round the person the model pointed at. When it gave no place, the photo opens as it
     /// was taken, and the person reads that nobody could be pointed at. They also read it when more people were counted
     /// than have a box.

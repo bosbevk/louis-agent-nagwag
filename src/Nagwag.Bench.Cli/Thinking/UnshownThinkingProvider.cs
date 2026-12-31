@@ -6,8 +6,11 @@ using LouisAgent.Core.Llm.Thinking;
 using LouisAgent.Core.Llm.ToolChoice;
 using LouisAgent.Core.Llm.ToolSearch;
 using LouisAgent.Core.Llm.UsageMapping;
+using LouisAgent.Core.Logging;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.ModelView;
+using Nagwag.Bench.Cli.Thinking.Spent;
 using Nagwag.Packs.Watch.Reading.Efforts;
 
 namespace Nagwag.Bench.Cli.Thinking;
@@ -34,14 +37,27 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// </summary>
     public ReasoningEffort? ManagerEffort { get; init; }
 
+    /// <summary>Whether its models run on a server that a person can start with thinking on or off.</summary>
+    public bool HasOwnServer { get; init; }
+
+    /// <summary>Where it is said that a model thought and gave no answer.</summary>
+    internal Func<ILogger> FindLog { get; init; } = AgentLogging.For<UnshownThinkingProvider>;
+
     /// <inheritdoc />
     public IChatClient Create(LlmOptions options)
     {
-        var client = new ModelViewClient(inner.Create(options), TimeProvider.System);
+        var client = new ModelViewClient(WatchForThinking(inner.Create(options), options), TimeProvider.System);
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey), usual));
     }
+
+    /// <summary>This client, watched for answers spent on thinking where the server is on this computer.</summary>
+    private IChatClient WatchForThinking(IChatClient client, LlmOptions options) =>
+        HasOwnServer && Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) &&
+        BenchComposition.IsThisComputer(address)
+            ? new SpentThinkingClient(client, FindLog)
+            : client;
 
     /// <inheritdoc />
     public IUsageMapper CreateUsageMapper() => inner.CreateUsageMapper();

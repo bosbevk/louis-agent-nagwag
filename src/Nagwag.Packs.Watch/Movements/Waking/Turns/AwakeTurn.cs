@@ -216,8 +216,8 @@ internal sealed class AwakeTurn
         Change(turn => turn with { CutFault = turn.CutFault ?? fault }, stop);
 
     /// <summary>The form about its photo couldn't be used, with what was wrong with it, for the log alone.</summary>
-    public void NoteRefused(FormFault? fault, CancellationToken stop) =>
-        Change(turn => turn with { Refused = fault }, stop);
+    public void NoteRefused(ReadingFailedException failure, CancellationToken stop) =>
+        Change(turn => turn with { Refused = failure.Fault, RefusedShape = failure.Shape }, stop);
 
     /// <summary>The look showed nothing, for this reason.</summary>
     public void NoteTrouble(NoLook why, string? eyeSaid, CancellationToken stop) =>

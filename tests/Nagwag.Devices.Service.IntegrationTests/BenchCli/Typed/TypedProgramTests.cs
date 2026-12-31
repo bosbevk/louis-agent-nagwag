@@ -68,6 +68,7 @@ public class TypedProgramTests
             {
                 ("DOTNET_ENVIRONMENT", "Development"),
                 ("LOCALAPPDATA", PersonsData),
+                ("KeptPhotos__Folder", Path.Combine(PersonsData, "events")),
                 ("McpServers__Servers__eye__Address", Eye.ToString()),
                 ("Pictures__OpenByThemselves", "false"),
                 ("EyeLine__Host", ""),

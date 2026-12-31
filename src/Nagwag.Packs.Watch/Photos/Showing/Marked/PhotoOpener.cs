@@ -19,6 +19,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// <summary>The photo the person opened last; none until they opened one.</summary>
     private Opening? _last;
 
+    /// <summary>The newest photo of the chat, which every one that opens here is noted in.</summary>
+    public NewestPhoto Newest { get; } = new();
+
     /// <summary>What the photo the person opened last is found by; none until they opened one.</summary>
     public Guid? LastId => Volatile.Read(ref _last)?.Id;
 
@@ -53,6 +56,7 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         try
         {
             var photo = findNow();
+            Newest.Note(photo);
             var marked = await TryShowMarkedAsync(photo, cancellationToken);
             var whyNot = marked ? null : await screen.ShowAsync(photo.Photo, cancellationToken);
             if (whyNot is not null) return new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
@@ -74,6 +78,7 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// </summary>
     public async Task<OpenedPhoto?> FollowAsync(OfferedPhoto marked, CancellationToken stop)
     {
+        if (marked.Marks is { } marks) Newest.Mark(marked.Photo, marks);
         if (Volatile.Read(ref _last) is not { } opening || opening.Id != marked.Id) return null;
         if (!await opening.IsBare.WaitAsync(stop) || !opening.TryTakeFollowing()) return null;
 

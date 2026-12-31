@@ -133,9 +133,13 @@ other commands.
 Some words are for the program itself, alone on a line, and the AI never gets them. `quiet` stops what the chat says
 and does by itself, and `listen` brings it back. It still tells you if it can't hear the Eye. `exit` ends.
 
-`show me`, `wys my`, `yes` and `ja` go to the AI, which picks the photo you mean: `show me` and `yes` open the last one
-offered. Ask "who is woman 2? show me" or "show me the one of 18:17" and it opens the photo it told you of. While the Eye
-is away, a bare `show me` still opens the last photo it told you of.
+`show me`, `show it`, `open the photo` and `wys dit` open the newest photo of the chat at once, also when it shows
+nobody, and `show the person`, `show him`, `show her` and `show them` the newest it told you of with somebody in it. A
+`but` or a `please` around them changes nothing. `yes` and `ja` do the same for a photo it just offered. All of these
+work while the Eye is away too, except that a `yes` needs its offer to stand.
+
+Name a person, a time or another photo, as in "who is woman 2? show me" or "show me the one of 18:17", and the line goes
+to the AI, which opens the photo it told you of.
 
 ### Say yes to a part
 
@@ -339,14 +343,43 @@ This photo is from the Eye, but has no strip. The Eye didn't say why.
 ```
 
 Photos the program opens are kept in `%LOCALAPPDATA%\louis-agent Eye\bench-photos`, closed to other people on the computer
-though its administrators can open it, and deleted when you type `exit`. Save a copy from the viewer to keep one. A
+though its administrators can open it, and deleted when you type `exit`. The photos you ask for stay in
+[the folder of kept photos](#look-back-at-what-the-watchman-saw) as well. Save a copy from the viewer to keep another. A
 single question's photo, one your viewer still holds and those of a chat that was cut off stay until you next start the
-program. The watchman's photos stay in memory, and one is written there, with its marked copy if it has one, only
-when you ask to see it. What Windows itself keeps hasn't been looked at.
+program. One of the watchman's photos is written there, with its marked copy if it has one, only when you ask to see it.
+What Windows itself keeps hasn't been looked at.
 
 When no photo comes, the agent says why. In Watching, the Eye's
 [photo switch](set-the-camera-on-the-bench.md#allow-a-picture-while-the-eye-watches) may be off. A state change may have
 cut the picture off, so ask again. Photos open only on Windows.
+
+### Look back at what the watchman saw
+
+Every photo the watchman's AI is given while it watches is also kept on your PC, as it was taken, and stays after the
+chat ends. So is every photo you ask for. The chat says where as it starts:
+
+```text
+Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
+```
+
+Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
+and `what-it-saw.json`, which says when each was taken, which sensors noticed something, what was read on it and by which
+model. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
+administrators.
+
+A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
+goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.
+
+The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
+only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
+Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
+event's `what-it-saw.json` is damaged, its photos still go once they are too old, and that file stays. How long, how much
+and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
+
+The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat
+`quiet`, so then only the photos you ask for are kept. With `Pictures:GoToTheAi` off you can still ask to be shown a
+photo, which no AI gets, and that one is kept too. When a photo can't be written, on a full disk for example, the chat
+says so once and goes on.
 
 ### Let a photo open by itself
 

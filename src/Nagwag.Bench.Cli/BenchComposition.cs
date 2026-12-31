@@ -27,6 +27,7 @@ using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
@@ -169,6 +170,7 @@ public static class BenchComposition
     /// </param>
     /// <param name="recordTestRead">Where to record reads for the test a person started, if they started one.</param>
     /// <param name="spotter">What finds people before a model looks; none, and the model looks alone.</param>
+    /// <param name="keeper">What keeps the watch's photos and those a person asks for; none keeps none.</param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -176,7 +178,8 @@ public static class BenchComposition
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
-        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null)
+        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null,
+        IPhotoKeeper? keeper = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -198,7 +201,8 @@ public static class BenchComposition
             PersonsMessage.FindNow, ModelRefusals.Of)
         {
             RecordTestRead = recordTestRead,
-            Spotter = spotter
+            Spotter = spotter,
+            PhotoKeeper = keeper
         };
         builder.AddLouisAgent(agent =>
         {
@@ -263,7 +267,11 @@ public static class BenchComposition
     private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort)
     {
         foreach (var provider in ChatProvider.All)
-            agent.Provider(new UnshownThinkingProvider(provider.Provider) { ManagerEffort = managerEffort });
+            agent.Provider(new UnshownThinkingProvider(provider.Provider)
+            {
+                ManagerEffort = managerEffort,
+                HasOwnServer = provider.NeedsAddress
+            });
         agent
             .Console()
             .ChatLines()
