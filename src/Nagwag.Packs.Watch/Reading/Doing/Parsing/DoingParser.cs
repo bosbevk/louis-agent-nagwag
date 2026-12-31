@@ -33,7 +33,13 @@ internal sealed class DoingParser(IReadOnlyList<DoingPhoto> photos, DoingLimits 
             var steps = ReadSteps(root);
             var now = _fields.FindWords(root, NameOf(nameof(Answer.Now)), limits.NowLetters) ?? "";
             var seen = _fields.ReadChoice(root, NameOf(nameof(Answer.Seen)), DoingSeen.CannotTell);
-            return new DoingReading(steps, now, seen) { Faults = _fields.Faults };
+            var opinion = OpinionFields.Read(root, _fields);
+            return new DoingReading(steps, now, seen)
+            {
+                Count = FormFields.FindNumber(root, NameOf(nameof(Answer.People))) is >= 0 and var count ? count : null,
+                Opinion = opinion,
+                Faults = _fields.Faults
+            };
         }
     }
 

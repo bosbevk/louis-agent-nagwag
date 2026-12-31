@@ -1,0 +1,83 @@
+using LouisAgent.Abstractions.Logging;
+using LouisAgent.Abstractions.Messages;
+using Microsoft.Extensions.Logging;
+using Nagwag.Bench.Cli.Messages.Finding;
+using Nagwag.Bench.Cli.Messages.Finding.Holes;
+using Nagwag.Packs.Watch.Spotting.Recovery;
+using Nagwag.Spotter.RfDetr.Files;
+
+namespace Nagwag.Bench.Cli.Warming;
+
+/// <summary>
+/// Tells what becomes of the person finder: each change in the log, and in the chat once that it isn't working and once
+/// that it is again.
+/// </summary>
+internal sealed class FinderNews
+{
+    private readonly Lock _gate = new();
+    private ILogger? _log;
+    private Action<string>? _say;
+    private FinderNewsHoles? _last;
+    private bool _isSaidBroken;
+
+    /// <summary>From now on it is told here.</summary>
+    /// <param name="log">The chat's log.</param>
+    /// <param name="say">Where a line for the person goes.</param>
+    public void TellIn(ILogger log, Action<string> say)
+    {
+        lock (_gate) (_log, _say) = (log, say);
+    }
+
+    /// <summary>Takes a piece of news, which may come again and again since a start is tried again and again.</summary>
+    public void Hear(RecoveryNews news, Exception? why)
+    {
+        lock (_gate)
+        {
+            // The person first, since a log that can't be written throws.
+            if (FindLine(news) is { } line) _say?.Invoke(MessageText.Format(line));
+            Write(news, why);
+        }
+    }
+
+    /// <summary>
+    /// What the person reads of it, if anything. One that hung is no news yet, since another mostly looks in seconds.
+    /// </summary>
+    private FinderUserText? FindLine(RecoveryNews news)
+    {
+        var isBroken = news switch
+        {
+            RecoveryNews.NotMade or RecoveryNews.GivenUp => true,
+            RecoveryNews.Remade => false,
+            _ => _isSaidBroken
+        };
+        if (isBroken == _isSaidBroken) return null;
+
+        _isSaidBroken = isBroken;
+        return isBroken ? FinderUserText.NotWorking : FinderUserText.WorksAgain;
+    }
+
+    /// <summary>Writes what became of it, once until it changes.</summary>
+    private void Write(RecoveryNews news, Exception? why)
+    {
+        var message = news switch
+        {
+            RecoveryNews.Hung => FinderLogMessage.Hung,
+            RecoveryNews.Remade => FinderLogMessage.Looks,
+            RecoveryNews.NotMade => FinderLogMessage.NotStarted,
+            _ => FinderLogMessage.GivenUp
+        };
+        var told = new FinderNewsHoles(MessageText.Format(message), NameOf(why));
+        if (told == _last) return;
+
+        _last = told;
+        _log?.Log(LogLevel.Information, FinderLogMessage.News, told);
+    }
+
+    /// <summary>The fault by its kind, and the file of ours it is about, never by its own words.</summary>
+    private static string NameOf(Exception? why) => why switch
+    {
+        null => MessageText.Format(FinderLogMessage.NoCause),
+        PinnedFileException file => $"{Enum.GetName(file.Fault)} {file.FileName}".TrimEnd(),
+        _ => why.GetType().Name
+    };
+}

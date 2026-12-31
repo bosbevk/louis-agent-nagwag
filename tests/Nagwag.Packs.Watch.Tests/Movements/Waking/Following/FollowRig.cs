@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
@@ -49,10 +50,12 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="useReaderClock">Whether the reader's deadline follows the clock the test advances.</param>
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
     /// <param name="effort">How hard a person has the reader think; left out, nobody said.</param>
+    /// <param name="judge">What has a person finder look first; left out, the reader looks alone.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
         bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
-        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null)
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null,
+        Func<AwakeRig, PhotoJudge>? judge = null)
     {
         Reader = new PretendModel(_ => _answer());
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
@@ -78,7 +81,8 @@ internal sealed class FollowRig : IAsyncDisposable
                 refusalOf: AwakeRig.RefusalOf);
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
-                RecordTestRead = recordTestRead
+                RecordTestRead = recordTestRead,
+                Judge = judge?.Invoke(rig)
             };
         }, packetInput: packetInput);
         End(Finding.NothingNew, "");

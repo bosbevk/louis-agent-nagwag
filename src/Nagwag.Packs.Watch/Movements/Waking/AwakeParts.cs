@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -10,6 +11,9 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -32,6 +36,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     /// <summary>The local packet input, when the desktop host can supply one for the pretend camera.</summary>
     public DesktopPacketInput? PacketInput { get; init; }
 
+    /// <summary>What weighs the person finder against the model; none where the program has no finder.</summary>
+    public PhotoJudge? Judge { get; init; }
+
     /// <summary>Fits the watch's readers and, when the person requested one, the sink for test readings.</summary>
     public AwakeParts WithReaders(PictureReader? reader, EyePhotographer photographer, WakeLimits limits,
         Action<WatchPhotoRead>? record)
@@ -43,8 +50,27 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
             First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking) { RecordTestRead = record },
             Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
             {
-                RecordTestRead = record
+                RecordTestRead = record,
+                Judge = Judge
             }
+        };
+    }
+
+    /// <summary>
+    /// Fits what finds people before a model looks, where the program has it, and with it what a burst of stills goes
+    /// by unless this input is given.
+    /// </summary>
+    public AwakeParts WithSpotter(FittedSpotter? fitted, DesktopPacketInput? input, WakeLimits limits)
+    {
+        if (fitted is null) return this with { PacketInput = input };
+
+        var tracker = new LocalTracker(fitted.Limits.Tracks, TimeProvider.System);
+        var judge = new PhotoJudge(new StillBook(fitted.Spotter, tracker), fitted.Limits, Log, TimeProvider.System);
+        var checkpoints = (int)(limits.TurnTime / SpotLimits.FreshFor);
+        return this with
+        {
+            Judge = judge,
+            PacketInput = input ?? new DesktopPacketInput(checkpoints, SpotLimits.FreshFor, judge.ObserveAsync)
         };
     }
 

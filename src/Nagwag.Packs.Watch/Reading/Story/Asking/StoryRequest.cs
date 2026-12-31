@@ -2,9 +2,11 @@ using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Messages.CloseUps;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Messages.Story;
 using Nagwag.Packs.Watch.Messages.Story.Holes;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 
 namespace Nagwag.Packs.Watch.Reading.Story.Asking;
 
@@ -25,20 +27,37 @@ internal static class StoryRequest
     public static ReadingRequest Build(StoryQuestion question, StoryLimits limits, PlaceScale? scale)
     {
         var (hasPeople, hasOthers) = (question.People.Count > 0, question.Others.Count > 0);
-        List<string> system = [MessageText.Format(StoryMessage.Form)];
-        if (hasPeople || hasOthers) system.Add(MessageText.Format(StoryMessage.Match));
-        if (scale is not null) system.Add(MessageText.Format(StoryMessage.Box, new BoxHoles(scale.TellCounting())));
+        var hasCloseUps = question.CloseUps.Count > 0;
+        List<string> more = [];
+        if (hasPeople || hasOthers) more.Add(MessageText.Format(StoryMessage.Match));
+        if (scale is not null) more.Add(MessageText.Format(StoryMessage.Box, new BoxHoles(scale.TellCounting())));
 
         List<AIContent> user = [];
         if (question.StorySoFar.Length > 0) user.AddRange(Show(StoryMessage.StoryFollows, question.StorySoFar));
         if (hasPeople || hasOthers) user.AddRange(Show(StoryMessage.ListFollows, ListOf(question)));
-        user.AddRange(question.Pictures.SelectMany(ShowPicture));
-        user.Add(new TextContent(MessageText.Format(StoryMessage.Question)));
+        user.AddRange(question.Pictures.SelectMany((picture, index) =>
+            ShowPicture(picture, index, isWhole: hasCloseUps && index == question.Pictures.Count - 1)));
+        user.AddRange(CloseUpWords.Show(question.CloseUps));
+
+        // The close-ups' own question asks for the form, so its fields stand right behind that.
+        var fields = MessageText.Format(StoryMessage.Fields);
+        List<string> system = [MessageText.Format(StoryMessage.Task), MessageText.Format(StoryMessage.Rules)];
+        if (hasCloseUps)
+        {
+            user.Add(CloseUpWords.Ask(CloseUpMessage.LookQuestion, [fields, .. more]));
+        }
+        else
+        {
+            var somebody = MessageText.Format(CloseUpMessage.Somebody);
+            system.Insert(1, $"{MessageText.Format(StoryMessage.Count)}\n{fields}\n{somebody}");
+            system.AddRange(more);
+            user.Add(new TextContent(MessageText.Format(StoryMessage.Question)));
+        }
 
         var options = new ChatOptions
         {
             MaxOutputTokens = limits.AnswerTokens,
-            ResponseFormat = StoryForm.FormatFor(hasPeople, hasOthers, scale is not null),
+            ResponseFormat = StoryForm.FormatFor(hasPeople, hasOthers, scale is not null, question.CloseUps.Count),
             Reasoning = new ReasoningOptions { Effort = question.Effort }
         };
         return new ReadingRequest([
@@ -46,12 +65,19 @@ internal static class StoryRequest
         ], options);
     }
 
-    /// <summary>One picture after its number and time, with a note on a strip under it.</summary>
-    private static IEnumerable<AIContent> ShowPicture(StoryPicture picture, int index)
+    /// <summary>
+    /// One picture after its number and time, with a note on a strip under it. The one the close-ups are of is called
+    /// the whole photo too.
+    /// </summary>
+    private static IEnumerable<AIContent> ShowPicture(StoryPicture picture, int index, bool isWhole)
     {
         var label = new PictureAtHoles(index + 1, picture.Time);
-        return ReadingRequest.ShowWithItsNote(picture.Picture, ReaderMessage.StripNote)
-            .Prepend(new TextContent(MessageText.Format(StoryMessage.PictureAt, label)));
+        yield return new TextContent(MessageText.Format(StoryMessage.PictureAt, label));
+        if (isWhole) yield return new TextContent(MessageText.Format(CloseUpMessage.WholePhoto));
+        foreach (var part in ReadingRequest.ShowWithItsNote(picture.Picture, ReaderMessage.StripNote))
+        {
+            yield return part;
+        }
     }
 
     /// <summary>What these words are, and the words in a frame of their own.</summary>

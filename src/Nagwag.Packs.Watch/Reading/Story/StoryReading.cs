@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
@@ -19,6 +20,9 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
 {
     /// <summary>The places that can be drawn on the picture; none at all when the model wasn't asked for any.</summary>
     public PhotoMarks? Marks { get; init; }
+
+    /// <summary>What the model says of people beside its count.</summary>
+    public SecondOpinion Opinion { get; init; } = SecondOpinion.None;
 
     /// <summary>What was wrong with the form, each once. All the rest of it still counts.</summary>
     public IReadOnlyList<FormFault> Faults { get; init; } = [];
@@ -46,7 +50,8 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
                select other with { Name = "", Does = "" }
         ],
         Changed = "",
-        CannotSee = ""
+        CannotSee = "",
+        Opinion = Opinion with { What = "" }
     };
 
     /// <summary>The same as a look at one picture, which is what people are given their numbers by.</summary>

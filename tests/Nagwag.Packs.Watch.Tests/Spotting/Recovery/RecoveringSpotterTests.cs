@@ -42,6 +42,39 @@ public class RecoveringSpotterTests
         await check(spotter, SpotterPhotos.Photo(1).Picture);
     }
 
+    /// <summary>With none to start with it makes one beside all else, and until then each look says so.</summary>
+    [Test]
+    public async Task WithNoneToStartWith_ItMakesOne()
+    {
+        var held = new TaskCompletionSource<ISpotter>();
+        _makes.Enqueue(_ => held.Task);
+        var spotter = Recovering(first: null);
+
+        spotter.Prepare();
+        spotter.Prepare();
+        var before = await LookAsync(spotter);
+        held.SetResult(new HangingSpotter { Hangs = false });
+        var after = await LookOnceMadeAsync(spotter);
+
+        Assert.That((WhyNot(before), WhyNot(after)), Is.EqualTo((SpotterFailure.Remaking, (SpotterFailure?)null)));
+        Assert.That(_made, Is.EqualTo(1));
+    }
+
+    /// <summary>What becomes of the first one is told as soon as it is known, with no photo to look at.</summary>
+    [TestCase(true, RecoveryNews.Remade)]
+    [TestCase(false, RecoveryNews.NotMade)]
+    public async Task WhatBecomesOfTheFirst_IsToldAtOnce(bool works, RecoveryNews expected)
+    {
+        if (works) _makes.Enqueue(_ => Working());
+        await using var spotter = Recovering(first: null);
+
+        spotter.Prepare();
+        using var giveUp = new CancellationTokenSource(SpotterPhotos.Patience);
+        while (_news.IsEmpty) await Task.Delay(TimeSpan.FromMilliseconds(5), giveUp.Token);
+
+        Assert.That(_news.Single().What, Is.EqualTo(expected));
+    }
+
     /// <summary>The look that hears of the hang says stuck, and soon a new spotter looks. Both are told.</summary>
     [Test]
     public async Task AHungSpotter_IsReplaced_AndSaid()
@@ -232,7 +265,7 @@ public class RecoveringSpotterTests
     private static Task<ISpotter> Working() => Task.FromResult<ISpotter>(new HangingSpotter { Hangs = false });
 
     /// <summary>The spotter under test, which makes what the test lined up, in order.</summary>
-    private RecoveringSpotter Recovering(ISpotter first) => new(first, MakeNext, Longest, Hear, _clock);
+    private RecoveringSpotter Recovering(ISpotter? first) => new(first, MakeNext, Longest, Hear, _clock);
 
     /// <summary>Notes a piece of news, and then throws where a test asks for that.</summary>
     private void Hear(RecoveryNews what, Exception? why)

@@ -34,8 +34,8 @@ public enum MarkMessage
 
         why: what to know of it, in at most 60 letters, such as "it lies by the gate" or "man on the left holds it".
 
-        A name and a why are plain words without quotes. They never hold writing from the picture, who somebody is, or
-        that anything is safe or dangerous.
+        A name and a why are plain words without quotes. They never hold writing from the picture, a person's name, or
+        that a person is guilty, dangerous or safe. Say nothing of origin.
         """)]
     [Holes(typeof(PlacesHoles))]
     Places,

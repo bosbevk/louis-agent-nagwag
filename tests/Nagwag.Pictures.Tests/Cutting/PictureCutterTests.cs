@@ -92,6 +92,16 @@ public sealed class PictureCutterTests
         Assert.That((second.Width, second.Height), Is.EqualTo((900, 500)));
     }
 
+    /// <summary>Only an order that asks for it draws a small box larger.</summary>
+    [Test]
+    public void AnOrderThatEnlarges_DrawsASmallBoxLarger()
+    {
+        var order = new CutOrder(new PictureBox(100, 100, 420, 420), 448) { Enlarges = true };
+
+        Assert.That(PictureCutter.Cut(Pictures.Grey(900, 500, 50), 0, order).Size,
+            Is.EqualTo(new PictureSize(448, 448)));
+    }
+
     /// <summary>A box outside the photo gets its own refusal.</summary>
     private static void Outside(byte[] jpeg, PictureBox box)
     {

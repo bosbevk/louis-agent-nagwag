@@ -12,6 +12,8 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Pretend;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Testing;
 
@@ -183,6 +185,21 @@ public sealed class BenchCompositionTests
 
         Assert.DoesNotThrow(() => BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(),
             () => TextWriter.Null, picturesGoToTheAi: true, Untouched));
+    }
+
+    /// <summary>What finds people on a photo reaches the watch, which looks alone without it.</summary>
+    [Test]
+    public void TheFinder_ReachesTheWatch()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+        var finder = new FittedSpotter(new PretendSpotter(TimeProvider.System), SpotLimits.Default);
+
+        var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null,
+            picturesGoToTheAi: true, Untouched, wakes: true, spotter: finder);
+
+        Assert.That(pack.Spotter, Is.SameAs(finder));
     }
 
     /// <summary>

@@ -111,7 +111,10 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         IReadOnlyList<PictureToRead> pictures = [.. question.Pictures.Select(one => one.Picture)];
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(question));
         PlaceScale? scale = null;
-        return SendAsync(pictures, () =>
+        // A person may have set more time for one picture than for several, and close-ups never take any of it away.
+        var (alone, together) = (limits.TimeFor(pictures.Count),
+            limits.TimeFor(pictures.Count + question.CloseUps.Count));
+        return SendAsync([.. pictures, .. question.CloseUps.Select(one => one.Picture)], () =>
         {
             var sent = (question.IsSmaller || limits.KeepsToLookSide) && limits.LookSide is { } side
                 ? SmallerPictures.MakeSmaller(question, side)
@@ -123,7 +126,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             var isWhole = answer.FinishReason != ChatFinishReason.Length;
             var story = StoryForm.Read(isWhole ? WholeTextOf(answer) : answer.Text, room, scale);
             return IsBlindTo(story) ? story with { Count = null } : story;
-        }, limits.TimeFor(pictures.Count), cancellationToken);
+        }, alone > together ? alone : together, cancellationToken);
     }
 
     /// <summary>

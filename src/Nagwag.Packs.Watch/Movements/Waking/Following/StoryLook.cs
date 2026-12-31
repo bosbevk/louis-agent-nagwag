@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -20,6 +21,7 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
@@ -52,6 +54,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
+
+    /// <summary>What has the person finder look first and weighs what is read; none where there is no finder.</summary>
+    public PhotoJudge? Judge { get; init; }
 
     /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
     public Action<EyePhoto>? PhotoLanded { get; set; }
@@ -88,6 +93,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         Pace.Burst?.Stop(PacketEnd.AnotherVisit);
         Room = new VisitRoom(people, RoomFor(limits));
         _sizes.BeginVisit();
+        Judge?.BeginVisit();
         return Photos.BeginVisit();
     }
 
@@ -95,8 +101,13 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public string TellStory() => Room.TellStory(TellTime);
 
     /// <summary>Asks the same guarded camera as the ordinary look, once, for a packet still.</summary>
-    public Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop) =>
-        photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop, mayRetry: false);
+    public async Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop)
+    {
+        var still = await photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop,
+            mayRetry: false);
+        if (still is not null) Judge?.NoteStill(still, stop);
+        return still;
+    }
 
     /// <summary>Whether the model's settings say it sees pictures.</summary>
     public bool CanReadActions => reader.SeesPictures;
@@ -172,18 +183,33 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop)
     {
         var skipped = Photos.NoteReading(photo);
+        var finds = Judge is null ? null : await Judge.FindAsync(photo, stop);
         var at = photo.TakenAt ?? clock.GetUtcNow();
         var (listed, others) = (people.List(), Room.ListOthers());
         var picture = new StoryPicture(photo.ToPictureToRead(), TellTime(at));
         var question = new StoryQuestion([picture], listed, others, TellStory())
         {
-            IsSmaller = _sizes.BeginLook()
+            IsSmaller = _sizes.BeginLook(),
+            CloseUps = finds?.CloseUps ?? []
         };
-        var reading = await _thinking.ReadAsync(
-            hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
-        // One that was left behind may come after the next look, or in another visit.
-        stop.ThrowIfCancellationRequested();
-        return new AskedPhoto(photo, at, listed, others, reading, skipped);
+        try
+        {
+            var reading = await _thinking.ReadAsync(
+                hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
+            // One that was left behind may come after the next look, or in another visit.
+            stop.ThrowIfCancellationRequested();
+            var verdict = finds is null ? null : Judge!.Judge(finds, ModelOpinion.Of(reading), RecordVerdict, stop);
+            return new AskedPhoto(photo, at, listed, others, reading, skipped) { Verdict = verdict };
+        }
+        catch (ReadingFailedException) when (finds is not null)
+        {
+            // What the finder saw still counts, since a look that failed never says that nobody is there.
+            RecordVerdict(Judge!.Judge(finds, ModelOpinion.NoAnswer, RecordVerdict, stop));
+            throw;
+        }
+
+        void RecordVerdict(WatchVerdict verdict) => RecordTestRead?.Invoke(
+            new WatchPhotoRead(photo, WatchPhotoStage.Story, null, null) { Verdict = verdict });
     }
 
     /// <summary>Holds what a model read in a photo against all that is known of the visit.</summary>
@@ -203,7 +229,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         if (RecordTestRead is { } record)
         {
             var evidence = reading.WritingToYou ? reading.WithoutWords() : reading;
-            record(StoryPhotoRead.Of(photo, marks, evidence));
+            record(StoryPhotoRead.Of(photo, marks, evidence) with { Verdict = asked.Verdict });
         }
 
         var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People)

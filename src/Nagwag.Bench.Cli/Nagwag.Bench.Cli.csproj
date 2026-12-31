@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The bench's command line: you order the Eye in plain words from a terminal, and a small agent turns each order
-       into a call to the device service over MCP. It references the contract, the watch pack and the storage, whose
-       private folder holds the photos, never the service, the drivers or the pretend devices. It reads appsettings.json
+       into a call to the device service over MCP. It references the contract, the watch pack, the spotter that finds
+       people on a photo, whose licences are published beside it, and the storage, whose private folder holds the
+       photos, never the service, the drivers or the pretend devices. It reads appsettings.json,
        prices.json and accepted-eyes.json from beside itself once published, and from this folder when built from
        source, so none is copied to the build output, where the service's own could take its place. -->
   <PropertyGroup>
@@ -48,6 +49,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Devices.Contract\Nagwag.Devices.Contract.csproj" />
     <ProjectReference Include="..\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+    <ProjectReference Include="..\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
     <ProjectReference Include="..\Nagwag.Storage\Nagwag.Storage.csproj" />
   </ItemGroup>
 

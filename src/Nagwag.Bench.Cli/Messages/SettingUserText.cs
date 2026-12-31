@@ -224,5 +224,11 @@ public enum SettingUserText
         Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
         """)]
     [Holes(typeof(SettingKeyHoles))]
-    SettingNotAName
+    SettingNotAName,
+
+    [Description("""
+        {Key} isn't a full path. Write the folder from its drive on, or leave it blank for the program's own.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotAFullPath
 }

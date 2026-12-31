@@ -179,7 +179,10 @@ internal sealed class WatchTestRecording : IAsyncDisposable
         var explanation = read.Explanation is null ? null : string.Concat(
             read.Explanation.EnumerateRunes().Take(MostExplanationRunes).Select(rune => rune.ToString()));
         var reading = new WatchTestReading(read.Stage, explanation, read.Count, read.Marks is { All.Count: > 0 },
-            markedName);
+            markedName)
+        {
+            Verdict = read.Verdict is { } verdict ? WatchTestVerdict.Of(verdict, MostExplanationRunes) : null
+        };
         if (read.Action is not { } action) return reading;
 
         var collage = action.Collage is null ? null : stem + "-collage.jpg";

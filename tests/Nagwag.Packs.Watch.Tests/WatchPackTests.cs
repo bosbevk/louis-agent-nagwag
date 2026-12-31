@@ -7,6 +7,9 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Packs.Watch.Telling.Sources;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
@@ -47,6 +50,31 @@ public sealed class WatchPackTests
         var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
 
         Assert.That((parts.PacketInput, parts.Story is null), Is.EqualTo((input, false)));
+    }
+
+    /// <summary>
+    /// With a finder in the program each photo goes by it first. With photos off nothing looks, the finder included.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task TheFinder_GetsAPhoto_OnlyWhereTheModelMay(bool mayRead)
+    {
+        var finder = new PretendSpotter(TimeProvider.System);
+        var model = PretendModel.Saying("""{"people":0,"persons":[],"others":[]}""");
+        var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), mayRead ? () => model : null,
+            ReadingLimits.Default, EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default,
+            wakes: true)
+        {
+            Spotter = new FittedSpotter(finder, SpotLimits.Default)
+        };
+        var lines = new MovementLines(_ => { }, TimeProvider.System, (_, _) => { });
+
+        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
+        var photo = new EyePhoto(ReadingTry.Jpeg(1), "") { CaptureSequence = 5 };
+        var read = parts.Story is { } story ? await story.ReadAsync(photo, () => { }, CancellationToken.None) : null;
+
+        Assert.That(finder.Asked, Is.EqualTo(mayRead ? new[] { 5L } : []));
+        Assert.That(read?.Verdict?.Verdict, Is.EqualTo(mayRead ? PersonVerdict.Nobody : (PersonVerdict?)null));
     }
 
     /// <summary>The tools of the pack's view set, with this for its model.</summary>

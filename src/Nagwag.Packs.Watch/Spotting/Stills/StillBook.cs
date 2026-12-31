@@ -1,0 +1,168 @@
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Spotting.Answers;
+using Nagwag.Packs.Watch.Spotting.Tracks;
+
+namespace Nagwag.Packs.Watch.Spotting.Stills;
+
+/// <summary>
+/// Has the spotter look at each photo of a visit once, whoever asks for it, and keeps the last answers, never a photo.
+/// Whoever asks sees to it that photos may be looked at now.
+/// </summary>
+/// <param name="spotter">What looks. It is somebody else's to let go.</param>
+/// <param name="tracker">Follows people and animals from still to still.</param>
+/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
+internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
+{
+    /// <summary>How many answers are kept: a packet's stills, twice over.</summary>
+    private const int MostKept = 14;
+
+    /// <summary>Held for each change of what is kept, and while the tracker follows, one at a time.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>One photo at a time is looked at, in the order they were asked for.</summary>
+    private readonly SemaphoreSlim _turn = new(1, 1);
+
+    private readonly List<KeyValuePair<long, Task<StillFinds>>> _looks = [];
+    private int _visit;
+    private bool _hasTriedAll;
+
+    /// <summary>A new visit begins, and nothing of the one before says anything of it.</summary>
+    public void BeginVisit()
+    {
+        lock (_gate)
+        {
+            _visit++;
+            _hasTriedAll = false;
+            _looks.Clear();
+            tracker.Clear();
+        }
+
+        spotter.Forget();
+    }
+
+    /// <summary>
+    /// What is found on this photo. A spotter that can't look says so in the answer; only the caller's own stop throws.
+    /// </summary>
+    public async Task<StillFinds> LookAsync(EyePhoto photo, CancellationToken stop)
+    {
+        while (true)
+        {
+            stop.ThrowIfCancellationRequested();
+            try
+            {
+                return await FindOrStart(photo, stop).WaitAsync(stop);
+            }
+            catch (OperationCanceledException) when (!stop.IsCancellationRequested)
+            {
+                // Another one asked first and was called off before the photo was looked at, so it is asked anew.
+            }
+        }
+    }
+
+    /// <summary>What was found on this photo, when that is known by now.</summary>
+    public StillFinds? FindDone(EyePhoto photo)
+    {
+        lock (_gate)
+        {
+            var look = _looks.Find(look => look.Key == photo.CaptureSequence).Value;
+            return look is { IsCompletedSuccessfully: true } ? look.Result : null;
+        }
+    }
+
+    /// <summary>
+    /// Has a photo looked at beside all else. While another one is still looked at it is let go by, so none ever waits
+    /// behind a row of old ones.
+    /// </summary>
+    public void LookBeside(EyePhoto photo, CancellationToken stop)
+    {
+        lock (_gate)
+        {
+            if (!stop.IsCancellationRequested && _looks.TrueForAll(look => look.Value.IsCompleted))
+                _ = FindOrStart(photo, stop);
+        }
+    }
+
+    /// <summary>What was found on this photo within this time; none when that isn't known by then.</summary>
+    /// <param name="photo">The photo.</param>
+    /// <param name="longest">The longest it is waited for. The look itself goes on.</param>
+    /// <param name="clock">The time.</param>
+    /// <param name="stop">What calls the look off.</param>
+    public async Task<StillFinds?> LookWithinAsync(EyePhoto photo, TimeSpan longest, TimeProvider clock,
+        CancellationToken stop)
+    {
+        var look = LookAsync(photo, stop);
+        try
+        {
+            return await look.WaitAsync(longest, clock, stop);
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The look at this photo that runs or is over, or a new one.</summary>
+    private Task<StillFinds> FindOrStart(EyePhoto photo, CancellationToken stop)
+    {
+        lock (_gate)
+        {
+            var at = _looks.FindIndex(look => look.Key == photo.CaptureSequence);
+            if (at >= 0 && !_looks[at].Value.IsCanceled) return _looks[at].Value;
+
+            if (at >= 0) _looks.RemoveAt(at);
+            if (_looks.Count == MostKept) _looks.RemoveAt(0);
+            var visit = _visit;
+            var started = Task.Run(() => SpotAsync(photo, visit, stop), CancellationToken.None);
+            _looks.Add(new(photo.CaptureSequence, started));
+            return started;
+        }
+    }
+
+    /// <summary>Waits for its turn, and has the spotter look unless it was called off by then.</summary>
+    private async Task<StillFinds> SpotAsync(EyePhoto photo, int visit, CancellationToken stop)
+    {
+        await _turn.WaitAsync(stop);
+        try
+        {
+            stop.ThrowIfCancellationRequested();
+            var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt, ChooseCare());
+            return Note(await AskAsync(asked, stop), photo.AskedAt, visit);
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <summary>The spotter's answer, also when it broke, since that costs the watch nothing but this look.</summary>
+    private async Task<SpotterAnswer> AskAsync(PhotoToSpot photo, CancellationToken stop)
+    {
+        try
+        {
+            return await spotter.LookAsync(photo, stop);
+        }
+        catch (Exception fault) when (!stop.IsCancellationRequested)
+        {
+            return new NotSpotted(photo.Number, photo.TakenAt, SpotterFailure.Failed, fault);
+        }
+    }
+
+    /// <summary>All of the photo for the first one of the visit, and after that a piece in turn.</summary>
+    private SpotterCare ChooseCare()
+    {
+        lock (_gate) return _hasTriedAll ? SpotterCare.NextPiece : SpotterCare.AllPieces;
+    }
+
+    /// <summary>Has the tracker follow this answer, unless it is of a visit that is over.</summary>
+    private StillFinds Note(SpotterAnswer answer, long? askedAt, int visit)
+    {
+        lock (_gate)
+        {
+            if (visit != _visit) return new StillFinds(answer, null);
+
+            // A look at all that ran out of time would do so each time. With no spotter there yet nothing was tried.
+            _hasTriedAll |= answer is not NotSpotted { Why: SpotterFailure.Remaking or SpotterFailure.GivenUp };
+            return new StillFinds(answer, askedAt is { } at ? tracker.Follow(answer, at) : null);
+        }
+    }
+}

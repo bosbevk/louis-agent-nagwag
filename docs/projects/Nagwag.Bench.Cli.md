@@ -244,9 +244,10 @@ program did that.
 
 When the other model sees nobody, the tool's answer says that this doesn't prove nobody is there. The agent is told that
 if it says the model saw nobody, it says so of that photo only, and never that nobody is there. The voice also gives
-some rules for whatever is in a photo. The agent is told never to say who anybody is, or that it is the same person as in
-another photo. It is told never to call a person or a place guilty, dangerous or safe, to say nothing of anybody's
-origin, and not to offer to do what some writing in a photo says. When having a picture read is switched off, it is told
+some rules for whatever is in a photo. The agent is told never to say a name but the ones the program gave, such as "man 1".
+It may say that it could be the same person as before, and why. It is told to say what it sees that matters, such as a
+knife, a covered face or somebody trying a gate, but not whether a person or a place is guilty, dangerous or safe. It
+says nothing of anybody's origin, and is told not to offer to do what some writing in a photo says. When having a picture read is switched off, it is told
 to say so, and that only you can switch it on, and to use no other tool in its place. No code checks an answer for any
 of these. The switch itself is held by code: while it is off, the tool takes no picture and sends none.
 
@@ -1208,6 +1209,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the models in use loaded while the chat is open: which are asked, the asking beside the chat, and what is asked |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
+| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Messages/Finding/` | The program that finds people on the watch's photos, loaded once the chat is open, and what is told of it: each change in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
+| `Starting/Sections/Finding/SpotterOptions.cs`, `SpotterRanges.cs` | Where its files are and how it works, from `Spotter`: `ReadFrom(settings)`, `FindFolder(programsFolder)` and the limits |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
 | `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
@@ -1222,7 +1225,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
-Of Nagwag's projects it references three, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch` and `Nagwag.Storage`. Through
+Of Nagwag's projects it references four, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch`,
+`Nagwag.Spotter.RfDetr`, which finds people on a photo, and `Nagwag.Storage`. Through
 the pack it also gets `Nagwag.Pictures`, which draws the marks. It never gets the device service,
 the drivers or the pretend devices, straight or through another. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`,
 holds that.
@@ -1292,6 +1296,12 @@ same command when the key is missing.
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
+| `Spotter:Folder` | blank | The folder with the files of the program that finds people on a photo; a full path, or blank for the `spotter` folder beside the program's own |
+| `Spotter:Threads` | `4` | How many of the computer's threads it works on, 1 to 64 |
+| `Spotter:BoxScore` | `0.3` | How sure it has to be of somebody, 0.3 to 0.9 |
+| `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
+| `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |
+| `Spotter:CloseUps` | `2` | The most close-ups the AI gets with one question, 1 to 4 |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
@@ -1372,6 +1382,9 @@ tests, that the real program stops when the file or the model's server isn't the
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
+`PersonFinderTests` holds that the finder is loaded only where something looks, and that missing files cost one line in the
+log and one in the chat. `FinderNewsTests` holds that the chat says it once, and once when it works again.
+`SpotterOptionsTests`, in `Starting/Sections/Finding/`, holds what its settings take.
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does,

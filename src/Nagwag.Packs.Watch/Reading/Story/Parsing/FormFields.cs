@@ -42,15 +42,15 @@ internal sealed class FormFields
             return null;
         }
 
-        var word = text.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
-        foreach (var choice in Enum.GetValues<T>())
-        {
-            if (choice.Wire() == word) return choice;
-        }
+        if (ChoiceOf<T>(text) is { } choice) return choice;
 
         Note(FormFault.WordNotOnTheList);
         return null;
     }
+
+    /// <summary>The choice this one word of a list names, or this one when it is no word of the form's.</summary>
+    public static T ChoiceIn<T>(JsonElement word, T otherwise)
+        where T : struct, Enum => ChoiceOf<T>(TextFrom(word) ?? "") ?? otherwise;
 
     /// <summary>The whole number by this name, also when it is written as a text; none for anything else.</summary>
     public static int? FindNumber(JsonElement entry, string name) =>
@@ -81,6 +81,19 @@ internal sealed class FormFields
         if (plain is CannotTell or "can't_tell") return null;
 
         return Nothing.Contains(plain) ? "" : words;
+    }
+
+    /// <summary>The choice this word names, whatever its capitals and spaces; none when it names none.</summary>
+    private static T? ChoiceOf<T>(string text)
+        where T : struct, Enum
+    {
+        var word = text.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
+        foreach (var choice in Enum.GetValues<T>())
+        {
+            if (choice.Wire() == word) return choice;
+        }
+
+        return null;
     }
 
     /// <summary>A text by this name, or a number as one.</summary>

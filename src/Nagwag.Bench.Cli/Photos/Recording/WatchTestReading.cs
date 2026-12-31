@@ -14,4 +14,7 @@ internal sealed record WatchTestReading(WatchPhotoStage Stage, string? Explanati
 {
     /// <summary>The earlier input for an action reading, whose newest photo is the enclosing frame.</summary>
     public WatchTestCollage? Action { get; init; }
+
+    /// <summary>What the program made of who is there; none where no person finder looks.</summary>
+    public WatchTestVerdict? Verdict { get; init; }
 }

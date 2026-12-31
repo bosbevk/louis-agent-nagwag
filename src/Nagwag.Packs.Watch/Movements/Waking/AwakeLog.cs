@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
@@ -193,6 +195,15 @@ internal sealed class AwakeLog(ILogger log)
         var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
             tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
+    }
+
+    /// <summary>Writes what was made of who is in a photo, in fixed words and counts alone.</summary>
+    public void WriteVerdict(DateTimeOffset photoAt, WatchVerdict made)
+    {
+        var judged = new PhotoJudgedHoles(UtcLogTime.Write(photoAt),
+            made.Verdict?.Wire() ?? MessageText.Template(AwakeLogMessage.NoVerdict), made.Finder.Wire(),
+            made.Model.Wire(), made.Maybes, made.CloseUps, made.TooFaint);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotoJudged, judged));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>

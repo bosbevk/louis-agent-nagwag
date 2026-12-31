@@ -245,6 +245,11 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:AnswerLetters` | The most letters of its answer you see. A longer one ends at a whole sentence and says "I saw more than this. Ask me." | `600` | `240` to `600` |
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
+| `Spotter:Threads` | How many of your computer's threads the program that finds people on a photo works on. More is quicker, and leaves less for the rest | `4` | `1` to `64` |
+| `Spotter:BoxScore` | How sure it has to be of somebody, from 0 to 1. A lower one finds more people, and more that aren't there | `0.3` | `0.3` to `0.9` |
+| `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
+| `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
+| `Spotter:CloseUps` | The most close-ups of what it found that the AI gets with one photo. Each makes the look dearer and slower | `2` | `1` to `4` |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
 | `EyeLine:EyePort` | The port the Eye's service listens on, on the Eye itself | `5100` | `1` to `65535` |
 | `EyeLine:Patience` | How long the chat waits for the line to the Eye at its start | `00:00:20`, 20 seconds | `00:00:05` to `00:01:00` |
@@ -256,6 +261,12 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
 | `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. They go one by one, spread evenly over the packet, always with the newest | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `120` | `80` to `1000` |
+
+The five `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
+what it finds go to the AI along with the photo. What it and the AI together make of who is there goes to the log, and to
+the test recording when you started one, and the chat doesn't tell you of it yet. Its files belong in a folder `spotter`
+beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says once that the person
+finder isn't working, and the watch goes on without it.
 
 The last two belong to a model, so any other profile may have them too, under its own name. They are blank for the
 others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while

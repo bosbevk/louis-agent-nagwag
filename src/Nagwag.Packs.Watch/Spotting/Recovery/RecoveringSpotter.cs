@@ -10,13 +10,15 @@ namespace Nagwag.Packs.Watch.Spotting.Recovery;
 /// Decorator, with a Bulkhead's cap: a call that hangs in a native library can't be ended, so its thread and its memory
 /// are lost until it comes back by itself. Without the cap a model that hangs each time would eat the computer.
 /// </remarks>
-/// <param name="first">The spotter to start with. This one owns it, and each one it makes, and lets them go.</param>
+/// <param name="first">
+/// The spotter to start with, or none to make that one too. This one owns it, and each one it makes, and lets them go.
+/// </param>
 /// <param name="make">Makes another spotter. It runs beside the looks.</param>
 /// <param name="longest">The longest one look may take.</param>
 /// <param name="tell">Hears each piece of news, with its cause where there is one, for a log or a person.</param>
 /// <param name="clock">The time.</param>
 public sealed class RecoveringSpotter(
-    ISpotter first,
+    ISpotter? first,
     Func<CancellationToken, Task<ISpotter>> make,
     TimeSpan longest,
     Action<RecoveryNews, Exception?> tell,
@@ -39,12 +41,33 @@ public sealed class RecoveringSpotter(
     /// <summary>What was left behind and hasn't ended: hung spotters, and makings given up on.</summary>
     private readonly List<Task> _hanging = [];
 
-    private SpotterInUse? _inUse = new(first, longest, clock);
+    private SpotterInUse? _inUse = first is null ? null : new SpotterInUse(first, longest, clock);
     private SpotterMaking? _making;
     private long? _failedAt;
     private Exception? _lastFailure;
     private bool _hasGivenUp;
     private bool _isLetGo;
+
+    /// <summary>
+    /// Starts making a spotter where there is none, so it is there by the first photo. It waits for nothing, and what
+    /// becomes of it is told as soon as it is known.
+    /// </summary>
+    public void Prepare()
+    {
+        var news = new List<(RecoveryNews What, Exception? Why)>();
+        SpotterMaking? making;
+        lock (_gate)
+        {
+            var before = _making;
+            if (!_isLetGo && _inUse is null)
+                MakeOneIfDue(news);
+            making = ReferenceEquals(_making, before) ? null : _making;
+        }
+
+        Tell(news);
+        if (making is not null)
+            _ = TakeOnceMadeAsync(making);
+    }
 
     /// <inheritdoc />
     public async Task<SpotterAnswer> LookAsync(PhotoToSpot photo, CancellationToken cancellationToken)
@@ -118,6 +141,27 @@ public sealed class RecoveringSpotter(
         }
 
         Tell(news);
+    }
+
+    /// <summary>Waits for this making's end or its longest time, and tells of it unless a look did so first.</summary>
+    private async Task TakeOnceMadeAsync(SpotterMaking making)
+    {
+        await ((Task)making.Made).WaitAsync(LongestMaking, clock)
+            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        Tell(TakeIfStillAwaited(making));
+    }
+
+    /// <summary>Takes what came of this making, when no look has yet, and gives the news of it.</summary>
+    private List<(RecoveryNews What, Exception? Why)> TakeIfStillAwaited(SpotterMaking making)
+    {
+        var news = new List<(RecoveryNews What, Exception? Why)>();
+        lock (_gate)
+        {
+            if (!_isLetGo && ReferenceEquals(_making, making))
+                TakeWhatWasMade(news);
+        }
+
+        return news;
     }
 
     /// <summary>Takes a new spotter into use, or notes why there is none. A making over its time is given up.</summary>

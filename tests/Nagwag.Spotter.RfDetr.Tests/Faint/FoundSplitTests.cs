@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Spotter.RfDetr.Faint;
 using Nagwag.Spotter.RfDetr.Numbers;
 using Nagwag.Spotter.RfDetr.Tests.Pieces;
@@ -48,6 +49,7 @@ public sealed class FoundSplitTests
 
     /// <summary>
     /// A person sure enough for a box has one in every photo, whatever else its row says and however long they stay.
+    /// With an animal in the same place it says so.
     /// </summary>
     [TestCase(0.3)]
     [TestCase(0.9)]
@@ -58,7 +60,9 @@ public sealed class FoundSplitTests
 
         for (var photo = 0; photo < 3; photo++)
         {
-            Assert.That(_split.Split([chair, person]).Boxes, Is.EqualTo(new[] { person.Box }), $"photo {photo}");
+            Assert.That(_split.Split([chair, person]).Boxes,
+                Is.EqualTo(new[] { person.Box with { MayBeAnimal = true } }),
+                $"photo {photo}");
             _clock.Advance(TimeSpan.FromSeconds(0.5));
         }
     }
@@ -161,6 +165,25 @@ public sealed class FoundSplitTests
         Assert.That(Calls(Found.Person(0.3, 0.2, 0.4, 0.8, 0.2)), Is.True);
         Assert.That(Calls(Found.Person(0.3, 0.2, 0.4, 0.8, 0.2)), Is.False);
         Assert.That(Calls(Found.Animal(0.3, 0.2, 0.4, 0.8, 0.2)), Is.False);
+    }
+
+    /// <summary>
+    /// A person whose box lies inside a likely animal's stays, and is marked. One beside it, partly behind it or in the
+    /// box of an animal that is hardly one, isn't.
+    /// </summary>
+    [TestCase(0.40, 0.30, 0.60, 0.70, 0.9, true)]
+    [TestCase(0.30, 0.20, 0.70, 0.80, 0.9, true)]
+    [TestCase(0.28, 0.20, 0.68, 0.80, 0.9, true)]
+    [TestCase(0.20, 0.20, 0.60, 0.80, 0.9, false)]
+    [TestCase(0.72, 0.20, 0.90, 0.80, 0.9, false)]
+    [TestCase(0.40, 0.30, 0.60, 0.70, 0.49, false)]
+    public void APersonInsideAnAnimal_StaysAndIsMarked(double left, double top, double right, double bottom,
+        double animal, bool isMarked)
+    {
+        var (boxes, _) = _split.Split(
+            [Found.Animal(0.30, 0.20, 0.70, 0.80, animal), Found.Person(left, top, right, bottom, 0.6)]);
+
+        Assert.That(boxes.Single(box => box.Kind == SpottedKind.Person).MayBeAnimal, Is.EqualTo(isMarked));
     }
 
     /// <summary>Whether a photo with this one find asks for a look.</summary>

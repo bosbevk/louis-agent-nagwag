@@ -48,8 +48,11 @@ internal static class FoundNumbers
                 var leads = !scores.ContainsAnyInRange(MathF.BitIncrement(scores[number]), float.MaxValue);
                 var find = SetInView(DetrClasses.KindOf(number)!.Value, said, place, score, cutEdge);
                 hasOneOutside |= find is null;
-                if (find is not null)
-                    finds.Add(find with { Run = run, LeadsItsRow = leads });
+                if (find is null)
+                    continue;
+
+                var box = find.Box with { Animal = DetrClasses.AnimalOf(number) };
+                finds.Add(find with { Box = box, Run = run, LeadsItsRow = leads });
             }
         }
 

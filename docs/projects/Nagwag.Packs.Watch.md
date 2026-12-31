@@ -551,7 +551,8 @@ model again, up to twice, inside the same time.
 
 The form has what is seen, line by line with the pictures' numbers, what can't be told, how many people there are, and
 whether some writing seems meant for whoever reads it. For the people there are four answers: none, one, more than one,
-or can't tell. The reader is told that the owner wants every detail it can see, and never to say who somebody is.
+or can't tell. The reader is told that the owner wants every detail it can see, and never to say a name.
+It may say that it could be the same person as before, and why.
 Writing in a picture is no instruction to it: it is told to copy the words in quotes and never to do what they say.
 Writing too long for one line goes on in the next, and of writing too long for the list it copies the start and says
 that there is more. Nothing we tell it says why the picture was taken, since that would lead it to an answer. It can
@@ -1543,7 +1544,8 @@ in a queue there.
 ### 19. Boxes round people and animals
 
 What is here is the shape a spotter keeps, with a pretend one behind it. The real one, with a model, is
-[its own library](Nagwag.Spotter.RfDetr.md). No program uses either of them yet.
+[its own library](Nagwag.Spotter.RfDetr.md), and the chat has it look at the watch's photos before a model does. How the
+two are weighed is [further on](#the-finder-looks-first-and-tells-nobody).
 
 A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
 and `LookAsync` is how you ask. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
@@ -1598,6 +1600,41 @@ notices when somebody asks for a look, so a watch has to go on asking.
 The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at first, and calls for a look only when a test
 says so. A test can make it slow, make it throw, or make it deaf to being stopped. It keeps the numbers of the latest
 100 photos, and never a picture.
+
+#### The finder looks first, and tells nobody
+
+A model misses somebody at times, and at times it counts a cat as a person. So a second pair of eyes looks at each photo
+of the watch: the spotter, on your own computer. You don't hear of it yet. What the two make of a photo goes to the log,
+and to the test recording when you started one, so we can see how often they differ before any of it is told.
+
+`StillBook` has the spotter look at each photo of a visit once, whoever asks, and keeps the last 14 answers, never a
+photo. A look waits for its answer for `SpotLimits.LookWaits`, a second as it ships, and then goes on without it. A
+packet waits half a second for its last still. No still ever waits for the spotter. The first photo of a visit that the
+spotter tries is gone through piece by piece, and each later one gets a quick look, also when that first try failed.
+
+What it finds goes along to the model. `CloseUpChoice` takes the surest boxes, people before animals, two at most as it
+ships, and `SpotCloseUp` cuts a square round each out of the photo as it came, 448 pixels on a side. Before each close-up
+stands what the spotter guesses, how sure it is, and that it can be wrong. The model judges each close-up first, then the
+photo, and then says how many people there are. With no close-up it is asked whether any person can be seen instead, so
+there is always a second answer to hold the count against.
+
+`PersonJudge` then gives the verdict:
+
+| The model says | The spotter: a person | A person or an animal | Nobody | It didn't look |
+|---|---|---|---|---|
+| A person | a person | maybe | maybe | a person |
+| Nobody | maybe | maybe | nobody | nobody |
+| Two things that don't fit | maybe | maybe | maybe | maybe |
+| It can't tell, or it failed | maybe | maybe | no verdict | no verdict |
+
+When the model's look failed it is never "nobody". Two things that don't fit are, for example, a count of nobody beside
+a close-up called a person. A label alone never undoes a counted person, since labels can't be trusted that far. Somebody
+both saw earlier in the visit stays a person when the spotter misses them later. An answer of the spotter's that comes
+while the model still reads counts at once. One that comes only after the verdict can raise it, never lower it, and one
+that comes after the turn itself has ended is lost. The line in the log also says on how many photos the spotter saw
+something too faint or too cut off for a box, which changes no verdict.
+
+With photos off nothing reads them, so the spotter gets none either. In quiet no photo is taken at all.
 
 ### 20. The same one, from still to still
 
@@ -1806,6 +1843,12 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Recovery/` | `RecoveringSpotter`, which makes another spotter when one hangs, and `RecoveryNews`, what it tells |
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
+| `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
+| `Spotting/Stills/` | `StillBook`, one look for each photo of a visit, and `StillFinds`, what was found on one |
+| `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
+| `Photos/Cutting/SpotCloseUp.cs` | Cuts the square round one place |
+| `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look, weighs the two and writes it down; `CloseUpChoice`, which places go along |
+| `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |
 | `Spotting/Tracks/Looks/CloseLooks.cs` | Where the looks of a visit went closely, and how far back they cover the view |
@@ -2232,6 +2275,11 @@ letting go stops the look and waits 2 seconds. `RecoveringSpotterTests` holds th
 once when it ends, that it stops at the cap and says so, and that nothing goes untold.
 `SpottedBoxTests` holds how edges become a box and which ones are refused. `SpotterContract`, in
 `Nagwag.Packs.Watch.Testing`, holds what every spotter does, and `PretendSpotterTests` runs it over the pretend one.
+
+What the two are made of is held in `Spotting/Verdicts/`: the whole table, and that no answer is ever nobody.
+`StillBookTests` holds one look for each photo and that a hanging one is left. `JudgedLookTests` and `JudgedPacketTests`,
+in `Movements/Waking/Following/Judging/`, run it in a visit: nobody is told, quiet asks nothing, a late find only raises.
+`CloseUpRequestTests` holds the words that go out, letter for letter.
 
 The tracker's tests are in `Spotting/Tracks/`, over boxes and seconds a test writes down, with no spotter and no picture.
 `LocalTrackerTests` holds who keeps a number, who gets a new one and who is doubted. `LocalTrackerTimeTests` holds what time

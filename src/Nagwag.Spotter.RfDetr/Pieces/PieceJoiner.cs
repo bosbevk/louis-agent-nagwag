@@ -24,8 +24,11 @@ internal sealed class PieceJoiner(JoinLimits limits)
             .ThenByDescending(find => find.Box.Score);
         foreach (var find in ordered)
         {
-            if (!kept.Any(stays => IsOne(stays, find)))
+            var same = kept.FindIndex(stays => IsOne(stays, find));
+            if (same < 0)
                 kept.Add(find);
+            else if (HaveOtherNames(kept[same], find))
+                kept[same] = kept[same] with { Box = kept[same].Box with { IsUnsure = true } };
         }
 
         return kept;
@@ -50,6 +53,9 @@ internal sealed class PieceJoiner(JoinLimits limits)
         var shared = SharedBy(one, other);
         return shared / (AreaOf(one) + AreaOf(other) - shared);
     }
+
+    /// <summary>How much of a place lies inside another, from 0 to 1.</summary>
+    public static double ShareInside(ViewArea place, ViewArea other) => SharedBy(place, other) / AreaOf(place);
 
     /// <summary>
     /// The boxes less the cut ones that another run's box stands for. The surest cut one is looked at first and only
@@ -104,9 +110,16 @@ internal sealed class PieceJoiner(JoinLimits limits)
     private bool IsOne(RawFind stays, RawFind find)
     {
         var share = ShareOfBoth(stays.Box.Area, find.Box.Area) + Hair;
+        // One animal under two names is far likelier than two animals in one place, in one run too.
+        if (HaveOtherNames(stays, find))
+            return share >= limits.SameAcrossRuns;
         if (stays.Box.Kind == find.Box.Kind)
             return share >= (stays.Run == find.Run ? limits.SameInOneRun : limits.SameAcrossRuns);
 
         return stays.Box.Kind == SpottedKind.Person && share >= limits.SameAsPerson;
     }
+
+    /// <summary>Whether both are animals and the model calls them by different names.</summary>
+    private static bool HaveOtherNames(RawFind one, RawFind other) =>
+        one.Box.Animal is { } name && other.Box.Animal is { } another && name != another;
 }

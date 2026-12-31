@@ -307,7 +307,8 @@ keep their number from the watchman's photos, so "man 1" there looks like the "m
 the program can't place yet. For that, a few words about people seen earlier go along. Each message you type gets one
 reading at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
 this photo.` **No such line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in
-the picture. It is told never to say who somebody is, and the watchman's numbers don't say it either.
+the picture. It is told never to say a name, though it may say that it could be the same person as before, and why. The
+watchman's numbers are no names either.
 
 A photo of your yard shows whoever stands in it. To switch off either one, stop the chat, then from
 `src/Nagwag.Bench.Cli`:

@@ -3,12 +3,12 @@
 > **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
 > with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
 
-![Nagwag.Spotter.RfDetr at a glance: a library no program uses yet, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
+![Nagwag.Spotter.RfDetr at a glance: a library the chat has look at the watch's photos, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
 
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
 RF-DETR lives. It's a library. It takes no package of its own, and of Nagwag's projects the watch pack, for the port it
-answers, and the picture library, to open a photo. No program uses it yet: the chat doesn't make one and no photo goes to
-it. The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
+answers, and the picture library, to open a photo. The chat makes one and has it look at each photo of the watch, and
+[so far only the log hears of it](Nagwag.Packs.Watch.md#the-finder-looks-first-and-tells-nobody). The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
 
 ## Purpose
 
@@ -227,7 +227,8 @@ its length and its SHA-256.
 ## Configuration
 
 The library reads no settings itself. Whoever calls gives the folder and the numbers in `RfDetrLimits`, each refused
-outside its range. No program fills them yet.
+outside its range. The chat fills
+the folder, the threads and the box score from [its `Spotter` settings](Nagwag.Bench.Cli.md#configuration).
 
 | Limit | Default | Range |
 |---|---|---|
@@ -290,7 +291,7 @@ reading the picture sees them.
 
 ## Limits and plans
 
-No program uses it yet, and no photo of the Eye's has gone through it here.
+The chat uses it, but no photo of the Eye's has gone through it in a test here. You hear nothing of what it finds yet.
 
 It is too slow to look at every place of every photo when one comes each half second. On a desktop with a six-core Ryzen 5
 5600XT, a photo of 2304 by 1296 took about 0.8 seconds with all six places on 4 threads, and about 0.6 seconds on 6 or 12.

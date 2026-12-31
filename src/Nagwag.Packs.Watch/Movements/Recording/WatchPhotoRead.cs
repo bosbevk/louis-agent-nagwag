@@ -16,6 +16,9 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
     /// <summary>The extra input and result of an action reading, when this still was sent after a collage.</summary>
     public WatchActionRead? Action { get; init; }
 
+    /// <summary>What the program made of who is there; none where no person finder looks.</summary>
+    public WatchVerdict? Verdict { get; init; }
+
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()
     {

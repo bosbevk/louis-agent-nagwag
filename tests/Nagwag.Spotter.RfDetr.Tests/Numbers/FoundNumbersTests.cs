@@ -41,7 +41,8 @@ public sealed class FoundNumbersTests
 
         var find = Read(outputs).Single();
 
-        Assert.That((find.Box.Kind, find.LeadsItsRow), Is.EqualTo((SpottedKind.Animal, true)));
+        Assert.That((find.Box.Kind, find.Box.Animal, find.LeadsItsRow),
+            Is.EqualTo((SpottedKind.Animal, (AnimalKind?)AnimalKind.Dog, true)));
         Assert.That(find.Box.Score, Is.EqualTo(0.6).Within(1e-6));
     }
 

@@ -5,6 +5,15 @@ namespace Nagwag.Packs.Watch.Spotting.Boxes;
 /// <summary>One box the spotter drew: what it is round, where in the view, and how sure it is from 0 to 1.</summary>
 public sealed record SpottedBox(SpottedKind Kind, ViewArea Area, double Score)
 {
+    /// <summary>Which animal it looks like; none for a person, or when the spotter doesn't say.</summary>
+    public AnimalKind? Animal { get; init; }
+
+    /// <summary>Whether the spotter gave the same animal two names, of which this is the surer one.</summary>
+    public bool IsUnsure { get; init; }
+
+    /// <summary>Whether this person lies inside an animal's box, so it may be that animal.</summary>
+    public bool MayBeAnimal { get; init; }
+
     /// <summary>
     /// Makes a box of the four edges a model gives, in shares of the view: cut back to the view, and widened when a
     /// side is thinner than a view's area may be. Edges that say no box in the view are refused.

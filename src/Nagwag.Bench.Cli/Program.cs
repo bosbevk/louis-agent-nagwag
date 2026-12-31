@@ -156,9 +156,7 @@ try
     // Read as the framework will read it, for a line that says whose cost can't be counted. A single question shows no
     // such line, so for one no price is looked for.
     var core = CoreSettingsBinding.From(builder.Configuration);
-    var prices = SingleQuestion.IsIn(args)
-        ? null
-        : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
+    var prices = SingleQuestion.IsIn(args) ? null : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
     var models = AgentModels.From(builder.Configuration, prices);
     var stamp = BuildStampReader.ReadOwn();
     await using var test = WatchTestRecording.Start(testFolder, stamp, models.Looking.Name);
@@ -172,9 +170,10 @@ try
         Console.Error.WriteLine(MessageText.Format(BenchUserText.TestRecordingUnavailable));
     }
 
+    await using var finder = PersonFinder.For(builder);
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
-        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
+        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes, spotter: finder.Fitted,
         canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
@@ -214,6 +213,7 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                finder.StartFor(pack, AgentLogging.For<PersonFinder>(), listening.SayBeside);
                 warming.Start();
                 line.Keep();
             }

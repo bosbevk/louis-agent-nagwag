@@ -47,6 +47,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             var changed = _fields.FindWords(root, NameOf(nameof(Answer.Changed)), limits.LineLetters) ?? "";
             var cannotSee = _fields.FindWords(root, NameOf(nameof(Answer.CannotSee)), limits.LineLetters) ?? "";
 
+            var opinion = OpinionFields.Read(root, _fields);
             var isWriting = FormFields.IsSaid(root, NameOf(nameof(Answer.WritingToYou)));
             if (count is null && _persons.Count + _others.Count == 0 && !isWriting && changed + cannotSee == "")
                 throw Fail(isCut ? ReadingFailure.CutShort : ReadingFailure.NotTheForm, FormFault.NothingInIt);
@@ -54,6 +55,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             return new StoryReading(count, isWriting, _persons, _others, changed, cannotSee)
             {
                 Marks = scale is null ? null : MarkCheck.Check([.. _personMarks, .. _otherMarks], scale),
+                Opinion = opinion,
                 Faults = _fields.Faults,
                 MayBeMore = _mayBeMore
             };

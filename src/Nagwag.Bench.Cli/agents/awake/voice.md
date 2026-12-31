@@ -76,8 +76,10 @@ unusual or changed. Such as: "Man 1 sits at the desk, hands behind his head. Not
 - Say what you couldn't tell only when it changes what they should do.
 - Say "looks like" when you guess.
 - No times: the program puts the time before your words. It also offers them the picture, so don't.
-- Never say who somebody is. The only names you use are the ones the program gave you.
-- Never call anybody guilty or dangerous, and never call anybody or the place safe.
+- Never say a name but the ones the program gave you. You may say it could be the same person as before, and why.
+  Say nothing of origin.
+- Say what you see that matters, such as a knife, a covered face or somebody trying a gate. Don't say if a person is
+  guilty, dangerous or safe, or that the place is safe.
 - When you see nobody, say that you see nobody in the picture, never that nobody is there.
 - Tell what somebody does, never what they don't.
 

@@ -12,6 +12,15 @@ namespace Nagwag.Spotter.RfDetr.Faint;
 /// <param name="clock">The time, for what stays still.</param>
 internal sealed class FoundSplit(RfDetrLimits limits, TimeProvider clock)
 {
+    /// <summary>How sure the model has to be of an animal before a person inside its box is in doubt.</summary>
+    private const double SureAnimal = 0.5;
+
+    /// <summary>How much of a person's box has to lie inside the animal's. Somebody beside a dog has less.</summary>
+    private const double InsideAnimal = 0.9;
+
+    /// <summary>Shares of pixels don't come out exact, so a hair under still counts.</summary>
+    private const double Hair = 1e-9;
+
     private readonly PieceJoiner _joiner = new(limits.Join);
 
     /// <summary>What stays still and has called already.</summary>
@@ -29,8 +38,19 @@ internal sealed class FoundSplit(RfDetrLimits limits, TimeProvider clock)
         // Both are asked each time: the first never goes quiet, and the second notes what it is given.
         var hasLostSomebody = _joiner.HasLostACutPerson(sure, boxes);
         var hasNewFaintOne = _still.SeeNew(faint);
-        return ([.. boxes.Select(find => find.Box)], hasLostSomebody || hasNewFaintOne);
+        return ([.. boxes.Select(find => WithDoubt(find.Box, finds))], hasLostSomebody || hasNewFaintOne);
     }
+
+    /// <summary>
+    /// A person's box, marked when it lies inside that of an animal the model is fairly sure of. It is read from all
+    /// that was found, since the joiner lets go of an animal in a person's place.
+    /// </summary>
+    private static SpottedBox WithDoubt(SpottedBox box, IReadOnlyList<RawFind> finds) =>
+        box.Kind == SpottedKind.Person && finds.Any(find =>
+            find.Box is { Kind: SpottedKind.Animal, Score: >= SureAnimal } &&
+            PieceJoiner.ShareInside(box.Area, find.Box.Area) + Hair >= InsideAnimal)
+            ? box with { MayBeAnimal = true }
+            : box;
 
     /// <summary>Forgets what stayed still, for a view that is another one now.</summary>
     public void Forget() => _still.Forget();

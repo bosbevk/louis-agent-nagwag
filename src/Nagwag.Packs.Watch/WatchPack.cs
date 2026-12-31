@@ -25,6 +25,7 @@ using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Sources;
 
@@ -200,8 +201,7 @@ public sealed class WatchPack : IAgentPack
                 ToolTypes: [typeof(LookTools), typeof(LookCloserTools)])
         ];
         // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
-        Toolsets =
-            [.. all.Where(set => set.Name is not (Ending or Looking) || AwakeToolsets.Contains(set.Name))];
+        Toolsets = [.. all.Where(set => set.Name is not (Ending or Looking) || AwakeToolsets.Contains(set.Name))];
     }
 
     /// <summary>Where the Eye's words of a refused photo go, since no person and no AI reads them.</summary>
@@ -209,6 +209,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>Where the person explicitly asked the host to record evidence of watch reads in this chat.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
+
+    /// <summary>What finds people before a model looks, where photos may go to one. The program lets it go.</summary>
+    public FittedSpotter? Spotter { get; init; }
 
     /// <inheritdoc />
     public string Name => PackName;
@@ -313,9 +316,10 @@ public sealed class WatchPack : IAgentPack
         // Its turns are counted, so its lock lets it look again at somebody whose event had a photo.
         var parts = new AwakeParts(host, _turn, LockFor(opening, opensByItself: false), offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, RefusalOf: _refusalOf)
+            .WithSpotter(Spotter, PacketInput, _waking)
             .WithReaders(_makeReader(), _photographer, _waking, RecordTestRead);
         (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
-        return parts with { PacketInput = PacketInput };
+        return parts;
     }
 
     /// <summary>What a photo that nobody asked for goes through.</summary>

@@ -29,6 +29,7 @@ using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
 
 namespace Nagwag.Bench.Cli;
 
@@ -167,6 +168,7 @@ public static class BenchComposition
     /// Whether the Eye has a sensor that can notice anybody, so the AI never says it watches where none can.
     /// </param>
     /// <param name="recordTestRead">Where to record reads for the test a person started, if they started one.</param>
+    /// <param name="spotter">What finds people before a model looks; none, and the model looks alone.</param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -174,7 +176,7 @@ public static class BenchComposition
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
-        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null)
+        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -195,7 +197,8 @@ public static class BenchComposition
             ChatOpening.FindWatching(looks, wakes, canNotice) == BenchUserText.Watching, sight,
             PersonsMessage.FindNow, ModelRefusals.Of)
         {
-            RecordTestRead = recordTestRead
+            RecordTestRead = recordTestRead,
+            Spotter = spotter
         };
         builder.AddLouisAgent(agent =>
         {

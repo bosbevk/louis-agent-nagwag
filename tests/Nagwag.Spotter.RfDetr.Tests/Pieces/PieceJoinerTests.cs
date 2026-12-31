@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Spotter.RfDetr.Numbers;
 using Nagwag.Spotter.RfDetr.Pieces;
 
@@ -160,6 +161,29 @@ public sealed class PieceJoinerTests
         Assert.That(Joiner.IsTaken(Found.Person(0.47, 0.2, 0.55, 0.9, 0.2, run: 3, cut: true), kept), Is.False);
         Assert.That(Joiner.IsTaken(Found.Person(0.45, 0.2, 0.52, 0.9, 0.2, run: 3), kept), Is.False);
         Assert.That(Joiner.IsTaken(Found.Person(0.70, 0.20, 0.80, 0.90, 0.2), kept), Is.False);
+    }
+
+    /// <summary>One animal called a cat and a dog in one run is one animal, by its surer name and unsure.</summary>
+    [Test]
+    public void OneAnimalUnderTwoNames_IsOneAndUnsure()
+    {
+        var cat = Found.Animal(0.30, 0.20, 0.50, 0.60, 0.84).Named(AnimalKind.Cat);
+        var dog = Found.Animal(0.30, 0.20, 0.52, 0.66, 0.73).Named(AnimalKind.Dog);
+
+        var kept = Joiner.Join([dog, cat]);
+
+        Assert.That(kept.Single().Box, Is.EqualTo(cat.Box with { IsUnsure = true }));
+    }
+
+    /// <summary>A cat beside a dog are two, and two boxes of one name make nothing unsure.</summary>
+    [Test]
+    public void AnimalsApart_OrOfOneName_AreSure()
+    {
+        var cat = Found.Animal(0.10, 0.20, 0.30, 0.60, 0.8).Named(AnimalKind.Cat);
+        var dog = Found.Animal(0.60, 0.20, 0.80, 0.60, 0.9).Named(AnimalKind.Dog);
+        var again = Found.Animal(0.10, 0.20, 0.30, 0.61, 0.7, run: 1).Named(AnimalKind.Cat);
+
+        Assert.That(Joiner.Join([cat, dog, again]), Is.EquivalentTo(new[] { cat, dog }));
     }
 
     /// <summary>A faint person under an animal's box is not taken: it may be a person called an animal.</summary>

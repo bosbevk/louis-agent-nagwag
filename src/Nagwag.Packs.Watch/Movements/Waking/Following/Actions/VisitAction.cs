@@ -83,26 +83,30 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     {
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
-        var question = story.MakeSmaller(made);
+        var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop);
+        var question = story.MakeSmaller(made) with { CloseUps = judged.CloseUps };
         try
         {
-            var observation = OneObservation(await story.ReadActionAsync(question, AnswerRoomOf(story), stop));
-            Record(story.RecordTestRead, current, question, earlier, observation, null, stop);
+            var answer = await story.ReadActionAsync(question, AnswerRoomOf(story), stop);
+            var observation = OneObservation(answer);
+            Record(story.RecordTestRead, current, question, earlier, observation, null, judged.Judge(answer), stop);
             return observation;
         }
         catch (ReadingFailedException failure)
         {
             // A provider that rejected this request shape is not asked the same way next time, by anybody here.
             if (failure.Why is ReadingFailure.BadRequest) _unsupported = true;
+            var verdict = judged.Judge(null);
             if (failure.Why is not (ReadingFailure.TooBig or ReadingFailure.BudgetReached))
-                Record(story.RecordTestRead, current, question, earlier, null, failure.Why, stop);
+                Record(story.RecordTestRead, current, question, earlier, null, failure.Why, verdict, stop);
             throw;
         }
     }
 
     /// <summary>Pairs the exact collage, if any, and the included prior captures with this request's outcome.</summary>
     private static void Record(Action<WatchPhotoRead>? record, EyePhoto current, DoingQuestion question,
-        IReadOnlyList<VisitPhoto> earlier, DoingReading? observation, ReadingFailure? failure, CancellationToken stop)
+        IReadOnlyList<VisitPhoto> earlier, DoingReading? observation, ReadingFailure? failure, WatchVerdict? verdict,
+        CancellationToken stop)
     {
         if (record is null || stop.IsCancellationRequested) return;
 
@@ -113,7 +117,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         var collage = question.Way is DoingWay.Collage ? question.Small[0].Jpeg : default(ReadOnlyMemory<byte>?);
         record(new WatchPhotoRead(current, WatchPhotoStage.Action, null, words)
         {
-            Action = new WatchActionRead(collage, prior, failure)
+            Action = new WatchActionRead(collage, prior, failure),
+            Verdict = verdict
         });
     }
 

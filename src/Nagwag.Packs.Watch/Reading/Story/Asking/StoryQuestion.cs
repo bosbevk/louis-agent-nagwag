@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Reading.Story.Asking;
@@ -17,4 +18,7 @@ public sealed record StoryQuestion(IReadOnlyList<StoryPicture> Pictures, IReadOn
     /// Whether a smaller copy of each picture is enough, when <see cref="ReadingLimits.LookSide"/> says how large.
     /// </summary>
     public bool IsSmaller { get; init; }
+
+    /// <summary>The close-ups of the newest picture that go along; none where nothing was found.</summary>
+    public IReadOnlyList<CloseUp> CloseUps { get; init; } = [];
 }

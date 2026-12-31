@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 
 namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 
@@ -15,6 +16,9 @@ namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 public sealed record DoingQuestion(DoingWay Way, IReadOnlyList<DoingPhoto> Photos, IReadOnlyList<PictureToRead> Small,
     PictureToRead? Newest, ReasoningEffort Effort = ReasoningEffort.None)
 {
+    /// <summary>The close-ups that go along, each from one of the photos; none where nothing was found.</summary>
+    public IReadOnlyList<CloseUp> CloseUps { get; init; } = [];
+
     /// <summary>Whether there is a photo to ask about, and as many pictures as its way takes.</summary>
     public bool HasItsPictures => Photos.Count > 0 && Way switch
     {
@@ -23,5 +27,6 @@ public sealed record DoingQuestion(DoingWay Way, IReadOnlyList<DoingPhoto> Photo
     };
 
     /// <summary>Every picture that is sent, in its order.</summary>
-    public IReadOnlyList<PictureToRead> ListPictures() => Newest is null ? Small : [.. Small, Newest];
+    public IReadOnlyList<PictureToRead> ListPictures() =>
+        [.. Small, .. Newest is null ? [] : (PictureToRead[])[Newest], .. CloseUps.Select(one => one.Picture)];
 }

@@ -34,7 +34,8 @@ public static class PictureCutter
         bool brighter = order.Light is { } place && Brightener.Lift(picture, box, place);
         int width = box.Right - box.Left;
         int height = box.Bottom - box.Top;
-        double scale = Math.Min(1, (double)order.LongestSide / Math.Max(width, height));
+        double asked = (double)order.LongestSide / Math.Max(width, height);
+        double scale = order.Enlarges ? asked : Math.Min(1, asked);
         int across = Math.Max(1, (int)Math.Round(width * scale));
         int down = Math.Max(1, (int)Math.Round(height * scale));
         var source = new SKRect(box.Left, box.Top, box.Right, box.Bottom);

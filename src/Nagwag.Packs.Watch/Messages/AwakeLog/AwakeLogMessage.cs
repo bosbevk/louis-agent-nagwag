@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
 
 namespace Nagwag.Packs.Watch.Messages.AwakeLog;
 
@@ -61,6 +62,14 @@ public enum AwakeLogMessage
                  "Stills the detector didn't judge: {NotLooked}, of them by a failure: {DetectorFailures}.")]
     [Holes(typeof(PacketBurstHoles))]
     PacketBurst,
+
+    [Description("Who is in the photo of {PhotoAtUtc}: {Verdict}. The person finder says {Finder}, the model " +
+                 "{Model}. Seen by only one of them beside that: {Maybes}. Close-ups sent: {CloseUps}. " +
+                 "Photos with something too faint or cut off for a box: {TooFaint}.")]
+    [Holes(typeof(PhotoJudgedHoles))]
+    PhotoJudged,
+
+    [Description("no verdict")] NoVerdict,
 
     [Description("nothing")] NoNews,
 

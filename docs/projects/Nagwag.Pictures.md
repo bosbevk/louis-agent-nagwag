@@ -6,7 +6,7 @@
 Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG, draws boxes with labels on a copy of one,
 lays a few photos side by side in one picture, and presses places of one into small squares of numbers.
 [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks with it and reads a photo's size with it, and
-[the spotter](Nagwag.Spotter.RfDetr.md) presses photos with it. Only its tests call the cutter and the collage so far.
+[the spotter](Nagwag.Spotter.RfDetr.md) presses photos with it. The watch pack cuts its close-ups with it.
 
 ## Purpose
 
