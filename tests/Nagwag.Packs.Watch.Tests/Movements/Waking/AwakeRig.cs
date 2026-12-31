@@ -71,7 +71,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Health = opening ?? EventPhotosRig.Pretend;
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
-        Hold = new PhotoLock(Health, () => Task.FromResult(Health), opensByItself: false);
+        Hold = new PhotoLock(Health, ReadHealthAsync, opensByItself: false);
         Lines = new MovementLines(_shown.Enqueue, Clock, (from, until) => _withdrawn.Enqueue((from, until)));
         if (visitIsTold)
         {
@@ -139,8 +139,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     /// <summary>What the model does when it is woken; it looks and tells until a test says otherwise.</summary>
     public Func<WakeCall, CancellationToken, Task> Model { get; set; }
 
-    /// <summary>Whether the person leaves room for a turn; at once until a test says otherwise.</summary>
-    public Func<CancellationToken, Task<bool>> Person { get; set; } = _ => Task.FromResult(true);
+    /// <summary>
+    /// What the Eye waits for before it says how it is, which a look asks first; nothing until a test holds it back.
+    /// </summary>
+    public Func<Task> BeforeTheEyeAnswers { get; set; } = () => Task.CompletedTask;
 
     /// <summary>What the model was woken with, each time.</summary>
     public IReadOnlyList<WakeCall> Calls => [.. _calls];
@@ -158,12 +160,11 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         await Model(call, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc />
-    public Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken)
+    /// <summary>What the Eye says of itself, once it answers.</summary>
+    private async Task<HealthRead> ReadHealthAsync()
     {
-        // A wait of no time says whether there is room now, as the chat's own does.
-        var room = Person(cancellationToken);
-        return longest == TimeSpan.Zero && !room.IsCompleted ? Task.FromResult(false) : room;
+        await BeforeTheEyeAnswers();
+        return Health;
     }
 
     /// <inheritdoc />

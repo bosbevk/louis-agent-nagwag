@@ -63,7 +63,6 @@ public sealed class SensorLineTests
     /// <summary>Each other thing that keeps the AI from looking.</summary>
     [TestCase("the AI fails")]
     [TestCase("the AI never ends its turn")]
-    [TestCase("a person who stays busy")]
     [TestCase("a real camera")]
     [TestCase("an Eye nobody can read")]
     [TestCase("no picture may go to the model")]
@@ -73,7 +72,6 @@ public sealed class SensorLineTests
         if (why == "the AI fails") rig.Model = (_, _) => throw new InvalidOperationException();
         if (why is "the AI never ends its turn" or "no picture may go to the model")
             rig.Model = (_, _) => Task.CompletedTask;
-        if (why == "a person who stays busy") rig.Person = _ => Task.FromResult(false);
 
         if (why == "a real camera")
         {
@@ -88,21 +86,6 @@ public sealed class SensorLineTests
         else rig.Move();
 
         await rig.UntilAsync(() => rig.Shown.Count == 1, $"The sensors' line with {why}");
-    }
-
-    /// <summary>A turn waits for a busy person, and the sensors' line doesn't wait with it.</summary>
-    [Test]
-    public async Task APersonBusyForNow_HasTheSensorsLine_BeforeAnybodyLooks()
-    {
-        await using var rig = new AwakeRig();
-        var room = new TaskCompletionSource<bool>();
-        rig.Person = _ => room.Task;
-
-        rig.Move();
-        await rig.UntilAsync(() => rig.Shown.Count == 1, "The sensors' line");
-
-        Assert.That(rig.Calls, Is.Empty);
-        room.SetResult(true);
     }
 
     /// <summary>Quiet drops the line, as it drops what waits to be said, and lifting it brings nothing back.</summary>

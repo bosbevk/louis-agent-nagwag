@@ -1,11 +1,10 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
-using Nagwag.Bench.Cli.Starting;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Models;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Starting.ChatProgram;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Thinking.IconProgram;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Thinking;
 
@@ -17,19 +16,22 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Thinking;
 [NonParallelizable]
 public class IconEffortTests
 {
-    /// <summary>The tool that ends a turn of the AI that is woken, which no other request offers.</summary>
-    private const string Ending = "\"Conclude\"";
-
-    private const string Question = "Say hello.";
-
-    /// <summary>Each request carries its own effort, and the woken one the JSON scene and room to think.</summary>
+    /// <summary>
+    /// Each request carries its own effort, with both of the Manager's open at once, and the woken one the JSON scene
+    /// and room to think.
+    /// </summary>
     [TestCase("haiku-haiku.json", "anthropic")]
     [TestCase("haiku-sonnet.json", "sonnet")]
     [TestCase("haiku-gemma.json", "gemma")]
     public async Task EachRequest_CarriesItsOwnEffort(string icon, string looking)
     {
         await using var eye = await StartInAnAlertAsync();
-        using var haiku = new ModelStandIn { Words = OneMan() };
+        var typedCame = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var haiku = new ModelStandIn
+        {
+            Words = OneMan(),
+            BeforeAnswer = body => IsWoken(body) ? typedCame.Task : Task.CompletedTask
+        };
         using var other = new ModelStandIn { Words = OneMan(), Running = "gemma-4-e4b" };
         using var program = new ChatProgram();
         var looker = looking == "anthropic" ? haiku : other;
@@ -41,6 +43,7 @@ public class IconEffortTests
             await UntilAsync(() => haiku.Bodies.Any(IsWoken), "A wake", program.ReadLog);
             await typing.WriteLineAsync(Question);
             await UntilAsync(() => haiku.Bodies.Any(IsTyped), "An answer", program.ReadLog);
+            typedCame.SetResult();
         });
 
         var woken = Read(haiku.Bodies.First(IsWoken));
@@ -56,24 +59,6 @@ public class IconEffortTests
                 .And.Contain("people").And.Contain("P1"));
         });
     }
-
-    /// <summary>The program with this icon's file, every model it names at a server of the test's.</summary>
-    private static async Task<ProcessStartInfo> PrepareAsync(ChatProgram program, string icon, ModelStandIn haiku,
-        ModelStandIn other)
-    {
-        var start = program.PrepareForTheEye(("Llm:Profiles:anthropic:Endpoint", haiku.Address),
-            ("Llm:Profiles:sonnet:Endpoint", other.Address), ("Llm:Profiles:sonnet:ApiKey", StandInKey),
-            ("Llm:Profiles:gemma:Endpoint", $"{other.Address}/v1"),
-            (EyeTools.MovingHashSetting, await HashOfAsync(hasNoMotors: false)),
-            ("Pictures:GoToTheAi", "true"), ("Pictures:LookByThemselves", "true"));
-        start.ArgumentList.Add("--settings");
-        start.ArgumentList.Add(icon);
-        return start;
-    }
-
-    private static bool IsWoken(string body) => body.Contains(Ending, StringComparison.Ordinal);
-
-    private static bool IsTyped(string body) => !IsWoken(body) && body.Contains(Question, StringComparison.Ordinal);
 
     private static bool HoldsAPicture(string body) => body.Contains("image", StringComparison.Ordinal);
 

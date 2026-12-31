@@ -185,13 +185,9 @@ try
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat. Ours is put over the reader the agent
     // brought with it, which keeps a half-typed line whole when one of the program's comes.
-    var pause = new ChatPause();
     await using var listening =
         new ChatListening(pack, opening, eventPhotos.IsOn, limits, parts.Sensors, show, args)
-        {
-            Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null,
-            Pause = pause
-        };
+        { Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null };
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
         SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
@@ -201,7 +197,6 @@ try
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
-            Pause = pause,
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {

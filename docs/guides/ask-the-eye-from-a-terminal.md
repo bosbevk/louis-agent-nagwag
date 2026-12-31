@@ -284,6 +284,9 @@ or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-ph
 plain photo opens, and the chat's start says "This model can't point at things on a photo." Of the models that come with
 the program only `anthropic` does this; `sonnet` ships without.
 
+It keeps looking while you wait for an answer or for your own yes to a question, so you can hear of somebody right after
+it. What it tells you never answers that question for you.
+
 While somebody stays and the sensors keep noticing, it looks again as soon as it's done with the last photo. When
 three photos in a row that it took by itself show nobody and nothing new, it waits a little before the next, at most
 `Awake:LongestPause`, which is ten seconds as it comes. Whatever moves is looked at at once all the same. When

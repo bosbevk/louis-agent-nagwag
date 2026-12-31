@@ -53,6 +53,9 @@ internal sealed class ModelStandIn : IDisposable
     /// <summary>The model it says it runs, in the way of llama's server; blank, it doesn't say.</summary>
     public string Running { get; init; } = "";
 
+    /// <summary>What the answer to a request waits for, by its body; nothing until a test holds one back.</summary>
+    public Func<string, Task> BeforeAnswer { get; init; } = _ => Task.CompletedTask;
+
     /// <summary>A price table with this one model in it.</summary>
     public static string TableOf(string model) => $$"""
         {"models":{"{{model}}":
@@ -69,7 +72,8 @@ internal sealed class ModelStandIn : IDisposable
         {
             try
             {
-                Answer(await _listener.GetContextAsync());
+                // Not awaited, so one answer that is held back holds back no other.
+                _ = AnswerAsync(await _listener.GetContextAsync());
             }
             catch (Exception) when (!_listener.IsListening)
             {
@@ -79,7 +83,7 @@ internal sealed class ModelStandIn : IDisposable
     }
 
     /// <summary>Keeps the request and answers it.</summary>
-    private void Answer(HttpListenerContext context)
+    private async Task AnswerAsync(HttpListenerContext context)
     {
         var path = context.Request.Url!.AbsolutePath;
         _asked.Enqueue(path);
@@ -87,8 +91,9 @@ internal sealed class ModelStandIn : IDisposable
         _keys.Enqueue(headers["x-api-key"] ?? headers["Authorization"] ?? "");
         string asked;
         using (var sent = new StreamReader(context.Request.InputStream, Encoding.UTF8))
-            asked = sent.ReadToEnd();
+            asked = await sent.ReadToEndAsync();
         _bodies.Enqueue(asked);
+        await BeforeAnswer(asked);
 
         var (type, body) = path switch
         {

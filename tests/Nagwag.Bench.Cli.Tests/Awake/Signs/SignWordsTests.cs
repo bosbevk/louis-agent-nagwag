@@ -111,7 +111,7 @@ public sealed class SignWordsTests
     {
         var notes = new WatchNotes(Clock);
         var said = new List<string>();
-        var host = new AwakeHost(null!, new ChatPause(), (_, _, _) => { }, _ => { }, said.Add, Clock, notes);
+        var host = new AwakeHost(null!, (_, _, _) => { }, _ => { }, said.Add, Clock, notes);
 
         host.TellSign(Man);
 
@@ -132,8 +132,7 @@ public sealed class SignWordsTests
     public void SinglePhotos_AreTold(StreamTrouble why, string begins)
     {
         var said = new List<string>();
-        var host = new AwakeHost(null!, new ChatPause(), (_, _, _) => { }, said.Add, _ => { }, Clock,
-            new WatchNotes(Clock));
+        var host = new AwakeHost(null!, (_, _, _) => { }, said.Add, _ => { }, Clock, new WatchNotes(Clock));
 
         host.TellSingles(why);
 

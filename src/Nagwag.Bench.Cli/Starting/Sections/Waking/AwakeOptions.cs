@@ -25,6 +25,11 @@ public sealed record AwakeOptions
     /// </summary>
     private static IReadOnlyList<string> HeldByTheProvider { get; } = ["DayDollars", "DayLooks", "TurnDollars"];
 
+    /// <summary>
+    /// Every name a person's own file may still hold that sets nothing. The watch waits for nobody in the chat.
+    /// </summary>
+    private static IReadOnlyList<string> SetNothing { get; } = [.. HeldByTheProvider, "WaitForPerson"];
+
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
@@ -42,9 +47,6 @@ public sealed record AwakeOptions
 
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
-
-    /// <summary>The longest a turn waits for a person who is busy in the chat.</summary>
-    public TimeSpan WaitForPerson { get; init; } = WakeLimits.Default.WaitForPerson;
 
     /// <summary>The longest one turn may take.</summary>
     public TimeSpan TurnTime { get; init; } = WakeLimits.Default.TurnTime;
@@ -114,8 +116,6 @@ public sealed record AwakeOptions
             WakeLimits.StillTryingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
-        SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
-            WakeLimits.WaitForPersonRange),
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
         SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
             WakeLimits.WordsWithinRange),
@@ -146,7 +146,7 @@ public sealed record AwakeOptions
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static AwakeOptions ReadFrom(IConfiguration settings, TimeSpan onePicture)
     {
-        var options = SettingsSection.Read(settings, Section, Rules, HeldByTheProvider);
+        var options = SettingsSection.Read(settings, Section, Rules, SetNothing);
         RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
             $"{Section}:{nameof(NextLookAfter)}");
         // In a turn shorter than this a slow reading would never come to its end, and nothing would be told of it.
@@ -190,7 +190,6 @@ public sealed record AwakeOptions
         ReadVisitActions = ReadVisitActions,
         FastPhotos = FastPhotos,
         VisitOverAfter = VisitOverAfter,
-        WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         WordsWithin = WordsWithin,
         Thinking = AgentChoice.ReasoningOf(Thinking),

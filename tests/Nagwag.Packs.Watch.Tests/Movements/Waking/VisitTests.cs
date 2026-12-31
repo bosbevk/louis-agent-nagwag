@@ -118,16 +118,14 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// Looks back to back never run into an answer the person waits for: none begins while they are busy, and one
-    /// does as soon as they are free. A look that finds nothing new tells nothing and keeps no photo, so the photo
-    /// they were offered stays the newest.
+    /// Of looks back to back, one that finds nothing new tells nothing and keeps no photo, so the photo the person was
+    /// offered stays the newest.
     /// </summary>
     [Test]
-    public async Task LooksBackToBack_LeaveThePersonTheirTurn_AndTheirPhoto()
+    public async Task LooksBackToBack_LeaveThePersonTheirPhoto()
     {
         await using var rig = new AwakeRig();
         var room = new SemaphoreSlim(0);
-        var free = new TaskCompletionSource<bool>();
         rig.Model = async (call, stop) =>
         {
             await room.WaitAsync(stop);
@@ -137,18 +135,12 @@ public sealed class VisitTests
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
         await rig.UntilAsync(() => rig.Calls.Count == 1, "The first turn");
-        rig.Person = _ => free.Task;
         room.Release();
-        await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first turn's end");
-        await Task.Delay(TimeSpan.FromMilliseconds(100));
-        var whileBusy = rig.Calls.Count;
-        rig.Person = _ => Task.FromResult(true);
-        free.SetResult(true);
-        await rig.UntilAsync(() => rig.Calls.Count == 2, "A look once they are free");
+        await rig.UntilAsync(() => rig.Calls.Count == 2, "The next look");
         room.Release();
         await rig.UntilAsync(() => rig.Calls.Count == 3, "The one after");
 
-        Assert.That((whileBusy, rig.Told.Count, rig.Offered.Count, rig.Shown.Count), Is.EqualTo((1, 1, 1, 0)));
+        Assert.That((rig.Told.Count, rig.Offered.Count, rig.Shown.Count), Is.EqualTo((1, 1, 0)));
     }
 
     /// <summary>What moves while a turn runs waits, and the next turn is told of all of it.</summary>

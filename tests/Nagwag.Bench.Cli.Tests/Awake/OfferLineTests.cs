@@ -83,8 +83,7 @@ public sealed class OfferLineTests
     public async Task AfterTenLines_TheQuestionStoodOnce_AndAYesMeansTheTenthsPhoto()
     {
         await using var rig = new ToldLinesRig();
-        var host = new AwakeHost(null!, new ChatPause(), rig.Told.Say, _ => { }, _ => { }, rig.Clock,
-            new WatchNotes(rig.Clock));
+        var host = new AwakeHost(null!, rig.Told.Say, _ => { }, _ => { }, rig.Clock, new WatchNotes(rig.Clock));
         var photos = Enumerable.Range(1, 10).Select(_ => Guid.NewGuid()).ToList();
 
         foreach (var (at, photo) in photos.Index())
