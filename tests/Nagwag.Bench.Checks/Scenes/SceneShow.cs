@@ -1,4 +1,5 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Config.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Checks.Messages.Holes.Scenes;
 using Nagwag.Bench.Checks.Messages.Scenes;
@@ -38,7 +39,7 @@ public static class SceneShow
     /// <summary>The request, word for word, with the tool's own description of itself at the end.</summary>
     private static string Tell(IReadOnlyList<ChatMessage> messages)
     {
-        var tool = SceneRequest.OptionsWith(ReasoningEffort.None).Tools!.OfType<AIFunction>().Single();
+        var tool = SceneRequest.OptionsWith(ThinkingEffort.Off).Tools!.OfType<AIFunction>().Single();
         return string.Join("\n\n",
         [
             .. messages.Select(message => $"[{message.Role}]\n{message.Text}"),

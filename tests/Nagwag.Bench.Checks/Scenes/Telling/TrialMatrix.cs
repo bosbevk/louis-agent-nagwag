@@ -13,8 +13,6 @@ public static class TrialMatrix
     /// <summary>How wide a column is.</summary>
     private const int Width = 9;
 
-    private static readonly AskedForm[] Alone = [AskedForm.Text, AskedForm.Json, AskedForm.Svg];
-
     /// <summary>The tables, from the trials kept in this folder.</summary>
     public static string Tell(SceneModel asked, string folder)
     {
@@ -36,9 +34,9 @@ public static class TrialMatrix
         string TellTable(SceneMatrixText measure, Func<FormTallyHoles, string> read) => string.Join('\n',
         [
             MessageText.Format(measure),
-            TellRow("", Alone.Select(second => $"{second.Name} ")),
-            .. Alone.Select(first => TellRow(first.Name,
-                Alone.Select(second => cells[NameOf(first, second)].Tell(read))))
+            TellRow("", AskedForm.Alone.Select(second => $"{second.Name} ")),
+            .. AskedForm.Alone.Select(first => TellRow(first.Name,
+                AskedForm.Alone.Select(second => cells[NameOf(first, second)].Tell(read))))
         ]);
     }
 

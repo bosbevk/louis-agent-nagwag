@@ -49,6 +49,10 @@ public enum ChecksUserText
             any two of text, json and svg will do, and the first one named stands first
             scenes and scenes count take two forms as their last word too
             it stops by itself once all its starts together have spent {ForPair}
+          dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json off
+            asks the 72 questions with that form alone and that effort, off, low, medium or high, in a file of its own
+            the model's usual effort isn't asked again, and scenes count json off sets both side by side
+            it stops at the same amount
           dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>
             plays the recording of that conversation's newest kept run back to the agent as it is now
             no model is asked, so it costs nothing and needs no key

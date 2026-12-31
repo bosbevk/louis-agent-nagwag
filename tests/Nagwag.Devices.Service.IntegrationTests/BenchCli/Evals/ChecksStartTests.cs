@@ -52,6 +52,7 @@ public class ChecksStartTests
     [TestCase("typed twice")]
     [TestCase("scenes now")]
     [TestCase("scenes ask qwen")]
+    [TestCase("scenes ask json low")]
     [TestCase("play move-9-degrees-left")]
     public async Task WithoutAWholeCommand_ItSaysHowToRunIt(string asked)
     {
@@ -70,7 +71,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>"));
             Assert.That(written, Does.Contain("-- scenes\n").And.Contain("-- scenes ask\n").And.Contain("spent $1\n")
                 .And.Contain("-- scenes ask gemma\n").And.Contain("-- scenes count,")
-                .And.Contain("-- scenes ask json+svg,"));
+                .And.Contain("-- scenes ask json+svg,").And.Contain("-- scenes ask json off\n"));
             Assert.That(written, Does.Contain("spent $0.04").And.Contain("spent $0.20"));
             Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03").And.Contain("spent $0.05"));
             Assert.That(written, Does.Contain("costs a little"));

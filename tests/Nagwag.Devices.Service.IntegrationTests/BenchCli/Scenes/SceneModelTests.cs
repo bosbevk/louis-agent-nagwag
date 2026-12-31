@@ -86,6 +86,8 @@ public sealed class SceneModelTests
     [TestCase("gemma text+svg", "trial-gemma-text-svg.jsonl", 72)]
     [TestCase("json+svg", "trial-json-svg.jsonl", 72)]
     [TestCase("gemma svg+json", "trial-gemma-svg-json.jsonl", 72)]
+    [TestCase("json off", "trial-json-off.jsonl", 72)]
+    [TestCase("gemma text low", "trial-gemma-text-low.jsonl", 72)]
     public void TheWordsTyped_ChooseTheTrial(string words, string file, int questions)
     {
         var (plan, asked) = TrialPlan.Find(words.Split(' ', StringSplitOptions.RemoveEmptyEntries))!.Value;

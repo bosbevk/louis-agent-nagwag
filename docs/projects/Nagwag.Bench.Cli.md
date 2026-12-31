@@ -2133,6 +2133,22 @@ right, the wrong endings, the maybes told as sure, the words, the seconds and th
 down and the second across, and where the two are the same it is that form alone. A dash was never asked, and a star is
 still short of answers.
 
+How much a model thinks first can be measured too. Name one form and then an effort: `off`, `low`, `medium` or `high`.
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json off
+```
+
+It asks the 72 questions of that form, with everything the same but the thinking, and stops at 75 requests or $0.05 as
+well. The effort means what it means in the program's settings: `off` is sent as the woken Manager's requests are with
+`Awake:Thinking` at `off`. The program asks a model that turns such a request down once more with `low`. The trial
+doesn't: it stops at the first one. The answers are in a file of their own, such as `trial-json-off.jsonl`. The model's
+usual effort, `low` for Haiku and `off` for Gemma, isn't taken here, since those answers are in the first trial's file.
+`scenes count json off` sets both side by side: the scenes right, the wrong endings, the maybes told as sure, the words,
+the seconds, the tokens written and the dollars.
+
 ### The lines typed into the real program
 
 The eval talks to the agent and never starts `Program.cs`, so it can't see what sits between your keyboard and the

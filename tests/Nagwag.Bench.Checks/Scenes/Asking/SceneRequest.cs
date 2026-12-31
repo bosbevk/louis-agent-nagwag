@@ -1,11 +1,13 @@
 using System.Reflection;
 using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Config.Choices;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Checks.Scenes.Written;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Sensing;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -22,13 +24,16 @@ public static class SceneRequest
 
     private static readonly AIFunction EndTool = MakeConclude();
 
-    /// <summary>How it is asked: with this much thinking, and with the real tool that ends a turn alone.</summary>
-    public static ChatOptions OptionsWith(ReasoningEffort effort) => new()
+    /// <summary>
+    /// How it is asked: with as much thinking as the program asks for when a setting says this, off too, and with the
+    /// real tool that ends a turn alone.
+    /// </summary>
+    public static ChatOptions OptionsWith(ThinkingEffort effort) => new()
     {
         MaxOutputTokens = MostTokensOut,
         Reasoning = new ReasoningOptions
         {
-            Effort = effort,
+            Effort = new AgentChoice { Effort = effort }.FindReasoning(),
             Output = ReasoningOutput.None
         },
         ToolMode = ChatToolMode.Auto,

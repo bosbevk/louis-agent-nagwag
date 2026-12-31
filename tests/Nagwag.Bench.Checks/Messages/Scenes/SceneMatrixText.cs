@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Checks.Messages.Holes.Scenes;
+using Nagwag.Bench.Checks.Messages.Holes.Scenes.Matrix;
 
 namespace Nagwag.Bench.Checks.Messages.Scenes;
 
-/// <summary>The words over the tables that set the forms of a scene side by side.</summary>
+/// <summary>The words over the tables that set the forms of a scene side by side, or two efforts.</summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum SceneMatrixText
 {
@@ -31,5 +32,15 @@ public enum SceneMatrixText
     Seconds,
 
     [Description("Dollars together")]
-    Usd
+    Usd,
+
+    [Description("{Model}, the scene as {Form} alone, by how much it thinks first")]
+    [Holes(typeof(EffortHeadingHoles))]
+    EffortHeading,
+
+    [Description("Answers, of 72")]
+    Answers,
+
+    [Description("Tokens out an answer")]
+    TokensOut
 }

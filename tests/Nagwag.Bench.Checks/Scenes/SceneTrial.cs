@@ -76,7 +76,8 @@ public sealed class SceneTrial(IChatClient model, SceneModel asked, TrialPlan pl
         {
             var before = spent.Records.Count;
             var began = Stopwatch.GetTimestamp();
-            var response = await model.GetResponseAsync(messages, SceneRequest.OptionsWith(asked.Effort), stopping);
+            var response = await model.GetResponseAsync(messages, SceneRequest.OptionsWith(plan.Effort ?? asked.Effort),
+                stopping);
             var answer = Read(ask, response, Stopwatch.GetElapsedTime(began), most,
                 spent.Records.Skip(before).LastOrDefault());
             kept.Add(new TrialLine(ask.Key, most, answer));

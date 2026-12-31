@@ -1,4 +1,4 @@
-using Microsoft.Extensions.AI;
+using LouisAgent.Core.Config.Choices;
 
 namespace Nagwag.Bench.Checks.Scenes;
 
@@ -6,17 +6,17 @@ namespace Nagwag.Bench.Checks.Scenes;
 /// <param name="Name">What it is called.</param>
 /// <param name="Profile">The profile of the command line's settings that asks it.</param>
 /// <param name="File">What the names of its trials' files begin with.</param>
-/// <param name="Effort">How much it thinks first.</param>
-public sealed record SceneModel(string Name, string Profile, string File, ReasoningEffort Effort)
+/// <param name="Effort">How much it usually thinks first.</param>
+public sealed record SceneModel(string Name, string Profile, string File, ThinkingEffort Effort)
 {
     /// <summary>Haiku, which costs money and thinks a little.</summary>
     public static SceneModel Haiku { get; } =
-        new("claude-haiku-5-5", "anthropic", "trial", ReasoningEffort.Low);
+        new("claude-haiku-5-5", "anthropic", "trial", ThinkingEffort.Low);
 
     /// <summary>
     /// The Gemma on this computer, which costs nothing. She doesn't think first, as when she is the Manager agent.
     /// </summary>
-    public static SceneModel Gemma { get; } = new("gemma-4-e4b", "gemma", "trial-gemma", ReasoningEffort.None)
+    public static SceneModel Gemma { get; } = new("gemma-4-e4b", "gemma", "trial-gemma", ThinkingEffort.Off)
     {
         IsLocal = true
     };

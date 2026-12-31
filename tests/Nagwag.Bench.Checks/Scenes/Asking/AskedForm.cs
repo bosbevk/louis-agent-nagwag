@@ -20,6 +20,9 @@ public sealed record AskedForm
     /// <summary>In all three.</summary>
     public static AskedForm All { get; } = new("all", SceneForm.Text, SceneForm.Json, SceneForm.Svg);
 
+    /// <summary>Each of them alone.</summary>
+    public static IReadOnlyList<AskedForm> Alone { get; } = [Text, Json, Svg];
+
     /// <summary>Any two of them, in both orders.</summary>
     public static IReadOnlyList<AskedForm> Pairs { get; } =
     [
