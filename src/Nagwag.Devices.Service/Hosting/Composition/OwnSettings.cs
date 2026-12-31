@@ -17,6 +17,7 @@ using Nagwag.Devices.Service.Presence.Driver;
 using Nagwag.Devices.Service.Presence.Wiring;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Settings.Connection;
+using Nagwag.Devices.Service.Settings.Feed;
 using Nagwag.Devices.Service.Settings.Logging;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.Settings.Stills;
@@ -41,6 +42,7 @@ internal static class OwnSettings
         new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
         {
             [CameraOptions.Section] = typeof(CameraOptions),
+            [CameraFeedOptions.Section] = typeof(CameraFeedOptions),
             [CameraStillOptions.Section] = typeof(CameraStillOptions),
             [CompositionOptions.Section] = typeof(CompositionOptions),
             [ConnectionOptions.Section] = typeof(ConnectionOptions),

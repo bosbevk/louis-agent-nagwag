@@ -167,7 +167,7 @@ public sealed class CameraDriver : ICamera, IQualifies, IProvesAgain, IReportsWa
         // A caller who gave up while the still was taken gets no picture, and nothing is noted of its time.
         cancellationToken.ThrowIfCancellationRequested();
         var after = _clock.GetUtcNow();
-        return new CameraFrame(still.Jpeg, _stamps.StampOf(still, before, after), still.Reading);
+        return still.ToFrame(_stamps.StampOf(still, before, after));
     }
 
     /// <summary>

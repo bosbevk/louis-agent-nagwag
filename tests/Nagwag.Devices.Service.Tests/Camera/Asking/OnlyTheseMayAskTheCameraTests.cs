@@ -3,6 +3,8 @@ using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Qualification;
 using Nagwag.Devices.Drivers.Camera;
 using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Feed;
 using Nagwag.Devices.Service.Camera;
 using Nagwag.Devices.Service.Camera.Trials;
 using Nagwag.Devices.Service.Control.Lights;
@@ -11,8 +13,10 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.Hosting.Fitting;
 using Nagwag.Devices.Service.Hosting.Fitting.Checking;
+using Nagwag.Devices.Service.Hosting.Fitting.Opening;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.Tests.Camera.Asking.CaughtCases;
+using Nagwag.Devices.Service.Tests.Camera.Asking.CaughtCases.Open;
 using Nagwag.Devices.Service.Tests.Scanning;
 using Nagwag.Devices.Service.Tools;
 
@@ -29,7 +33,8 @@ public sealed class OnlyTheseMayAskTheCameraTests
     private static readonly Type[] WaysToAPhoto =
     [
         typeof(ICamera), typeof(IProvesAgain), typeof(CameraDriver), typeof(ICameraHardware), typeof(CameraPictures),
-        typeof(SceneReads), typeof(CameraTrials), typeof(CameraTools)
+        typeof(SceneReads), typeof(CameraTrials), typeof(CameraTools), typeof(ICameraFeedPort), typeof(RpicamFeedPort),
+        typeof(ICameraFeed)
     ];
 
     /// <summary>
@@ -43,7 +48,7 @@ public sealed class OnlyTheseMayAskTheCameraTests
         typeof(HeadTools), typeof(HeadTurns), typeof(SceneReads), typeof(ControllerLights), typeof(PartCalls),
         typeof(CameraOptionsValidator), typeof(CameraKindValidator), typeof(MovementPhotoValidator),
         typeof(CameraInputs), typeof(CameraComposition), typeof(DeviceHostBuilder), typeof(FittedCamera),
-        typeof(FittedParts)
+        typeof(FittedFeed), typeof(FittedParts)
     ];
 
     /// <summary>
@@ -68,6 +73,7 @@ public sealed class OnlyTheseMayAskTheCameraTests
             Assert.That(found, Does.Contain(typeof(MakesACamera)), "a function that gives one");
             Assert.That(found, Does.Contain(typeof(KeepsACameraInALambda)), "what a lambda keeps");
             Assert.That(found, Does.Contain(typeof(ProvesAgain)), "being one itself");
+            Assert.That(found, Does.Contain(typeof(ReadsAnOpenCamera)), "an open camera's pictures");
             Assert.That(found, Has.No.Member(typeof(LogsForTheTrials)), "a logger");
         });
     }

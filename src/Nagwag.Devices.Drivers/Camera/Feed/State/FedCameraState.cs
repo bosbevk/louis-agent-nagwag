@@ -208,23 +208,26 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     private void Start(FeedRun run) => Task.Run(async () =>
     {
         var warmth = new PictureWarmth(heat, clock);
-        var failure = await _reader.ReadUntilItEndsAsync(picture => Take(run, warmth, picture),
+        var settled = new SettledPictures(clock);
+        var failure = await _reader.ReadUntilItEndsAsync(picture => Take(run, warmth, settled, picture),
             () => Check(run, warmth), run.Closing);
-        End(run, failure);
+        End(run, warmth, failure);
     });
 
     /// <summary>
     /// Every picture passes here, whether or not anyone waits. The heat hears it first and may end the run by it, and
     /// the one that opens the camera clears a loss. It answers whether the camera is open with it.
     /// </summary>
-    private bool Take(FeedRun run, PictureWarmth warmth, FeedPicture picture)
+    private bool Take(FeedRun run, PictureWarmth warmth, SettledPictures settled, FeedPicture picture)
     {
         lock (_gate)
         {
             if (KeepOrClose(run, warmth.Judge(picture.SensorCelsius)))
             {
                 // Only now, since a picture whose time is broken still said how warm the camera is.
-                bool isOpen = run.Take(picture, StillOf(picture));
+                var arrived = new ArrivedPicture(picture, StillOf(picture));
+                var givenOut = settled.Take(arrived);
+                bool isOpen = run.Take(settled.MarkUnlessSettled(arrived), givenOut);
                 if (isOpen) _lost = null;
                 return isOpen;
             }
@@ -280,14 +283,16 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
     }
 
     /// <summary>
-    /// Every run's end passes here, once its program is gone or can't be ended. An open camera that failed is a loss.
+    /// Every run's end passes here, once its program is gone or can't be ended. An open camera that failed is a loss,
+    /// and what it said of its warmth as it failed is judged before anybody may open it again.
     /// </summary>
-    private void End(FeedRun run, CaptureFailedException? failure)
+    private void End(FeedRun run, PictureWarmth warmth, CaptureFailedException? failure)
     {
         lock (_gate)
         {
             // What the reader met says more than that a caller waited too long.
             failure ??= run.Overdue;
+            if (failure is not null) warmth.JudgeFailure(failure);
 
             // An opening that failed leaves an older loss as it is, since the camera was never back.
             if (failure is not null && run.IsOpen) _lost = new CameraLoss(failure, clock.GetTimestamp());

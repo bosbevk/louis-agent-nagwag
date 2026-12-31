@@ -63,12 +63,12 @@ src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each 
                                # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its
                                # closing, with CameraCause, CaptureFailedException, CameraLoss, SeenProgram, and in
                                # Rpicam/ adapter RpicamCameraHardware, one child of rpicam-still for each still, its
-                               # metadata after it, bounded, ended or kept by ChildReaper, Running/ (CameraPrograms,
-                               # VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings, Arguments/StillArguments
-                               # and Arguments/SensorMode, child port IStillChild over ProcessStillChild, and in Output/
-                               # StderrTail, StillBytes, Output/CropReading, StillOutput, splitting at the JPEG's last
+                               # metadata after it, bounded; Children/ (ICameraChild, ChildReaper, which asks it to end or
+                               # kills it), Feed/ (RpicamFeedPort, one rpicam-vid kept open), Running/ (CameraPrograms,
+                               # VacancyCheck, ProgramWatch), RpicamLimits, FeedSettings, StillSettings, Arguments/, and in
+                               # Output/ StderrTail, StillBytes, CropReading, StillOutput, splitting at the JPEG's last
                                # end marker, and StillMetadata, reading time, lens, focus, its score and heat;
-                               # Camera/Feed/, on pretend hardware alone: FedCameraHardware, one still at rest, else one
+                               # Camera/Feed/, made with CameraFeed:KeepOpen: FedCameraHardware, one still at rest, else one
                                # program, checking itself every second, and one FeedReader, a caller given the first
                                # picture after its call or told it is busy; Camera/Hardware/Feed/, its port
                                # ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits; Camera/Heat/, how warm it may

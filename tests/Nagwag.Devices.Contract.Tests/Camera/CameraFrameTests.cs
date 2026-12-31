@@ -45,11 +45,12 @@ public class CameraFrameTests
     public void ACopyWithOtherBytes_KeepsItsTimeAndReading()
     {
         var reading = new PictureReading(2.6, FocusResult.Found, 9672);
-        var frame = new CameraFrame([0xFF, 0xD8, 0xFF, 0xD9], Taken, reading);
+        var frame = new CameraFrame([0xFF, 0xD8, 0xFF, 0xD9], Taken, reading) { IsLightUnsettled = true };
 
         var copy = frame.CopyWithJpeg([0xFF, 0xD8, 7, 0xFF, 0xD9]);
 
         Assert.That((copy.Jpeg.Length, copy.TakenAtUtc, copy.Reading), Is.EqualTo((5, Taken, reading)));
+        Assert.That(copy.IsLightUnsettled, Is.True);
     }
 
     /// <summary>The picture's bytes are handed out only to be read: no public member gives out an array.</summary>

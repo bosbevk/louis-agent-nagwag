@@ -35,6 +35,13 @@ public sealed record CameraFrame
     /// <summary>What the camera says of how it took it.</summary>
     public PictureReading Reading { get; }
 
+    /// <summary>
+    /// Whether the camera hadn't settled on the light yet, so the picture may be too dark or too bright. No reply to a
+    /// caller says it.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
     /// <summary>The same photo with other bytes, such as one with a strip under it.</summary>
-    public CameraFrame CopyWithJpeg(ReadOnlySpan<byte> jpeg) => new(jpeg, TakenAtUtc, Reading);
+    public CameraFrame CopyWithJpeg(ReadOnlySpan<byte> jpeg) =>
+        new(jpeg, TakenAtUtc, Reading) { IsLightUnsettled = IsLightUnsettled };
 }

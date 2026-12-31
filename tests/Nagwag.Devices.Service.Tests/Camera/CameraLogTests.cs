@@ -37,6 +37,7 @@ public sealed class CameraLogTests
         {
             [CameraCause.StartFailed] = (LogLevel.Warning, CameraMessage.StillStartFailed),
             [CameraCause.ExitFailed] = (LogLevel.Warning, CameraMessage.StillExitFailed),
+            [CameraCause.NoCameraMemory] = (LogLevel.Warning, CameraMessage.StillNoMemory),
             [CameraCause.HeldElsewhere] = (LogLevel.Warning, CameraMessage.CameraHeldElsewhere),
             [CameraCause.JpegInvalid] = (LogLevel.Warning, CameraMessage.StillNotWhole),
             [CameraCause.JpegOversized] = (LogLevel.Warning, CameraMessage.StillOversized),

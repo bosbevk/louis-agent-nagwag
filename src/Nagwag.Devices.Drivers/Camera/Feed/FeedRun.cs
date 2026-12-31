@@ -1,6 +1,6 @@
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
-using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed;
 
@@ -49,24 +49,33 @@ internal sealed class FeedRun
     }
 
     /// <summary>
-    /// Gives a good picture to everyone it counts for, and answers whether the camera is open with it, which it isn't
-    /// until one has counted for somebody.
+    /// Takes a good picture that has just come, with those whose light lets them go out now, and gives each caller the
+    /// first that counts for it. It answers whether the camera is open, which it isn't until one came that counts.
     /// </summary>
-    public bool Take(FeedPicture picture, CameraStill still)
+    public bool Take(ArrivedPicture arrived, IReadOnlyList<ArrivedPicture> givenOut)
     {
         if (IsClosing) return false;
 
-        var given = _waits.FindAll(wait => wait.Counts(picture));
-        bool opensNow = !IsOpen && given.Count > 0;
+        // The program is well once its picture comes, whatever the light, so the camera is open with that one.
+        bool opensNow = !IsOpen && _waits.Exists(wait => wait.Counts(arrived.Picture));
         IsOpen |= opensNow;
-        _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
 
-        foreach (var wait in given) wait.Give(still);
-        _waits.RemoveAll(given.Contains);
+        // A proof asks only whether the camera works, so it takes any picture. Everyone else gets one in good light.
+        GiveTo(wait => wait.Purpose is WaitPurpose.Proof, arrived);
+        foreach (var good in givenOut) GiveTo(_ => true, good);
 
         // This picture came too early for whoever is left. One who may open waits on an open camera from now on.
         if (opensNow) _waits.FindAll(wait => wait.MayOpen).ForEach(wait => wait.BeginLongestWait());
         return IsOpen;
+    }
+
+    /// <summary>Gives this picture to each of these callers it counts for, who then wait no longer.</summary>
+    private void GiveTo(Func<PictureWait, bool> isMeant, ArrivedPicture picture)
+    {
+        var given = _waits.FindAll(wait => isMeant(wait) && wait.Counts(picture.Picture));
+        _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
+        foreach (var wait in given) wait.Give(picture.Still);
+        _waits.RemoveAll(given.Contains);
     }
 
     /// <summary>

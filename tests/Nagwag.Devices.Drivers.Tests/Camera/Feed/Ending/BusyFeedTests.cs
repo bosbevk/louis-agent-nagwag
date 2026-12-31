@@ -117,6 +117,9 @@ public sealed class BusyFeedTests
         public bool HoldsAChild => false;
 
         /// <inheritdoc />
+        public Task EnsureVacantAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        /// <inheritdoc />
         public Task<ICameraFeed> OpenAsync(CancellationToken cancellationToken) => Task.FromResult<ICameraFeed>(this);
 
         /// <inheritdoc />
@@ -130,7 +133,7 @@ public sealed class BusyFeedTests
                 await _letGo.Task;
             }
 
-            return new FeedPicture([], clock.GetTimestamp()) { SensorCelsius = 40 };
+            return new FeedPicture([], clock.GetTimestamp()) { SensorCelsius = 40, HasLightSettled = true };
         }
 
         /// <inheritdoc />

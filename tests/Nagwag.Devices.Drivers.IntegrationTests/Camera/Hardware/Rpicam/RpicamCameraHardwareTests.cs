@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Children;
 using Nagwag.Devices.Drivers.IntegrationTests.Camera.Hardware.Rpicam.Running;
 using Nagwag.Devices.Drivers.ScriptedRpicamStill;
 
@@ -269,7 +270,7 @@ public sealed class RpicamCameraHardwareTests
     {
         string missing = Path.Combine(Path.GetTempPath(), $"nagwag-no-still-{Guid.NewGuid():N}");
         using var camera = new RpicamCameraHardware(Roomy, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(missing, arguments), () => null);
+            arguments => new ProcessCameraChild(missing, arguments), () => null);
 
         var failure = await FailureOfAsync(camera);
 
@@ -314,7 +315,7 @@ public sealed class RpicamCameraHardwareTests
     {
         Play(scenario);
         return new RpicamCameraHardware(settings, RpicamLimits.Provisional, TimeProvider.System,
-            arguments => new ProcessStillChild(StandInStill.ProgramFile, arguments), () => null);
+            arguments => new ProcessCameraChild(StandInStill.ProgramFile, arguments), () => null);
     }
 
     /// <summary>Names the scenario the next child plays.</summary>

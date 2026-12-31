@@ -18,6 +18,12 @@ public interface ICameraFeedPort
     bool HoldsAChild { get; }
 
     /// <summary>
+    /// Ends once no other camera program is in the way, which may take a bounded while when one is just finishing, or
+    /// throws a <see cref="CaptureFailedException"/> naming the one that is. It starts nothing.
+    /// </summary>
+    Task EnsureVacantAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Opens a new feed, which the caller owns and disposes; called off, it leaves no program. While a program that
     /// couldn't be ended is held it starts none, and throws a <see cref="CaptureFailedException"/> naming that.
     /// </summary>

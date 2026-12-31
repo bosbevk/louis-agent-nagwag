@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Hosting.Fitting;
+using Nagwag.Devices.Service.Hosting.Fitting.Opening;
 using Nagwag.Devices.Service.Hosting.Fitting.Warmth;
 using Nagwag.Devices.Service.Hosting.Qualification;
 using Nagwag.Devices.Service.Hosting.Stopping;
@@ -158,6 +159,9 @@ internal sealed class FittedParts(DeviceProfile profile)
         .. Fittings()
             .Select(fitting => fitting.DriverIn(services) is IQualifies driver
                 ? new QualifyingDriver(driver, fitting.Parts)
+                {
+                    OwnDeadline = driver is ICamera ? FittedFeed.ProofDeadlineIn(services) : null
+                }
                 : null)
             .OfType<QualifyingDriver>()
     ];

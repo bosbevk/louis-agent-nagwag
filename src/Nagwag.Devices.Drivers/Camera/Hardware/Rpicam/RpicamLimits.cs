@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
 
 /// <summary>
 /// The camera's limits, which no setting reaches: the heaviest still it will hold, what makes a still whole, how much
-/// of the utility's errors it keeps, how long a killed child may take to go, and the range each working number of a
-/// still may be tuned in.
+/// of the utility's errors it keeps, how long a program asked to end and a killed one may take to go, and the range
+/// each working number of a still may be tuned in.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 public sealed record RpicamLimits
@@ -38,9 +38,11 @@ public sealed record RpicamLimits
     // with a settle of 1 s, so a capture gets at least 4 s beyond its settle or its search, and never more than 30 s.
     // A settle is at least 500 ms, since the lens moves only as the camera starts and a picture taken sooner may catch
     // it on its way, and at most 3 s, the search for focus too. The lens focuses from 10 cm, 10 dioptres, to infinity.
+    // A program that can be asked to end reads the asking at its next picture and gets 3 s, until the bench has timed
+    // its endings.
     public static RpicamLimits Provisional { get; } = new(
         jpegCeilingBytes: 8 * 1024 * 1024, smallestJpegBytes: 1024, stderrKeptBytes: 16 * 1024,
-        reapBound: TimeSpan.FromSeconds(2), leftoverWait: TimeSpan.FromSeconds(5),
+        askBound: TimeSpan.FromSeconds(3), reapBound: TimeSpan.FromSeconds(2), leftoverWait: TimeSpan.FromSeconds(5),
         largestWidth: 4608, largestHeight: 2592,
         smallestJpegCapBytes: 64 * 1024, timeoutMargin: TimeSpan.FromSeconds(4),
         longestTimeout: TimeSpan.FromSeconds(30),
@@ -48,9 +50,10 @@ public sealed record RpicamLimits
         nearestLensDioptres: 10);
 
     /// <summary>Limits that hold together, or a refusal naming the one that doesn't.</summary>
-    public RpicamLimits(int jpegCeilingBytes, int smallestJpegBytes, int stderrKeptBytes, TimeSpan reapBound,
-        TimeSpan leftoverWait, int largestWidth, int largestHeight, int smallestJpegCapBytes, TimeSpan timeoutMargin,
-        TimeSpan longestTimeout, TimeSpan shortestSettle, TimeSpan longestSettle, double nearestLensDioptres)
+    public RpicamLimits(int jpegCeilingBytes, int smallestJpegBytes, int stderrKeptBytes, TimeSpan askBound,
+        TimeSpan reapBound, TimeSpan leftoverWait, int largestWidth, int largestHeight, int smallestJpegCapBytes,
+        TimeSpan timeoutMargin, TimeSpan longestTimeout, TimeSpan shortestSettle, TimeSpan longestSettle,
+        double nearestLensDioptres)
     {
         // A whole still holds at least its two markers, and the smallest cap leaves room for one, under the ceiling.
         if (smallestJpegBytes < JpegMarkerBytes) throw new ArgumentOutOfRangeException(nameof(smallestJpegBytes));
@@ -59,6 +62,7 @@ public sealed record RpicamLimits
         if (jpegCeilingBytes < smallestJpegCapBytes) throw new ArgumentOutOfRangeException(nameof(jpegCeilingBytes));
 
         if (stderrKeptBytes <= 0) throw new ArgumentOutOfRangeException(nameof(stderrKeptBytes));
+        if (askBound <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(askBound));
         if (reapBound <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(reapBound));
         if (leftoverWait <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(leftoverWait));
         if (largestWidth <= 0) throw new ArgumentOutOfRangeException(nameof(largestWidth));
@@ -77,6 +81,7 @@ public sealed record RpicamLimits
         JpegCeilingBytes = jpegCeilingBytes;
         SmallestJpegBytes = smallestJpegBytes;
         StderrKeptBytes = stderrKeptBytes;
+        AskBound = askBound;
         ReapBound = reapBound;
         LeftoverWait = leftoverWait;
         LargestWidth = largestWidth;
@@ -97,6 +102,9 @@ public sealed record RpicamLimits
 
     /// <summary>How much of the end of the utility's errors is kept; the rest is read and counted.</summary>
     public int StderrKeptBytes { get; }
+
+    /// <summary>How long a program that was asked to end may take to go before it is killed.</summary>
+    public TimeSpan AskBound { get; }
 
     /// <summary>How long a killed child may take to end before it counts as unreapable.</summary>
     public TimeSpan ReapBound { get; }
@@ -171,6 +179,18 @@ public sealed record RpicamLimits
     /// is still finishing, then what any capture allowed this long may take.
     /// </summary>
     public TimeSpan LongestFirstCapture(TimeSpan timeout) => LeftoverWait + LongestCapture(timeout);
+
+    /// <summary>
+    /// The longest the program of an open camera may take to go: the time it has once it was asked, then the time a
+    /// killed one may take.
+    /// </summary>
+    public TimeSpan LongestEnding => AskBound + ReapBound;
+
+    /// <summary>
+    /// The longest the first opening since our program started may hold its caller, closed again after it: the wait for
+    /// a camera program that is still finishing, an opening allowed this long, and the ending.
+    /// </summary>
+    public TimeSpan LongestFirstOpening(TimeSpan opening) => LeftoverWait + opening + LongestEnding;
 
     /// <summary>Whether a still may have a side this long: even, since the utility refuses an odd one.</summary>
     private static bool AllowsSide(int pixels, int largest) =>

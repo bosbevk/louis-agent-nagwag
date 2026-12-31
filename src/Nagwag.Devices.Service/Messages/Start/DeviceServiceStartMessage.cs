@@ -97,6 +97,11 @@ public enum DeviceServiceStartMessage
     UsualPicturesSearchBesideOpenCamera,
 
     [Description("""
+        CameraFeed:KeepOpen is on: the camera can be kept open, so its program may go on running between photos.
+        """)]
+    CameraKeptOpen,
+
+    [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
         reaches a house, so it did not start.

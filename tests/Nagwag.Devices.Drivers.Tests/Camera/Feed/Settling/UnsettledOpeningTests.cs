@@ -1,0 +1,167 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Drivers.Camera.Hardware;
+using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
+using Nagwag.Devices.Drivers.Camera.Heat;
+
+namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Settling;
+
+/// <summary>
+/// A camera that has just been opened gives its callers no picture until the light has settled, but it counts as open
+/// from its first, and a proof is content with that one.
+/// </summary>
+public sealed class UnsettledOpeningTests
+{
+    /// <summary>An opening waits for the first picture in settled light, and a proof that joined it doesn't.</summary>
+    [Test]
+    public async Task AnOpening_WaitsForTheLight_AndAProofDoesNot()
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.SetLight(hasSettled: false, light: 1);
+        var proof = bench.Hardware.ProveAsync(CancellationToken.None);
+
+        await bench.RunOnAsync(FeedBench.Pace);
+        var proved = await FeedBench.StillOfAsync(proof);
+        bool waited = await CameraBench.IsStillWaitingAsync(opening);
+        feed.SetLight(hasSettled: true, light: 1000);
+        await bench.RunOnAsync(FeedBench.Pace);
+        var still = await FeedBench.StillOfAsync(opening);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waited, Is.True, "the opening was given a picture in the wrong light");
+            Assert.That(still.IsLightUnsettled, Is.False);
+            Assert.That(still.SensorTimeUtc, Is.EqualTo(bench.Clock.GetUtcNow()));
+            Assert.That(proved.IsLightUnsettled, Is.True);
+            Assert.That(bench.Port.Openings, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A light that never settles gives the opening its picture 2 s after the first, marked, and nobody loses the
+    /// camera over it.
+    /// </summary>
+    [Test]
+    public async Task ALightThatNeverSettles_StillGivesAPicture_Marked()
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        (await bench.FeedAsync(1)).SetLight(hasSettled: false, light: 1);
+
+        await bench.RunOnAsync(TimeSpan.FromSeconds(2));
+        bool waited = await CameraBench.IsStillWaitingAsync(opening);
+        await bench.RunOnAsync(FeedBench.Pace);
+        var still = await FeedBench.StillOfAsync(opening);
+        var asked = bench.AskAsync();
+        await bench.RunOnAsync(FeedBench.Pace);
+
+        Assert.That(waited, Is.True, "it was given before the 2 s were over");
+        Assert.That(still.IsLightUnsettled, Is.True);
+        Assert.That((await FeedBench.StillOfAsync(asked)).IsLightUnsettled, Is.True);
+        Assert.That(bench.Hardware.Lost, Is.Null);
+    }
+
+    /// <summary>
+    /// The driver hands on whether the light had settled, so whoever asks it for a picture can tell a poor one.
+    /// </summary>
+    [Test]
+    public async Task TheDriversPicture_SaysWhetherTheLightHadSettled([Values] bool settles)
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        (await bench.FeedAsync(1)).SetLight(settles, light: 1);
+        var qualifying = bench.Driver.QualifyAsync(CancellationToken.None);
+        await bench.RunOnAsync(TimeSpan.FromSeconds(2));
+        await bench.RunOnAsync(FeedBench.Pace);
+        Assert.That(await CameraBench.OutcomeOfAsync(Task.WhenAll(opening, qualifying)), Is.Null, "it didn't open");
+
+        var asked = bench.Driver.CaptureAsync(PictureRequest.Usual, CancellationToken.None);
+        await bench.RunOnAsync(FeedBench.Pace);
+
+        Assert.That((await asked.WaitAsync(TimeSpan.FromSeconds(10))).IsLightUnsettled, Is.EqualTo(!settles));
+    }
+
+    /// <summary>
+    /// A picture in the wrong light goes to nobody, and still says how warm the camera is. One that is too hot closes
+    /// the camera as too hot at once, and not only once the light has settled.
+    /// </summary>
+    [Test]
+    public async Task APictureThatIsTooHot_ClosesTheCamera_ThoughItsLightNeverSettled()
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.SetLight(hasSettled: false, light: 1);
+        feed.SetSensorCelsius(60);
+
+        bench.Clock.Advance(FeedBench.Pace);
+
+        Assert.That(await CameraBench.OutcomeOfAsync(opening), CameraBench.FailedAsTheModule(PartReason.Overheated));
+        Assert.That(bench.Heat.JudgeNow(), Is.EqualTo(HeatStage.Stopped));
+    }
+
+    /// <summary>
+    /// A camera that goes quiet while its light still settles is found within the short time of an open camera, never
+    /// the long one of an opening.
+    /// </summary>
+    [Test]
+    public async Task ACameraThatGoesQuietWhileItSettles_IsFoundSoon()
+    {
+        var bench = new FeedBench();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.SetLight(hasSettled: false, light: 1);
+        await bench.RunOnAsync(FeedBench.Pace);
+        feed.GoQuiet();
+
+        bench.Clock.Advance(FeedLimits.Provisional.LongestQuiet);
+
+        Assert.That(await FeedBench.CauseOfAsync(opening), Is.EqualTo(CameraCause.TimedOut));
+        Assert.That(bench.Port.Programs, Is.Zero);
+    }
+
+    /// <summary>
+    /// The look for another camera program takes nothing from the opening's own time, and what it finds fails the
+    /// opening with nothing started.
+    /// </summary>
+    [Test]
+    public async Task TheLookForAnotherProgram_IsNoPartOfTheOpeningsTime([Values] bool somebodyIsThere)
+    {
+        var bench = new FeedBench();
+        bench.Port.HoldTheLook();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        await FeedBench.AssertComesAsync(bench.Port.LookReached, "nobody looked");
+
+        bench.Clock.Advance(FeedLimits.Provisional.LongestOpening);
+        bool waited = await CameraBench.IsStillWaitingAsync(opening);
+        bench.Port.EndTheLook(somebodyIsThere ? new CaptureFailedException(CameraCause.HeldElsewhere) : null);
+
+        Assert.That(waited, Is.True, "the look was counted in the opening's time");
+        if (somebodyIsThere)
+        {
+            Assert.That(await FeedBench.CauseOfAsync(opening), Is.EqualTo(CameraCause.HeldElsewhere));
+            Assert.That(bench.Port.Openings, Is.Zero);
+            return;
+        }
+
+        await bench.FinishOpeningAsync(opening, opening: 1);
+    }
+
+    /// <summary>A camera that is closed while somebody still looks opens nothing, and the closing comes back.</summary>
+    [Test]
+    public async Task ACameraStoppedDuringTheLook_OpensNothing()
+    {
+        var bench = new FeedBench();
+        bench.Port.HoldTheLook();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        await FeedBench.AssertComesAsync(bench.Port.LookReached, "nobody looked");
+
+        var stopping = bench.Hardware.StopAsync();
+
+        Assert.That(await CameraBench.OutcomeOfAsync(stopping), Is.Null);
+        Assert.That(await CameraBench.OutcomeOfAsync(opening), Is.TypeOf<InvalidOperationException>());
+        Assert.That(bench.Port.Openings, Is.Zero);
+    }
+}

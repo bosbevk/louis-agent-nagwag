@@ -21,6 +21,9 @@ public enum CameraMessage
     [Description("A still failed: the program that takes it ended with a failure.")]
     StillExitFailed,
 
+    [Description("A still failed: the board had too little memory free for the camera's pictures.")]
+    StillNoMemory,
+
     [Description("A still failed: another process on the board holds the camera.")]
     CameraHeldElsewhere,
 

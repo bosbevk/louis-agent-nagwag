@@ -333,12 +333,14 @@ a number the watch read, at most 32 seconds old and with its own time, when a re
 switch and the log only for a factory, so a device given a camera as it is never has the board's.
 
 The hardware is an `RpicamCameraHardware`, on the still's checked numbers from `CameraStill` and the camera's own
-`RpicamLimits`. Making it starts no program; the first still, at the start's qualification, does. The container made it,
-so the container lets it go. It reads the still's settings alone, never the ranges under `Camera`, whose check needs the
-very camera being made. `WithCameraHardware`, internal, lets a test give the pretend
-hardware instead, and every test that starts a real camera gives it. The program fits the factory only under
-`Composition:Camera=Real`, which needs `Composition:Head` at `None`. The ranges under `Camera` aren't used then, since
-nothing turns.
+`RpicamLimits`. With `CameraFeed:KeepOpen` on it is a `FedCameraHardware` instead, a camera that can be kept open, over
+that same `RpicamCameraHardware` and one `RpicamFeedPort`. `FittedFeed` makes each once, the container lets both go, and
+the driver's watch is given that camera's own record of its heat. Making it starts no program; the first still, at the
+start's qualification, does. The container made it, so the container lets it go. It reads the still's settings alone,
+never the ranges under `Camera`, whose check needs the very camera being made. `WithCameraHardware`, internal, lets a
+test give the pretend hardware instead, and every test that starts a real camera gives it. The program fits the factory
+only under `Composition:Camera=Real`, which needs `Composition:Head` at `None`. The ranges under `Camera` aren't used
+then, since nothing turns.
 
 The service holds the lights' driver as the lights and as a driver to qualify, and nothing more. It never names the
 driver's recommissioning, `IRecommissions`, which is a person's job after looking at the hardware, and it never calls
@@ -2210,15 +2212,17 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Hosting/Composition/HeadSource.cs` | What the camera sits on: a pretend head that turns, `Pretend` (wire `pretend`), the default, or `None` (wire `none`), an Eye without motors |
 | `Hosting/Composition/CompositionOptions.cs` | The `Composition` section, one `DriverSource` for each driver, today `Camera` and `Presence`, and `Head`, a `HeadSource`; `ToProfile()`, the kind of device those choices make; `From(configuration)` binds it strictly, so an unknown word or a blank one stops the composition, naming the key, as does the real camera with a pretend head, asked for or left out, and so does a null, a key nothing takes, a value nothing can read or one value where a group belongs in any section `OwnSettings` holds |
 | `Hosting/Composition/DeviceWebHost.cs` | `CreateBuilder(args)`, .NET's web host builder with its settings files read once and never followed: .NET's own switch for that goes in as the last argument, so no argument or variable undoes it, and a last argument that has no value is left out first, as .NET itself would |
-| `Hosting/Composition/OwnSettings.cs` | `Sections`, the sixteen sections of the service's own, each with the options type it fills, where a null, a key nothing takes, a value nothing can read or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those, then a log queue that is no number or has no room for a line, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those alone, which the composition asks before it reads its choices; each refusal names the key and never the value |
+| `Hosting/Composition/OwnSettings.cs` | `Sections`, the seventeen sections of the service's own, each with the options type it fills, where a null, a key nothing takes, a value nothing can read or one value where a group belongs stops the start, the bench's left out since a switch nobody can read is off; `Check(configuration)`, which the builder asks before it builds anything and which refuses a setting that would give the service an address, then those, then a log queue that is no number or has no room for a line, and then a blank `CameraStill:Mounting`; and `RefuseNullsAndUnknowns(configuration)`, those alone, which the composition asks before it reads its choices; each refusal names the key and never the value |
 | `Hosting/DeviceHostBuilder.cs` | `Create` with the profile, or, internal, with the profile the settings' own choices make, which it hands back, `WithCamera`, given a camera as it is or a factory given a `CameraInputs`, `WithPresenceSensor`, given a sensor as it is or a factory given a `PresenceInputs` over the lines and port the wiring settings name, `WithThermalSensor`, `WithSpeaker`, `WithInfraredLights` with its factory, given a `LightsInputs`, `Build`, and `WithWebHost`, `WithHistoryWriter`, `WithCameraHardware`, `WithPresenceLines` and `WithRadarPort` for the tests alone, the program's own being the `RpicamCameraHardware` `FittedCamera` makes, `GpioLines.Create` and a `SerialRadarPort`, and `WithComposition`, internal, which holds the composition and never puts it in the container, and `Configuration`, internal, the settings the service will run with, for the tests: each `With` hands its part to `FittedParts`; then a part or a capability the profile needs and wasn't given refused, a camera given no event flow, and any real driver, made or given as it is, beside any flow but `PretendEventFlow`, the web host changes, then the setting check, `OwnSettings.Check`, Kestrel given no settings to read, the two loopback addresses on the port `Connection:Port` gives, the device's id as a checked option, MCP, a hosted part's failure stopping the service, a full log dropping its lines, the camera's state, the presence lines by a factory, made only when a real presence driver asks, the fitted parts registered with the composition's pretend parts, or none, both gates by `CallGates`, then the host filter's three names, `StartupGate` first and `OriginGuard` in front of `/mcp` |
 | `Hosting/FittedParts.cs` | The parts fitted to a device of one profile, whose `CameraParts` say what its camera answers for, read from `Fittings`, the one list of each driver given with its parts, which the health's sources are read from too; each `Fit` keeping its driver, and the camera, the presence sensor and the lights kept with the driver's own type beside a `ServiceDescriptor`, its instance form for one given as it is, which the container never lets go, and its factory form for one the container makes and lets go; `FitEventFlow`, `CameraLacksEventFlow`, `FlowIsPretend`, `HasARealMotor`, whether any real driver given answers for the head, by `TurnsAHead(driver, parts)`, `TryFindRealPartsBesideAnotherFlow`, which names the parts of every driver whose type is from the drivers' project, the `InfraredLightsDriver` alone let off, on any flow but `PretendEventFlow`, and `Register`: for a camera `FittedCamera`, and for the sensors `FittedSensors`; for a speaker `FittedSpeaker`; and the health register with each driver given paired with its parts, the frame store among them, and the register's own logger, the part calls, handed the camera when it is an `IProvesAgain`, and the health's resource, made by a factory with the pretend parts `Register` is given and the `PictureSwitch`'s state, each resource put in the server's list by `AddResource`; for the lights `FittedLights`, with their settings, the `ProtectionLog`, the driver the factory makes, their turn and their tool; and the start's qualification of every driver given that is an `IQualifies`, with its checked deadline, the lights' inhibit, and, through `StoppingIn`, every driver given that is an `IStops` handed to the orderly stop |
 | `Hosting/DeviceHost.cs` | Starts the service, reads back the addresses it listens on, and if they're loopback only logs its pretend parts at Information when its builder was given a composition, says that a device without motors offers no turning, warns of the bench's picture switch when it is on, is set on but opens nothing, or can't be read, each way by its own message from `WarningOf(state)`, warns when a caller's photos are set to look for focus, or that the setting does nothing beside a camera that can be kept open, names the settings that aren't at their default at Information, then qualifies its drivers, its token tied to the program's stop, and then opens the startup gate, its run listening for a closed window through `ClosedWindow` and ending with `OrderlyStop` after the host's stop, failed or not, and then throwing the host's failure and the stop's; otherwise asserts the lights' inhibit, then stops it, whether or not its caller still waits, a failing inhibit or stop beneath the refusal |
 | `Hosting/Qualification/` | `StartupQualification`, every `QualifyingDriver` side by side through `PartCalls` within its deadline on the device's clock, one that misses it cancelled and kept until its attempt ends, logged once abandoned and once ended, with `AbandonedEndedAsync`; one that misses it or breaks left out, a camera that is an `IProvesAgain` told and marked down until a trial, the presence sensors marked down until they read well, any other driver's parts held, as `driver_timed_out` or `no_response`, and lights left out or down by their own fault held dark through `LightsInhibit`; `QualificationOptions`, the `Qualification:Deadline`, and its validator, by `WaitLimits` |
 | `Hosting/Fitting/FittedCamera.cs` | What the camera brings once fitted: its range, its still's numbers and the controller's numbers as checked options, the frame store, the address, the frame resource and the camera's tools, `HeadTools` among them only on a profile that turns, then its flow, the closed requests, the ledger for its area, the queue, the actions, and, on a profile that turns, the head's turns, the sweep and Recovery's return, the ongoing work, the sampler and the controller, and `CameraTrials`, handed the camera when `ProvingIn` finds it is an `IProvesAgain`, and `WarmthIn`, the camera when it is an `IReportsWarmth`, each tool and resource put in the server's list by `FittedParts.AddTools` and `AddResource`; and, for a camera the container makes, what its driver is made with, `InputsIn`: the board's `RpicamCameraHardware` and `SysfsCameraPower` unless a test gave its own, the device's one `PiTemperatureReader`, the `CameraLog` and the clock, with the check of its three deadlines |
+| `Hosting/Fitting/Opening/FittedFeed.cs` | The board's camera as `CameraFeed` wants it: single photos alone, or a `FedCameraHardware` over the same camera and one `RpicamFeedPort`; `ProofDeadlineIn` and `TrialDeadlineIn`, how long it may take to prove itself, the second as a `TrialDeadline` |
 | `Hosting/Fitting/Checking/CameraKindValidator.cs` | One of `Checking/`'s three checks of whether the fitted camera suits the rest of the device: checks, as the service starts, that a device set up without motors has a camera whose reach is fixed, and one set up to turn a camera whose reach isn't, or the start is refused, each way in words of its own |
 | `Hosting/Fitting/CallGates.cs` | Puts the tool gate as MCP's filter on every tool call and the read gate as its filter on every resource read, and picks the permissions the tool gate decides by: `CallPermissions.Camera`, or its copy with a picture let in in Watching when `PictureSwitch` is on for these settings and parts; it registers that switch, so the health and the start's log go by the same one |
 | `Hosting/Fitting/Checking/RealCameraDeadlinesValidator.cs` | Checks, for a real camera alone, that `Camera:CaptureDeadline` is longer than the longest of its warm still, its cold one and one that looks for focus may take and `Qualification:Deadline` longer than its cold one, each with the time a killed program may take to go, `RpicamLimits.LongestCapture`, and the cold one with the wait for an older camera program too, `RpicamLimits.LongestFirstCapture`, and before that the wait for the heat watch's first round, `HeatLimits.FirstRoundDeadline`, or the start is refused naming both settings; and that `OrderlyStop:Deadline` is longer than the longest of the three may take, by the same sum, with the end of the heat watch after it, `HeatLimits.WatchStopDeadline`, or the start is refused naming it |
+| `Hosting/Fitting/Checking/OpenCameraProofValidator.cs`, `Hosting/Fitting/Checking/OpenCameraStopValidator.cs` | For a real camera that can be kept open alone: `CameraFeed:OpeningDeadline` is longer than a whole proof, and `OrderlyStop:Deadline` longer than its program's ending with the heat watch's |
 | `Hosting/Fitting/Checking/MovementPhotoValidator.cs` | Refuses the start when the camera says it may keep its module open and the presence sensor isn't `PretendPresenceSensor`, whoever gave them; it is checked with the controller's numbers, and no setting switches it off |
 | `Hosting/Fitting/FittedSensors.cs` | What the sensors bring once fitted: the presence sensor's descriptor, with the `PresenceLog`, the one `PresenceLimits`, made from the `PresenceSensors` settings, that the start's checks read and the real driver is given, and those settings and the `PresenceWiring` ones with their checks as the service starts, under a pretend sensor too, and for either sensor `PresenceEvidence` and `SensorTools`, given the presence sensor the container holds, put in the server's list by `FittedParts.AddTools` |
 | `Hosting/Fitting/FittedStrip.cs` | What puts the strip under the camera's photos: a `FrameStrip` that tells the time in `Device:TimeZone`, and says "Pretend" for a pretend camera alone; an empty zone or one this computer doesn't know is told once in the log, and every photo then goes without |
@@ -2240,6 +2244,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `UsualPicturesSearchForFocus`, the service's alone, with `ToUsualPicture()`, the request a caller's photo is taken with, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
+| `Settings/Feed/CameraFeedOptions.cs` | Whether the real camera may be kept open, from the `CameraFeed` section, an option bound strictly: `KeepOpen`, off by default, `PicturesPerSecond` and `OpeningDeadline`; `ToSettings(still)`, as the driver takes them |
+| `Settings/Feed/CameraFeedOptionsValidator.cs` | Checks them by the open camera's own `FeedSettings`, a refusal naming the key, and a photo's size only when the camera is to be kept open |
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default; and `TimeZone`, the zone the camera hangs in, `Africa/Johannesburg` by default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
@@ -2322,7 +2328,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, another program at the camera told on one line with its name, cleaned and cut to 64 letters, its number and its memory in two looks, and an error once it is stuck, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, as a camera that stays on without its program is, the camera proving itself again information, and the rest a warning, a round of the heat's watch that broke among them, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
 | `Camera/CameraInputs.cs` | What a real camera's factory is given: the camera's hardware, the device's one `PiTemperatureReader`, the switch of the camera's power, the `CameraLog` and the device's clock; and `BuildWatch(heat)`, a watch over that heat for the driver |
-| `Camera/Trials/CameraTrials.cs` | The trials of a camera that failed or was stopped by its heat: a look every `Retries:CameraLookPeriod` once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `Camera:CaptureDeadline`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for the first of a streak that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
+| `Camera/Trials/CameraTrials.cs` | The trials of a camera that failed or was stopped by its heat: a look every `Retries:CameraLookPeriod` once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `LongestTrial`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for the first of a streak that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
+| `Camera/Trials/TrialDeadline.cs` | `Longest`, how long a trial may take: `CameraFeed:OpeningDeadline` for a camera that can stay open, `Camera:CaptureDeadline` for any other |
 | `Tools/SensorTools.cs` | `motion_get_presence` and `thermal_get_hotspots`, each served only when its sensor is given, with their titles, hints and descriptions, a call with no ticket thrown for the gate before the sensor is asked, each sensor asked through `PartCalls` on the call's token joined to its ticket's lease, presence within `Presence:ReadDeadline`, a reading that comes back after either ended dropped, each answering its record as structured content with its schema; presence as a `PresenceReply` from `PresenceEvidence`, each half kept only when its sensor is trusted from before the read to after it (ok and seen by its health check, with no change of trust between), and a half not kept named in `leftOut` |
 | `Tools/SpeechTools.cs` | `audio_speak`, its title and hints, and the descriptions of the tool and its `text` input with the set character limit. A call with no ticket throws for the gate. The tool checks the limits, then takes the turn under the call's ticket, each refusal `isError`. It asks the speaker at its set volume through `PartCalls`, with a token cancelled by the caller, the end of the state or the deadline, and frees the turn once the speaker is silent |
 | `Presence/PresenceEvidence.cs` | The one filter presence is read through, by the presence tool and the controller's sampler alike: `TrustNow()`, both sensors' trust taken before the read, and `KeepTrustedHalves(before, reading)`, which takes it again after, pairs each sensor's two by its part, never by their order, and keeps a half only when its sensor was trusted both times with the same trust version, each sensor not ok after the read named as the register holds it in `leftOut`, each unseen by its health check in `unseen`, and each whose version moved in `changedDuringRead` |
@@ -2574,6 +2581,24 @@ the same and no second one is taken. The start's own photo, a trial and every ph
 stay held, and the start warns once: that the Eye may notice less, or, beside an open camera, that the setting does
 nothing. Only Louis changes it, never while armed or in an event, since a photo that searches may be sharp on the wrong
 thing. A null, a blank or a word that is neither true nor false stops the start, naming the key.
+
+The `CameraFeed` section says whether the real camera may be kept open. As shipped `KeepOpen` is off, and then the
+camera takes its photos one by one and nothing here changes it. It is read once, so a change takes a restart. On, the
+start says in one line that the camera can be kept open, and it is refused beside the real sensors. The start's proof
+and each trial then open the camera and close it again, since nothing keeps it open yet. `PicturesPerSecond` is the pace
+of an open camera from its first picture to its last. A photo bigger than 2304 by 1296 can't be taken by an open camera,
+so it stops the start then.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `CameraFeed:KeepOpen` | `False` | Whether the real camera may be kept open between photos, `True` or `False` |
+| `CameraFeed:PicturesPerSecond` | `2` | How many pictures a second an open camera takes, from 2 to 10. The device still closes it when it is too warm |
+| `CameraFeed:OpeningDeadline` | `00:00:20` | How long a camera that can be kept open may take to prove itself, at the start and in a trial, longer than 19 seconds: 2 for the first reading of the Pi, 5 of waiting for an older camera program, 7 to open and 5 to end |
+
+Only the camera gets that longer time. Every other driver keeps `Qualification:Deadline`, and a caller's photo keeps
+`Camera:CaptureDeadline`. `OpenCameraProofValidator` holds the 19 seconds, and a cold single still with its waits too,
+since a camera too warm to open proves itself with one. `OpenCameraStopValidator` holds `OrderlyStop:Deadline` above the
+5 seconds an open camera's program may take to end and the 2 of the heat watch.
 
 Among those limits, each of a still's three times must be at least 4 seconds longer than its settle, or than its search
 for focus. A shorter one would kill a healthy photo at work, and such a kill may leave the camera stuck.
@@ -3078,84 +3103,84 @@ argument, variable or line of the file has a settings file followed, and that ev
 others. `PastedKeyTests` puts a made-up key in every setting that is checked, and holds that the refusal names the
 setting and that nothing said, a cause underneath included, repeats the key.
 
-`CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers,
-that every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read
-in any letter case, that a blank lens position is none, and that a misspelt key is refused by name.
-`UsualPictureFocusTests`, beside it, holds over the whole service that a caller's photo is held as shipped, that with the
-search on it looks for focus inside the usual time while the start's own stays held, that a photo that finds no focus is
-still given, that a camera that can be kept open is asked for held photos, what the start warns, and that a setting
-nobody can read stops it.
-`CameraStillOptionsValidatorTests` holds that
-each setting outside the camera's limits is refused naming its key, beside the defaults and full resolution, which pass;
-that a search time left as `null` in a settings file is read as none and refused; that a service of pretend parts refuses
-to start on a width too wide, a misspelt key, or a way of sitting that is a number, another word or blank, naming it, and
-starts on a good one; and that a still's setting written under `Camera` stops the start, naming it.
-`RealCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`, where the start's checks of the fitted camera are tested,
-holds a real camera's three deadlines, over the pretend camera hardware. A still given 8 seconds, warm, cold or looking
-for focus, which with what may come beside it only equals its deadline, refuses the start naming both settings, and one of
-7.999 starts. Under the capture's 10 that is 2 seconds to be cleaned up, for each of the three, the cold one also when the
-start and the stop have the time for it. Under the qualification's 17 the cold one has 7 seconds more beside it, 2 for the
-heat watch's first round and 5 for an older camera program. A start's deadline of 16 seconds with the shipped numbers is
-refused, its words written out in the test, and one the shortest step longer starts. A stop's deadline of 11
-seconds, which only equals the longest still's 7, the 2 to be cleaned up and the 2 for the heat watch to end,
-refuses the start naming its setting, its words written out in the test, and one the shortest step longer starts.
-One of 11.5 seconds is refused beside a still of 7.5, whichever of the three kinds that is. A pretend camera is let
-through with deadlines a real one is refused, and the numbers the program ships suit a real camera. The start's
-17 seconds and the stop's 12 are the same in the settings file as in the code.
+`CameraStillOptionsTests`, in `Settings/Stills/`, holds that with no key the camera's driver gets its own numbers, that
+every setting that driver has is one a key can set and reaches it as set, that the camera's way of sitting is read in
+any letter case, that a blank lens position is none, and that a misspelt key is refused by name.
+`UsualPictureFocusTests`, beside it, holds over the whole service that a caller's photo is held as shipped, that with
+the search on it looks for focus inside the usual time while the start's own stays held, that a photo that finds no
+focus is still given, that a camera that can be kept open is asked for held photos, what the start warns, and that a
+setting nobody can read stops it. `CameraFeedOptionsTests`, in `Settings/Feed/`, holds that the open camera is off as
+shipped, and what is refused of its settings. `OpenCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`, holds the sums
+above its deadline and the stop's, and `KeptOpenCameraTests`, in `Hosting/Fitting/Opening/`, that without the setting
+the Eye is put together as before, and that with it the start says so, opens the camera once and closes it, and refuses
+the real sensors. `CameraStillOptionsValidatorTests` holds that each setting outside the camera's limits is refused
+naming its key, beside the defaults and full resolution, which pass; that a search time left as `null` in a settings
+file is read as none and refused; that a service of pretend parts refuses to start on a width too wide, a misspelt key,
+or a way of sitting that is a number, another word or blank, naming it, and starts on a good one; and that a still's
+setting written under `Camera` stops the start, naming it. `RealCameraDeadlinesTests`, in `Hosting/Fitting/Checking/`,
+where the start's checks of the fitted camera are tested, holds a real camera's three deadlines, over the pretend camera
+hardware. A still given 8 seconds, warm, cold or looking for focus, which with what may come beside it only equals its
+deadline, refuses the start naming both settings, and one of 7.999 starts. Under the capture's 10 that is 2 seconds to
+be cleaned up, for each of the three, the cold one also when the start and the stop have the time for it. Under the
+qualification's 17 the cold one has 7 seconds more beside it, 2 for the heat watch's first round and 5 for an older
+camera program. A start's deadline of 16 seconds with the shipped numbers is refused, its words written out in the test,
+and one the shortest step longer starts. A stop's deadline of 11 seconds, which only equals the longest still's 7, the 2
+to be cleaned up and the 2 for the heat watch to end, refuses the start naming its setting, its words written out in the
+test, and one the shortest step longer starts. One of 11.5 seconds is refused beside a still of 7.5, whichever of the
+three kinds that is. A pretend camera is let through with deadlines a real one is refused, and the numbers the program
+ships suit a real camera. The start's 17 seconds and the stop's 12 are the same in the settings file as in the code.
 `MovementPhotoTests`, beside them, holds that real sensors and a camera that can stay open stop the start, however they
 came together: the driver made by the builder or handed in, one given in place of a camera of single stills, a camera
 that doesn't say, and sensors nobody knows. Each is refused in the same words, written out in the test, with no photo
-taken, no pin read and no port opened. The program's own real camera beside the real sensors passes, which is only built,
-never started, and so does a camera that can stay open beside the pretend sensors. The health tests, in `Health/`,
-hold the profile and the register on the pretend parts. `DeviceProfileTests` holds each part's policy, presence as the
-radar or the heat sensor, a profile leaving out a part refused, what a camera with no speaker or no presence is
-missing, and that the profile without motors differs in its head alone. `HealthRegisterTests` holds a new register
-waiting with each part as it was given,
-every part in order, every driver ok making the camera ready and
+taken, no pin read and no port opened. The program's own real camera beside the real sensors passes, which is only
+built, never started, and so does a camera that can stay open beside the pretend sensors. The health tests, in
+`Health/`, hold the profile and the register on the pretend parts. `DeviceProfileTests` holds each part's policy,
+presence as the radar or the heat sensor, a profile leaving out a part refused, what a camera with no speaker or no
+presence is missing, and that the profile without motors differs in its head alone. `HealthRegisterTests` holds a new
+register waiting with each part as it was given, every part in order, every driver ok making the camera ready and
 claiming nothing else, a failed radar beside a working heat sensor leaving it ready, and both presence parts failed, the
-speaker degraded or a part marked down before any check losing it. With every part of the camera given and ok, one
-part marked down loses it exactly when it is one of the four the camera requires, the camera module, the frame store,
-the head's position and the speaker, and leaves it ready for any other part. A part nobody answers for is never marked
-down, and an answer for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready
-says so once and answers the same revision, a required part marked down says lost with the next revision, and a refresh
-that changes nothing, or a radar lost while the heat sensor holds, says nothing. Its versions hold, over
-`HeldHealthDriver`, a driver whose every check waits until the test answers it: an ok that arrives after a mark-down
-can't undo it and says nothing more, a check begun after a mark-down brings the part back, and of two checks under way
-at once the later one's answer stands even when the earlier one answers last. While a check waits on its driver, or a
-listener is told of a change, another thread still reads the register at once. It holds held work: a new register holds
-none, held work is kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. A
-way of watching that fails is reported beside the parts' last health, which stays ok, while the device waits, until it
-sees them again; each part it can't see stands on its own, so one driver seen again leaves another unseen, and each kind
-is reported in its own order with its parts in the inventory's. `SaidReadinessTests`, in `Health/Saying/`, holds what
-the device says, in its report and as .NET's health alike. With neither sensor seen, by either way of watching, it
-waits, and it is ready again once they are. It waits too with one sensor down and the other unseen, and stays ready with
-one unseen and the other fine, or with the camera's module, the head, the speaker or the thermal sensor unseen. A device
-that lost its speaker says lost, whatever can't be seen. And while a sensors' check throws, or sampling is marked
-failing, nothing is announced, and a refresh still answers ready with the revision it had. `HealthRegisterTests` also
-asks the register about one need: it holds presence met while either sensor is ok and unmet with both down, naming each
-with its own reason, and a need never met by a speaker only degraded, nor by a part not checked yet, not fitted or not
-monitored. `PartDutyTests`, in `Health/Trust/`, sets every part degraded, one after the other, and finds that the
-camera's module alone does its job. `SlowedCameraTests`, beside it, puts a degraded camera in the whole service: an
-ordinary photo comes through MCP and the camera's health stays as it was, the controller's look at the light is
-answered, the Eye stays ready, and somebody who moves opens an event on the first reading, which drives, as when all is
-well. A camera that is unavailable loses the Eye and its photo is refused
-with its reason, a degraded motion sensor doesn't stand in for a radar that is gone, and a degraded radar isn't believed
-because the camera is let through. A mark-down answers whether it changed the part: the first does, the same
-again doesn't, another reason does, and a part not fitted or not monitored is never changed. `PartCallsTests` holds that
-a call that works answers what the driver answered and logs nothing, that a fault for the call's part marks it down with
-its code and reaches the caller as the same exception, and that the mark-down is logged once, the same fault again
-logging nothing, with the driver's words, a path, a line break and a forged line among them, on one line
-`DiagnosticText` cleaned. Words with a lot of chatter before their error keep the error, and a fault with no words is
-logged with its code alone. A cancellation or a refused argument
-marks nothing and logs nothing, through `RecordingLogger` as the register's own log, since the register logs what it
-marks down. A fault for another part marks nothing, logs nothing, and reaches the caller as a
-`MisnamedPartFaultException` holding the same fault, its message the line that names both. Asked straight, the register
-answers `OwnedByCall` for the call's part twice over, the second time with the part already down, and `NotInCall` for
-another part, its parts as they were. With a deadline, `PartCallsTests` holds that a presence read past it marks the
-radar and the heat sensor down as `driver_timed_out`, that a read refused while it runs marks them down too, that once
-it ends a check answering ok brings them back, that a fault the driver gives after its caller left still marks its part
-down, and that a call without a deadline, the lights' inhibit, still runs while a check of the lights is overdue. A
-camera that owes trials hears of a missed deadline before its part is marked, and hears nothing of a caller who gave up.
+speaker degraded or a part marked down before any check losing it. With every part of the camera given and ok, one part
+marked down loses it exactly when it is one of the four the camera requires, the camera module, the frame store, the
+head's position and the speaker, and leaves it ready for any other part. A part nobody answers for is never marked down,
+and an answer for a part not given is left out. Its announcements hold too: a refresh that makes the camera ready says
+so once and answers the same revision, a required part marked down says lost with the next revision, and a refresh that
+changes nothing, or a radar lost while the heat sensor holds, says nothing. Its versions hold, over `HeldHealthDriver`,
+a driver whose every check waits until the test answers it: an ok that arrives after a mark-down can't undo it and says
+nothing more, a check begun after a mark-down brings the part back, and of two checks under way at once the later one's
+answer stands even when the earlier one answers last. While a check waits on its driver, or a listener is told of a
+change, another thread still reads the register at once. It holds held work: a new register holds none, held work is
+kept apart from the parts and moves neither the readiness nor its revision, and cleared it is gone. A way of watching
+that fails is reported beside the parts' last health, which stays ok, while the device waits, until it sees them again;
+each part it can't see stands on its own, so one driver seen again leaves another unseen, and each kind is reported in
+its own order with its parts in the inventory's. `SaidReadinessTests`, in `Health/Saying/`, holds what the device says,
+in its report and as .NET's health alike. With neither sensor seen, by either way of watching, it waits, and it is ready
+again once they are. It waits too with one sensor down and the other unseen, and stays ready with one unseen and the
+other fine, or with the camera's module, the head, the speaker or the thermal sensor unseen. A device that lost its
+speaker says lost, whatever can't be seen. And while a sensors' check throws, or sampling is marked failing, nothing is
+announced, and a refresh still answers ready with the revision it had. `HealthRegisterTests` also asks the register
+about one need: it holds presence met while either sensor is ok and unmet with both down, naming each with its own
+reason, and a need never met by a speaker only degraded, nor by a part not checked yet, not fitted or not monitored.
+`PartDutyTests`, in `Health/Trust/`, sets every part degraded, one after the other, and finds that the camera's module
+alone does its job. `SlowedCameraTests`, beside it, puts a degraded camera in the whole service: an ordinary photo comes
+through MCP and the camera's health stays as it was, the controller's look at the light is answered, the Eye stays
+ready, and somebody who moves opens an event on the first reading, which drives, as when all is well. A camera that is
+unavailable loses the Eye and its photo is refused with its reason, a degraded motion sensor doesn't stand in for a
+radar that is gone, and a degraded radar isn't believed because the camera is let through. A mark-down answers whether
+it changed the part: the first does, the same again doesn't, another reason does, and a part not fitted or not monitored
+is never changed. `PartCallsTests` holds that a call that works answers what the driver answered and logs nothing, that
+a fault for the call's part marks it down with its code and reaches the caller as the same exception, and that the
+mark-down is logged once, the same fault again logging nothing, with the driver's words, a path, a line break and a
+forged line among them, on one line `DiagnosticText` cleaned. Words with a lot of chatter before their error keep the
+error, and a fault with no words is logged with its code alone. A cancellation or a refused argument marks nothing and
+logs nothing, through `RecordingLogger` as the register's own log, since the register logs what it marks down. A fault
+for another part marks nothing, logs nothing, and reaches the caller as a `MisnamedPartFaultException` holding the same
+fault, its message the line that names both. Asked straight, the register answers `OwnedByCall` for the call's part
+twice over, the second time with the part already down, and `NotInCall` for another part, its parts as they were. With a
+deadline, `PartCallsTests` holds that a presence read past it marks the radar and the heat sensor down as
+`driver_timed_out`, that a read refused while it runs marks them down too, that once it ends a check answering ok brings
+them back, that a fault the driver gives after its caller left still marks its part down, and that a call without a
+deadline, the lights' inhibit, still runs while a check of the lights is overdue. A camera that owes trials hears of a
+missed deadline before its part is marked, and hears nothing of a caller who gave up.
 
 The deadlines have tests of their own, in `Health/TimedOut/`, on a fake clock and over `DriverHold`, a gate a test holds
 a driver at, deaf to its token or blocking its thread. `OverdueCallsTests` holds that an answer within the deadline
