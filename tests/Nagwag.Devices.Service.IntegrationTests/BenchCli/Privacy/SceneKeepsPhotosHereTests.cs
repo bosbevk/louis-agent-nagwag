@@ -130,8 +130,8 @@ public class SceneKeepsPhotosHereTests
             Assert.That(manager.SelectMany(search.FindIn).Distinct(), Is.Empty);
             // A shape is drawn from circles and blocks alone, and no edge of a photo is told in numbers. The person's
             // background is set, and nothing of its outlines goes along.
-            Assert.That(manager.Select(Messages), Has.All.Not.Contains("<path").And.All.Not.Contains("643")
-                .And.All.Not.Contains("traced-wall").And.All.Not.Contains("M3 7"));
+            Assert.That(manager.Select(Messages).Select(LeaveOutBoundaries), Has.All.Not.Contains("<path")
+                .And.All.Not.Contains("643").And.All.Not.Contains("traced-wall").And.All.Not.Contains("M3 7"));
             foreach (var look in all.Except(manager))
                 Assert.That(search.FindIn(look).Select(found => found.Leak), Does.Contain(PhotoLeak.PictureBytes));
         });
@@ -146,6 +146,12 @@ public class SceneKeepsPhotosHereTests
 
     private static string Messages(KeptRequest request) => string.Join('\n', request.Parts
         .Where(part => part.Key.StartsWith("message ", StringComparison.Ordinal)).Select(part => part.Value));
+
+    /// <summary>
+    /// The messages without the 32 random letters and digits that mark each frame, which can hold any number by chance.
+    /// </summary>
+    private static string LeaveOutBoundaries(string messages) => string.Concat(messages.Split("boundary=\\\"")
+        .Select((part, at) => at == 0 ? part : part[part.IndexOf('\\', StringComparison.Ordinal)..]));
 
     /// <summary>The settings of the two Gemma icons, with these forms for the Manager's own profile.</summary>
     private static Dictionary<string, string?> Settings(bool gemmaManages, string forms)
