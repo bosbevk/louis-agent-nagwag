@@ -21,6 +21,7 @@ public class RecoveringSpotterTests
     private readonly ConcurrentQueue<(RecoveryNews What, Exception? Why)> _news = new();
     private readonly ConcurrentQueue<Func<CancellationToken, Task<ISpotter>>> _makes = new();
     private int _made;
+    private bool _hearerThrows;
 
     /// <summary>Starts each test with nothing told and nothing made.</summary>
     [SetUp]
@@ -29,6 +30,7 @@ public class RecoveringSpotterTests
         _news.Clear();
         _makes.Clear();
         _made = 0;
+        _hearerThrows = false;
     }
 
     /// <summary>With another one in its place it is a spotter like any other.</summary>
@@ -199,6 +201,26 @@ public class RecoveringSpotterTests
         Assert.That(inUse.Forgotten, Is.EqualTo(1));
     }
 
+    /// <summary>
+    /// Whoever hears the news may throw, a log on a full disk say. Each piece is still told, two at once too, and each
+    /// look still answers.
+    /// </summary>
+    [Test]
+    public async Task AHearerThatThrows_LosesNoNews_AndNoLook()
+    {
+        _hearerThrows = true;
+
+        var (spotter, _) = await GiveUpAsync();
+        var after = await LookAsync(spotter);
+
+        Assert.That(WhyNot(after), Is.EqualTo(SpotterFailure.GivenUp));
+        Assert.That(_news.Select(news => news.What), Is.EqualTo(new[]
+        {
+            RecoveryNews.Hung, RecoveryNews.Remade, RecoveryNews.Hung, RecoveryNews.Remade, RecoveryNews.Hung,
+            RecoveryNews.GivenUp
+        }));
+    }
+
     /// <summary>One look at a photo, by a caller who stays.</summary>
     private static Task<SpotterAnswer> LookAsync(ISpotter spotter) =>
         spotter.LookAsync(SpotterPhotos.Photo(1), CancellationToken.None);
@@ -210,8 +232,15 @@ public class RecoveringSpotterTests
     private static Task<ISpotter> Working() => Task.FromResult<ISpotter>(new HangingSpotter { Hangs = false });
 
     /// <summary>The spotter under test, which makes what the test lined up, in order.</summary>
-    private RecoveringSpotter Recovering(ISpotter first) =>
-        new(first, MakeNext, Longest, (what, why) => _news.Enqueue((what, why)), _clock);
+    private RecoveringSpotter Recovering(ISpotter first) => new(first, MakeNext, Longest, Hear, _clock);
+
+    /// <summary>Notes a piece of news, and then throws where a test asks for that.</summary>
+    private void Hear(RecoveryNews what, Exception? why)
+    {
+        _news.Enqueue((what, why));
+        if (_hearerThrows)
+            throw new IOException();
+    }
 
     /// <summary>Makes the next one a test lined up.</summary>
     private Task<ISpotter> MakeNext(CancellationToken cancellationToken)

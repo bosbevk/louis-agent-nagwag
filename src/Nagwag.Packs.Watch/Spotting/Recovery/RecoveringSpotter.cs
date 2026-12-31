@@ -181,7 +181,17 @@ public sealed class RecoveringSpotter(
     private void Tell(List<(RecoveryNews What, Exception? Why)> news)
     {
         foreach (var (what, why) in news)
-            tell(what, why);
+        {
+            try
+            {
+                tell(what, why);
+            }
+            catch (Exception)
+            {
+                // A log that can't be written must not cost the look or the news after it, and there is nobody else
+                // to tell. Each look's answer still says why nothing looks.
+            }
+        }
     }
 
     /// <summary>Lets nothing start from now on, and hands out the spotter in use, the first time only.</summary>
