@@ -8,7 +8,7 @@
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
 RF-DETR lives. It's a library. It takes no package of its own, and of Nagwag's projects the watch pack, for the port it
 answers, and the picture library, to open a photo. The chat makes one and has it look at each photo of the watch, and
-[so far only the log hears of it](Nagwag.Packs.Watch.md#the-finder-looks-first-and-tells-nobody). The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
+[what it finds helps to decide what you are told](Nagwag.Packs.Watch.md#the-finder-looks-first). The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
 
 ## Purpose
 

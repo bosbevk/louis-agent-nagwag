@@ -51,6 +51,16 @@ internal sealed class JudgeRig : IAsyncDisposable
             .Where(line => line.StartsWith("Who is in the photo", StringComparison.Ordinal))
     ];
 
+    /// <summary>
+    /// One look, and all that is told of it. It ends in the log before the last line is told, so that is waited for.
+    /// </summary>
+    /// <param name="told">How many lines the person reads by then.</param>
+    public async Task LookUntilToldAsync(int told)
+    {
+        Follow.Rig.MoveAfterSeconds(3);
+        await Follow.Rig.UntilAsync(() => Follow.Rig.Told.Count >= told, $"Line {told}");
+    }
+
     /// <summary>How many pictures went out with this request.</summary>
     public int CountPictures(int request) => Follow.Reader.Asks[request].Messages
         .SelectMany(message => message.Contents).OfType<DataContent>().Count();

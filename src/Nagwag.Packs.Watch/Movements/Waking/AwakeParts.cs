@@ -52,15 +52,20 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         return this with
         {
             Passed = passed,
-            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
-            {
-                RecordTestRead = record,
-                Passed = passed
-            },
+            // With a finder, the visit's first look asks who is there by itself, so a word before it would only be a
+            // second opinion on the same photo.
+            First = Judge is not null
+                ? null
+                : new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
+                {
+                    RecordTestRead = record,
+                    Passed = passed
+                },
             Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
             {
                 RecordTestRead = record,
                 Judge = Judge,
+                Found = finding => Host.TellFinding(finding),
                 Passed = passed
             }
         };

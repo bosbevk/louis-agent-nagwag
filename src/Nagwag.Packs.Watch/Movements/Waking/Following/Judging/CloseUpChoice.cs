@@ -1,4 +1,5 @@
 using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos.Cutting;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Spotting.Boxes;
@@ -11,19 +12,25 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 internal static class CloseUpChoice
 {
     /// <summary>
-    /// At most this many close-ups, people before animals and the surest first. Somebody who is followed from photo to
-    /// photo has one, from the photo they were found the surest in.
+    /// At most this many close-ups: whoever only may be there, each in their turn, then other people and then animals,
+    /// the surest first. Somebody who is followed from photo to photo has one, from the photo they were found the
+    /// surest in.
     /// </summary>
     /// <param name="stills">The photos, with what was found on each.</param>
     /// <param name="most">The most close-ups.</param>
-    public static IReadOnlyList<CloseUp> Cut(IReadOnlyList<(SentPhoto Sent, StillFinds Finds)> stills, int most)
+    /// <param name="maybes">Those who may be there.</param>
+    public static IReadOnlyList<CloseUp> Cut(IReadOnlyList<(SentPhoto Sent, StillFinds Finds)> stills, int most,
+        MaybePeople maybes)
     {
         var found = from still in stills
                     from box in still.Finds.Boxes
-                    orderby box.Kind, box.Score descending
-                    select (still.Sent, Box: box, Track: still.Finds.FindTrack(box));
+                    let person = FoundPerson.Of(still.Finds, box)
+                    let turn = box.Kind is SpottedKind.Person ? maybes.FindTurn(person) : MaybePeople.NoTurn
+                    orderby turn, box.Kind, box.Score descending
+                    select (still.Sent, Box: box, Person: person);
         var followed = new HashSet<long>();
-        var chosen = found.Where(one => one.Track is not { } track || followed.Add(track)).Take(most);
+        var chosen = found.Where(one => one.Person.Track is not { } track || followed.Add(track)).Take(most).ToList();
+        maybes.NoteCloseUps([.. chosen.Select(one => one.Person)]);
         return [.. chosen.Select(one => CutOne(one.Sent, one.Box)).OfType<CloseUp>()];
     }
 

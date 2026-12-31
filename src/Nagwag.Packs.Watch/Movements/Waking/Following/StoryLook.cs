@@ -6,11 +6,13 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
@@ -22,7 +24,6 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
-using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
@@ -65,6 +66,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
     public Action<EyePhoto>? PhotoLanded { get; set; }
 
+    /// <summary>Hears what each helper found in a photo, as soon as it did; none while nobody shows it.</summary>
+    public Action<HelperFinding>? Found { get; init; }
+
     /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
 
@@ -81,7 +85,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
     /// has a look of its own, so the person can still ask about it.
     /// </summary>
-    public ToldStory? Newest => _newest is var (room, at) ? new ToldStory(at, room.TellStory(TellTime)) : null;
+    public ToldStory? Newest => _newest is var (room, at)
+        ? new ToldStory(at, ReferenceEquals(room, Room) ? TellStory() : room.TellStory(TellTime))
+        : null;
 
     /// <summary>
     /// Whether the last look left something open that the next one may settle: somebody wasn't in it, or it was at a
@@ -101,8 +107,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         return Photos.BeginVisit();
     }
 
-    /// <summary>The story of the visit so far, with the person's own times.</summary>
-    public string TellStory() => Room.TellStory(TellTime);
+    /// <summary>The story of the visit so far, with the person's own times, and who else may be there.</summary>
+    public string TellStory() => string.Join('\n',
+        new[] { Room.TellStory(TellTime), Judge?.Maybes.TellStory() ?? "" }.Where(words => words.Length > 0));
 
     /// <summary>Asks the same guarded camera as the ordinary look, once, for a packet still.</summary>
     public async Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop)
@@ -190,29 +197,39 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop)
     {
         var skipped = Photos.NoteReading(photo);
-        var finds = Judge is null ? null : await Judge.FindAsync(photo, stop);
         var at = photo.TakenAt ?? clock.GetUtcNow();
+        var finds = Judge is null ? null : await Judge.FindAsync(photo, stop);
+        if (finds is not null)
+            Hear(HelperName.PersonFinder, FindingWords.Tell(finds.Newest), FindingWords.SightOf(finds.Newest));
         var (listed, others) = (people.List(), Room.ListOthers());
+        // It passes once, and every question about it is asked with this same copy.
         var picture = new StoryPicture(Passed.Pass(photo, stop), TellTime(at));
-        var question = new StoryQuestion([picture], listed, others, TellStory())
+        var question = new StoryQuestion([picture], listed, others, Room.TellStory(TellTime))
         {
-            IsSmaller = _sizes.BeginLook(),
-            CloseUps = finds?.CloseUps ?? []
+            IsSmaller = _sizes.BeginLook()
         };
-        try
+        if (finds is null)
         {
             var reading = await _thinking.ReadAsync(
                 hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
             // One that was left behind may come after the next look, or in another visit.
             stop.ThrowIfCancellationRequested();
-            var verdict = finds is null ? null : Judge!.Judge(finds, ModelOpinion.Of(reading), RecordVerdict, stop);
-            return new AskedPhoto(photo, at, listed, others, reading, skipped) { Verdict = verdict };
+            return new AskedPhoto(photo, at, listed, others, reading, skipped);
         }
-        catch (ReadingFailedException) when (finds is not null)
+
+        var looks = new LookReader(reader, _thinking, Judge!);
+        var judged = await looks.ReadAsync(finds, question,
+            (words, sees) => Hear(HelperName.LookingAgent, words, sees), RecordVerdict, thinksNow, stop);
+        return new AskedPhoto(photo, at, listed, others, judged.Reading, skipped)
         {
-            // What the finder saw still counts, since a look that failed never says that nobody is there.
-            RecordVerdict(Judge!.Judge(finds, ModelOpinion.NoAnswer, RecordVerdict, stop));
-            throw;
+            Verdict = judged.Judged.Verdict,
+            Doubt = judged.Doubt
+        };
+
+        void Hear(HelperName who, string words, HelperSight sees)
+        {
+            // Quiet ends the turn, and from then on nobody is told anything of it.
+            if (!stop.IsCancellationRequested) Found?.Invoke(new HelperFinding(who, words, sees, at));
         }
 
         void RecordVerdict(WatchVerdict verdict) => RecordTestRead?.Invoke(
@@ -246,7 +263,12 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 ? []
                 : [.. reading.Persons.Select(one => LandmarkWords.FindInActivity(one.Does))]
         };
-        return new FollowedLook(look, seen) { Skipped = skipped };
+        return new FollowedLook(look, seen)
+        {
+            Skipped = skipped,
+            Verdict = asked.Verdict,
+            Doubt = asked.Doubt
+        };
     }
 
     /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>

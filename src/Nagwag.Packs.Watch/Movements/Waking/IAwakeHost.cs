@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
@@ -41,6 +42,14 @@ public interface IAwakeHost
     /// </summary>
     /// <param name="opened">Whether that copy opened, and what has no mark.</param>
     void TellMarked(OpenedPhoto opened);
+
+    /// <summary>
+    /// Shows what one helper found in a photo, under that photo and by the helper's name. It never waits, and is no
+    /// answer and no news for the AI the person talks to.
+    /// </summary>
+    void TellFinding(HelperFinding finding)
+    {
+    }
 
     /// <summary>
     /// Shows a short line that the watching goes on. It never waits, offers nothing and is no news for the AI the

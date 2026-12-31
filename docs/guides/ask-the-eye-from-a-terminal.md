@@ -241,6 +241,19 @@ says what it sees in one or two sentences and offers the photo:
 14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
 ```
 
+With the person finder on, you also see who says what. RF-DETR, on your own computer, and the Looking agent each look at
+the photo, and the line under them is the answer:
+
+```text
+17:58:11  Photo 1
+├ RF-DETR         1 person, 88% sure
+└ Looking agent   2 people · a white car, parked
+Manager: Person 1 walks along the road on the left, and woman 2 is crossing it. Want to see it?
+```
+
+When both see nobody you read one short line, "Photo 2: nobody, both agree". When only one of them sees somebody you
+read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2." means that one is sure.
+
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
 is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
 sure, the program adds "Looks like man 1 again." When you read "I saw more than this. Ask me.", its answer was too long

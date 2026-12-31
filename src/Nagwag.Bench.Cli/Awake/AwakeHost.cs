@@ -1,11 +1,13 @@
 using Nagwag.Bench.Cli.Awake.Signs;
 using Nagwag.Bench.Cli.Photos.Viewing;
+using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Bench.Cli.Awake;
@@ -21,12 +23,13 @@ namespace Nagwag.Bench.Cli.Awake;
 /// </param>
 /// <param name="clock">The time, and the person's own time of day.</param>
 /// <param name="notes">Where what they are told is kept, for the AI they talk to.</param>
-internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string, ShownOffer?, AwakeNews> say,
-    Action<string> sayBeside, Action<string> pass, TimeProvider clock, WatchNotes notes) : IAwakeHost
+internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, SayLine say, Action<string> sayBeside,
+    Action<string> pass, TimeProvider clock, WatchNotes notes) : IAwakeHost
 {
     private readonly AwakePrompt _prompt = new(clock);
     private readonly AwakeWords _words = new(clock);
     private readonly SignWords _signs = new(clock);
+    private readonly PhotoBlocks _blocks = new(say, clock);
 
     /// <summary>Where the host can record the test a person started.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
@@ -52,8 +55,14 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, Action<string
         // Kept before it is said, so whoever answers the line finds it here.
         notes.Add(origin, news.At, sentence, inFull);
         var offer = news.HasPhoto && origin.Photo is { } photo ? new ShownOffer(photo, news.At) : null;
-        say(line, offer, news);
+        if (!_blocks.TryAnswer(news, sentence, offer)) say(line, offer, news);
     }
+
+    /// <inheritdoc />
+    public void TellFinding(HelperFinding finding) => _blocks.Take(finding);
+
+    /// <summary>The person wants quiet, so no photo's line that still waits is shown.</summary>
+    public void Hush() => _blocks.Hush();
 
     /// <inheritdoc />
     public void RecordTestLine(AwakeNews news, Func<OfferedPhoto> findPhoto)

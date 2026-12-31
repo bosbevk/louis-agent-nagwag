@@ -80,9 +80,13 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        end = end with { MissesSomebody = look.InRoom.MissesSomebody };
+        end = end with
+        {
+            MissesSomebody = look.InRoom.MissesSomebody,
+            Answer = look.BearOut(end.Answer)
+        };
         NoteWhatMatters();
-        if (end.Finding is Finding.SomethingNew or Finding.CannotTell && AddsTo(end.Answer))
+        if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0 && AddsTo(end.Answer))
         {
             var before = teller.Before;
             teller.TellEnd(movementAt, end, moved, refused);

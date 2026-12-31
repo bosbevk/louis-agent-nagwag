@@ -57,6 +57,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _quiet, _stop.Token);
         _next = new NextLook(parts.CanLook, _teller, _follower, clock);
         _packets = new AwakePackets(parts, limits, clock, _quiet, _teller, _follower.Action, _stop.Token);
+        if (parts.Story?.Judge is { } judge) judge.Weighed = _notices.Nudge;
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -126,13 +127,16 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             while (!stop.IsCancellationRequested && !_anotherEye.Task.IsCompleted)
             {
                 TakeInNotices();
+                _teller.Maybe.TellDue();
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {
                     _looked = false;
                     await _teller.Signs.LookAsync(() => TryLookAsync(stop));
                     _next.SetAfter(_looked);
                 }
-                else if (!await _notices.WaitForMoreAsync(_visit.UntilDue(), stop))
+                // The sooner of the two, and none counts as the later one.
+                else if (!await _notices.WaitForMoreAsync(
+                    new[] { _visit.UntilDue(), _teller.Maybe.UntilDue() }.Min(), stop))
                     return;
             }
         }

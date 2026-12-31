@@ -11,8 +11,7 @@ using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Failures;
-using Nagwag.Packs.Watch.Reading.Story;
-using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Reading.Story.Counting;
 using Nagwag.Packs.Watch.Tests.Reading.Doing;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
@@ -23,10 +22,15 @@ public sealed class CloseUpRequestTests
 {
     private const string Look =
         "A photo from a camera at a home, with close-ups of places in that same photo. The strip at the edge is the " +
-        "camera's own writing. First judge every close-up by itself, then the whole photo. Answer with JSON: " +
-        "closeups is a list with one word for each close-up, in order: \"person\", \"animal\", \"thing\" or " +
-        "\"unclear\"; what is at most 12 words on who or what is there; people is how many people are in the whole " +
-        "photo, or null when it is too dark or too blurred to tell.";
+        "camera's own writing. First judge every close-up by itself, then the whole photo. Answer with JSON: seen is " +
+        "\"clear\", or \"too dark\" or \"too blurred\" when the photo hardly shows anything; closeups is a list with " +
+        "one word for each close-up, in order: \"person\", \"animal\", \"thing\" or \"unclear\"; what is at most 12 " +
+        "words on who or what is there; people is how many people are in the whole photo.";
+
+    private const string LookAlone =
+        "A photo from a camera at a home. The strip at the edge is the camera's own writing. Answer with JSON: seen " +
+        "is \"clear\", or \"too dark\" or \"too blurred\" when the photo hardly shows anything; what is at most 12 " +
+        "words on who or what is there; people is how many people are in the whole photo.";
 
     private const string Packet =
         "Photos from a camera at a home, with close-ups of places in those same photos. The strip at the edge is the " +
@@ -44,14 +48,22 @@ public sealed class CloseUpRequestTests
         var ask = await AskLookAsync(CloseUps(photo: null));
 
         var shown = ask.Shown();
-        Assert.That(shown.Take(5), Is.EqualTo(new[]
+        Assert.That(shown, Is.EqualTo(new[]
         {
-            "Picture 1, 14:00:00:", "The whole photo:", "image/jpeg FFD8FFE001FFD9", $"Close-up 1.{Guess}",
-            "image/jpeg FFD8FFE007FFD9"
+            "The whole photo:", "image/jpeg FFD8FFE001FFD9", $"Close-up 1.{Guess}", "image/jpeg FFD8FFE007FFD9", Look
         }));
-        Assert.That(shown[^1], Does.StartWith($"{Look}\n\n"));
-        Assert.That(FieldsOf(ask).Take(3), Is.EqualTo(new[] { "closeups", "what", "people" }));
-        Assert.That(FieldsOf(ask), Has.None.EqualTo("somebody"));
+        Assert.That(FieldsOf(ask), Is.EqualTo(new[] { "seen", "closeups", "what", "people" }));
+    }
+
+    /// <summary>With no close-up it is the photo and one question, and nothing said of earlier photos.</summary>
+    [Test]
+    public async Task InALookWithoutACloseUp_OnlyThePhotoAndTheQuestionGoOut()
+    {
+        var ask = await AskLookAsync([]);
+
+        Assert.That(ask.Shown(), Is.EqualTo(new[] { "image/jpeg FFD8FFE001FFD9", LookAlone }));
+        Assert.That(ask.Messages, Has.Count.EqualTo(1), "no rules go along");
+        Assert.That(FieldsOf(ask), Is.EqualTo(new[] { "seen", "what", "people" }));
     }
 
     /// <summary>In a packet each close-up says which photo it is from, and the count comes last.</summary>
@@ -72,12 +84,10 @@ public sealed class CloseUpRequestTests
     [Test]
     public async Task WithoutACloseUp_SomebodyIsAsked()
     {
-        var look = await AskLookAsync([]);
         var packet = await AskPacketAsync([]);
 
-        Assert.That(FieldsOf(look)[^1], Is.EqualTo("somebody"));
         Assert.That(FieldsOf(packet), Is.EqualTo(new[] { "steps", "now", "seen", "somebody", "people" }));
-        Assert.That(TextOf(look) + TextOf(packet), Does.Not.Contain("closeups").And.Not.Contain("detector"));
+        Assert.That(TextOf(packet), Does.Not.Contain("closeups").And.Not.Contain("detector"));
     }
 
     /// <summary>A model on this computer never sees the form, so each word it may choose stands in the text.</summary>
@@ -136,12 +146,27 @@ public sealed class CloseUpRequestTests
     public async Task TheAnswer_IsReadThoughItsListIsWrong()
     {
         var model = PretendModel.Saying(
-            """{"closeups":["animal","robot","person"],"what":"a cat","people":0,"persons":[],"others":[]}""");
+            """{"seen":"clear","closeups":["animal","robot","person"],"what":"a cat","people":0}""");
 
         var reading = await ReadLookAsync(model, CloseUps(photo: null));
 
-        Assert.That(reading.Opinion.CloseUps, Does.Contain(CloseUpSeen.Animal).And.Contain(CloseUpSeen.Person));
-        Assert.That((reading.Count, reading.Opinion.What), Is.EqualTo(((int?)0, "a cat")));
+        Assert.That(reading.CloseUps, Is.EqualTo(new[]
+            { CloseUpSeen.Animal, CloseUpSeen.Unclear, CloseUpSeen.Person }));
+        Assert.That((reading.Count, reading.What), Is.EqualTo(((int?)0, "a cat")));
+    }
+
+    /// <summary>A photo that hardly shows anything never says that nobody is there, but a count there stands.</summary>
+    [TestCase("too dark", 0, null)]
+    [TestCase("too blurred", 0, null)]
+    [TestCase("too dark", 1, 1)]
+    [TestCase("clear", 0, 0)]
+    public async Task ADarkPhoto_IsNeverNobody(string seen, int people, int? expected)
+    {
+        var model = PretendModel.Saying($$"""{"seen":"{{seen}}","what":"a street","people":{{people}}}""");
+
+        var reading = await ReadLookAsync(model, []);
+
+        Assert.That(reading.Count, Is.EqualTo(expected));
     }
 
     private static CloseUp[] CloseUps(long? photo) =>
@@ -157,19 +182,16 @@ public sealed class CloseUpRequestTests
 
     private static async Task<KeptAsk> AskLookAsync(IReadOnlyList<CloseUp> closeUps)
     {
-        var model = PretendModel.Saying("""{"people":0,"persons":[],"others":[]}""");
+        var model = PretendModel.Saying("""{"seen":"clear","what":"a street","people":0}""");
         await ReadLookAsync(model, closeUps);
         return model.Asks.Single();
     }
 
-    private static Task<StoryReading> ReadLookAsync(PretendModel model, IReadOnlyList<CloseUp> closeUps,
-        ReadingLimits? limits = null, TimeProvider? clock = null)
-    {
-        var picture = new StoryPicture(ReadingTry.Jpegs(1)[0], "14:00:00");
-        var question = new StoryQuestion([picture], [], [], "") { CloseUps = closeUps };
-        return new PictureReader(model, limits ?? ReadingLimits.Default, clock ?? TimeProvider.System)
-            .ReadStoryAsync(question, StoryLimits.Default, CancellationToken.None);
-    }
+    private static Task<CountReading> ReadLookAsync(PretendModel model, IReadOnlyList<CloseUp> closeUps,
+        ReadingLimits? limits = null, TimeProvider? clock = null) =>
+        new PictureReader(model, limits ?? ReadingLimits.Default, clock ?? TimeProvider.System)
+            .ReadCountAsync(ReadingTry.Jpegs(1)[0], closeUps, isSmaller: false, ReasoningEffort.None,
+                CancellationToken.None);
 
     private static async Task<KeptAsk> AskPacketAsync(IReadOnlyList<CloseUp> closeUps)
     {

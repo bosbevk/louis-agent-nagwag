@@ -11,7 +11,13 @@ internal sealed class PretendModel(Func<CancellationToken, Task<ChatResponse>> a
     private readonly List<KeptAsk> _asks = [];
 
     /// <summary>Every request it was sent, in order.</summary>
-    public IReadOnlyList<KeptAsk> Asks => _asks;
+    public IReadOnlyList<KeptAsk> Asks
+    {
+        get
+        {
+            lock (_asks) return [.. _asks];
+        }
+    }
 
     /// <summary>A model that says these words, and may give a reason why it ended there.</summary>
     public static PretendModel Saying(string words, ChatFinishReason? because = null) => new(_ =>
@@ -34,9 +40,15 @@ internal sealed class PretendModel(Func<CancellationToken, Task<ChatResponse>> a
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        _asks.Add(new KeptAsk([.. messages], options, cancellationToken));
-        return answer(cancellationToken);
+        var ask = new KeptAsk([.. messages], options, cancellationToken);
+        lock (_asks) _asks.Add(ask);
+        return Counts is { } count && ask.IsACount ? count() : answer(cancellationToken);
     }
+
+    /// <summary>
+    /// What it answers when it is asked only who is in one photo; left out, the same as to any other request.
+    /// </summary>
+    public Func<Task<ChatResponse>>? Counts { get; init; }
 
     /// <summary>The reader never asks for an answer in pieces.</summary>
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages,

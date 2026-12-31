@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Answers;
 
 namespace Nagwag.Bench.Cli.Tests.Warming;
@@ -23,7 +24,7 @@ public sealed class PersonFinderTests
     {
         var log = new KeptLog();
         var said = new ConcurrentQueue<string>();
-        await using var finder = new PersonFinder(new SpotterOptions(), NoFolder);
+        await using var finder = new PersonFinder(new SpotterOptions(), new MaybePersonOptions(), NoFolder);
 
         finder.StartFor(PackThatLooks(looks: true), log, said.Enqueue);
         for (var tries = 0; said.IsEmpty && tries < 500; tries++) await Task.Delay(10);
@@ -41,12 +42,24 @@ public sealed class PersonFinderTests
     public async Task WhereNothingLooks_ItIsNotLoaded()
     {
         var log = new KeptLog();
-        await using var finder = new PersonFinder(new SpotterOptions(), NoFolder);
+        await using var finder = new PersonFinder(new SpotterOptions(), new MaybePersonOptions(), NoFolder);
 
         finder.StartFor(PackThatLooks(looks: false), log, _ => { });
         await Task.Delay(200);
 
         Assert.That(log.Lines, Is.Empty);
+    }
+
+    /// <summary>What a person set for somebody who only may be there reaches the watch.</summary>
+    [Test]
+    public async Task WhatWasSetForAMaybe_ReachesTheWatch()
+    {
+        var set = new MaybePersonOptions { LinesEvery = TimeSpan.FromSeconds(30) };
+
+        await using var finder = new PersonFinder(new SpotterOptions(), set, NoFolder);
+
+        Assert.That(finder.Fitted.Limits.Maybe,
+            Is.EqualTo(MaybeLimits.Default with { LinesEvery = TimeSpan.FromSeconds(30) }));
     }
 
     private static string NoFolder => Path.Combine(Path.GetTempPath(), "no-such-program-folder", "program");

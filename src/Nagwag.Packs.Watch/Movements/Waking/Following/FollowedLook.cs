@@ -1,5 +1,8 @@
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
@@ -11,6 +14,25 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
 {
     /// <summary>How many photos came since the one read before it and were read by nobody.</summary>
     public int Skipped { get; init; }
+
+    /// <summary>What the program made of who is in it; none where no person finder looks.</summary>
+    public WatchVerdict? Verdict { get; init; }
+
+    /// <summary>What an AI reads of people who only may be in it too; empty when there are none.</summary>
+    public string Doubt { get; init; } = "";
+
+    /// <summary>Whether somebody is in it for sure, so an AI's words about people may stand.</summary>
+    public bool HoldsPeople => Verdict is null or { Verdict: PersonVerdict.Person };
+
+    /// <summary>What of an AI's words this photo bears out.</summary>
+    public string BearOut(string answer) => Verdict?.Verdict switch
+    {
+        null or PersonVerdict.Person when HoldsPeople => answer,
+        // One short line says already that nobody is there.
+        PersonVerdict.Nobody when !HasNews => "",
+        // The AI may still tell of a dog or an open gate, and of no person.
+        _ => PeoplesWords.TakeOut(answer)
+    };
 
     /// <summary>Whether its own photo shows something new, whatever is still untold of those before.</summary>
     public bool HasNews =>

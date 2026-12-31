@@ -25,16 +25,19 @@ public sealed class LeastThinking(ReasoningEffort effort)
     public async Task<T> AskAsync<T>(Func<ReasoningEffort, Task<T>> ask, Func<Exception, bool> isTurnedDown,
         Action? thinksNow = null)
     {
+        // Another request may run beside this one and learn it first, so each goes by the effort it began with.
+        var effort = _effort;
         try
         {
-            return await ask(_effort);
+            return await ask(effort);
         }
-        catch (Exception failed) when (_effort is ReasoningEffort.None && isTurnedDown(failed))
+        catch (Exception failed) when (effort is ReasoningEffort.None && isTurnedDown(failed))
         {
             var answer = await ask(ReasoningEffort.Low);
             // Only now is it known that the thinking was what the model minded, and not the request itself.
+            var isNew = _effort is ReasoningEffort.None;
             _effort = ReasoningEffort.Low;
-            thinksNow?.Invoke();
+            if (isNew) thinksNow?.Invoke();
             return answer;
         }
     }

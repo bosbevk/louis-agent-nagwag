@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading.Asking;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Efforts;
@@ -10,6 +11,7 @@ using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Reading.Story.Counting;
 using Nagwag.Pictures.Opening;
 
 namespace Nagwag.Packs.Watch.Reading;
@@ -65,7 +67,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfZero(pictures.Count, nameof(pictures));
-        pictures = [.. pictures.Select(Fit)];
+        pictures = [.. pictures.Select(one => Fit(one))];
         return ThinkAsync(effort => SendAsync(pictures, () => ReadingRequest.Build(pictures, limits).With(effort),
             answer => Believe(ReadingForm.Read(WholeTextOf(answer), pictures.Count, limits)),
             limits.TimeFor(pictures.Count), cancellationToken));
@@ -145,6 +147,29 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
+    /// Who the model sees in this one picture, asked by itself with its close-ups and with nothing said of earlier
+    /// ones. It fails and is stopped as a reading is.
+    /// </summary>
+    /// <param name="picture">The picture.</param>
+    /// <param name="closeUps">The close-ups of places in it.</param>
+    /// <param name="isSmaller">Whether a smaller copy is enough, as with a look.</param>
+    /// <param name="effort">How much the model may think.</param>
+    /// <param name="cancellationToken">What calls it off.</param>
+    internal Task<CountReading> ReadCountAsync(PictureToRead picture, IReadOnlyList<CloseUp> closeUps, bool isSmaller,
+        ReasoningEffort effort, CancellationToken cancellationToken)
+    {
+        var (alone, together) = (limits.TimeFor(pictures: 1), limits.TimeFor(1 + closeUps.Count));
+        return SendAsync([picture, .. closeUps.Select(one => one.Picture)],
+            () => CountRequest.Build(Fit(picture, isSmaller), closeUps, effort), answer =>
+            {
+                var reading = CountForm.Read(WholeTextOf(answer));
+                // One nobody tried that names nothing may not see at all.
+                var isBlind = sight == PictureSight.Untried && reading is { People: 0, What: "" };
+                return isBlind ? reading with { Seen = null } : reading;
+            }, alone > together ? alone : together, cancellationToken);
+    }
+
+    /// <summary>
     /// What the model says was done over the small photos of this question. An answer that ran out of room counts as
     /// far as it came. It takes no longer than <paramref name="room"/> gives, and else fails and is stopped as a
     /// reading is.
@@ -221,10 +246,11 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
             answer => AnswerForm.Read(WholeTextOf(answer), limits), limits.TimeFor(pictures: 1), cancellationToken));
     }
 
-    /// <summary>The picture as a reading a person asks for sends it: smaller only where every one is.</summary>
-    private PictureToRead Fit(PictureToRead picture) => limits is { KeepsToLookSide: true, LookSide: { } side }
-        ? SmallerPictures.MakeSmaller(picture, side)
-        : picture;
+    /// <summary>The picture as it is sent: smaller where a look says so, and else only where every one is.</summary>
+    private PictureToRead Fit(PictureToRead picture, bool isSmaller = false) =>
+        (isSmaller || limits.KeepsToLookSide) && limits.LookSide is { } side
+            ? SmallerPictures.MakeSmaller(picture, side)
+            : picture;
 
     /// <summary>Asks with the effort a person set for all readings, or without a word about thinking.</summary>
     private Task<T> ThinkAsync<T>(Func<ReasoningEffort?, Task<T>> ask) =>

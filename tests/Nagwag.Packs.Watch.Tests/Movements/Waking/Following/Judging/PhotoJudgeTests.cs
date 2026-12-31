@@ -29,7 +29,7 @@ public sealed class PhotoJudgeTests
         rig.Follow.Rig.Clock.Advance(Takes);
         var last = await raised.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.That((first.Verdict, last.Verdict), Is.EqualTo((PersonVerdict.Nobody, PersonVerdict.Maybe)));
+        Assert.That((first.Verdict.Verdict, last.Verdict), Is.EqualTo((PersonVerdict.Nobody, PersonVerdict.Maybe)));
     }
 
     /// <summary>Whoever was found on an earlier photo isn't lost to a late look that finds nobody.</summary>
@@ -47,7 +47,7 @@ public sealed class PhotoJudgeTests
         rig.Follow.Rig.Clock.Advance(Takes);
         await rig.Follow.Rig.UntilAsync(() => rig.Book.FindDone(newest) is not null, "The late look");
         var verdict = judge.Judge(finds, ModelOpinion.Of(SeesNobody with { Count = 1 }), _ => { },
-            CancellationToken.None);
+            CancellationToken.None).Verdict;
 
         Assert.That((verdict.Finder, verdict.Verdict), Is.EqualTo((SpotterSaid.Person, PersonVerdict.Person)));
     }

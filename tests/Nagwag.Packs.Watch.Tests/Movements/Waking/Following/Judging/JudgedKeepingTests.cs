@@ -36,7 +36,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         await rig.Follow.LookAsync();
 
         Assert.That(_before, Is.EqualTo(new[] { (1, 0) }));
-        Assert.That(rig.Follow.Reader.Asks, Has.Count.EqualTo(1));
+        Assert.That(rig.Follow.Reader.Asks, Has.Count.EqualTo(2), "who is there, and all of it");
     }
 
     /// <summary>A finder that never answers holds a photo for its short wait and no longer.</summary>
@@ -51,7 +51,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         rig.Follow.Rig.MoveAfterSeconds(3);
         await rig.Follow.Rig.UntilAsync(() => clock.Runs(waits) && rig.Finder.Asked.Count == 1, "The wait");
         clock.Advance(waits);
-        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 1, "The look without the finder");
+        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 2, "The look without the finder");
 
         Assert.That(_before, Is.EqualTo(new[] { (1, 0) }));
     }

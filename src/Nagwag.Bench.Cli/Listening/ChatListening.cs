@@ -36,6 +36,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     private readonly CancellationTokenSource _end = new();
     private EventListening? _listening;
     private ToldLines? _told;
+    private AwakeHost? _awake;
 
     /// <summary>The AI that is woken for what the sensors notice; none while that switch is off.</summary>
     public AwakeAgent? Awake { get; init; }
@@ -54,14 +55,14 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
         if (sensors is NoticingSensors.None) return;
 
-        var awake = Awake is null
+        _awake = Awake is null
             ? null
             : new AwakeHost(Awake, Pause, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System,
                 pack.Notes)
             { RecordTestRead = pack.RecordTestRead };
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
-            AgentLogging.For<LoggedListening>(), _told.Tell, sensors, awake, _told.Withdraw);
+            AgentLogging.For<LoggedListening>(), _told.Tell, sensors, _awake, _told.Withdraw);
     }
 
     /// <inheritdoc />
@@ -69,6 +70,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     {
         // The photos first, so none opens under the answer.
         _listening?.SetQuiet(true);
+        _awake?.Hush();
         _told?.Quiet();
     }
 

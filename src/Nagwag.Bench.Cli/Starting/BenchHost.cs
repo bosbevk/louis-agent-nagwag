@@ -74,6 +74,7 @@ public static class BenchHost
         EyeParts.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
         SpotterOptions.ReadFrom(builder.Configuration);
+        MaybePersonOptions.ReadFrom(builder.Configuration);
         KeptPhotosOptions.ReadFrom(builder.Configuration);
         return builder;
     }

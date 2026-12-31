@@ -44,6 +44,6 @@ internal sealed class JudgedPacket
 
     /// <summary>The verdict on this answer, or on none; nothing where no person finder looks.</summary>
     public WatchVerdict? Judge(DoingReading? answer) => _finds is { } finds
-        ? _judge!.Judge(finds, answer is null ? ModelOpinion.NoAnswer : ModelOpinion.Of(answer), _raised, _stop)
+        ? _judge!.Judge(finds, answer is null ? ModelOpinion.NoAnswer : ModelOpinion.Of(answer), _raised, _stop).Verdict
         : null;
 }

@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Spotting;
@@ -17,6 +18,9 @@ public sealed record SpotLimits(TimeSpan LookWaits, int CloseUps)
 
     /// <summary>How somebody is followed from still to still.</summary>
     public TrackLimits Tracks { get; init; } = new();
+
+    /// <summary>What becomes of somebody only one of the two sees.</summary>
+    public MaybeLimits Maybe { get; init; } = MaybeLimits.Default;
 
     /// <summary>What a program runs with when nobody set anything.</summary>
     public static SpotLimits Default { get; } = new(TimeSpan.FromSeconds(1), CloseUps: 2);

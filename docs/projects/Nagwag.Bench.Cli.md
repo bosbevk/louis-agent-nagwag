@@ -1057,6 +1057,22 @@ So you can ask "who is woman 2?" and hear what you were told of her, or type "wh
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours.
 
+With [the finder](Nagwag.Packs.Watch.md#the-finder-looks-first) on, the chat shows who says what. Each photo of the watch
+gets a number and a block of its own: what each helper found, by its name, and below that the answer. The answer is the
+Manager's, or the program's own while the Manager has said nothing:
+
+```text
+17:58:11  Photo 1
+├ RF-DETR         1 person, 88% sure
+└ Looking agent   2 people · a white car, parked
+Manager: Person 1 walks along the road on the left, and woman 2 is crossing it. Want to see it?
+```
+
+A photo in which both see nobody is one line, "18:04:20  Photo 2: nobody, both agree". When the finder gave no answer it
+says "nobody, says the Looking agent". A photo that is too dark is never called empty. The first line waits up to three
+seconds for the second answer, and then comes alone. When something else was said in between, the photo's time and number
+stand above its next line again. `PhotoBlocks`, in `Telling/Blocks/`, does this.
+
 Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
 where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
 the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or `ja`, never
@@ -1230,6 +1246,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
+| `Telling/Blocks/PhotoBlocks.cs`, `BlockWords.cs` | Shows what each helper found in a photo and the answer below it, `Take(finding)` and `TryAnswer(news, said, offer)`; and the words of those lines |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
@@ -1351,6 +1368,10 @@ same command when the key is missing.
 | `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
 | `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |
 | `Spotter:CloseUps` | `2` | The most close-ups the AI gets with one question, 1 to 4 |
+| `MaybePerson:SettledAfter` | `00:00:12` | How long what may be a person stands still, with nobody seen in it, before it is muted, 12 seconds to a minute |
+| `MaybePerson:RecheckEvery` | `00:01:00` | How often a muted one is looked at closely again, 15 seconds to a minute |
+| `MaybePerson:ToldAgainAfter` | `00:10:00` | How long after it was told one that is still there is told again, 1 to 10 minutes |
+| `MaybePerson:LinesEvery` | `00:01:00` | The least time between two lines about any of them, 10 seconds to a minute |
 | `KeptPhotos:Folder` | blank | The folder the photos of the watch and those you ask for are kept in, an event each; blank is `Documents\louis-agent Eye\events` in your own user folder |
 | `KeptPhotos:Days`, `:Gigabytes` | `7`, `20` | How long an event stays, 1 to 365 days, and how much room all may take, 1 to 2000 GB; the oldest go first |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |

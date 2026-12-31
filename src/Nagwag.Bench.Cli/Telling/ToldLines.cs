@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -43,6 +44,9 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <summary>The end of the listening or the chat, once told. It answers every word typed later.</summary>
     private News? _lastWord;
 
+    /// <summary>The photo whose lines stand last on the screen; none once something else was said.</summary>
+    private PhotoHead? _standing;
+
     private int _timeWaits;
     private volatile bool _isOfferStanding;
     private volatile ShownOffer? _offer;
@@ -57,7 +61,13 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     {
         _door = new LineDoor(limits, clock);
         _words = new LineWords(clock, log);
-        _show = _words.Timed(show);
+        var timed = _words.Timed(show);
+        _show = text =>
+        {
+            // Whatever is said next stands under this, and no longer under a photo's own lines.
+            _standing = null;
+            return timed(text);
+        };
         _last = new WaitingText(_show);
         _passing = new WaitingText(_show);
         _sensors = sensors;
@@ -96,11 +106,14 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <param name="text">The line.</param>
     /// <param name="offer">The photo it offers; none when it offers none.</param>
     /// <param name="news">What the watchman's line is about, for the log; none for a line of the program's.</param>
-    public void Say(string text, ShownOffer? offer, AwakeNews? news = null) => _turns.Writer.TryWrite(() =>
+    /// <param name="head">What stands above it unless it does already; none when it needs nothing above it.</param>
+    public void Say(string text, ShownOffer? offer, AwakeNews? news = null, PhotoHead? head = null) =>
+        _turns.Writer.TryWrite(() =>
     {
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
-        _show(text);
+        _show(head is null || head == _standing ? text : $"{head.Words}\n{text}");
+        _standing = head;
         // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
         if (offer is not null) (_offer, _isOfferStanding) = (offer, true);
         // Only now, since a screen that blocks may have kept it from the person for a while.

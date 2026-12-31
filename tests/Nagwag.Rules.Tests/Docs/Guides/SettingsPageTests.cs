@@ -21,6 +21,7 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Rules.Tests.Projects;
 
@@ -138,6 +139,10 @@ public sealed class SettingsPageTests
         ["Spotter:LongestLook"] = ReadFrom(SpotterRanges.LongestLook),
         ["Spotter:LookWaits"] = ReadFrom(SpotLimits.LookWaitsRange),
         ["Spotter:CloseUps"] = ReadFrom(SpotLimits.CloseUpsRange),
+        ["MaybePerson:SettledAfter"] = ReadFrom(MaybeLimits.SettledAfterRange),
+        ["MaybePerson:RecheckEvery"] = ReadFrom(MaybeLimits.RecheckEveryRange),
+        ["MaybePerson:ToldAgainAfter"] = ReadFrom(MaybeLimits.ToldAgainAfterRange),
+        ["MaybePerson:LinesEvery"] = ReadFrom(MaybeLimits.LinesEveryRange),
         ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
         ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),

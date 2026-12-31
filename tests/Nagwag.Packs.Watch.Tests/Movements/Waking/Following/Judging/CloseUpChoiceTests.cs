@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 using Nagwag.Testing;
@@ -32,8 +35,8 @@ public sealed class CloseUpChoiceTests
     {
         var faint = JudgeRig.Person with { Area = new ViewArea(0.45, 0.3, 0.1, 0.6), Score = 0.4 };
 
-        var all = CloseUpChoice.Cut([Still(null, Cat, faint, JudgeRig.Person)], 3);
-        var two = CloseUpChoice.Cut([Still(null, Cat, faint, JudgeRig.Person)], 2);
+        var all = Cut(3, Still(null, Cat, faint, JudgeRig.Person));
+        var two = Cut(2, Still(null, Cat, faint, JudgeRig.Person));
 
         Assert.That(all.Select(one => (one.Kind, one.Percent)),
             Is.EqualTo(new[] { ("person", 87), ("person", 40), ("cat", 95) }));
@@ -48,7 +51,7 @@ public sealed class CloseUpChoiceTests
     {
         var faint = JudgeRig.Person with { Score = 0.4 };
 
-        var cut = CloseUpChoice.Cut([Still(3, faint), Still(4, JudgeRig.Person)], 4);
+        var cut = Cut(4, Still(3, faint), Still(4, JudgeRig.Person));
 
         Assert.That(cut.Single().Tell(1), Does.StartWith("Close-up 1, from photo 4. A detector guesses 'person', 87%"));
     }
@@ -59,10 +62,14 @@ public sealed class CloseUpChoiceTests
     {
         var (sent, finds) = Still(null, JudgeRig.Person);
 
-        var cut = CloseUpChoice.Cut([(sent with { Photo = new EyePhoto(new byte[] { 1, 2 }, "") }, finds)], 2);
+        var cut = Cut(2, (sent with { Photo = new EyePhoto(new byte[] { 1, 2 }, "") }, finds));
 
         Assert.That(cut, Is.Empty);
     }
+
+    /// <summary>So many close-ups of these photos, in a visit where nobody is unsure yet.</summary>
+    private IReadOnlyList<CloseUp> Cut(int most, params (SentPhoto Sent, StillFinds Finds)[] stills) =>
+        CloseUpChoice.Cut(stills, most, new MaybePeople(MaybeLimits.Default, _clock));
 
     /// <summary>The next photo, half a second later, with these boxes on it and all in them followed.</summary>
     private (SentPhoto Sent, StillFinds Finds) Still(long? number, params SpottedBox[] boxes)

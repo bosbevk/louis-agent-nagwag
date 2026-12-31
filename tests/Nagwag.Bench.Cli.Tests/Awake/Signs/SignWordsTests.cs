@@ -110,7 +110,7 @@ public sealed class SignWordsTests
     {
         var notes = new WatchNotes(Clock);
         var said = new List<string>();
-        var host = new AwakeHost(null!, new ChatPause(), (_, _, _) => { }, _ => { }, said.Add, Clock, notes);
+        var host = new AwakeHost(null!, new ChatPause(), (_, _, _, _) => { }, _ => { }, said.Add, Clock, notes);
 
         host.TellSign(Man);
 

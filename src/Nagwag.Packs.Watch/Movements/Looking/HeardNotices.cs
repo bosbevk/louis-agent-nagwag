@@ -10,14 +10,18 @@ namespace Nagwag.Packs.Watch.Movements.Looking;
 /// <param name="clock">The time.</param>
 internal sealed class HeardNotices(TimeProvider clock)
 {
-    /// <summary>What was noticed, with nothing in a notice's place where quiet ended.</summary>
-    private readonly Channel<Notice?> _waiting = Channel.CreateUnbounded<Notice?>(new() { SingleReader = true });
+    /// <summary>What was noticed. One with no notice says that quiet ended, or only has the loop look round.</summary>
+    private readonly Channel<(Notice? Notice, bool EndsQuiet)> _waiting =
+        Channel.CreateUnbounded<(Notice?, bool)>(new() { SingleReader = true });
 
     /// <summary>Leaves this for the loop.</summary>
-    public void Add(Notice notice) => _waiting.Writer.TryWrite(notice);
+    public void Add(Notice notice) => _waiting.Writer.TryWrite((notice, false));
 
     /// <summary>Leaves word that quiet is over.</summary>
-    public void AddQuietOver() => _waiting.Writer.TryWrite(null);
+    public void AddQuietOver() => _waiting.Writer.TryWrite((null, true));
+
+    /// <summary>Has the loop look round, since something else may be due.</summary>
+    public void Nudge() => _waiting.Writer.TryWrite((null, false));
 
     /// <summary>Nothing more will be noticed.</summary>
     public void Complete() => _waiting.Writer.TryComplete();
@@ -27,10 +31,10 @@ internal sealed class HeardNotices(TimeProvider clock)
     /// <param name="hearQuietOver">Hears that quiet is over.</param>
     public void TakeAll(Action<Notice> hear, Action hearQuietOver)
     {
-        while (_waiting.Reader.TryRead(out var notice))
+        while (_waiting.Reader.TryRead(out var word))
         {
-            if (notice is not null) hear(notice);
-            else hearQuietOver();
+            if (word.Notice is { } notice) hear(notice);
+            if (word.EndsQuiet) hearQuietOver();
         }
     }
 

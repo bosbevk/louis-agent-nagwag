@@ -1563,7 +1563,7 @@ in a queue there.
 
 What is here is the shape a spotter keeps, with a pretend one behind it. The real one, with a model, is
 [its own library](Nagwag.Spotter.RfDetr.md), and the chat has it look at the watch's photos before a model does. How the
-two are weighed is [further on](#the-finder-looks-first-and-tells-nobody).
+two are weighed is [further on](#the-finder-looks-first).
 
 A spotter looks at one photo and draws a box round each person and each animal it finds. In the code that is `ISpotter`,
 and `LookAsync` is how you ask. You hand it a `PhotoToSpot`: your own number for the photo, the photo, and when the Eye says
@@ -1619,11 +1619,11 @@ The pretend one, `PretendSpotter`, finds the boxes a test gives it, none at firs
 says so. A test can make it slow, make it throw, or make it deaf to being stopped. It keeps the numbers of the latest
 100 photos, and never a picture.
 
-#### The finder looks first, and tells nobody
+#### The finder looks first
 
 A model misses somebody at times, and at times it counts a cat as a person. So a second pair of eyes looks at each photo
-of the watch: the spotter, on your own computer. You don't hear of it yet. What the two make of a photo goes to the log,
-and to the test recording when you started one, so we can see how often they differ before any of it is told.
+of the watch: the spotter, on your own computer. What the two make of a photo decides what you are told, and goes to the
+log, and to the test recording when you started one.
 
 `StillBook` has the spotter look at each photo of a visit once, whoever asks, and keeps the last 14 answers, never a
 photo. A look waits for its answer for `SpotLimits.LookWaits`, a second as it ships, and then goes on without it. A
@@ -1637,8 +1637,13 @@ verdict on a reading that failed isn't kept with the photo. It is in the log and
 What it finds goes along to the model. `CloseUpChoice` takes the surest boxes, people before animals, two at most as it
 ships, and `SpotCloseUp` cuts a square round each out of the photo as it came, 448 pixels on a side. Before each close-up
 stands what the spotter guesses, how sure it is, and that it can be wrong. The model judges each close-up first, then the
-photo, and then says how many people there are. With no close-up it is asked whether any person can be seen instead, so
-there is always a second answer to hold the count against.
+photo, and then says how many people there are.
+
+That is a short question, asked alone. Nothing of the visit's story goes along, since a model that reads of man 1 and his
+blue shirt may tell of him in an empty street. It says first whether the photo is clear, too dark or too blurred, so a
+dark photo is never an empty one. `LookReader` asks it beside the full description, about the very same photo, and its
+answer is the model's side of the verdict. So a look with a spotter is two requests, and the first quick sentence of a
+visit isn't asked for, since this question takes its place. Without a spotter nothing of this happens.
 
 `PersonJudge` then gives the verdict:
 
@@ -1655,6 +1660,22 @@ both saw earlier in the visit stays a person when the spotter misses them later.
 while the model still reads counts at once. One that comes only after the verdict can raise it, never lower it, and one
 that comes after the turn itself has ended is lost. The line in the log also says on how many photos the spotter saw
 something too faint or too cut off for a box, which changes no verdict.
+
+The verdict decides what is left of the full description. `JudgedReading` takes everybody out of it when nobody is there,
+or when somebody only may be, with their clothes, their number and every text that speaks of a person. Animals, vehicles
+and what stands open stay. The Manager then never reads of the invented person, and what it says of people without news
+is dropped.
+
+When a person is there, how many can still be in doubt. The sure ones are those the spotter and the model agree on. If
+any of the three counts more, you read "I see 1 person, maybe 2.", and the Manager reads who counted what. Whoever is
+beyond the sure ones gets no number.
+
+Somebody who only may be there is kept by `MaybePeople`, and `MaybeTeller` tells of them: "Maybe a person, on the left.
+I'm still looking.", and later that it is a person or can't be seen any more. It says at most one such line a minute,
+and it never wakes the Manager. That it is a person after all never waits.
+
+Each answer also goes to the program as a `HelperFinding`, with who found it and in which photo, so a screen can show who
+says what.
 
 With photos off nothing reads them, so the spotter gets none either. In quiet no photo is taken at all.
 
@@ -2303,7 +2324,9 @@ once when it ends, that it stops at the cap and says so, and that nothing goes u
 
 What the two are made of is held in `Spotting/Verdicts/`: the whole table, and that no answer is ever nobody.
 `StillBookTests` holds one look for each photo and that a hanging one is left. `JudgedLookTests` and `JudgedPacketTests`,
-in `Movements/Waking/Following/Judging/`, run it in a visit: nobody is told, quiet asks nothing, a late find only raises.
+in `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
+raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
+that a second one only it counts is a doubt. `MaybePeopleTests` holds who may be there from photo to photo.
 `JudgedKeepingTests`, beside them, holds that a photo is kept after the finder looked and before the model gets it, also
 with a finder that is broken or never answers.
 `CloseUpRequestTests` holds the words that go out, letter for letter.

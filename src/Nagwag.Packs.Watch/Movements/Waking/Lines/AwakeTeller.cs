@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -43,6 +44,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>Tells that the model's provider has no money left for the looking, and when it has again.</summary>
     public MoneyTeller Money => field ??= new MoneyTeller(parts, visit, clock, news => Tell(news, photo: null));
+
+    /// <summary>Tells of those who only may be there.</summary>
+    public MaybeTeller Maybe => field ??= new MaybeTeller(parts, clock, isQuiet, Tell);
 
     /// <summary>
     /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only

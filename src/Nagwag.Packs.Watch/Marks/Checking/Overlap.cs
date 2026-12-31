@@ -19,6 +19,13 @@ internal static class Overlap
     public static bool AreAlike(ViewArea one, ViewArea other) => CountShare(one, other) >= 0.5;
 
     /// <summary>
+    /// Whether what stood in the first place still stands there: the second covers nearly all of it, and isn't so much
+    /// larger that somebody came closer.
+    /// </summary>
+    public static bool StandsOver(ViewArea stood, ViewArea now) =>
+        FindShared(stood, now) >= (SamePlace - 1e-9) * AreaOf(stood) && AreAlike(stood, now);
+
+    /// <summary>
     /// How much of what two places cover together both cover, from 0 when they lie apart to 1 for the same place.
     /// </summary>
     public static double CountShare(ViewArea one, ViewArea other)

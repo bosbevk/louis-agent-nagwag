@@ -1,0 +1,80 @@
+using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
+using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Efforts;
+using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Reading.Story.Counting;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
+
+/// <summary>
+/// Has a model read a photo the person finder looked at. One short question decides with the finder who is there, and
+/// the full description beside it only adds to that.
+/// </summary>
+/// <param name="reader">What reads the photo.</param>
+/// <param name="thinking">How hard it may think.</param>
+/// <param name="judge">What weighs the short answer against the finder.</param>
+internal sealed class LookReader(PictureReader reader, LeastThinking thinking, PhotoJudge judge)
+{
+    /// <summary>
+    /// The description as far as the verdict bears it out. It fails as a reading does when neither answer came to
+    /// anything, or when the model's credit is used up.
+    /// </summary>
+    /// <param name="finds">What the finder found on the photo.</param>
+    /// <param name="question">The question for the full description, whose photo passed already.</param>
+    /// <param name="hear">Hears what the model found, and whether it sees anybody, as soon as it answers.</param>
+    /// <param name="raised">Hears a verdict that a late find raised, or that a failed reading leaves.</param>
+    /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
+    /// <param name="stop">What ends it.</param>
+    public async Task<JudgedReading> ReadAsync(PhotoFinds finds, StoryQuestion question,
+        Action<string, HelperSight> hear, Action<WatchVerdict> raised, Action thinksNow, CancellationToken stop)
+    {
+        var picture = question.Pictures[^1].Picture;
+        // Side by side, so the short one costs no time and the photo after this one waits no longer.
+        var counting = TryAsync(thinking.ReadAsync(hard =>
+            reader.ReadCountAsync(picture, finds.CloseUps, question.IsSmaller, hard, stop), thinksNow));
+        var telling = TryAsync(thinking.ReadAsync(hard =>
+            reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow));
+
+        var (count, _) = await counting;
+        // One that was left behind may come after the next look, or in another visit.
+        stop.ThrowIfCancellationRequested();
+        var judged = count is null ? null : judge.Judge(finds, ModelOpinion.Of(count), raised, stop);
+        hear(FindingWords.Tell(count, judged?.Verdict.Verdict), FindingWords.SightOf(count));
+
+        var (story, failure) = await telling;
+        stop.ThrowIfCancellationRequested();
+        // Without the short answer the description has to say who is there, held against the finder all the same.
+        judged ??= judge.Judge(finds, story is null ? ModelOpinion.NoAnswer : ModelOpinion.Of(story), raised, stop);
+        if (failure is not null && (count is null || failure.Why is ReadingFailure.NoCredit))
+        {
+            // What the finder saw still counts, since a look that failed never says that nobody is there.
+            raised(judged.Verdict);
+            throw failure;
+        }
+
+        var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, count, finds.Maybes.HasOpen);
+        if (story is null || judged.Verdict.Verdict is not PersonVerdict.Person) return read;
+
+        finds.Maybes.NoteMore(judged.Look, JudgedReading.CountMost(story, judged));
+        if (FindingWords.TellMore(story, count) is { } more) hear(more, HelperSight.Somebody);
+        return read;
+    }
+
+    /// <summary>What was read, or why nothing was, so one answer that fails takes nothing from the other.</summary>
+    private static async Task<(T? Read, ReadingFailedException? Failure)> TryAsync<T>(Task<T> reading)
+        where T : class
+    {
+        try
+        {
+            return (await reading, null);
+        }
+        catch (ReadingFailedException failure)
+        {
+            return (null, failure);
+        }
+    }
+}

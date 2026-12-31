@@ -66,7 +66,12 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        if (call.IsNewVisit) parts.Log.WriteLetGo(story.BeginVisit());
+        if (call.IsNewVisit)
+        {
+            teller.Maybe.EndVisit();
+            parts.Log.WriteLetGo(story.BeginVisit());
+        }
+
         _beside.Begin(story, call.IsNewVisit);
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
             () => teller.Signs.Sensors is SensorsNow.Nothing, stop);
@@ -83,7 +88,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
         if (!waitsForWords && needsWords) steps.TellDue(movementAt, call.Moved);
         var waitStarted = clock.GetTimestamp();
-        var action = look.Seen.Seen is { } photo && !teller.Money.IsOutOfCredit
+        // With nobody sure in the photo, no words about what somebody does go to the AI.
+        var action = look is { HoldsPeople: true, Seen.Seen: { } photo } && !teller.Money.IsOutOfCredit
             ? await Action.ReadAsync(story, photo, stop)
             : null;
         stop.ThrowIfCancellationRequested();
@@ -94,7 +100,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory(), action) }, stop);
+        var known = look.Doubt.Length == 0 ? story.TellStory() : $"{story.TellStory()}\n{look.Doubt}";
+        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(known, action) }, stop);
         if (waitsForWords)
         {
             var wait = limits.ReadVisitActions ? limits.WordsWithin - clock.GetElapsedTime(waitStarted)
@@ -135,6 +142,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     {
         if (_steps is { } steps) steps.TellEnd(movementAt, end with { IsOlder = _beside.HasNews }, moved, refused);
         else teller.TellEnd(movementAt, end, moved, refused);
+        teller.Maybe.TellDue();
     }
 
     /// <summary>Waits until the AI has ended its turn, or until the program tells by itself.</summary>

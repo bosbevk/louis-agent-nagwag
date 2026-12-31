@@ -251,6 +251,7 @@ public sealed class EverySettingTests
         var limits = ChatLimits.ReadFrom(builder.Configuration);
         EyeLineOptions.ReadFrom(builder.Configuration);
         SpotterOptions.ReadFrom(builder.Configuration);
+        MaybePersonOptions.ReadFrom(builder.Configuration);
         KeptPhotosOptions.ReadFrom(builder.Configuration);
         var picturesGoToTheAi = PictureConsent.IsGiven(builder.Configuration);
         PictureConsent.StaysHere(builder.Configuration);

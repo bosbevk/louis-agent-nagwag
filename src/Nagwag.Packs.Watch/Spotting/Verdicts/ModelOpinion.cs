@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Counting;
 
 namespace Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -18,6 +19,10 @@ internal sealed record ModelOpinion(ModelSaid Said, int People, SecondOpinion Be
     public static ModelOpinion Of(StoryReading reading) =>
         Of(reading.Count, reading.Persons.Count,
             reading.WritingToYou ? reading.WithoutWords().Opinion : reading.Opinion);
+
+    /// <summary>The opinion of one that was asked only who is there.</summary>
+    public static ModelOpinion Of(CountReading reading) => Of(reading.Count, listed: 0,
+        new SecondOpinion(reading.CloseUps, Somebody: null, reading.What));
 
     /// <summary>The opinion on a few photos.</summary>
     public static ModelOpinion Of(DoingReading reading) => Of(reading.Count, listed: 0, reading.Opinion);

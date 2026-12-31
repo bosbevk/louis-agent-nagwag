@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Spotting.Stills;
@@ -9,13 +10,49 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 /// <param name="Photo">The newest photo of the question, which the verdict is about.</param>
 /// <param name="Finder">What it says of people.</param>
 /// <param name="CloseUps">What goes along to be judged one by one.</param>
-/// <param name="IsLate">Whether it was still looking when the question had to go out.</param>
+/// <param name="Maybes">Those who may be there in the visit it was asked in.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOnlyList<CloseUp> CloseUps, bool IsLate)
+internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOnlyList<CloseUp> CloseUps,
+    MaybePeople Maybes)
 {
-    /// <summary>What was found on the photos before the newest, none standing for one not looked at in time.</summary>
-    public IReadOnlyList<StillFinds?> Earlier { get; init; } = [];
+    /// <summary>What was found on the newest photo; none when the question went out before it was.</summary>
+    public StillFinds? Newest { get; init; }
 
-    /// <summary>What the finder says once the newest photo was looked at after all.</summary>
-    public SpotterOpinion WeighWith(StillFinds newest) => SpotterOpinion.Of([.. Earlier, newest]);
+    /// <summary>The photos before the newest, and none found standing for one not looked at in time.</summary>
+    public IReadOnlyList<(EyePhoto Photo, StillFinds? Finds)> Earlier { get; init; } = [];
+
+    /// <summary>Whether the question is an ordinary look, and not about a few photos of a burst.</summary>
+    public bool IsALook { get; init; }
+
+    /// <summary>Whether it was still looking when the question had to go out.</summary>
+    public bool IsLate => Newest is null;
+
+    /// <summary>The same once the newest photo was looked at after all.</summary>
+    public PhotoFinds With(StillFinds newest) => this with
+    {
+        Newest = newest,
+        Finder = SpotterOpinion.Of([.. Earlier.Select(one => one.Finds), newest])
+    };
+
+    /// <summary>
+    /// What an answer came to, about the newest photo with anybody on it, so whoever is told of is in the photo that
+    /// goes with it.
+    /// </summary>
+    /// <param name="verdict">What the program makes of the answer.</param>
+    /// <param name="model">What the model says.</param>
+    /// <param name="sure">How many people are sure.</param>
+    public WeighedLook Weigh(PersonVerdict? verdict, ModelOpinion model, int sure)
+    {
+        IReadOnlyList<(EyePhoto Photo, StillFinds? Finds)> all = [.. Earlier, (Photo, Newest)];
+        var (photo, people) = all.Select(one => (one.Photo, People: FoundPerson.ListIn(one.Finds)))
+            .LastOrDefault(one => one.People.Count > 0, (Photo, []));
+        return new WeighedLook(photo, verdict, model.Said, model.People, sure)
+        {
+            HasLooked = Finder.Said is not SpotterSaid.NotLooked,
+            Found = people,
+            Followed = [.. (Newest?.Tracks?.Tracks ?? []).Select(track => track.Id)],
+            IsUnclear = model.Beside.CloseUps.Any(one => one is CloseUpSeen.Person or CloseUpSeen.Unclear),
+            IsInTheStory = IsALook
+        };
+    }
 }

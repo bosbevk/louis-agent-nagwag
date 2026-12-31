@@ -20,14 +20,15 @@ internal sealed class PersonFinder : IAsyncDisposable
 
     /// <summary>One that nothing is loaded for yet.</summary>
     /// <param name="options">What a person set.</param>
+    /// <param name="maybe">What a person set for somebody who only may be there.</param>
     /// <param name="programsFolder">The program's own folder.</param>
-    public PersonFinder(SpotterOptions options, string programsFolder)
+    public PersonFinder(SpotterOptions options, MaybePersonOptions maybe, string programsFolder)
     {
         var (folder, limits) = (options.FindFolder(programsFolder), options.ToFinderLimits());
         _spotter = new RecoveringSpotter(null,
             async stop => await RfDetrSpotterMaker.MakeAsync(folder, limits, stop), options.LongestLook, _news.Hear,
             TimeProvider.System);
-        Fitted = new FittedSpotter(_spotter, options.ToWatchLimits());
+        Fitted = new FittedSpotter(_spotter, options.ToWatchLimits() with { Maybe = maybe.ToLimits() });
     }
 
     /// <summary>What the watch looks with.</summary>
@@ -35,7 +36,8 @@ internal sealed class PersonFinder : IAsyncDisposable
 
     /// <summary>The one for this program, by its settings and its folder.</summary>
     public static PersonFinder For(IHostApplicationBuilder builder) =>
-        new(SpotterOptions.ReadFrom(builder.Configuration), builder.Environment.ContentRootPath);
+        new(SpotterOptions.ReadFrom(builder.Configuration), MaybePersonOptions.ReadFrom(builder.Configuration),
+            builder.Environment.ContentRootPath);
 
     /// <summary>
     /// Begins to load it when this pack looks at photos by itself. Nobody waits for it, and what becomes of it goes to

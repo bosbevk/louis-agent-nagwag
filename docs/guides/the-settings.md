@@ -250,6 +250,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
 | `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
 | `Spotter:CloseUps` | The most close-ups of what it found that the AI gets with one photo. Each makes the look dearer and slower | `2` | `1` to `4` |
+| `MaybePerson:SettledAfter` | How long something that may be a person has to stand still, with the AI seeing nobody in it, before the chat stops telling of it | `00:00:12`, 12 seconds | `00:00:12` to `00:01:00` |
+| `MaybePerson:RecheckEvery` | How often such a thing gets a close look again | `00:01:00`, one minute | `00:00:15` to `00:01:00` |
+| `MaybePerson:ToldAgainAfter` | How long after you read of it one that is still there is told again | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
+| `MaybePerson:LinesEvery` | The least time between two lines that say maybe | `00:01:00`, one minute | `00:00:10` to `00:01:00` |
 | `KeptPhotos:Days` | How many days an event's photos stay [on your PC](#the-photos-kept-on-your-pc) | `7` | `1` to `365` |
 | `KeptPhotos:Gigabytes` | How much room all those events may take together, in gigabytes | `20` | `1` to `2000` |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
@@ -265,10 +269,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `120` | `80` to `1000` |
 
 The five `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
-what it finds go to the AI along with the photo. What it and the AI together make of who is there goes to the log, and to
-the test recording when you started one, and the chat doesn't tell you of it yet. Its files belong in a folder `spotter`
-beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says once that the person
-finder isn't working, and the watch goes on without it.
+what it finds go to the AI along with the photo. The chat shows what each of the two saw. When only one of them sees
+somebody, you read that there may be a person, and the four `MaybePerson` rows say how often. Its files belong in a
+folder `spotter` beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says
+once that the person finder isn't working, and the watch goes on without it.
 
 The last two belong to a model, so any other profile may have them too, under its own name. They are blank for the
 others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while

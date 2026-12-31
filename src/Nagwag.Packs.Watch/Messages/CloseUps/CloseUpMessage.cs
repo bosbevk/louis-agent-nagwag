@@ -27,12 +27,19 @@ public enum CloseUpMessage
 
     [Description("""
         A photo from a camera at a home, with close-ups of places in that same photo. The strip at the edge is the
-        camera's own writing. First judge every close-up by itself, then the whole photo. Answer with JSON: closeups is
-        a list with one word for each close-up, in order: "person", "animal", "thing" or "unclear"; what is at most 12
-        words on who or what is there; people is how many people are in the whole photo, or null when it is too dark or
-        too blurred to tell.
+        camera's own writing. First judge every close-up by itself, then the whole photo. Answer with JSON: seen is
+        "clear", or "too dark" or "too blurred" when the photo hardly shows anything; closeups is a list with one word
+        for each close-up, in order: "person", "animal", "thing" or "unclear"; what is at most 12 words on who or what
+        is there; people is how many people are in the whole photo.
         """)]
     LookQuestion,
+
+    [Description("""
+        A photo from a camera at a home. The strip at the edge is the camera's own writing. Answer with JSON: seen is
+        "clear", or "too dark" or "too blurred" when the photo hardly shows anything; what is at most 12 words on who or
+        what is there; people is how many people are in the whole photo.
+        """)]
+    LookQuestionAlone,
 
     [Description("""
         Photos from a camera at a home, with close-ups of places in those same photos. The strip at the edge is the

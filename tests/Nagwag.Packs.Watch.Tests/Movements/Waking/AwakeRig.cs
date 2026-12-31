@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
@@ -42,6 +43,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     private readonly ConcurrentQueue<WakeCall> _calls = new();
     private readonly ConcurrentQueue<AwakeNews> _told = new();
+    private readonly ConcurrentQueue<HelperFinding> _findings = new();
     private readonly ConcurrentQueue<NewsOrigin> _origins = new();
     private readonly ConcurrentQueue<News> _shown = new();
     private readonly ConcurrentQueue<OpenedPhoto> _followed = new();
@@ -160,6 +162,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         _origins.Enqueue(origin);
         _told.Enqueue(news);
     }
+
+    /// <summary>What each helper found, in order.</summary>
+    public IReadOnlyList<HelperFinding> Findings => [.. _findings];
+
+    /// <inheritdoc cref="IAwakeHost.TellFinding" />
+    public void TellFinding(HelperFinding finding) => _findings.Enqueue(finding);
 
     /// <summary>What each of those was about, in order.</summary>
     public IReadOnlyList<NewsOrigin> Origins => [.. _origins];

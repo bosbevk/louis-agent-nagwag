@@ -14,6 +14,7 @@ using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Pretend;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Tests.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
 namespace Nagwag.Packs.Watch.Tests;
@@ -63,7 +64,7 @@ public sealed class WatchPackTests
     public async Task TheFinder_GetsAPhoto_OnlyWhereTheModelMay(bool mayRead)
     {
         var finder = new PretendSpotter(TimeProvider.System);
-        var model = PretendModel.Saying("""{"people":0,"persons":[],"others":[]}""");
+        var model = PretendModel.Saying("""{"seen":"clear","what":"a street","people":0,"persons":[],"others":[]}""");
         var pack = new WatchPack(eye: null, PhotoLimits.Default, new NoScreen(), mayRead ? () => model : null,
             ReadingLimits.Default, EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default,
             wakes: true)
@@ -72,7 +73,8 @@ public sealed class WatchPackTests
         };
         var lines = new MovementLines(_ => { }, TimeProvider.System, (_, _) => { });
 
-        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
+        await using var host = new AwakeRig();
+        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host, lines);
         var photo = new EyePhoto(ReadingTry.Jpeg(1), "") { CaptureSequence = 5 };
         var read = parts.Story is { } story ? await story.ReadAsync(photo, () => { }, CancellationToken.None) : null;
 
@@ -85,7 +87,7 @@ public sealed class WatchPackTests
     /// read that could stand beside the photo.
     /// </summary>
     [Test]
-    public void AVerdictOnAFailedReading_IsNotKeptWithThePhoto()
+    public async Task AVerdictOnAFailedReading_IsNotKeptWithThePhoto()
     {
         var (keeper, recorded) = (new ListKeeper(), new List<WatchPhotoRead>());
         var model = PretendModel.Saying("not the form");
@@ -97,7 +99,8 @@ public sealed class WatchPackTests
             RecordTestRead = recorded.Add
         };
         var lines = new MovementLines(_ => { }, TimeProvider.System, (_, _) => { });
-        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host: null!, lines);
+        await using var host = new AwakeRig();
+        var parts = pack.MakeParts(HealthRead.Unread(new TimeoutException()), NullLogger.Instance, host, lines);
         var photo = new EyePhoto(ReadingTry.Jpeg(1), "") { CaptureSequence = 5 };
 
         Assert.ThrowsAsync<ReadingFailedException>(() =>

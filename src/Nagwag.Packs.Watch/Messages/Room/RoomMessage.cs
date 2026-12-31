@@ -156,5 +156,46 @@ public enum RoomMessage
     [Description("Others came and went before. There is no room for them here.")]
     LeftOut,
 
-    [Description("The person was told:")] Told
+    [Description("The person was told:")] Told,
+
+    [Description("Maybe a person{Words}. I'm still looking.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeAPerson,
+
+    [Description("Maybe somebody else{Words}. I'm still looking.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeSomebodyElse,
+
+    [Description("I see {Sure}, maybe {Most}.")]
+    [Holes(typeof(MaybeMoreHoles))]
+    MaybeMore,
+
+    [Description("It is a person.")] IsAPerson,
+
+    [Description("I see a person{Words}.")]
+    [Holes(typeof(WordsHoles))]
+    SeesAPerson,
+
+    [Description("I see somebody else{Words}.")]
+    [Holes(typeof(WordsHoles))]
+    SeesSomebodyElse,
+
+    [Description("I no longer see what may have been a person.")]
+    MaybeGone,
+
+    [Description("Maybe a person was there{Words}. I no longer see it.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeWasThere,
+
+    [Description("Maybe somebody else was there{Words}. I no longer see them.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeElseWasThere,
+
+    [Description("Maybe a person{Words}, not sure.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeInStory,
+
+    [Description("Maybe somebody else{Words}, not sure.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeElseInStory
 }

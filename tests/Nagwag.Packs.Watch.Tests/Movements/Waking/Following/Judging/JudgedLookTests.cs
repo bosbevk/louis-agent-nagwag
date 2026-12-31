@@ -7,7 +7,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 
 /// <summary>
 /// The finder looks at each photo of a visit before the reader does. The verdict goes to the log and a test's record,
-/// and the person is told what they were told without it.
+/// and it decides whether the person is told of somebody.
 /// </summary>
 public sealed class JudgedLookTests
 {
@@ -28,18 +28,17 @@ public sealed class JudgedLookTests
         Assert.That(rig.Logged.Single(), Does.Contain(": person. The person finder says person, the model person."));
     }
 
-    /// <summary>The person hears nothing of a verdict that differs from the reader's word.</summary>
+    /// <summary>Somebody only the finder sees is told as a maybe, with the photo it is about.</summary>
     [Test]
-    public async Task AMaybe_IsToldToNobody()
+    public async Task AMaybe_IsToldAsOne_WithItsPhoto()
     {
-        await using var without = new FollowRig(realPhoto: true);
-        await without.LookAsync();
         await using var rig = new JudgeRig(null, JudgeRig.Person);
 
-        await rig.Follow.LookAsync();
+        await rig.LookUntilToldAsync(1);
 
         Assert.That(rig.Verdicts.Single().Verdict, Is.EqualTo(PersonVerdict.Maybe));
-        Assert.That(rig.Follow.Steps, Is.EqualTo(without.Steps));
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { "Maybe a person, on the left. I'm still looking." }));
+        Assert.That(rig.Follow.Rig.Told.Single().HasPhoto, Is.True);
     }
 
     /// <summary>A reader that fails says nothing of nobody, and what the finder saw still stands.</summary>
@@ -69,7 +68,7 @@ public sealed class JudgedLookTests
         rig.Follow.Rig.MoveAfterSeconds(3);
         await rig.Follow.Rig.UntilAsync(() => clock.Runs(waits) && clock.Runs(takes), "The wait for the finder");
         clock.Advance(waits);
-        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 1, "The look without the finder");
+        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Reader.Asks.Count == 2, "The look without the finder");
         // The find comes while the model still reads, so nothing of the turn's own end plays a part.
         clock.Advance(takes - waits);
         var photo = new EyePhoto(new byte[1], "") { CaptureSequence = rig.Finder.Asked[0] };

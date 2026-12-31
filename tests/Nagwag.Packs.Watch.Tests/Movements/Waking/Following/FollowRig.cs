@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Marks.Scales;
@@ -36,6 +37,7 @@ internal sealed class FollowRig : IAsyncDisposable
     private const string APicture = "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg";
 
     private Func<Task<ChatResponse>> _answer = () => LookRig.Reply(Nobody);
+    private Func<Task<ChatResponse>>? _count;
 
     /// <summary>A visit nothing moved in yet, in which the AI finds nothing new until a test says otherwise.</summary>
     /// <param name="wordsWithin">How many seconds the program waits for the AI's words; left out, none.</param>
@@ -57,7 +59,7 @@ internal sealed class FollowRig : IAsyncDisposable
         DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null,
         Func<AwakeRig, PhotoJudge>? judge = null)
     {
-        Reader = new PretendModel(_ => _answer());
+        Reader = new PretendModel(_ => _answer()) { Counts = () => _count?.Invoke() ?? CountTheAnswerAsync() };
         var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
         Func<AwakeRig, FirstLook>? first = firstWord is null
             ? null
@@ -84,6 +86,7 @@ internal sealed class FollowRig : IAsyncDisposable
             {
                 RecordTestRead = recordTestRead,
                 Judge = judge?.Invoke(rig),
+                Found = rig.TellFinding,
                 Passed = rig.Passed
             };
         }, packetInput: packetInput);
@@ -130,6 +133,13 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
+
+    /// <summary>
+    /// From now on the reader answers this when it is asked only who is there. Until then that agrees with its full
+    /// description.
+    /// </summary>
+    public void ShowCount(int people, string what = "", string seen = "clear") => _count = () =>
+        LookRig.Reply($$"""{"seen":"{{seen}}","what":"{{what}}","people":{{people}}}""");
 
     /// <summary>The reader answers these, one to a look, and never answers after the last.</summary>
     public void ShowInTurn(params Func<Task<string>>[] readings)
@@ -200,6 +210,20 @@ internal sealed class FollowRig : IAsyncDisposable
           {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],"others":[],
            "changed":"","cannot_see":""}
           """;
+
+    /// <summary>The short answer that agrees with the full one, and is as unusable when that one is.</summary>
+    private async Task<ChatResponse> CountTheAnswerAsync()
+    {
+        var answer = await _answer();
+        if (!answer.Text.StartsWith('{')) return answer;
+
+        using var form = JsonDocument.Parse(answer.Text);
+        var people = form.RootElement.GetProperty("people");
+        var isDark = people.ValueKind is JsonValueKind.Null;
+        return await LookRig.Reply(isDark
+            ? """{"seen":"too dark","what":"","people":0}"""
+            : $$"""{"seen":"clear","what":"","people":{{people.GetInt32()}}}""");
+    }
 
     private int CountEnds(string end) =>
         Rig.Log.Lines.Count(line => line.Text.Contains(end, StringComparison.Ordinal));
