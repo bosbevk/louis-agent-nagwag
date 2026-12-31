@@ -188,7 +188,26 @@ public sealed class BenchChat
     /// <param name="typed">What he types.</param>
     public static Task<string> TypeBesideAsync(ScriptedModel model, HealthRead opening, Func<HealthRead> now,
         Action<string, Action<News>> before, params IReadOnlyList<string> typed) =>
-        TypeInTerminalAsync(model, hasNoMotors: false, [], photos: null, typed, (opening, now, before));
+        TypeInTerminalAsync(model, hasNoMotors: false, [], photos: null, typed,
+            (opening, now, (line, lines) => before(line, lines.Tell)));
+
+    /// <summary>
+    /// The person sits at the terminal's own chat, and before he types a line the test may have the watchman say one
+    /// that offers a photo.
+    /// </summary>
+    public static Task<string> TypeBesideOffersAsync(ScriptedModel model, Action<string, Action<string>> before,
+        params IReadOnlyList<string> typed)
+    {
+        var unread = HealthRead.Unread(new TimeoutException());
+        return TypeInTerminalAsync(model, hasNoMotors: false, [], photos: null, typed,
+            (unread, () => unread, (line, lines) => before(line, words => Offer(lines, words))));
+
+        static void Offer(ToldLines lines, string words)
+        {
+            var offer = new ShownOffer(Guid.NewGuid(), DateTimeOffset.UtcNow);
+            lines.Say(words, offer);
+        }
+    }
 
     /// <summary>
     /// A chat at the terminal from its first line to his leaving it. As the program does, it puts its own look at each
@@ -196,7 +215,7 @@ public sealed class BenchChat
     /// </summary>
     private static async Task<string> TypeInTerminalAsync(ScriptedModel model, bool hasNoMotors,
         Dictionary<string, string?> settings, PretendPhotos? photos, IReadOnlyList<string> typed,
-        (HealthRead Opening, Func<HealthRead> Now, Action<string, Action<News>> Before)? beside = null)
+        (HealthRead Opening, Func<HealthRead> Now, Action<string, ToldLines> Before)? beside = null)
     {
         var (input, output) = (Console.In, Console.Out);
         var shown = new StringWriter();
@@ -206,7 +225,7 @@ public sealed class BenchChat
         ToldLines? told = null;
         try
         {
-            Console.SetIn(new Typist([.. typed, "exit"], line => before(line, news => told!.Tell(news))));
+            Console.SetIn(new Typist([.. typed, "exit"], line => before(line, told!)));
             Console.SetOut(shown);
             await RunHostAsync(model, settings, async host =>
             {

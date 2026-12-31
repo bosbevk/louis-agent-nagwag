@@ -154,47 +154,7 @@ public sealed class OfferedPhotoTests
             Is.EqualTo((string[])["Listen", "ForgetOffer", "Offered", "SayEyeIsAway"]));
     }
 
-    /// <summary>
-    /// There is room for the AI while a line is typed at the prompt, and none once it came or at a question, where the
-    /// person answers.
-    /// </summary>
-    [TestCase(false, true)]
-    [TestCase(true, false)]
-    public async Task ThereIsRoom_OnlyAtThePrompt(bool atAQuestion, bool hasRoom)
-    {
-        var pause = new ChatPause();
-        var during = false;
-        using var lines = new TypedLines(new Asked(() => during = HasRoom(pause)), Eye, () => Task.FromResult(Eye),
-            _answers)
-        {
-            Pause = pause
-        };
-        using (atAQuestion ? UsageScope.Begin(session: "chat", turn: 1) : null)
-            lines.ReadLine();
-
-        Assert.That((during, HasRoom(pause)), Is.EqualTo((hasRoom, false)));
-        // Whoever waits hears of the room as soon as there is some.
-        var waits = pause.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, CancellationToken.None);
-        pause.Begin();
-        Assert.That(await waits, Is.True);
-    }
-
-    /// <summary>Whether there is room now.</summary>
-    private static bool HasRoom(ChatPause pause) =>
-        pause.WaitAsync(TimeSpan.Zero, TimeProvider.System, CancellationToken.None).GetAwaiter().GetResult();
-
     /// <summary>These typed lines, before a chat whose Eye was read as it opened and reads like this now.</summary>
     private TypedLines Lines(string typed, Func<HealthRead> now) =>
         new(new StringReader(typed), Watching, () => Task.FromResult(now()), _answers);
-
-    /// <summary>Someone who types one line, at which something is looked at.</summary>
-    private sealed class Asked(Action whileTyping) : TextReader
-    {
-        /// <inheritdoc />
-        public override string ReadLine()
-        {
-            whileTyping();
-            return "hello";
-        }
-    }
 }

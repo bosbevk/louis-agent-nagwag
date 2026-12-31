@@ -177,7 +177,6 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         NoLook.NoCredit => AwakeUserText.NoCredit,
         NoLook.CreditBack => AwakeUserText.CreditBack,
-        NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,

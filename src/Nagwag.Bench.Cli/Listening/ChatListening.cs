@@ -40,9 +40,6 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     /// <summary>The AI that is woken for what the sensors notice; none while that switch is off.</summary>
     public AwakeAgent? Awake { get; init; }
 
-    /// <summary>Whether the chat waits for a line, which a turn of that AI waits for.</summary>
-    public ChatPause Pause { get; init; } = new();
-
     /// <summary>
     /// Starts it. It is called once the chat is open, since only then its log file is, and its tools accepted.
     /// </summary>
@@ -56,8 +53,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
 
         var awake = Awake is null
             ? null
-            : new AwakeHost(Awake, Pause, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System,
-                pack.Notes)
+            : new AwakeHost(Awake, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System, pack.Notes)
             { RecordTestRead = pack.RecordTestRead };
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,

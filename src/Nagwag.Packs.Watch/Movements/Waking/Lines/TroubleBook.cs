@@ -24,8 +24,7 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
         if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return false;
 
         _toldAt[reads] = clock.GetTimestamp();
-        // A person who was busy in the chat heard of no fault of its own.
-        _couldNotSee |= why is not NoLook.PersonBusy;
+        _couldNotSee = true;
         return true;
     }
 

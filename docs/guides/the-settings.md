@@ -234,7 +234,6 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:StillLookingEvery` | The least time from one of his lines to one that only says what he saw when nothing was new | `00:00:15`, 15 seconds | `00:00:10` to `00:10:00` |
 | `Awake:StillTryingEvery` | The least time from one of his lines to one that only says he still can't see and is trying again, while look after look fails | `00:01:00`, one minute | `00:00:10` to `00:10:00` |
 | `Awake:VisitOverAfter` | How long nothing is noticed before whoever comes next is a new visit. With an `Awake:NextLookAfter` it has to be at least a minute longer than that, or the program doesn't start | `00:10:00`, ten minutes | `00:02:00` to `00:30:00` |
-| `Awake:WaitForPerson` | The longest the AI waits while you are busy in the chat | `00:05:00`, five minutes | `00:00:10` to `00:10:00` |
 | `Awake:TurnTime` | The longest one turn may take. It has to be 30 seconds, as much more as `PictureReading:OnePicture` is past 20 seconds, and five more for each look after the first. A longer one costs you time: the next look begins only when this one has ended. The first line about somebody new never waits for it | `00:01:00`, one minute | `00:00:30` to `00:03:00` |
 | `Awake:WordsWithin` | How long the AI has to find its words before the program itself tells you who came or left. None means the program tells you at once, and the AI adds only what says more | `00:00:00` | `00:00:00` to `00:00:30` |
 | `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` that doesn't run on this computer | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
@@ -280,7 +279,8 @@ that the look failed, and it tries again after ten seconds.
 
 A settings file from before may still hold `Awake:DayDollars`, `Awake:DayLooks` or `Awake:TurnDollars`. The chat starts
 as usual and takes no notice of them, whatever they say. One line at its start names the ones it found and says that they
-are no longer a limit. Take them out and the line goes.
+are no longer a limit. Take them out and the line goes. An `Awake:WaitForPerson` in such a file sets nothing
+either, since the watch never waits for you.
 
 ### Keep a number of your own
 
@@ -483,6 +483,11 @@ The command lets the server answer two questions at once, with `--parallel 2`, s
 of the Manager agent. `--ctx-size 32768` is the room for both together, 16384 tokens each. On an RX 7600 card, one photo
 with a short answer took 0.93 seconds alone and 1.77 seconds with two at once, and the server used 4.4 GB of the card's
 memory.
+
+With Gemma as the Manager agent too, three things can ask it something: a look at a photo, the watch when somebody came,
+and you. The chat sends each at once and holds none back. The server answers two, and the third waits there until one of
+those is done. So while you get a long answer, looks and warnings share the other place. With Haiku as the Manager agent
+only the looks go to Gemma.
 
 Thinking must stay off, with `--reasoning off`: with it on, nearly every short answer came back empty. When that happens
 the log says "the model spent its answer on thinking; start it with --reasoning off".

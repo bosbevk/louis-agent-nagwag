@@ -183,13 +183,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (!await _parts.WaitForRoomAsync(_limits.WaitForPerson, stop))
-        {
-            _teller.TellSkipped(movementAt, NoLook.PersonBusy);
-            return;
-        }
-
-        // What moved during the waits belongs to this turn too, and quiet may have come in them.
+        // What moved during that read belongs to this turn too, and quiet may have come in it.
         TakeInNotices();
         if (_visit.UntilDue() is not { } due || due > TimeSpan.Zero) return;
         // With nothing to look with, one turn a visit says so, and another would say no more.

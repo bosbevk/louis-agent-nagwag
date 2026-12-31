@@ -1153,8 +1153,16 @@ Enter, and the chat's start says so in one line.
 Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
 one turn at a time. Only after three looks by itself in a row that show nobody and nothing new does it pause, for 2
 seconds, then 5, then `Awake:LongestPause`, and whatever moves is looked at at once all the same. It takes
-one photo a turn and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or have a question open. A turn that calls too many tools or takes too long is
-broken off. You still read who came or left, as "Man 1 is there: on the left, sitting, types. Want to see it?"
+one photo a turn and has four looks at it, questions and closer looks counted together. A turn that calls too many tools
+or takes too long is broken off. You still read who came or left, as "Man 1 is there: on the left, sitting, types. Want
+to see it?"
+
+So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
+of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you
+wait for an answer, or have a question open, is looked at and told of all the same. `quiet` and the end of the listening
+break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
+that call only, whatever the watchman tells you meanwhile. The framework's screen keeps such a line back until your
+answer's row ends or the question has its answer, so it never stands inside either.
 
 Money is the one thing code doesn't hold back here. Each request is counted and priced under its turn, and none is
 stopped for it. The limit is the one you set with the AI's provider. `ModelRefusals` reads from the provider's refusal
@@ -1242,7 +1250,6 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, those that ask for a photo, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Typing/Words/LineWords.cs`, `Typing/WhichPhoto.cs` | Which of those words a whole line is, with `but` or `please` around it; and which photo one asks for |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
-| `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
@@ -1350,7 +1357,8 @@ same command when the key is missing.
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:LongestPause` | ten seconds | The longest pause before a look by itself, while look after look shows nobody and nothing new, at most 1 minute; none for no pause |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
-| `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
+| `Awake:WaitForPerson` | not in the file | A wait for you that a file from before may still hold: it stops no start and sets nothing |
+| `Awake:TurnTime` | 1 minute | The longest a turn takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
 | `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
@@ -1449,10 +1457,11 @@ request holds and costs, and that one that doesn't answer disturbs nothing, on a
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does,
 and that an effort of the Manager agent wins over both. `IconEffortTests`, in the integration tests'
 `BenchCli/Thinking/`, starts the program with each settings file that has Haiku as Manager, and reads the effort of a
-woken turn, a typed question and a look from what went over the wire. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
-each agent runs on, what blank means, and every stop, none of which says what was written. `TwoAgentsTests`, in the
-integration tests' `BenchCli/Models/`, gives each agent a model of its own and holds that every photo reaches the Looking
-agent's alone, that none goes with the switch off, and that each is asked under its own key.
+woken turn, a typed question and a look from what went over the wire, the first two open at once.
+`AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what each agent runs on, what blank means,
+and every stop, none of which says what was written. `TwoAgentsTests`, in the integration tests' `BenchCli/Models/`,
+gives each agent a model of its own and holds that every photo reaches the Looking agent's alone, that
+none goes with the switch off, and that each is asked under its own key.
 `ManagerSeesNoPhotoTests` and `EveryProfileTests`, in `BenchCli/Privacy/` beside it, hold that the Manager agent gets
 words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
 of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
@@ -1545,7 +1554,11 @@ with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads, the marks on the photo
-they open, and that somebody keeps their name on a photo the person then asks for. `FirstSightTests`, in `Story/` there,
+they open, and that somebody keeps their name on a photo the person then asks for. `TwoLanesTests`, in `Lanes/` there,
+holds what the two lanes may not do to each other: that a warning reaches the chat only with the next line and in its
+order, that ending one lane leaves the other, and that no warning answers a question. `LanesOfTheProgramTests` beside it
+holds in the real program, with Haiku and with Gemma as the Manager, that neither waits for the other's model.
+`FirstSightTests`, in `Story/` there,
 holds that who is there at first sight is read before the AI's words, and never after them.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of

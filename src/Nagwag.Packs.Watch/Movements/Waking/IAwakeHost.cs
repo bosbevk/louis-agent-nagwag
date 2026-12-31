@@ -20,11 +20,6 @@ public interface IAwakeHost
     /// </summary>
     Task WakeAsync(WakeCall call, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Waits until the person isn't busy in the chat, for at most this long, and gives whether they aren't.
-    /// </summary>
-    Task<bool> WaitForPersonAsync(TimeSpan longest, CancellationToken cancellationToken);
-
     /// <summary>Tells the person something. It comes after what the sensors noticed, and never waits.</summary>
     /// <param name="news">What they are told.</param>
     /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>

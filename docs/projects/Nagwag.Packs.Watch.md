@@ -614,7 +614,8 @@ picture.
 
 A program may have an AI woken for what the sensors notice, by handing `StartListening` an `IAwakeHost`. The bench's chat
 does, [behind a switch](Nagwag.Bench.Cli.md#14-the-ai-that-is-woken). `Movements/Waking/` decides in code when it is
-woken and what a turn may do. The host only knows how to wake it, when the person has room for it, and where a line goes.
+woken and what a turn may do. The host only knows how to wake it and where a line goes. A look never waits for the
+person, so whoever comes while they wait for an answer is looked at all the same.
 
 There is no count of looks an hour. While the sensors notice something, the next look begins as soon as the one before
 has ended, so somebody who stays is looked at all the time they stay. After a look that failed, or one the provider
@@ -657,8 +658,7 @@ with nobody else then "can't tell", and one that shows another person names no o
 
 While look after look fails and the sensors notice, the line says only that it still can't see and is trying again, at
 most once in `WakeLimits.StillTryingEvery` after any line. `Troubles.IsTriedAgain` says which failures it goes on
-trying, so the line never comes with the credit used up, with no model to look with, or for a person
-who was busy.
+trying, so the line never comes with the credit used up or with no model to look with.
 
 `SilenceWatch`, beside it, keeps for the log how long none of the watchman's lines came while a sensor noticed
 something. It writes each visit's longest once nothing was noticed for `WakeLimits.VisitOverAfter`, or as the chat
@@ -834,13 +834,13 @@ counts. People in it that you weren't told of, or whose number is unsure, get th
 nothing new and no failure: the sensors' line and the line that says he is still looking come as they always do, and the
 next look needs no rest first. Only a turn whose photo was never read is told as one that failed.
 
-When a visit begins you read the sensors' line at once, with no AI and however busy you are. A visit begins with the
+When a visit begins you read the sensors' line at once, with no AI. A visit begins with the
 first thing either sensor notices, and it ends once neither of them notices anything, as section 16 says. That first line
 never waits for a later message either, though the sensor has no line left in its stock.
 
 While the AI looks after what moved, `MovementLines` holds the line of each later movement of the visit. A movement the
-AI told you of keeps that line in the log alone. When nobody can look, since the credit is used up, the Eye refuses, you are
-busy, the turn fails or the listening ends, what is held is shown, and so is each movement after it until a look works
+AI told you of keeps that line in the log alone. When nobody can look, since the credit is used up, the Eye refuses,
+the turn fails or the listening ends, what is held is shown, and so is each movement after it until a look works
 again. Lines about a sensor or an Eye that can't be heard are never held.
 
 Once you have read of a movement, no line of it follows, also not one that was only counted for a later message. So when

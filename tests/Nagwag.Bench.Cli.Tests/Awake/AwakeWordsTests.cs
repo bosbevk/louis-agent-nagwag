@@ -244,7 +244,6 @@ public sealed class AwakeWordsTests
         {
             Assert.That(told, Is.EqualTo((string[])
             [
-                "22:00  We were busy here, so I didn't look. Have a look yourself.",
                 "22:00  I can't reach the Eye. Check that it's on.",
                 "22:00  The camera was busy, so I didn't see it. Have a look yourself.",
                 "22:00  I couldn't take a photo just now.",
