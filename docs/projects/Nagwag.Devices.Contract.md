@@ -19,8 +19,9 @@ C#, so nobody answers them twice and gets them different.
 Today it holds what eight tools need, and how every part of the camera says how it is doing. The story below starts
 with the tools' names, then the range each axis of a mount keeps and the mount itself, then the camera, which sits on
 one and takes pictures, then the radar and heat sensor, the thermal sensor, the speaker and the infrared lights with
-the time every value carries, each part's health, the camera's nine states, and last what the siren's board tells the
-camera about its events. The table after it is the place to look things up.
+the time every value carries, each part's health, the camera's nine states, then what the siren's board tells the
+camera about its events, and last what is told of a watch and its photos. The table after it is the place to look
+things up.
 
 ## How it works
 
@@ -588,6 +589,38 @@ keeps each by its id.
 [the framework's ADR 0040](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md)
 and [the framework's ADR 0123](https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0123-ask-the-type.md).
 
+### 11. A watch: numbered photos, counted losses and one answer
+
+In a watch a program on another computer reads the photos the Eye takes, a few at a time. Two things must never be
+mixed up there: a photo that was lost, and an Eye that was started again. So each photo has a `KeptNumber` of two
+halves. One is a `StartName`, a random name the Eye's service draws as it starts. The other is the photo's place in
+that start, counted from 1. Nothing has to be saved for a number never to come twice. Two numbers of one start have an
+order, by `IsAfter`. Two numbers of different starts have none, and asking for it is refused, so a restart never reads
+as a loss. `IsFromSameStartAs` tells the two cases apart.
+
+Beside each photo go its `KeptFacts`: its number, when the camera took it, how many bytes it is, how warm the camera
+was, which movement it belongs to, and whether the camera had settled on the light. What isn't known is said. A
+temperature nobody could read is "not measured", and a movement nobody knows is none.
+
+A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one
+`GapReason` for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends.
+None of the reasons says that nobody was there. The count holds within one start only: photos nobody had read when the
+Eye's service starts again are lost, and no gap tells of them.
+
+A program that asks for a watch hears a `WatchReply`: a `WatchState`, the `WatchReason` it isn't open, and since when.
+Only `open` has no reason, and an answer that breaks that can't be made. When no sensor noticed anything, the reason is
+`no_sign` only while the radar's word counts. Otherwise it is `sensors_not_counted`, since somebody may be there
+unnoticed. When one sensor still notices something but alone had its time, it is `one_sensor_alone`. `SinceUtc` is the
+Eye's time of day, which can be set meanwhile, so it is no way to count how long something lasted.
+
+No tool or resource carries any of these yet. The rules behind them are in the device service, told in
+[its own doc](Nagwag.Devices.Service.md).
+
+*Decided in:* [decision record 0017](../adr/0017-the-camera-keeps-its-own-operating-state.md), and by the rule of
+[decision record 0004](../adr/0004-a-devices-limits-live-in-the-device.md) that a device's limits live in its own code.
+That a watch may keep the camera open is approved by Louis on 31 December 2026, not in the record yet. That one sensor
+alone does so only within limits is approved by Louis on 26 December 2026, not in the record yet either.
+
 ## Structure
 
 This is the place to look things up.
@@ -688,6 +721,14 @@ This is the place to look things up.
 | `Events/AlertControlKind.cs` | `Request` and `Clear`, each with the name it travels by |
 | `Events/DeviceEventId.cs` | An event's id, made by the camera: `New()`, `IsValid` and its Guid's text; no conversion. In JSON it is that text, dashes and all, never the empty id |
 | `Events/AlertRequestId.cs` | An alert request's id, made by the board: `New()`, `IsValid` and its Guid's text; no conversion |
+| `Kept/StartName.cs` | The random name one start of the Eye's service goes by: `New()`, `IsValid` and its Guid's text. In JSON it is that text, dashes and all, never the empty one |
+| `Kept/KeptNumber.cs` | A watch photo's number: its `Start` and its `Place` there, from 1; `IsFromSameStartAs(other)`, and `IsAfter(other)`, refused across two starts |
+| `Kept/KeptFacts.cs` | What is told of one photo: `Number`, `TakenAtUtc`, `Bytes`, its strip included, `CameraCelsius`, a `MeasurementReply`, `Movement`, from 1 or none, and `IsLightSettled` |
+| `Kept/KeptGap.cs` | Numbers in a row without a photo, `First` to `Last`, with one `Reason`; `CountMissing()` counts both ends |
+| `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
+| `Camera/Watching/WatchReply.cs` | What a program that asks for a watch hears: its `State`, the `Reason` it isn't open, none exactly when it is, and `SinceUtc` |
+| `Camera/Watching/WatchState.cs` | `NotAllowed`, `Open`, `Slowed` or `Stopped`, each with the name it travels by |
+| `Camera/Watching/WatchReason.cs` | Why a watch isn't open: `Heat`, `HeatUnread`, `DeviceState`, `NotRenewed`, `NoSign`, `OneSensorAlone` or `SensorsNotCounted`, each with the name it travels by |
 
 ## Configuration
 
@@ -816,6 +857,13 @@ no conversion and no public constructor from a Guid, and that neither kind can
 stand in for the other. `FlowInputTests` holds that an outcome and a control keep what they were given, that a default
 id or a blank area is refused, naming it, and that the input is exactly two sealed kinds with no public constructor.
 It holds that the outcomes are five and the controls two, each with the name written on it.
+
+`KeptNumberTests`, in `Kept/`, holds that a thousand starts give a thousand different first numbers, that numbers have
+an order within one start and none across two, that a number travels and comes back the same, and that seven texts that
+name no photo are refused. `KeptFactsTests` holds a photo's facts to their exact JSON, that what isn't known is said,
+that facts with the light left out can't be read, that a gap counts both its ends and never runs backwards or into
+another start, and the reasons' nine names. `WatchReplyTests`, in `Camera/Watching/`, holds an answer to its exact
+JSON, that only an open watch has no reason, and the names of the states and the reasons.
 
 ## Limits and plans
 
