@@ -1023,8 +1023,11 @@ amount stops anything.
 
 The photos of the watch have a place beside it: `Photos: 10, none lost`, or `Photos lost: 3 of 10, 70% success
 (network)`, where the 10 has the lost ones in it, the percentage is rounded down and the last reason stands in brackets.
-When nobody can count them it says `Photos may be missing`. Nothing counts the photos yet, so for now you see only the
-amount. In a narrow window the reason goes first, then the percentage, then the photos.
+When nobody can count them, as after the Eye was started again, it says `Photos may be missing`, and goes on saying so
+until the chat ends. It reads the watch's own count, the one the chat's lines on lost photos come from, so both tell of
+the same photos. The bar counts a photo as it comes, and the chat tells what was lost once the movement is over. In
+`quiet` no photo comes, so the count stands still. Before the first photo you see only the amount. In a narrow window
+the reason goes first, then the percentage, then the photos.
 
 It looks for a change once a second and is drawn again only for one. The framework takes it away while an answer comes
 in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
@@ -1236,6 +1239,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
 | `Starting/Accepting/EyeYes.cs`, `YesGiver.cs` | Whose yes the Eye got, and the line the log says it in |
+| `Starting/Accepting/RefusedEye.cs` | What you read when the chat can't use the Eye's tools |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
@@ -1285,7 +1289,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the models in use loaded while the chat is open: which are asked, the asking beside the chat, and what is asked |
 | `Bar/BottomBar.cs`, `SessionSpending.cs`, `BarWords.cs` | The line at the bottom of the chat: when it is drawn, what all agents spent, from the ledger's records, and its words, as many as the window has room for |
-| `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `NoPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that stands there while nothing counts them |
+| `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `WatchPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that reads the watch's own count |
 | `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
@@ -1455,7 +1459,10 @@ tests, that the real program stops when the file or the model's server isn't the
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
-counts as spent, over the framework's own ledger, and its words in a wide and a narrow window.
+counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `WatchPhotoCountTests`
+holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests' `BenchCli/Awake/Fast/`, holds
+on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet` stops both, and that the line waits
+for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`, holds what you read of a refused Eye.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and

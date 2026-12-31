@@ -79,11 +79,6 @@ public sealed class BottomBarTests
         Assert.That(_drawn, Is.Empty);
     }
 
-    /// <summary>Until something counts the photos, there is none to tell of.</summary>
-    [Test]
-    public void NoCount_TellsOfNoPhotos() =>
-        Assert.That(BarWords.Write("Spent: R0", new NoPhotoCount().Read(), 120), Is.EqualTo("Spent: R0"));
-
     /// <summary>A bar over this test's money, photos and screen.</summary>
     private BottomBar Make() => new(() => () => _spent, _photos, TrySet, () => 120, _clock);
 

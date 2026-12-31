@@ -1,30 +1,17 @@
 using LouisAgent.Choices;
-using Microsoft.Extensions.AI;
-using Nagwag.Bench.Testing.Awake;
-using Nagwag.Bench.Testing.Chat;
-using Nagwag.Bench.Testing.Eye;
-using Nagwag.Bench.Testing.Eye.Ports;
-using Nagwag.Bench.Testing.Model;
-using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Tools;
-using Nagwag.Packs.Watch.Reading.Doing;
-using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.AwakeStage;
+using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.Fast.FastStage;
 using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Showing.MovementStage;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.Fast;
 
 /// <summary>
-/// A photo every half second, from a whole pretend Eye through a whole chat to the model that reads them. Its Eye has a
-/// port of its own, so it can run beside a real one's.
+/// A photo every half second, from a whole pretend Eye through a whole chat to the model that reads them.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
 public class FastPhotosTests
 {
-    private const string Setting = "Awake:FastPhotos";
-    private const string BurstLine = "The burst of stills after the photo of ";
-    private const string Sits = """{"steps":[],"now":"sits","seen":"clear"}""";
-
     private static readonly string Watch = DeviceTool.CameraWatch.Wire();
 
     /// <summary>
@@ -40,7 +27,7 @@ public class FastPhotosTests
         var log = await WatchAsync(hasFastPhotos: true, async stop =>
         {
             if (Interlocked.Increment(ref packets) == 1) await Task.Delay(TimeSpan.FromSeconds(thinks), stop);
-        }, async (eye, _) =>
+        }, async (eye, _, _) =>
         {
             await UntilAsync(() => Volatile.Read(ref packets) > 0, "The first packet at the model");
             await Task.Delay(TimeSpan.FromSeconds(moves - 4));
@@ -65,7 +52,7 @@ public class FastPhotosTests
         {
             first.TrySetResult();
             return Task.Delay(Timeout.InfiniteTimeSpan, stop);
-        }, async (eye, woken) =>
+        }, async (eye, woken, _) =>
         {
             await UntilAsync(() => first.Task.IsCompleted, "The first packet at the model");
             woken.Type("quiet");
@@ -83,7 +70,7 @@ public class FastPhotosTests
     /// <summary>With fast photos off on the Eye, a movement is still looked at, and the person hears why.</summary>
     [Test]
     public async Task AnEyeWithoutThem_GoesOnWithSinglePhotos() => await WatchAsync(hasFastPhotos: false,
-        _ => Task.CompletedTask, async (eye, woken) =>
+        _ => Task.CompletedTask, async (eye, woken, _) =>
         {
             const string why = "This Eye doesn't take a photo every half second, or that is switched off on it. I go " +
                                "on with single photos.";
@@ -93,74 +80,6 @@ public class FastPhotosTests
             Assert.That((eye.Calls.CountOf(Watch), eye.Calls.CountOf(DeviceTool.CameraCaptureFrame.Wire())),
                 Is.EqualTo((0, 1)));
         });
-
-    /// <summary>
-    /// Has somebody move before an Eye with this chat beside it, and gives back the log's lines once the watch for it
-    /// is over.
-    /// </summary>
-    /// <param name="hasFastPhotos">Whether the Eye allows them.</param>
-    /// <param name="think">What the model does before it answers about a packet.</param>
-    /// <param name="during">What happens while they move.</param>
-    private static async Task<string[]> WatchAsync(bool hasFastPhotos, Func<CancellationToken, Task> think,
-        Func<PretendEye, WokenChat, Task> during)
-    {
-        await using var eye = await PretendEye.StartAsync(picturesInWatching: true, port: FreePort.Find(),
-            fastPhotos: hasFastPhotos);
-        using var photos = new PretendPhotos();
-        var written = Directory.CreateTempSubdirectory("fast-photos-");
-        var logs = Path.Combine(written.FullName, "logs");
-        var settings = Switches();
-        settings[Setting] = "true";
-        settings["McpServers:Servers:eye:Address"] = eye.Address.ToString();
-        settings["Agent:LogDirectory"] = logs;
-        var model = new ScriptedModel
-        {
-            Usage = Small,
-            Standing = (_, options, stop) => AnswerAsync(options, stop)
-        };
-        try
-        {
-            await BenchChat.RunAsync(model, settings, photos, async chat =>
-            {
-                await using var woken = await WokenChat.StartAsync(chat, eye);
-                eye.Presence.Sense(Reading(someone: false));
-                await PassAsksAsync(eye, 2);
-                eye.Presence.Sense(Reading(someone: true));
-                await during(eye, woken);
-                if (hasFastPhotos)
-                    await UntilAsync(() => ReadLog(logs).Any(line => line.Contains(BurstLine)), "The end in the log");
-            });
-            return ReadLog(logs);
-        }
-        finally
-        {
-            written.Delete(recursive: true);
-        }
-
-        // The AI has nothing new to tell, a photo shows one man, and a packet takes its time.
-        async Task<AIContent> AnswerAsync(ChatOptions? options, CancellationToken stop)
-        {
-            if (options?.Tools is { Count: > 0 }) return End("NothingNew", "");
-            if (options?.ResponseFormat is not ChatResponseFormatJson { SchemaName: nameof(DoingReading) })
-                return new TextContent(OneMan());
-
-            await think(stop);
-            return new TextContent(Sits);
-        }
-    }
-
-    /// <summary>All the lines of the log so far.</summary>
-    private static string[] ReadLog(string folder) => !Directory.Exists(folder)
-        ? []
-        : [.. Directory.EnumerateFiles(folder, "*.log", SearchOption.AllDirectories).SelectMany(ReadLines)];
-
-    private static string[] ReadLines(string path)
-    {
-        // The program still has it open.
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var text = new StreamReader(file);
-        return text.ReadToEnd().Split('\n');
-    }
 
     /// <summary>The number that stands behind these words.</summary>
     private static int CountIn(string line, string words)

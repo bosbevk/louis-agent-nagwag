@@ -416,7 +416,7 @@ public sealed class BenchChat
                 agent.Provider(new ScriptedProvider(model));
                 // The rule named last is the one that counts.
                 if (policy is not null) agent.Approvals(policy);
-            }, hasNoMotors, LookSwitch.IsOn(builder.Configuration));
+            }, hasNoMotors, LookSwitch.IsOn(builder.Configuration), keeper: photos.Keeper);
         // Kept for a test that starts what the program starts beside its chat.
         builder.Services.AddSingleton(pack);
         return builder.Build();

@@ -1,4 +1,3 @@
-using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
@@ -15,12 +14,10 @@ using Nagwag.Bench.Cli.Launching;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Eye;
-using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Recording;
 using Nagwag.Bench.Cli.Messages.LinesLog;
-using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Keeping;
@@ -198,8 +195,9 @@ try
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
         SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
-    // What the chat cost so far, under what the person is typing. It only tells, and stops nothing.
-    await using var bar = BottomBar.For(host.Services, shown, new NoPhotoCount());
+    // What the chat cost so far and how its photos fared, under what the person is typing. It only tells, and stops
+    // nothing.
+    await using var bar = BottomBar.For(host.Services, shown, new WatchPhotoCount(() => pack.PhotoCount));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -238,15 +236,7 @@ try
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is the last catch's.
 catch (ToolsetException refused)
 {
-    if (yes is { By: YesGiver.Neither, Hash: { } unknown })
-    {
-        log?.Log(LogLevel.Information, LinesLogMessage.UnknownEye, new UnknownEyeHoles(unknown, refused.Message));
-        return Stop(MessageText.Format(BenchUserText.UnknownEye));
-    }
-
-    var notReady = EyeNotReadyHoles.Of(refused, EyeTools.MovingHashSetting,
-        EyeTools.HashSettingFor(opening.HasNoMotors));
-    return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));
+    return Stop(RefusedEye.Describe(refused, yes, opening.HasNoMotors, log));
 }
 
 // Tells the person why the program ends, a line apart from the log, and gives the exit code of a run that failed.
