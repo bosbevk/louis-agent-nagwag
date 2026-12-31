@@ -1,5 +1,7 @@
+using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Cli.Tests.Opening;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Bench.Cli.Typing.Answering;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
@@ -225,6 +227,31 @@ public sealed class TypedLinesTests
         AssertEnds(lines);
     }
 
+    /// <summary>
+    /// The place of the AI's answers hears of a line before the Eye is asked, and again if the line goes no further. A
+    /// command of the chat's own is nothing to it, and what is typed at a question only ends that question.
+    /// </summary>
+    [TestCase("who?", false, false, "Begin, health")]
+    [TestCase("who?", true, false, "Begin, health, Leave")]
+    [TestCase("/usage", false, false, "health")]
+    [TestCase("y", false, true, "EndQuestion, health")]
+    public void TheAnswersPlace_HearsOfALine(string typed, bool isAway, bool isAtAQuestion, string expected)
+    {
+        var place = new KeptPlace();
+        using var lines = new TypedLines(new StringReader(typed), Pretend, () =>
+        {
+            place.Heard.Add("health");
+            return Task.FromResult(isAway ? Unread : Pretend);
+        }, _answers)
+        {
+            Answers = place
+        };
+
+        using (isAtAQuestion ? UsageScope.Begin(session: "chat", turn: 1) : null) lines.ReadLine();
+
+        Assert.That(string.Join(", ", place.Heard), Is.EqualTo(expected));
+    }
+
     /// <summary>What waits for the chat to open happens once, before the first line is typed.</summary>
     [Test]
     public void WhatWaitsForTheChat_HappensOnce_BeforeTheFirstLine()
@@ -268,6 +295,15 @@ public sealed class TypedLinesTests
     /// <summary>These typed lines, before a chat that opened with this Eye, where this one answers now.</summary>
     private TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
         new(new StringReader(typed), opening, () => Task.FromResult(now()), _answers);
+
+    /// <summary>A place for answers that keeps what it hears.</summary>
+    private sealed class KeptPlace : IAnswerPlace
+    {
+        public List<string> Heard { get; } = [];
+        public void BeginAnswer() => Heard.Add("Begin");
+        public void LeaveAnswer() => Heard.Add("Leave");
+        public void EndQuestion() => Heard.Add("EndQuestion");
+    }
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>

@@ -1094,6 +1094,32 @@ console's output, hands the framework a short slip in place of the text, and dra
 with Ctrl+C. One empty row stands over "You:". With `NO_COLOR` set, or when the output goes to a file, no colour is
 written, and a file gets `*` and `-` in place of the round signs and the lines before a helper's name.
 
+What you type and what comes back stand together as one block, and only there does the answer have a name:
+
+```text
+You: what is the one on the left carrying?
+Orbi: A bag over the shoulder. I can't see the hands.
+```
+
+The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
+`AnswerRows` sets the words in rows under it as they come. What the agent does stands there too, in grey. What the turn
+cost isn't shown there: `AnswerReader`, which reads what the framework writes, leaves that line out, and the usage log
+keeps it. With `NO_COLOR`, or in a file, only the name is ours, and the framework writes its cost line as always.
+
+An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
+what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
+doubt, a look that failed and whatever else is wrong wait five seconds at most. Then they come after the last whole
+sentence, as a block with an empty row on both sides. The sentence that was half written is taken back, over as many
+rows as it has, and stands whole below the event, where the answer goes on under "Orbi:" again.
+
+Two things can make that one second longer. When RF-DETR has found somebody and the Looking agent hasn't answered yet,
+the event waits for it, so both rows come as one block. And a sentence can't be taken back when it began above the
+window, or when the window was made wider or narrower since. Then the event comes at the end of a row. After six seconds
+it comes whatever is still missing, and a row of the Looking agent that is later comes by itself.
+
+Only while a yes or no question of the chat is open does everything wait for you, since the framework counts the rows of
+its question. What still waits when the chat ends is written then.
+
 Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
 where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
 the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or `ja`, never
@@ -1267,13 +1293,15 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, those that ask for a photo, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Typing/Words/LineWords.cs`, `Typing/WhichPhoto.cs` | Which of those words a whole line is, with `but` or `please` around it; and which photo one asks for |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
+| `Typing/Answering/IAnswerPlace.cs` | What the painter hears of your line: that it goes to the agent, that it didn't after all, and that a question is over |
 | `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
 | `Telling/Blocks/PhotoBlocks.cs`, `BlockWords.cs` | Shows what each helper found in a photo and the answer below it, `Take(finding)` and `TryAnswer(news, said, offer)`; and the words of those lines |
 | `Telling/Blocks/BlockPlace.cs`, `HeldNotice.cs` | Puts a photo's lines under what the sensor noticed, `ShowOf(head, text)`; and what a sensor noticed, while it waits for its photo |
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
-| `Telling/Drawing/ChatPainter.cs` | Draws those rows where the framework writes a line, and lets all else through |
+| `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
+| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
@@ -1563,8 +1591,10 @@ question is one text, that a sentence or a screen that breaks costs one line, th
 the news, nor your words, nor the end, and that the loop's own end is said. The second holds the answers to `quiet` and
 `listen`: that quiet never hides that nothing is heard, and that listen names what still can't be. `NewsWordsTests` holds
 every sentence to the letter. `PhotoBlocksTests` plays an evening and holds its whole text at 80 columns, and
-`ChatRowsTests` and `ChatPainterTests` hold the columns, the colours and what reaches the terminal. `EveningTests` plays
-what the sensors noticed and the models answered through the watch's and the chat's own code, and holds all you read.
+`ChatRowsTests` and `ChatPainterTests` hold the columns, the colours and what reaches the terminal. `AnswerTests` writes
+an answer piece by piece as the framework does, and holds what stands under "Orbi:" and when an event comes.
+`WholeSentenceTests` holds that the event cuts no sentence and waits for the Looking agent. `EveningTests` plays what
+the sensors noticed and the models answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when

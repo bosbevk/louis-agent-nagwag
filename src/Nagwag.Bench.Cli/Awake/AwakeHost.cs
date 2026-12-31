@@ -68,14 +68,15 @@ internal sealed class AwakeHost(AwakeAgent agent, ChatPause pause, SayLine say, 
         // Kept before it is said, so whoever answers the line finds it here.
         notes.Add(origin, news.At, sentence, inFull);
         var offer = news.HasPhoto && origin.Photo is { } photo ? new ShownOffer(photo, news.At) : null;
-        if (news is { Sees: PeopleSeen.One or PeopleSeen.MoreThanOne } or { First.Sure: true })
-            _wasSomebodyThere = true;
+        var isSomebody = news is { Sees: PeopleSeen.One or PeopleSeen.MoreThanOne } or { First.Sure: true };
+        if (isSomebody) _wasSomebodyThere = true;
         if (_blocks.TryAnswer(news, sentence, offer)) return;
 
         var text = new ChatText(line)
         {
             Voice = BlockWords.VoiceOf(news),
-            At = news.Why is null ? news.At : clock.GetUtcNow()
+            At = news.Why is null ? news.At : clock.GetUtcNow(),
+            Leaves = isSomebody ? WhoIsThere.Somebody : WhoIsThere.Unsaid
         };
         say(text, offer, news);
     }

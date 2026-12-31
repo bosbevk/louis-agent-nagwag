@@ -101,6 +101,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         if (which is WhichPhoto.OfSomebody) return false;
 
         told.SayBeside(MessageText.Format(TypedUserText.NoPhotoYet));
+        told.WaitUntilSaid();
         return true;
     }
 
@@ -111,6 +112,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
             TimeProvider.System);
         // A disk that hangs holds the photo back, and never the person.
         Task.Run(() => opening.OpenAsync(photo, _end.Token)).Wait(LongestWait);
+        told.WaitUntilSaid();
         return true;
     }
 

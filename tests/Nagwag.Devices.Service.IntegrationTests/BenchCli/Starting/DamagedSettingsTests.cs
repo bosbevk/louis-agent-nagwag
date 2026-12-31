@@ -86,7 +86,7 @@ public class DamagedSettingsTests
         using var settings = new PersonsSettings([]);
         await File.WriteAllTextAsync(settings.SecretsFile, Damaged);
 
-        var written = await RunToItsEndAsync(assembly, asked, exitCode);
+        var written = await RunToItsEndAsync(settings.Root, assembly, asked, exitCode);
 
         Assert.Multiple(() =>
         {
@@ -111,7 +111,7 @@ public class DamagedSettingsTests
             [wrong] = "sk-Made-Up-Key"
         });
 
-        var written = await RunToItsEndAsync(assembly, asked, exitCode);
+        var written = await RunToItsEndAsync(settings.Root, assembly, asked, exitCode);
 
         Assert.That(written, Does.Contain($"  {wrong}"));
         string[] left = Directory.Exists(settings.Logs)
@@ -123,26 +123,16 @@ public class DamagedSettingsTests
     }
 
     /// <summary>
-    /// Starts this program and gives back all it wrote. It fails when a key or a stack trace is in that, or when the
-    /// program doesn't end by itself with this code.
+    /// Starts this program, with this folder for its photos, and gives back all it wrote. It fails when a key or a
+    /// stack trace is in that, or when the program doesn't end by itself with this code.
     /// </summary>
-    private static async Task<string> RunToItsEndAsync(string assembly, string asked, int exitCode)
+    private static async Task<string> RunToItsEndAsync(string folder, string assembly, string asked, int exitCode)
     {
-        var start = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = BenchProgram.Folder
-        };
-        start.ArgumentList.Add(assembly);
+        var start = BenchProgram.PrepareStart(folder, assembly);
         foreach (var word in asked.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             start.ArgumentList.Add(word);
         // .NET reads user secrets only in Development.
         start.Environment["DOTNET_ENVIRONMENT"] = Environments.Development;
-        // A start clears old events away, and never may that be the person's own.
-        start.Environment["KeptPhotos__Folder"] = Path.Combine(Path.GetTempPath(), "nagwag-no-events");
 
         using var program = Process.Start(start)!;
         program.StandardInput.Close();

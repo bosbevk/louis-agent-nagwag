@@ -19,6 +19,17 @@ internal sealed record ChatText(string Words)
     /// <summary>Whether it goes on under the lines before it, so no time of its own is looked for in it.</summary>
     public bool Hangs { get; init; }
 
+    /// <summary>The words with a time of their own, for when an answer has come between it and those lines.</summary>
+    public string? Alone { get; init; }
+
+    /// <summary>Whether another helper still looks at the same photo, so more of it may follow.</summary>
+    public bool HasMore { get; init; }
+
+    /// <summary>
+    /// Whether it tells of somebody who is there or may be, or of a look that failed, so no answer holds it back long.
+    /// </summary>
+    public bool IsWarning => Voice is ChatVoice.Unsure or ChatVoice.Wrong || Leaves is WhoIsThere.Somebody;
+
     /// <summary>Who is there, as whoever read this knows it.</summary>
     public WhoIsThere Leaves { get; init; }
 

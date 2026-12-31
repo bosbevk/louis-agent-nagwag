@@ -1,13 +1,14 @@
-using System.Collections.Concurrent;
-using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
+using Nagwag.Bench.Cli.Telling.Drawing.Answers;
+using Nagwag.Bench.Cli.Telling.Drawing.Answers.Waiting;
+using Nagwag.Bench.Cli.Telling.Drawing.Slips;
+using Nagwag.Bench.Cli.Typing.Answering;
 
 namespace Nagwag.Bench.Cli.Telling.Drawing;
 
 /// <summary>
-/// The way to the screen that draws the chat's own lines as the approved picture has them. All else that is written
-/// goes through as it is, but for the colour of "You:".
+/// The way to the screen that draws the chat's own lines as the approved picture has them, and the AI's answers under
+/// "Orbi:". All else that is written goes through as it is, but for the colour of "You:".
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four). The framework gives such a line a star, one indent and none of our colours, and it alone
@@ -17,18 +18,18 @@ namespace Nagwag.Bench.Cli.Telling.Drawing;
 /// <param name="screen">Where it writes.</param>
 /// <param name="hasColour">Whether the screen shows colour.</param>
 /// <param name="findWidth">How many cells the window has now; none when it goes to a file.</param>
-internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Func<int?> findWidth) : TextWriter
+/// <param name="clock">The time, for a warning that waits for the end of an answer.</param>
+internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> findWidth, TimeProvider clock)
+    : TextWriter, IAnswerPlace
 {
-    /// <summary>The framework's mark before a program's line.</summary>
-    private const string Mark = "* ";
-
     /// <summary>What the framework asks a person with.</summary>
     private const string You = "You: ";
 
-    /// <summary>The colour the framework gives both of these.</summary>
-    private const string Accent = "\e[36m";
+    /// <summary>The same in the framework's colour, as it stands in a window.</summary>
+    private const string RichYou = $"\e[36m{You}";
 
-    private const string EndOfColour = "\e[0m";
+    /// <summary>What the framework writes before an answer in a window, and where it shows no colour.</summary>
+    private const string AnswerStart = "\e[36m\nAssistant\n", PlainAnswerStart = "\nAssistant: ";
 
     /// <summary>One row up, and everything from there on cleared.</summary>
     private const string BackOverRoom = "\e[1A\r\e[0J";
@@ -36,12 +37,13 @@ internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Fun
     /// <summary>Narrower than this the framework could cut a slip in two, and nobody would find it.</summary>
     private const int NarrowestWindow = 16;
 
+    // Never held while the framework is given a line, since the framework writes here under a lock of its own.
     private readonly Lock _gate = new();
-    private readonly ConcurrentDictionary<string, ChatText> _waiting = new();
+    private readonly LineSlips _slips = new();
     private readonly ChatRows _rows = new(new ChatColours(hasColour));
 
     /// <summary>What was written of the framework's mark, until what follows says whose it is.</summary>
-    private string _held = "";
+    private string _begun = "";
 
     /// <summary>Whether rows of ours stand last on the screen.</summary>
     private bool _isUnderRows;
@@ -49,35 +51,78 @@ internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Fun
     /// <summary>Whether an empty row of ours stands right over "You:".</summary>
     private bool _hasRoom;
 
+    /// <summary>Whether what a person and the AI said stands last on the screen, and no event.</summary>
+    private bool _isAfterTalk;
+
+    /// <summary>Whether the framework draws in colour, and so has room for our lines at any time.</summary>
+    private bool _isRich;
+
+    /// <summary>Does something a moment later on another thread, once the framework's own write is over.</summary>
+    public Action<Action> Later { get; init; } = act => Task.Run(act);
+
+    /// <summary>How many rows the window has now; none when nobody can say.</summary>
+    public Func<int?> FindHeight { get; init; } = () => null;
+
     /// <inheritdoc />
     public override Encoding Encoding => screen.Encoding;
+
+    private AnswerRows Answer =>
+        field ??= new AnswerRows(screen, new ChatColours(hasColour), () => (findWidth(), FindHeight()), ShowDue);
+
+    private AnswerReader Reader => field ??= new AnswerReader(screen, Answer);
+
+    private HeldTexts Held => field ??= new HeldTexts(clock, OnTime);
 
     /// <summary>The same place for a line, with each text drawn as ours once it is shown.</summary>
     /// <param name="give">The framework's place, which takes a line and gives back what replaces it.</param>
     public ShowLine Draw(Func<string, Func<string, bool>?> give) => text =>
     {
-        if (findWidth() < NarrowestWindow)
-            return give(text.Words) is { } plain ? next => plain(next.Words) : null;
+        var held = new HeldText(text, waited => Give(waited, give));
+        if (!TryHold(held)) return Give(text, give);
 
-        var slip = Keep(text);
-        if (give(slip) is not { } replace)
-        {
-            _waiting.TryRemove(slip, out _);
-            // A chat that has closed takes nothing more, and what a sensor noticed before that is never lost.
-            if (text.NoticedAt is not null) WriteBeside(text);
-            return null;
-        }
-
-        return next =>
-        {
-            // A new slip each time, so which text is shown is settled with whether there was still time to change it.
-            var newer = Keep(next);
-            var isReplaced = replace(newer);
-            _waiting.TryRemove(isReplaced ? slip : newer, out _);
-            if (isReplaced) slip = newer;
-            return isReplaced;
-        };
+        return next => TryChange(held, next) || held.TryReplace(next);
     };
+
+    /// <inheritdoc />
+    public void BeginAnswer()
+    {
+        // Without colour the framework itself has our lines wait for the end of an answer.
+        lock (_gate) (Held.IsAnswering, _isAfterTalk) = (_isRich, _isRich);
+    }
+
+    /// <inheritdoc />
+    public void LeaveAnswer()
+    {
+        lock (_gate)
+        {
+            (Held.IsAnswering, _isAfterTalk) = (false, false);
+            GiveBack();
+        }
+    }
+
+    /// <inheritdoc />
+    public void EndQuestion()
+    {
+        lock (_gate)
+        {
+            if (!Answer.IsAsking) return;
+
+            Answer.EndQuestion();
+            _isAfterTalk = true;
+            ShowDue();
+        }
+    }
+
+    /// <summary>Writes what still waits, as the chat closes.</summary>
+    public void WriteWaiting()
+    {
+        lock (_gate)
+        {
+            CloseAnswer();
+            foreach (var held in Held.TakeAll()) DrawRows(held.Text);
+            screen.Flush();
+        }
+    }
 
     /// <inheritdoc />
     public override void Write(char value) => Write(value.ToString());
@@ -92,64 +137,18 @@ internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Fun
 
         lock (_gate)
         {
-            var (text, done) = ($"{_held}{value}", 0);
-            foreach (Match row in SlipRow().Matches(text))
+            var (text, done) = ($"{_begun}{value}", 0);
+            foreach (var (row, ours) in _slips.TakeFrom(text))
             {
-                if (!_waiting.TryRemove(row.Groups["slip"].Value, out var ours)) continue;
-                WriteOther(text[done..row.Index]);
+                WriteOther(text[done..row.Start]);
                 DrawRows(ours);
-                done = row.Index + row.Length;
+                done = row.End.Value;
             }
 
-            text = text[done..];
-            // Only the beginning of the framework's mark is held back, and it always writes on at once.
-            _held = Beginnings.FirstOrDefault(start => text.EndsWith(start, StringComparison.Ordinal)) ?? "";
-            WriteOther(text[..^_held.Length]);
+            var end = text.Length - LineSlips.CountBegun(text[done..]);
+            _begun = text[end..];
+            WriteOther(text[done..end]);
         }
-    }
-
-    /// <summary>Draws a text of ours, in the place of the empty row that stood over "You:".</summary>
-    private void DrawRows(ChatText text)
-    {
-        // The framework has just gone back to where "You:" began, so the empty row is the one above.
-        if (_hasRoom && findWidth() is not null) screen.Write(BackOverRoom);
-        screen.Write(_rows.Draw(text, findWidth()));
-        (_isUnderRows, _hasRoom) = (true, false);
-    }
-
-    /// <summary>Writes what isn't ours, with an empty row between our rows and "You:".</summary>
-    private void WriteOther(string text)
-    {
-        text = text.Replace($"{Accent}{You}", $"{ChatColours.Time}{You}", StringComparison.Ordinal);
-        var words = FindWords(text);
-        if (_isUnderRows && text.AsSpan(words).StartsWith(You, StringComparison.Ordinal))
-        {
-            screen.Write(Environment.NewLine);
-            _hasRoom = true;
-        }
-        else if (text.Contains('\n'))
-        {
-            // The person's row has ended, or goes over several, so the empty one can't be found again.
-            _hasRoom = false;
-        }
-
-        if (words < text.Length) _isUnderRows = false;
-        screen.Write(text);
-    }
-
-    /// <summary>Where the first letter stands that is no code for the terminal; the end when there is none.</summary>
-    private static int FindWords(string text)
-    {
-        var at = 0;
-        while (at < text.Length && text[at] is '\r' or '\e')
-        {
-            // A code such as "\e[36m" ends with its first letter.
-            if (text[at] is '\e')
-                while (at < text.Length && !char.IsAsciiLetter(text[at])) at++;
-            at++;
-        }
-
-        return Math.Min(at, text.Length);
     }
 
     /// <inheritdoc />
@@ -165,6 +164,17 @@ internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Fun
         }
     }
 
+    private Func<ChatText, bool>? Give(ChatText text, Func<string, Func<string, bool>?> give)
+    {
+        if (findWidth() < NarrowestWindow)
+            return give(text.Words) is { } plain ? next => plain(next.Words) : null;
+
+        var replace = _slips.Give(text, give);
+        // A chat that has closed takes nothing more, and what a sensor noticed before that is never lost.
+        if (replace is null && text.NoticedAt is not null) WriteBeside(text);
+        return replace;
+    }
+
     /// <summary>Draws this text at once, with no chat between.</summary>
     private void WriteBeside(ChatText text)
     {
@@ -175,21 +185,118 @@ internal sealed partial class ChatPainter(TextWriter screen, bool hasColour, Fun
         }
     }
 
-    /// <summary>What a slip's row can begin with, the longest first.</summary>
-    private static string[] Beginnings { get; } =
-        [$"{Accent}{Mark}{EndOfColour}", $"{Accent}{Mark}", Accent];
-
-    private string Keep(ChatText text)
+    private bool TryHold(HeldText held)
     {
-        // By chance, and not in a row, so no words of a model's can name a text that waits.
-        var slip = string.Create(CultureInfo.InvariantCulture, $"~{Random.Shared.Next(0x1000000):x6}~");
-        return _waiting.TryAdd(slip, text) ? slip : Keep(text);
+        lock (_gate) return Held.TryAdd(held);
     }
 
-    /// <summary>
-    /// The row the framework writes for a slip: "* ~0a1b2c~" and its line break, with a colour around the star or
-    /// none, but not "* milk".
-    /// </summary>
-    [GeneratedRegex(@"(\x1b\[36m)?\* (\x1b\[0m)?(?<slip>~[0-9a-f]{6}~)\r?\n", RegexOptions.NonBacktracking)]
-    private static partial Regex SlipRow();
+    private bool TryChange(HeldText held, ChatText next)
+    {
+        lock (_gate) return Held.TryChange(held, next);
+    }
+
+    /// <summary>Gives the framework what waited, which has it stand above what the person types.</summary>
+    private void GiveBack()
+    {
+        if (!Held.TryBeginGiving()) return;
+
+        Later(() =>
+        {
+            while (TakeNext() is { } held) held.Give();
+        });
+    }
+
+    private HeldText? TakeNext()
+    {
+        lock (_gate) return Held.TakeNext();
+    }
+
+    /// <summary>A warning has waited for the end of the answer long enough.</summary>
+    private void OnTime()
+    {
+        lock (_gate)
+        {
+            if (Held.IsLate || Answer.CanPause) ShowDue();
+            screen.Flush();
+        }
+    }
+
+    /// <summary>Shows a warning that is due, and has the answer go on after it.</summary>
+    private void ShowDue()
+    {
+        if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking) return;
+
+        foreach (var held in Held.TakeWarnings()) DrawRows(held.Text);
+        Answer.Resume();
+    }
+
+    /// <summary>Draws a text of ours, in the place of the empty row that stood over "You:".</summary>
+    private void DrawRows(ChatText text)
+    {
+        _isAfterTalk |= Answer.Interrupt();
+        // The framework has just gone back to where "You:" began, so the empty row is the one above.
+        if (_hasRoom && findWidth() is not null) screen.Write(BackOverRoom);
+        // What an answer cut off from the lines above it says its own time.
+        if (_isAfterTalk && text is { Hangs: true, Alone: { } alone })
+            text = text with { Words = alone, Hangs = false };
+        var rows = _rows.Draw(text, findWidth());
+        if (_isAfterTalk && !rows.StartsWith(Environment.NewLine, StringComparison.Ordinal))
+            screen.Write(Environment.NewLine);
+        screen.Write(rows);
+        (_isUnderRows, _hasRoom, _isAfterTalk) = (true, false, false);
+    }
+
+    /// <summary>Writes what isn't ours: an answer in its rows, and all else with an empty row over "You:".</summary>
+    private void WriteOther(string text)
+    {
+        if (text.EndsWith(RichYou, StringComparison.Ordinal)) EndAnswer();
+        if (Answer.IsOpen)
+        {
+            Reader.Write(text);
+            return;
+        }
+
+        if (text.EndsWith(AnswerStart, StringComparison.Ordinal))
+        {
+            // The framework's line breaks go too, so the answer stands right under the question.
+            Answer.Open(hasGap: Held.IsAnswering && !_isAfterTalk);
+            (Held.IsAnswering, _isAfterTalk, _isUnderRows, _hasRoom) = (true, true, false, false);
+            return;
+        }
+
+        // In a window the person's Enter has ended their row already. A file has only what is written.
+        if (text is PlainAnswerStart) text = $"{(findWidth() is null ? "\n" : "")}{AnswerRows.Label}";
+        text = text.Replace(RichYou, $"{ChatColours.Time}{You}", StringComparison.Ordinal);
+        var words = ScreenCodes.FindWords(text);
+        if (_isUnderRows && text.AsSpan(words).StartsWith(You, StringComparison.Ordinal))
+        {
+            screen.Write(Environment.NewLine);
+            _hasRoom = true;
+        }
+        else if (text.Contains('\n'))
+        {
+            // The person's row has ended, or goes over several, so the empty one can't be found again.
+            _hasRoom = false;
+        }
+
+        if (words < text.Length) _isUnderRows = false;
+        screen.Write(text);
+    }
+
+    /// <summary>The framework asks for a line in colour, so no answer runs any more.</summary>
+    private void EndAnswer()
+    {
+        CloseAnswer();
+        (_isRich, Held.IsAnswering) = (true, false);
+        GiveBack();
+    }
+
+    private void CloseAnswer()
+    {
+        if (!Answer.IsOpen) return;
+
+        _isAfterTalk |= Answer.HasSpoken;
+        Answer.Close();
+        _isUnderRows = true;
+    }
 }

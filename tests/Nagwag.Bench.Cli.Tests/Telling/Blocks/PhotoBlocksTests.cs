@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Typing;
@@ -286,6 +287,21 @@ public sealed class PhotoBlocksTests
 
     private static SignOfLife Quiet { get; } =
         new(SignKind.QuietAgain, Began.AddMinutes(6), Began, PeopleSeen.None, []);
+
+    /// <summary>Only the row that comes before the Looking agent has looked says that more may follow.</summary>
+    [Test]
+    public void ARowThatComesFirst_SaysThatMoreMayFollow()
+    {
+        var clock = new FakeTimeProvider(Began);
+        var said = new List<bool>();
+        var blocks = new PhotoBlocks((text, _, _, _) => said.Add(text.HasMore), clock);
+
+        blocks.Take(Finder("1 person"));
+        clock.Advance(PhotoBlocks.LongestWait);
+        blocks.Take(Model("1 person"));
+
+        Assert.That(said, Is.EqualTo((bool[])[true, false]));
+    }
 
     private static NewsOrigin Origin { get; } = new(NoticingSensors.Radar, Guid.NewGuid());
 

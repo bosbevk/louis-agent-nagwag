@@ -120,7 +120,8 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
             noticed?.Show(show);
             // One that comes late has no time of its own, so the times on the screen never run backwards.
             var isTimed = noticed is null && !hangs && head.PhotoAt >= _newest;
-            text = isTimed ? Alone(head, text) : text with { Hangs = true };
+            var alone = Alone(head, text);
+            text = isTimed ? alone : text with { Hangs = true, Alone = alone.Words };
         }
 
         show(text);

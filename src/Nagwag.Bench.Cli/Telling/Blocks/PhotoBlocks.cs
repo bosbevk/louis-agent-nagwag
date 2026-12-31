@@ -111,6 +111,7 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
         var found = new ChatText(rows)
         {
             Hangs = true,
+            HasMore = block.Model is null,
             Leaves = block.Who
         };
         say(found, offer: null, head: block.Head with { People = block.CountPeople() });

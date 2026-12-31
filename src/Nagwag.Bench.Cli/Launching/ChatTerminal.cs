@@ -3,6 +3,7 @@ using System.Text;
 using LouisAgent.Cli.Lines;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Telling.Drawing;
+using Nagwag.Bench.Cli.Typing.Answering;
 
 namespace Nagwag.Bench.Cli.Launching;
 
@@ -48,7 +49,11 @@ internal sealed class ChatTerminal : IDisposable
         }
 
         _before = Console.Out;
-        _painter = new ChatPainter(_before, hasColour, () => isTerminal ? FindWidth() : null);
+        _painter = new ChatPainter(_before, hasColour, () => isTerminal ? Find(() => Console.WindowWidth) : null,
+            TimeProvider.System)
+        {
+            FindHeight = () => isTerminal ? Find(() => Console.WindowHeight) : null
+        };
         Console.SetOut(_painter);
         TakeWindow();
         AppDomain.CurrentDomain.ProcessExit += OnEnd;
@@ -65,9 +70,12 @@ internal sealed class ChatTerminal : IDisposable
     public ShowLine ShowIn(ChatLines lines) =>
         _painter.Draw(text => lines.TryShow(text, out var line) ? line.TryReplace : null);
 
+    /// <summary>Where the AI's answers are written.</summary>
+    public IAnswerPlace Answers => _painter;
+
     /// <summary>What the chat opens with, broken between two words where the window ends.</summary>
     public static string Fit(string opening) =>
-        ChatRows.Fit(opening, Console.IsOutputRedirected ? null : FindWidth());
+        ChatRows.Fit(opening, Console.IsOutputRedirected ? null : Find(() => Console.WindowWidth));
 
     /// <summary>Puts all of it back.</summary>
     public void Dispose()
@@ -80,9 +88,10 @@ internal sealed class ChatTerminal : IDisposable
         if (_encoding is not null) Console.OutputEncoding = _encoding;
     }
 
-    /// <summary>Gives the window back for good, so nothing that still runs takes it again.</summary>
+    /// <summary>Writes what still waits, and gives the window back for good.</summary>
     private void OnEnd(object? sender, EventArgs ended)
     {
+        _painter.WriteWaiting();
         if (Interlocked.Exchange(ref _window, Background.Closed) is Background.Ours)
             _painter.WriteCode(ChatColours.CloseWindow);
     }
@@ -104,12 +113,12 @@ internal sealed class ChatTerminal : IDisposable
             _painter.WriteCode(ChatColours.OpenWindow);
     }
 
-    /// <summary>How wide the window is now; none where nobody can say.</summary>
-    private static int? FindWidth()
+    /// <summary>A size of the window as it is now; none where nobody can say.</summary>
+    private static int? Find(Func<int> read)
     {
         try
         {
-            return Console.WindowWidth is > 0 and var width ? width : null;
+            return read() is > 0 and var cells ? cells : null;
         }
         catch (IOException)
         {

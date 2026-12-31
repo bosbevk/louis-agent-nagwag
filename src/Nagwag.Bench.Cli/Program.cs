@@ -200,6 +200,7 @@ try
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
             Pause = pause,
+            Answers = terminal?.Answers,
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {

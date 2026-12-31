@@ -1054,7 +1054,9 @@ an eval's conversation can put before the camera: two drawn for it, a sign and o
 pretend camera's own. Its `SentPictures` tells which of them a model was sent, whatever time the strip under it says.
 `Stops/` hears your Ctrl+C for the two programs you start by hand, and keeps the pretend Eye's host
 from hearing it too. And `BenchProgram` finds the command line as it was built with the tests, and the folder a person
-starts it in. The library is one of the service's four friends, and a friend of the bench's command line too.
+starts it in. Its `PrepareStart` readies every start of it, with a folder of the test's own for the photos it keeps, so
+none lands among yours, and `ChatStartTests`, in `Nagwag.Rules.Tests`, holds that no test starts it another way.
+The library is one of the service's four friends, and a friend of the bench's command line too.
 
 `Nagwag.Bench.Checks`, the program that asks the real model, uses that library and is a friend of neither. Its `LiveBench`
 makes the agent just as the command line does, but on a pretend Eye. Its `EvalRun` plays one conversation or all of them,

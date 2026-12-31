@@ -22,7 +22,7 @@ public class BenchStartTests
     private const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
 
     /// <summary>What the chat writes just before it asks the model.</summary>
-    private const string ModelsTurn = "Assistant: ";
+    private const string ModelsTurn = "Orbi: ";
 
     /// <summary>Where a person reads how to start the pretend Eye.</summary>
     private const string StartThePretendEye =
@@ -156,7 +156,7 @@ public class BenchStartTests
     {
         const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
         const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
-        var theirs = Path.Combine(_chat.Folder, "data", "louis-agent Eye", "bench-photos");
+        var theirs = Path.Combine(_chat.Folder, "louis-agent Eye", "bench-photos");
         var photos = Directory.CreateDirectory(theirs).FullName;
         await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
         await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");

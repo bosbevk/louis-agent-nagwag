@@ -13,7 +13,7 @@ public sealed class ChatPainterTests
     public void ALine_IsDrawnAsOurs(bool hasColour, string beside, params string[] before)
     {
         using var screen = new StringWriter();
-        using var painter = new ChatPainter(screen, hasColour, () => 80);
+        using var painter = new ChatPainter(screen, hasColour, () => 80, TimeProvider.System);
         var slip = "";
         painter.Draw(given =>
         {
@@ -33,7 +33,7 @@ public sealed class ChatPainterTests
     public void AWaitingLine_TakesNewWords_UntilItIsShown()
     {
         using var screen = new StringWriter();
-        using var painter = new ChatPainter(screen, hasColour: false, () => 80);
+        using var painter = new ChatPainter(screen, hasColour: false, () => 80, TimeProvider.System);
         var (slip, waits) = ("", true);
         var replace = painter.Draw(given =>
         {
@@ -60,7 +60,7 @@ public sealed class ChatPainterTests
     public void AClosedChat_StillShowsWhatASensorNoticed()
     {
         using var screen = new StringWriter();
-        using var painter = new ChatPainter(screen, hasColour: false, () => 80);
+        using var painter = new ChatPainter(screen, hasColour: false, () => 80, TimeProvider.System);
         var show = painter.Draw(_ => null);
 
         show(new ChatText("21:05:12 Noticed.") { Voice = ChatVoice.Sensor, NoticedAt = DateTimeOffset.UnixEpoch });
@@ -77,7 +77,7 @@ public sealed class ChatPainterTests
     public void OneEmptyRow_StandsOverYou()
     {
         using var screen = new StringWriter();
-        using var painter = new ChatPainter(screen, hasColour: false, () => 80);
+        using var painter = new ChatPainter(screen, hasColour: false, () => 80, TimeProvider.System);
         var slip = "";
         var show = painter.Draw(given =>
         {
@@ -104,7 +104,7 @@ public sealed class ChatPainterTests
     public void AllElse_GoesThrough()
     {
         using var screen = new StringWriter();
-        using var painter = new ChatPainter(screen, hasColour: true, () => 80);
+        using var painter = new ChatPainter(screen, hasColour: true, () => 80, TimeProvider.System);
 
         foreach (var piece in (string[])["\e[36m", "You: ", "\e[0m", "* ~123456~\n", "* milk\n", "\e[36m", "Tool"])
             painter.Write(piece);

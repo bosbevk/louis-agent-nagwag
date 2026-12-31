@@ -258,6 +258,12 @@ jacket is gone." It uses a number only when nothing else tells them apart. A par
 it drives off. Photos that show the same person again say nothing, and when the sensors go quiet you read once "They are
 still there, standing in the middle."
 
+When you type something, the answer stands right under your line and begins with "Orbi:", so you can tell your talk from
+what the watchman tells by itself. An event that comes while Orbi answers waits for the end of the answer. Somebody who
+is there, or may be, waits five or six seconds at most, and then comes between two sentences of a long answer, which goes
+on below it. A sentence that was half written moves down with it. Only while Orbi waits for your yes or no does
+everything wait, so answer that first.
+
 When both see nobody, the sensor's line ends "nobody, both agree". You read that once, and again after something else
 happened or ten minutes went by. When nobody came for five minutes after somebody left, you read once "It is quiet
 again. Nobody came back." White words are sure, and yellow ones aren't, or say that something is wrong. When only one of

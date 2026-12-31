@@ -174,7 +174,7 @@ public class EyeKindTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain("Another Eye answers now, so I've stopped listening."));
-            Assert.That(written, Does.Not.Contain("Assistant: "));
+            Assert.That(written, Does.Not.Contain("Orbi: "));
         });
     }
 

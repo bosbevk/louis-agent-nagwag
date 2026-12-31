@@ -122,6 +122,11 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <summary>Says something of the program's own that offers no photo.</summary>
     public void SayBeside(string text) => Say(text, offer: null);
 
+    /// <summary>
+    /// Waits a moment until all that was said is given to the screen, for an answer to what a person has just typed.
+    /// </summary>
+    public void WaitUntilSaid() => Answer(() => { });
+
     /// <summary>Whoever keeps the photos opens one, and these lines have none.</summary>
     public bool TryShowPhoto(WhichPhoto which) => false;
 

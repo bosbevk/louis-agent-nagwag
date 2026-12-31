@@ -13,7 +13,7 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
     public const string Question = "  ? Run ";
 
     /// <summary>What the model's reply starts with, on a line that may go on with a call or a question.</summary>
-    public const string Reply = "Assistant: ";
+    public const string Reply = "Orbi: ";
 
     /// <summary>What a line starts with that the program answers itself.</summary>
     private const char Command = '/';

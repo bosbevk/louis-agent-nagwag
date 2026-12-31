@@ -1,4 +1,5 @@
 using LouisAgent.Core.Usage.Records;
+using Nagwag.Bench.Cli.Typing.Answering;
 using Nagwag.Bench.Cli.Typing.Words;
 using Nagwag.Packs.Watch.Health;
 
@@ -37,6 +38,9 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>Is told when the chat waits for a new line and when one came.</summary>
     public ChatPause Pause { get; init; } = new();
 
+    /// <summary>Where the AI's answers are written; none for a single question.</summary>
+    public IAnswerPlace? Answers { get; init; }
+
     /// <summary>Whether the lines ended because another Eye answers now.</summary>
     public bool HasEnded { get; private set; }
 
@@ -62,7 +66,12 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>Waits for what the person types next.</summary>
     private string? ReadTyped()
     {
-        if (!IsAtThePrompt) return typed.ReadLine();
+        if (!IsAtThePrompt)
+        {
+            var answer = typed.ReadLine();
+            Answers?.EndQuestion();
+            return answer;
+        }
 
         if (_wentOn) answers.ForgetOffer();
         _wentOn = false;
@@ -99,13 +108,19 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>Lets the line through only to the Eye the chat opened with.</summary>
     private string? PassOn(string line)
     {
+        // Before the look at the Eye, so no event comes between the question and its answer.
+        var isForTheAi = IsForTheAi(line);
+        if (isForTheAi) Answers?.BeginAnswer();
+
         // The chat's own read blocks its thread too, so there is nothing to await for.
         var now = readHealth().GetAwaiter().GetResult();
         if (now.IsSameEyeAs(opening))
         {
             _wentOn = true;
-            return IsForTheAi(line) ? answers.PutToldBefore(line) : line;
+            return isForTheAi ? answers.PutToldBefore(line) : line;
         }
+
+        if (isForTheAi) Answers?.LeaveAnswer();
 
         // One that was read at the opening and can't be now is only away. It may be back in a moment.
         if (opening.Health is not null && now.Health is null)

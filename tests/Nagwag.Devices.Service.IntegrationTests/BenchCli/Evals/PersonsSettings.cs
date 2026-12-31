@@ -38,7 +38,8 @@ internal sealed class PersonsSettings : IDisposable
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Agent:", "Llm__", "Llm:", "McpServers__", "McpServers:", "EyeWithMotors__", "EyeWithMotors:",
-        "EyeWithoutMotors__", "EyeWithoutMotors:", "EyeParts__", "EyeParts:", "Pictures__", "Pictures:"
+        "EyeWithoutMotors__", "EyeWithoutMotors:", "EyeParts__", "EyeParts:", "Pictures__", "Pictures:",
+        "KeptPhotos__", "KeptPhotos:"
     ];
 
     private readonly Dictionary<string, string?> _before = [];
@@ -56,7 +57,8 @@ internal sealed class PersonsSettings : IDisposable
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
             ["Agent:RatesUrl"] = "",
             ["Agent:RatesFile"] = rates,
-            ["Agent:LogDirectory"] = Logs
+            ["Agent:LogDirectory"] = Logs,
+            ["KeptPhotos:Folder"] = Path.Combine(Root, "events")
         };
         foreach (var (name, value) in settings)
             secrets[name] = value;

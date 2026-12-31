@@ -152,13 +152,14 @@ internal sealed partial class ChatRows(ChatColours colours)
     }
 
     /// <summary>Each letter with the marks that belong on it.</summary>
-    private static IEnumerable<string> Letters(string word)
+    public static IEnumerable<string> Letters(string word)
     {
         for (var letters = StringInfo.GetTextElementEnumerator(word); letters.MoveNext();)
             yield return letters.GetTextElement();
     }
 
-    private static int CountCells(string word) =>
+    /// <summary>How many cells of the window this takes.</summary>
+    public static int CountCells(string word) =>
         Letters(word).Sum(letter => char.ConvertToUtf32(letter, 0) >= FirstWideLetter ? 2 : 1);
 
     /// <summary>

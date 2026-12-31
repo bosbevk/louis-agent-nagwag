@@ -1,9 +1,12 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Tests.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
@@ -105,6 +108,22 @@ public sealed class OfferLineTests
             Assert.That(rig.Screen.Texts.Count(text => text.Contains("Want to see it?")), Is.EqualTo(1));
             Assert.That(rig.Told.IsOfferStanding, Is.True);
         });
+    }
+
+    /// <summary>A line that somebody is there waits for no long answer, also with no helper's rows before it.</summary>
+    [TestCase(PeopleSeen.One, true)]
+    [TestCase(PeopleSeen.None, false)]
+    public void ALineOfSomebody_IsAWarning(PeopleSeen sees, bool isWarning)
+    {
+        ChatText? said = null;
+        var clock = new FakeTimeProvider(ToldLinesRig.Began);
+        var host = new AwakeHost(null!, new ChatPause(), (text, _, _, _) => said = text, _ => { }, _ => { }, clock,
+            new WatchNotes(clock));
+
+        var news = new AwakeNews(ToldLinesRig.Began, "A man waves.", Why: null) { Sees = sees };
+        host.Tell(news, new NewsOrigin(NoticingSensors.Radar, Photo: null));
+
+        Assert.That(said?.IsWarning, Is.EqualTo(isWarning));
     }
 
     /// <summary>
