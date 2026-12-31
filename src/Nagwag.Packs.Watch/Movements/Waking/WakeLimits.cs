@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
 
@@ -34,6 +35,9 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>How many people of its earlier photos are remembered.</summary>
     public PeopleLimits People { get; init; } = PeopleLimits.Default;
+
+    /// <summary>How the AI gets the scene of a visit.</summary>
+    public SceneSetup Scene { get; init; } = SceneSetup.Default;
 
     /// <summary>
     /// The last stretch of a turn, in which no question about its photo runs any more, so one that hangs can't keep the

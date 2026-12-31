@@ -94,7 +94,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        var words = parts.Host.WakeAsync(call with { Looked = steps.TellTheAi(story.TellStory(), action) }, stop);
+        var words = parts.Host.WakeAsync(steps.TellTheAi(call, action), stop);
         if (waitsForWords)
         {
             var wait = limits.ReadVisitActions ? limits.WordsWithin - clock.GetElapsedTime(waitStarted)

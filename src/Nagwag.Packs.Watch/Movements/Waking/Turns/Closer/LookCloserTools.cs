@@ -94,7 +94,7 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             var picture = new PictureToRead(part.Jpeg, Strip: null, IsPart: true, IsLightened: part.Brighter);
             var answer = await reader.AskAsync(picture, question, either.Token);
             turn.NoteMorePeople(answer.People, stop);
-            var told = CloserWords.Tell(look.Mark.Label, part.Brighter, answer, Words);
+            var told = CloserWords.Tell(look.Called, part.Brighter, answer, Words);
             recordTestRead?.Invoke(new WatchPhotoRead(look.Photo, WatchPhotoStage.Closer, null, told));
             return TellWithLeft(told, look.Asking);
         }

@@ -7,6 +7,9 @@
       "Profile": "gemma"
     }
   },
+  "Awake": {
+    "ManagerThinking": "low"
+  },
   "Pictures": {
     "StayHere": true
   }

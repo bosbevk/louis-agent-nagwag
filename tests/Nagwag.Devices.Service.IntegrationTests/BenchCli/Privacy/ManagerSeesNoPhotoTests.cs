@@ -62,7 +62,7 @@ public class ManagerSeesNoPhotoTests
             Looking = looking
         };
         manager.AddReply(Call("LookNow", ("question", "What does he hold?")));
-        manager.AddReply(Call("LookCloser", ("place", "man 1"), ("question", "What is in his hand?")));
+        manager.AddReply(Call("LookCloser", ("place", "P1"), ("question", "What is in his hand?")));
         manager.AddReply(End("SomethingNew", Said));
         List<string> read = [];
 
@@ -87,7 +87,7 @@ public class ManagerSeesNoPhotoTests
         {
             Assert.That(looking.FirstSightRequests.All, Is.Not.Empty, "the first word");
             Assert.That(looking.Requests.All, Has.Count.EqualTo(6), "a photo for each way but the raw one");
-            Assert.That(wake, Does.Contain("This is a closer look at man 1"));
+            Assert.That(wake, Does.Contain("This is a closer look at P1"));
             Assert.That(read[0], Does.Contain("The kept photo was read again"));
             Assert.That(read[1], Does.Contain("A person stands by a gate."));
             Assert.That(read[2], Does.StartWith("The photo was handed to the person's screen."));

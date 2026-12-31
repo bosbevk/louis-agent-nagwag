@@ -1,0 +1,37 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Scenes.Naming;
+
+/// <summary>An agent goes by ids and the person reads names, whatever stands round them.</summary>
+public sealed class SceneNamesTests
+{
+    private static readonly SceneNames Names = new(
+    [
+        new SceneName("P1", "man 1", true), new SceneName("P2", "a woman", false),
+        new SceneName("P3", "maybe a person", false), new SceneName("P12", "man 12", true),
+        new SceneName("B1", "the backpack", true), new SceneName("C1", "the blue van", true)
+    ]);
+
+    /// <summary>Each id becomes its name, with a capital where a sentence begins and no word twice.</summary>
+    [TestCase("P1 stands at the gate.", "Man 1 stands at the gate.")]
+    [TestCase("Get up and look now. P1 tries C1!", "Get up and look now. Man 1 tries the blue van!")]
+    [TestCase("P1's hands hold B1, and P12 waits.", "Man 1's hands hold the backpack, and man 12 waits.")]
+    [TestCase("The B1 stands by man P1.", "The backpack stands by man 1.")]
+    [TestCase("Maybe P3 is there, and maybe P3 isn't.", "Maybe a person is there, and maybe a person isn't.")]
+    [TestCase("P2 and p1 walk.", "A woman and man 1 walk.")]
+    [TestCase("P7 holds B9, and C4 is gone.", "Somebody holds something, and something is gone.")]
+    [TestCase("Man 1 types. [B] The plate is P1234.", "Man 1 types. [B] The plate is P1234.")]
+    [TestCase("", "")]
+    public void AnId_IsReadAsAName(string said, string read) => Assert.That(Names.WriteNames(said), Is.EqualTo(read));
+
+    /// <summary>A name that is one's alone becomes the id, and only where it stands whole.</summary>
+    [TestCase("Man 1 sits. The backpack is by man 12.", "P1 sits. B1 is by P12.")]
+    [TestCase("Woman 1 and man 15 see a woman.", "Woman 1 and man 15 see a woman.")]
+    [TestCase("man 1, man 12, A", "P1, P12, A")]
+    public void AName_IsWrittenAsItsId(string read, string said) => Assert.That(Names.WriteIds(read), Is.EqualTo(said));
+
+    /// <summary>With no scene every id is one the person can't know.</summary>
+    [Test]
+    public void WithNoScene_NoIdGetsThrough() =>
+        Assert.That(SceneNames.None.WriteNames("P1 has A2."), Is.EqualTo("Somebody has something."));
+}

@@ -41,7 +41,7 @@ internal sealed class ModelStandIn : IDisposable
     /// <summary>A thought it sends ahead of its answer, in Ollama's way and in OpenAI's; blank, none.</summary>
     public string Thought { get; init; } = "";
 
-    /// <summary>What it answers in OpenAI's way.</summary>
+    /// <summary>What it answers in OpenAI's way and in Anthropic's.</summary>
     public string Words { get; init; } = "Hello.";
 
     /// <summary>What it says as it refuses everybody; blank, it refuses nobody.</summary>
@@ -95,6 +95,7 @@ internal sealed class ModelStandIn : IDisposable
             _ when Refusal.Length > 0 => ("application/json", $$$"""{"error":{"message":"{{{Refusal}}}"}}"""),
             // Ollama loads the model for a request with no message, and says nothing.
             "/api/chat" when HasNoMessage(asked) => ("application/json", OllamaLoaded),
+            "/v1/messages" when !AsksForAStream(asked) => ("application/json", AnthropicWhole),
             "/v1/messages" => ("text/event-stream", Anthropic),
             "/api/chat" => ("application/x-ndjson", Ollama),
             "/v1/chat/completions" when !AsksForAStream(asked) => ("application/json", OpenAiWhole),
@@ -112,8 +113,15 @@ internal sealed class ModelStandIn : IDisposable
         context.Response.Close();
     }
 
+    /// <summary>A reply as Anthropic gives one in a single piece.</summary>
+    private string AnthropicWhole => $$"""
+        {"id":"msg_1","type":"message","role":"assistant","model":"a-model",
+        "content":[{"type":"text","text":{{JsonSerializer.Serialize(Words)}}}],"stop_reason":"end_turn",
+        "stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":2} }
+        """;
+
     /// <summary>A reply as Anthropic streams one.</summary>
-    private static string Anthropic => Events(
+    private string Anthropic => Events(
         ("message_start", """
             {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"a-model",
             "content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}
@@ -121,8 +129,9 @@ internal sealed class ModelStandIn : IDisposable
         ("content_block_start", """
             {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
             """),
-        ("content_block_delta", """
-            {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello."}}
+        ("content_block_delta", $$"""
+            {"type":"content_block_delta","index":0,
+            "delta":{"type":"text_delta","text":{{JsonSerializer.Serialize(Words)}}} }
             """),
         ("content_block_stop", """{"type":"content_block_stop","index":0}"""),
         ("message_delta", """

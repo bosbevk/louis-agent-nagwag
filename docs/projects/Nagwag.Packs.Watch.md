@@ -1155,9 +1155,20 @@ don't all fit, it says that some are left out.
 
 #### The scene, in place of a photo
 
-*Not used yet:* nothing makes a scene from a visit or sends one. What is here writes one that is handed to it.
+When the AI is woken after a look, its message ends with the scene of the visit, inside a frame for outside words.
+`VisitRoom.TakeScene` makes one from what the room remembers, and `SceneTaker` keeps the ids, so whoever was P1 is P1 in
+every scene of that visit. Who came, went or was counted is the program's own word. How somebody stands and what they do
+is the Looking agent's. People who were counted and not pointed out are maybes, three at most. When a picture has writing
+meant for the reader, the scene says that there is some and none of its words. Until the program measures places, how
+somebody moved is "not known".
 
-A `Scene` is what an AI is to get in place of a photo: the place, the light, who and what is there, what happened, how
+The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
+before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
+that nobody has "somebody" or "something". The other way round, what you were told goes to the AI with ids in it.
+
+`SceneSetup` holds the forms that a model gets, in their order, and the background, if there is one.
+
+A `Scene` is what an AI gets in place of a photo: the place, the light, who and what is there, what happened, how
 each moved, what you weren't told of and what isn't known. It has no room for a photo, a path to one or anybody's
 origin. Each one has an id that never changes: P1 is a person or maybe one, A1 an animal, B1 a thing and C1 a vehicle.
 Before a photo was read, it says so, and never that nobody is there.
@@ -1165,8 +1176,8 @@ Before a photo was read, it says so, and never that nobody is there.
 `SceneFit` puts it in words, a `SceneSheet`, and makes it fit. `SceneText`, `SceneJson` and `SceneSvg` each write that
 sheet as it stands, so the three can't differ. Every field stands in all of them, and one that wasn't seen says so. Of
 hands it says "hands can't be seen, so not known". What only a model said stands behind "seems", "looks like" or its
-source. In the JSON `said_by` names who says each field. `ScenePair` writes any two of them, one under the other, and its
-`OfTheManager` says which two the Manager agent is to get: the JSON first and then the SVG.
+source. In the JSON `said_by` names who says each field. `SceneForms` writes one, two or all three of them, one under
+the other.
 
 The text keeps to 2,400 letters. What RF-DETR alone thinks goes first, then older happenings, other things and whoever
 went, and then the middle of each way. Whoever is there goes last, and keeps their id and whether they are sure.
@@ -1697,7 +1708,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
-| `Movements/Story/Room/Telling/Scenes/` | The scene an AI is to get in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
+| `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch goes to the Looking agent; `IPhotoKeeper`, who is told of each; and the `PhotoEvent` it belongs to |
@@ -1978,7 +1989,9 @@ nobody, and that whoever came is told of whatever the AI says, however slow it i
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, and that a model's words stay words.
 `SceneFitTests` holds the length after hours of looks and in a crowd, `BackgroundTests` what of a file gets in and where
-somebody stands, and `MovementWordsTests` how a way is told.
+somebody stands, and `MovementWordsTests` how a way is told. `SceneTakerTests`, in `Taking/`, plays a visit look by look
+and holds what its scene says and what it calls not known, and `SceneNamesTests`, in `Naming/`, that an id is read as a
+name and a name written as an id.
 
 `DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, both ways, and that it has no tools.
 `OneByOneTests`, in `Movements/Waking/Following/Actions/`, holds which photos of a packet go when only a few may, that

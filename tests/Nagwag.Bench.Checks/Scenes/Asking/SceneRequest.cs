@@ -46,7 +46,7 @@ public static class SceneRequest
 
     /// <summary>The scene in the form that was asked for.</summary>
     internal static string WriteScene(SceneAsk ask, WrittenScene written) =>
-        ScenePair.Write(new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene), ask.Form.Parts);
+        SceneForms.Write(new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene), ask.Form.Parts);
 
     /// <summary>The words the program wakes the watchman with. The scene comes last and in a frame.</summary>
     private static string WriteWaking(SceneAsk ask)

@@ -43,7 +43,8 @@ internal sealed class SheetMaker(Scene whole, Func<DateTimeOffset, string> tellT
                 new SheetMove(way.Id.Tell(), ShortenLines(way.Lines, moveLines), ShortenPoints(way.Points)))
         ];
         var sentences = _ways.Sum(way => way.Lines.Count) - moved.Sum(move => move.Lines.Count);
-        var doubted = _ways.Where(way => way.Lines.Any(line => line.IsDoubt)).Select(way => way.Id).ToHashSet();
+        var doubted = _ways.Where(way => way.Lines.Any(line => line.IsDoubt)).Select(way => way.Id)
+            .Union(whole.Doubted).ToHashSet();
 
         return new SceneSheet(SceneWords.Take(whole.Place, limits.WordsLetters),
             MessageText.Format(SceneMessage.Head, head), EmptyWords.Find(whole), MakeEntries(scene.People),
@@ -57,8 +58,7 @@ internal sealed class SheetMaker(Scene whole, Func<DateTimeOffset, string> tellT
 
     private SheetHappening MakeHappening(SceneHappening one)
     {
-        var words = SceneWords.TakeOrNotSeen(one.Words, limits.WordsLetters);
-        if (one.SaidBy is not SceneSource.Program) words = SceneWords.Fill(SceneMessage.ItSeems, words);
+        var words = one.TellWords(limits.WordsLetters);
         return new SheetHappening(tellTime(one.At), one.Who?.Tell() ?? "", words, one.SaidBy.Wire());
     }
 

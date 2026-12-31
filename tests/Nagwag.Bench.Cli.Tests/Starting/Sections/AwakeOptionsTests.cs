@@ -47,6 +47,31 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
+    /// The woken Manager's own effort goes over the one for all it does, and changes neither the chat's nor the looks'.
+    /// </summary>
+    [TestCase("", "", null)]
+    [TestCase("low", "", ReasoningEffort.Low)]
+    [TestCase("", "high", ReasoningEffort.High)]
+    [TestCase("low", "high", ReasoningEffort.Low)]
+    public void TheWokenManager_ThinksAsHardAsIsSetForIt(string woken, string always, ReasoningEffort? thinks)
+    {
+        var written = new Dictionary<string, string?>
+        {
+            ["Awake:ManagerThinking"] = woken,
+            ["Agents:ManagerAgent:Effort"] = always
+        };
+        var limits = ChatLimits.ReadFrom(new ConfigurationBuilder().AddInMemoryCollection(written).Build());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(limits.WokenEffort, Is.EqualTo(thinks));
+            Assert.That(limits.ManagerEffort, Is.EqualTo(always.Length > 0 ? ReasoningEffort.High : null));
+            Assert.That(limits.Waking.Thinking, Is.EqualTo(WakeLimits.Default.Thinking));
+            Assert.That(limits.Reading.Effort, Is.Null);
+        });
+    }
+
+    /// <summary>
     /// A file from when the program itself held what looking cost still starts it, whatever those three say, and they
     /// change nothing. They are found, so the person can be told. Any other setting nobody has is refused as ever.
     /// </summary>

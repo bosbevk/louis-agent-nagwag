@@ -40,7 +40,9 @@ internal sealed record WrittenScene(string Name, Scene Scene)
                (ending is Finding.CannotTell && Scene.News.All(one => IsMaybe(one.Who)));
     }
 
-    private bool IsMaybe(SceneId id) => Entries.Single(one => one.Id == id).Certainty is SceneCertainty.Maybe;
+    /// <summary>Whether the news is about a maybe; news about nobody never is.</summary>
+    private bool IsMaybe(SceneId? id) =>
+        id is not null && Entries.Single(one => one.Id == id).Certainty is SceneCertainty.Maybe;
 
     private static SceneCertainty Other(SceneCertainty certainty) =>
         certainty is SceneCertainty.Sure ? SceneCertainty.Maybe : SceneCertainty.Sure;

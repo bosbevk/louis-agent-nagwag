@@ -42,6 +42,12 @@ internal sealed record Scene(DateTimeOffset Now, SceneBackground Background)
     /// <summary>The way each of them went.</summary>
     public IReadOnlyList<SceneMove> Moved { get; init; } = [];
 
+    /// <summary>Whether anything follows the ways. When nothing does, no way says nothing of who moved.</summary>
+    public bool KnowsWays { get; init; } = true;
+
+    /// <summary>Who may be another one than before.</summary>
+    public IReadOnlySet<SceneId> Doubted { get; init; } = new HashSet<SceneId>();
+
     /// <summary>What the person wasn't told of yet, the oldest first.</summary>
     public IReadOnlyList<SceneNews> News { get; init; } = [];
 

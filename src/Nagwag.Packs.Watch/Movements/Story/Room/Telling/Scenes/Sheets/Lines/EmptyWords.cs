@@ -15,7 +15,8 @@ internal sealed record EmptyWords(string People, string Things, string Happened,
     {
         return new EmptyWords(Tell(whole.People.Count, SceneMessage.NoneSeen),
             Tell(whole.Things.Count, SceneMessage.NoneSeen), Tell(whole.Happened.Count, SceneMessage.Nothing),
-            Tell(whole.Moved.Count(move => move.Points.Any(point => point.Area is not null)), SceneMessage.Nothing));
+            Tell(whole.Moved.Count(move => move.Points.Any(point => point.Area is not null)),
+                whole.KnowsWays ? SceneMessage.Nothing : SceneMessage.NotKnown));
 
         string Tell(int count, SceneMessage none)
         {

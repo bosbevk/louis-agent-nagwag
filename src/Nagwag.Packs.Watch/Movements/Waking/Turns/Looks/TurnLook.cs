@@ -25,8 +25,9 @@ internal abstract record TurnLook
     /// <summary>A closer look at one marked place of the photo that was read already.</summary>
     /// <param name="Photo">That photo, whole.</param>
     /// <param name="Mark">The place, with its label.</param>
+    /// <param name="Called">What the AI calls the place: its label, or the id of whoever is there.</param>
     /// <param name="Asking">What the turn leaves after this look.</param>
-    internal sealed record Closer(EyePhoto Photo, LabelledMark Mark, AskingRoom Asking) : TurnLook;
+    internal sealed record Closer(EyePhoto Photo, LabelledMark Mark, string Called, AskingRoom Asking) : TurnLook;
 
     /// <summary>No look, and what the AI is told of that.</summary>
     /// <param name="Told">The words.</param>

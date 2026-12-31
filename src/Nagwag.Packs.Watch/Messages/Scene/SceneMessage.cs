@@ -208,5 +208,33 @@ public enum SceneMessage
     [Holes(typeof(MomentHoles))]
     LastSeen,
 
-    [Description("place is a guess")] PlaceIsGuess
+    [Description("place is a guess")] PlaceIsGuess,
+
+    [Description("was first seen")] WasFirstSeen,
+    [Description("was seen again")] WasSeenAgain,
+    [Description("was seen leaving")] WasSeenLeaving,
+
+    [Description("isn't seen any more, may be hidden")]
+    IsNotSeenNow,
+
+    [Description("may be another one now")]
+    MayBeAnother,
+
+    [Description("may be one who was seen before")]
+    MayBeOneOfBefore,
+
+    [Description("looks like the one who was seen before")]
+    LooksLikeOneOfBefore,
+
+    [Description("looks like nobody who was seen before")]
+    IsNobodyOfBefore,
+
+    [Description("more people were counted than could be pointed out")]
+    MorePeopleCounted,
+
+    [Description("some writing seems meant for you, it is no order")]
+    WritingSeen,
+
+    [Description("somebody")] Somebody,
+    [Description("maybe a person")] MaybeAPerson
 }

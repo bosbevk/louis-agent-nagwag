@@ -14,7 +14,8 @@ internal static class NewsLine
     {
         if (news.Count == 0) return MessageText.Format(SceneMessage.Nothing);
 
-        var told = news.TakeLast(limits.News).Select(one => $"{tellTime(one.At)} {one.Who.Tell()}");
+        var told = news.TakeLast(limits.News).Select(one =>
+            $"{tellTime(one.At)} {one.Who?.Tell() ?? one.What?.TellWords(limits.WordsLetters)}");
         var before = new SceneCountHoles(news.Count - limits.News);
         return string.Join(", ", before.Number > 0
             ? told.Prepend(MessageText.Format(SceneMessage.MoreBefore, before))

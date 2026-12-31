@@ -29,11 +29,12 @@ internal static class WatchmanVoice
         {
             "Each time you are woken" => ChangeSteps(part),
             "Look again" => MessageText.Format(SceneVoiceText.TheScene),
-            "Look closer" => "",
+            // The trials ask with words of their own on the scene, so an answer that was kept stays comparable.
+            "The scene" or "Look closer" => "",
             "What you call people" => MessageText.Format(SceneVoiceText.WhatYouCallThem),
             _ => part
         }).Where(part => part.Length > 0).ToList();
-        if (kept.Count != parts.Length - 1) throw Outgrown();
+        if (kept.Count != parts.Length - 2) throw Outgrown();
 
         // Its examples call somebody by a name, and here the program writes the names.
         return string.Join(Heading, kept.Select(Tidy).Select(part => $"{part}\n")).Replace("Man 1", "P1").TrimEnd();

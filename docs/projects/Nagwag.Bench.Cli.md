@@ -861,7 +861,9 @@ handed the Looking agent's client alone, each request counted as the chat's are.
 
 An effort of the Looking agent holds for each photo it reads, whoever asked for it, and gives the answer more room, since
 what a model thinks counts against it. How much more is an estimate, `ThinkingRoom`'s, that nobody has measured yet. An
-effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`. A model that
+effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`.
+`Awake:ManagerThinking` holds in the woken turn alone and wins over both there, so the settings files with Haiku as
+Manager can have it think at `low` while it watches and leave your chat and the looks as they are. A model that
 takes no request without thinking is asked with `low` when you wrote `off`. One request keeps the model's own thinking:
 the framework's summary of a tool's answer that is too long. The start stops, in words that name the setting and never
 say what stood in it, at an agent, a profile or an effort there is none of, at a missing key, at a provider the program
@@ -1011,7 +1013,8 @@ photo and has a model read it in a short form, and code holds that against what 
 something happened does it wake a second agent. That one is the Manager agent again, on the same model as your chat, and has a goal of its own,
 in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. The program itself tells you who
 came or left as soon as the photo is read, and that agent's words follow when they say more. `Awake:WordsWithin` gives it
-the first word instead, for as long as you set there. It thinks as hard as `Agents:ManagerAgent:Effort` says, or `Awake:Thinking` while that is blank, not at all as shipped,
+the first word instead, for as long as you set there. It thinks as hard as the first of these that isn't blank says: `Awake:ManagerThinking`, `Agents:ManagerAgent:Effort`,
+`Awake:Thinking`. That is `low` with a settings file that has Haiku as Manager, and not at all with the others,
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
 first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
@@ -1034,8 +1037,9 @@ Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut 
 looks are apart from your chat, and your chat's agent hears nothing of them but what you were told.
 
 Every time it is woken it begins a new conversation, so a long night never piles up in one that is sent again and again.
-It gets the visit's story as it stands now, and its notes: what it told you last, and whether its last turn came to
-nothing. What it doesn't have any more is the rest of its earlier turns: the questions it asked about an earlier photo
+It gets its notes, which are what it told you last and whether its last turn came to nothing, and then
+[the scene](Nagwag.Packs.Watch.md#the-scene-in-place-of-a-photo) of the visit as it stands now. `ModelScenes` says for
+each profile in which forms, and `ScenesOptions` reads that and the drawing of the place. What it doesn't have any more is the rest of its earlier turns: the questions it asked about an earlier photo
 and their answers, and what it told you before that last time.
 
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
@@ -1209,6 +1213,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its four switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Starting/Sections/Scenes/` | `ModelScenes`, the forms in which each profile's model gets the scene, and `ScenesOptions`, those and the background, both read at the start |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
 | `Awake/AwakeAgent.cs` | The AI that is woken, with a new conversation each time, and the count of what each of its turns costs, the first look at its photo with it |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
@@ -1322,6 +1327,8 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelScenes:<profile>:Forms` | `json`, and `text` for `gemma` | The forms in which that model gets the scene as Manager agent, one to three of `text`, `json` and `svg` in their order; none is `json`, and any other list stops the start |
+| `Scenes:BackgroundFile` | blank | An SVG drawing of the place; blank, places in the scene are "not known", and a file that can't be used stops the start |
 | `ModelWarmth:<profile>:Warm` | `false`, `true` for `ollama` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
@@ -1343,6 +1350,7 @@ same command when the key is missing.
 | `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
+| `Awake:ManagerThinking` | blank, `low` in the three `haiku-…` files | How hard the woken AI thinks in its turn, over `Agents:ManagerAgent:Effort` and `Awake:Thinking`; blank leaves it to those |
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
@@ -1432,7 +1440,9 @@ request holds and costs, and that one that doesn't answer disturbs nothing, on a
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does,
-and that an effort of the Manager agent wins over both. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
+and that an effort of the Manager agent wins over both. `IconEffortTests`, in the integration tests'
+`BenchCli/Thinking/`, starts the program with each settings file that has Haiku as Manager, and reads the effort of a
+woken turn, a typed question and a look from what went over the wire. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
 each agent runs on, what blank means, and every stop, none of which says what was written. `TwoAgentsTests`, in the
 integration tests' `BenchCli/Models/`, gives each agent a model of its own and holds that every photo reaches the Looking
 agent's alone, that none goes with the switch off, and that each is asked under its own key.
@@ -1442,7 +1452,8 @@ of its bytes, an address on the Eye, the photos' folder and a file's name, and t
 refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
 `appsettings.json` in turn as Manager agent, and reads what went over the wire. Both find the photo by the same search
 where it did go, and `LeakSearchTests`, in `Pictures/Leaks/`, holds that the search finds each of those where one is
-put.
+put. `SceneKeepsPhotosHereTests`, beside them, has Gemma look and Haiku or Gemma manage, wakes the Manager twice in one
+visit with the photo shown in between, and holds the same of the scene as JSON, as text and in all three forms.
 `AwakeAgentTests`, in `Awake/`, holds what is counted of a turn of the AI that is woken, on a scripted model: a request
 that is cut off hides nothing that is known, what was asked beside the turn is counted with it, and no request is held back
 whatever was spent. It holds too that each wake begins a new conversation, and that the watchman's own instructions and
@@ -2079,8 +2090,8 @@ stopped after its first answer, since nobody knows then what it costs.
 
 ### The made-up scenes, in words
 
-The Manager agent is to get a scene in words in place of a photo. This trial measures what Haiku, or the Gemma on
-your own computer, makes of one before any scene reaches a person. The first command writes out what would be sent and
+The Manager agent gets a scene in words in place of a photo. This trial measures what Haiku, or the Gemma on
+your own computer, makes of one. The first command writes out what would be sent and
 what Haiku would cost, and asks nothing. The next two ask, and the last two only count the kept answers again:
 
 ```
@@ -2096,7 +2107,7 @@ Each goes out as it is and with "sure" and "maybe" swapped, as text, as JSON, as
 288 questions. It starts no Eye, and asks the model you name here, whatever model you chat with. Both get the same
 questions. Haiku thinks a little first, and Gemma doesn't, as when she is the Manager agent. She is asked by the profile
 `gemma`, and only at an address of this computer. The instructions are the shipped
-`agents/awake/voice.md` with the parts changed that speak of pictures, looking and names, and the only tool is the real
+`agents/awake/voice.md` with the parts changed that speak of pictures, looking, names and the scene, and the only tool is the real
 `Conclude`. `LookNow` isn't offered, since a question about a made-up photo has no answer.
 
 `AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,
@@ -2113,8 +2124,9 @@ itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder 
 and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
 and `scenes count` gives it without asking anything or changing the file.
 
-The Manager agent is to get two of the forms together, for now the JSON and the drawing. Which two work best, and which
-of them should stand first, is measured too. Any two of `text`, `json` and `svg` are a trial of their own, chosen by a
+Which forms a model gets is a setting, `ModelScenes:<profile>:Forms`, and
+[the settings guide](../guides/the-settings.md#in-which-form-the-watchman-gets-a-scene) has the scenes each form got
+right. Whether two forms together do better, and which of them should stand first, is measured too. Any two of `text`, `json` and `svg` are a trial of their own, chosen by a
 last word, and the first one you name stands first. The first of these only shows it:
 
 ```

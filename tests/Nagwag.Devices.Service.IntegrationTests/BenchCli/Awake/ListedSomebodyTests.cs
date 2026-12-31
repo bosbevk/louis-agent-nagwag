@@ -38,7 +38,7 @@ public class ListedSomebodyTests
 
             Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
             Assert.That(string.Join('\n', model.Requests.All[1].Parts.Values),
-                Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
+                Does.Contain("man, black coat, no hat or cap").And.Contain("no thing seen in the hands"));
         });
     }
 

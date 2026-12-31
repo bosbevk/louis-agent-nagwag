@@ -249,7 +249,7 @@ public static class BenchComposition
     /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>
     internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
         new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking,
-            limits.ManagerEffort);
+            limits.WokenEffort);
 
     /// <summary>Whether this address is this computer's own.</summary>
     // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.

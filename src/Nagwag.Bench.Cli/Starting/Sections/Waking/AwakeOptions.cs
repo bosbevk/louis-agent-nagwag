@@ -70,6 +70,12 @@ public sealed record AwakeOptions
     /// </summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
 
+    /// <summary>
+    /// How hard the Manager agent thinks when it is woken, over every other setting; none leaves it to those. The
+    /// Looking agent and the chat never go by it.
+    /// </summary>
+    public ThinkingEffort? ManagerThinking { get; init; }
+
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
 
@@ -114,6 +120,7 @@ public sealed record AwakeOptions
         SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
         SettingRule<AwakeOptions>.ForSwitch(nameof(ReadVisitActions)),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
+        SettingRule<AwakeOptions>.ForOptionalChoice<ThinkingEffort>(nameof(ManagerThinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(AnswerLetters), options => options.AnswerLetters,

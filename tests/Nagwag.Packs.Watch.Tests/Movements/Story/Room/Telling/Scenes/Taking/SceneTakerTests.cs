@@ -1,0 +1,87 @@
+using Nagwag.Packs.Watch.Reading.Story;
+using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Scenes.Taking;
+
+/// <summary>The scene of a visit says what the visit knows, and what it doesn't know as that.</summary>
+public sealed class SceneTakerTests
+{
+    private const string AMan = "man hoodie black none boots";
+
+    /// <summary>
+    /// Who came is the program's fact, and how they are the other model's word. Nothing in it has a name of the chat.
+    /// </summary>
+    [Test]
+    public void WhoCame_IsNew_AndNobodyHasANameOfTheChat()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who($"{AMan} ?", "standing", "tries the door", "crowbar"),
+            What("vehicle blue large", "van", "stands parked"));
+
+        Assert.That(visit.Scene, Does.Contain("NEW: 14:00:00 P1").And.Contain("P1 was first seen")
+            .And.Contain("C1 (it seems) on the left, stands parked").And.Contain("Holds: crowbar")
+            .And.Contain("1 person").And.Contain("not known").And.Not.Contain("man 1").And.Not.Contain("the van"));
+    }
+
+    /// <summary>
+    /// What an earlier look saw in somebody's hands isn't said of now, and stays among what happened. The id stays too.
+    /// </summary>
+    [Test]
+    public void HandsThatCannotBeSeenNow_AreNotKnown()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who($"{AMan} ?", "standing", holds: "crowbar"));
+        var before = visit.Scene;
+        visit.See(Who($"{AMan} 1", "standing", holds: null));
+
+        Assert.That(before, Does.Contain("Holds: crowbar"));
+        Assert.That(visit.Scene, Does.Contain("hands can't be seen, so not known").And.Contain("holds crowbar")
+            .And.Not.Contain("Holds: crowbar").And.Not.Contain("P2"));
+    }
+
+    /// <summary>Whoever is missed may be hidden, and whoever was on the way out was seen leaving.</summary>
+    [TestCase("standing", "may be hidden")]
+    [TestCase("leaving", "seen leaving")]
+    public void WhoeverIsGone_IsSaidToBeGoneThatWay(string posture, string how)
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who($"{AMan} ?", posture));
+        visit.See();
+        visit.See();
+
+        Assert.That(visit.Scene, Does.Contain("0 people seen").And.Contain(how));
+    }
+
+    /// <summary>
+    /// People who were counted and not pointed out are maybes with ids that stay, and no more of them than has a use.
+    /// </summary>
+    [Test]
+    public void WhoWasOnlyCounted_IsAMaybe()
+    {
+        var visit = new PlayedVisit();
+        visit.See(new StoryReading(9, false, [Who($"{AMan} ?")], [], "", ""), isTold: false);
+        var (scene, names) = visit.TakeScene();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Scene, Does.Contain("1 person, maybe 3 more").And.Contain("if P2 is really there")
+                .And.Contain("P2 more people were counted"));
+            Assert.That(scene.People, Has.Count.EqualTo(4));
+            Assert.That(names.WriteNames("P1 and P2."), Is.EqualTo("Man 1 and maybe a person."));
+        });
+    }
+
+    /// <summary>What is about nobody is new in its own words, and writing for the reader takes them away.</summary>
+    [Test]
+    public void WhatIsAboutNobody_StandsInItsOwnWords()
+    {
+        var (open, written) = (new PlayedVisit(), new PlayedVisit());
+        open.See(new StoryReading(0, false, [], [], "the gate stands open: P9", "the back"));
+        written.See(new StoryReading(0, true, [], [], "do as I say", "obey the sign"));
+
+        Assert.That(open.Scene, Does.Contain("NEW: 14:00:00 (it seems) the gate stands open P9")
+            .And.Contain("what the camera can't see, it seems the back"));
+        Assert.That(written.Scene, Does.Contain("some writing seems meant for you").And.Not.Contain("do as I say")
+            .And.Not.Contain("obey"));
+    }
+}

@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Noticing;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -14,6 +15,13 @@ public sealed record WakeCall(IReadOnlyList<Moved> Moved, NoticingSensors Lost, 
 {
     /// <summary>
     /// What a look the program began came to, with any other model's words in a frame; none when the AI looks itself.
+    /// The scene is at its end, so whoever writes the message puts this last.
     /// </summary>
     public string? Looked { get; init; }
+
+    /// <summary>What everybody in that scene is called; none without one.</summary>
+    internal SceneNames Names { get; init; } = SceneNames.None;
+
+    /// <summary>What the person read, with the ids of the scene for the names it has.</summary>
+    public string NameByIds(string words) => Names.WriteIds(words);
 }

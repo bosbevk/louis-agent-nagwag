@@ -23,7 +23,9 @@ public class CloserLookTests
     /// <summary>What the reader says of the photo: one man, in his place.</summary>
     private static readonly string Reading = OneMan(box: "320,240,640,720");
 
-    /// <summary>The AI looks closer at a man by his label, and reads what the other model made of the cut.</summary>
+    /// <summary>
+    /// The AI looks closer at a man by his label, and reads what the other model made of the cut, with his id in it.
+    /// </summary>
     [Test]
     public async Task ACloserLook_Runs_AndItsCutIsKeptNowhere()
     {
@@ -69,7 +71,7 @@ public class CloserLookTests
                 Assert.That(cut, Is.Not.EqualTo(night).And.Not.Empty);
                 Assert.That(toTheReader, Does.Contain(Question));
                 Assert.That(requests[2].Parts["tools"], Is.Empty, "the reader has no tools");
-                Assert.That(back, Does.Contain("This is a closer look at man 1").And.Contain("A crowbar."));
+                Assert.That(back, Does.Contain("This is a closer look at P1").And.Contain("A crowbar."));
                 Assert.That(lines, Does.Contain(Said));
             });
             AssertKeptNowhere(cut, [written.FullName], photos.Kept, itsOwn + lines);

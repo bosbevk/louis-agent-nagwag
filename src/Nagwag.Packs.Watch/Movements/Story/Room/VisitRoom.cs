@@ -1,6 +1,8 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -32,6 +34,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     private readonly List<RoomMember> _members = [];
     private readonly List<RoomStep> _untold = [];
     private readonly List<(DateTimeOffset At, string Said)> _told = [];
+    private readonly SceneTaker _scenes = new();
     private RoomLook? _last;
     private (DateTimeOffset At, string Words)? _changed;
     private bool _hasWriting;
@@ -52,18 +55,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <summary>The animals and things that are known, to send along with the next picture.</summary>
     public IReadOnlyList<ListedOther> ListOthers()
     {
-        lock (_gate)
-        {
-            return
-            [
-                .. from member in _members
-                   let other = member.Other
-                   where other is not null
-                   let number = member.Number.GetValueOrDefault()
-                   orderby number
-                   select new ListedOther(number, other.Kind, member.Name.What, other.Colour, other.Size)
-            ];
-        }
+        lock (_gate) return OthersMatch.List(_members);
     }
 
     /// <summary>Holds what a look shows against what is known, and gives all that the person wasn't told of.</summary>
@@ -116,6 +108,15 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     {
         lock (_gate)
             return new StoryTeller(tellTime, limits.StoryLetters).Tell(_last, _members, _changed, _told);
+    }
+
+    /// <summary>The scene of the visit as it is known now, for the agent that tells the person.</summary>
+    /// <param name="untold">What the person wasn't told of, the oldest first.</param>
+    /// <param name="now">The time, in UTC.</param>
+    /// <param name="background">The drawing of the place.</param>
+    internal TakenScene TakeScene(IReadOnlyList<RoomStep> untold, DateTimeOffset now, SceneBackground background)
+    {
+        lock (_gate) return _scenes.Take(_last, _members, untold, now, background);
     }
 
     private void TakePeople(StoryReading reading, DateTimeOffset at, IReadOnlyList<SeenPerson> seen, bool isEverybody,
