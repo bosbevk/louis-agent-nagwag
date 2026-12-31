@@ -70,7 +70,7 @@ public class ChecksStartTests
             Assert.That(written, Does.Contain("dotnet run --project tests/Nagwag.Bench.Checks -- replay <id>"));
             Assert.That(written, Does.Contain("-- scenes\n").And.Contain("-- scenes ask\n").And.Contain("spent $1\n")
                 .And.Contain("-- scenes ask gemma\n").And.Contain("-- scenes count,")
-                .And.Contain("-- scenes ask text+svg,"));
+                .And.Contain("-- scenes ask json+svg,"));
             Assert.That(written, Does.Contain("spent $0.04").And.Contain("spent $0.20"));
             Assert.That(written, Does.Contain("spent $0.15").And.Contain("spent $0.03").And.Contain("spent $0.05"));
             Assert.That(written, Does.Contain("costs a little"));

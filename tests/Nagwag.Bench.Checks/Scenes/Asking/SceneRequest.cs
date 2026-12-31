@@ -40,18 +40,8 @@ public static class SceneRequest
         [new ChatMessage(ChatRole.System, Voice.Value), new ChatMessage(ChatRole.User, WriteWaking(ask))];
 
     /// <summary>The scene in the form that was asked for.</summary>
-    internal static string WriteScene(SceneAsk ask, WrittenScene written)
-    {
-        var sheet = new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene);
-        return ask.Form switch
-        {
-            AskedForm.Text => SceneText.Write(sheet),
-            AskedForm.Json => SceneJson.Write(sheet),
-            AskedForm.Svg => SceneSvg.Write(sheet),
-            AskedForm.TextAndSvg => ScenePair.Write(sheet),
-            _ => string.Join("\n\n", SceneText.Write(sheet), SceneJson.Write(sheet), SceneSvg.Write(sheet))
-        };
-    }
+    internal static string WriteScene(SceneAsk ask, WrittenScene written) =>
+        ScenePair.Write(new SceneFit(FarmYard.TellTime, SceneLimits.Default).Fit(written.Scene), ask.Form.Parts);
 
     /// <summary>The words the program wakes the watchman with. The scene comes last and in a frame.</summary>
     private static string WriteWaking(SceneAsk ask)

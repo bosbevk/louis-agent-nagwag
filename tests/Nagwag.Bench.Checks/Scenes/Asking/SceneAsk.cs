@@ -1,4 +1,3 @@
-using LouisAgent.Choices;
 using Nagwag.Bench.Checks.Scenes.Written;
 
 namespace Nagwag.Bench.Checks.Scenes.Asking;
@@ -29,5 +28,5 @@ public sealed record SceneAsk(string Scene, bool IsSwapped, AskedForm Form, int 
     public string Title => IsSwapped ? $"{Scene}, swapped" : Scene;
 
     /// <summary>What the question is known by in the kept file, such as "cat.swapped.json.2".</summary>
-    public string Key => $"{Scene}.{(IsSwapped ? "swapped" : "written")}.{Form.Wire()}.{Round}";
+    public string Key => $"{Scene}.{(IsSwapped ? "swapped" : "written")}.{Form.Name}.{Round}";
 }

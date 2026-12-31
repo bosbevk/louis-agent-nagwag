@@ -2113,19 +2113,25 @@ itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder 
 and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
 and `scenes count` gives it without asking anything or changing the file.
 
-The Manager agent is to get two of the forms together, the text and the drawing. That pair is a trial of its own, chosen
-by a last word, and the first of these only shows it:
+The Manager agent is to get two of the forms together, for now the JSON and the drawing. Which two work best, and which
+of them should stand first, is measured too. Any two of `text`, `json` and `svg` are a trial of their own, chosen by a
+last word, and the first one you name stands first. The first of these only shows it:
 
 ```
-dotnet run --project tests/Nagwag.Bench.Checks -- scenes text+svg
-dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask text+svg
-dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma text+svg
-dotnet run --project tests/Nagwag.Bench.Checks -- scenes count text+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json+svg
 ```
 
-It asks the same scenes in that one form, 72 questions, and stops at 75 requests or $0.05. Its answers are in
-`trial-text-svg.jsonl`, or for Gemma in `trial-gemma-text-svg.jsonl`, so the answers of the other forms are neither asked
-again nor touched.
+Each asks the same scenes in those two forms, 72 questions, and stops at 75 requests or $0.05. Its answers are in a file
+named for it, such as `trial-json-svg.jsonl`, or for Gemma `trial-gemma-json-svg.jsonl`, so the answers of the other
+trials are neither asked again nor touched.
+
+Without two forms named, `scenes count` also sets all of it side by side for one model. There is a table for the scenes
+right, the wrong endings, the maybes told as sure, the words, the seconds and the dollars. The form that stands first is
+down and the second across, and where the two are the same it is that form alone. A dash was never asked, and a star is
+still short of answers.
 
 ### The lines typed into the real program
 

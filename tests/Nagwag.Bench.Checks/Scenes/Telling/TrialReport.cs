@@ -1,12 +1,11 @@
 using LouisAgent.Abstractions.Messages;
-using LouisAgent.Choices;
 using Nagwag.Bench.Checks.Messages.Holes.Scenes;
 using Nagwag.Bench.Checks.Messages.Scenes;
 using Nagwag.Bench.Checks.Scenes.Asking;
 using Nagwag.Bench.Checks.Scenes.Counting;
 using Nagwag.Bench.Checks.Scenes.Kept;
 
-namespace Nagwag.Bench.Checks.Scenes;
+namespace Nagwag.Bench.Checks.Scenes.Telling;
 
 /// <summary>
 /// What the answers so far come to, for each form. Their words are counted anew each time, so an older trial goes by
@@ -21,10 +20,12 @@ public static class TrialReport
     private const int MostWords = 25;
 
     /// <summary>The lines.</summary>
-    public static string Tell(TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers) =>
-        string.Join('\n', plan.Forms.Select(form => TellForm(form, plan, answers)));
+    public static string Tell(TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers) => string.Join('\n',
+        plan.Forms.Select(form => MessageText.Format(SceneTrialText.FormTally, Tally(form, plan, answers))));
 
-    private static string TellForm(AskedForm form, TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers)
+    /// <summary>What the answers to one form of a trial come to.</summary>
+    public static FormTallyHoles Tally(AskedForm form, TrialPlan plan,
+        IReadOnlyDictionary<string, TrialAnswer> answers)
     {
         var asked = plan.Asks.Where(ask => ask.Form == form && answers.ContainsKey(ask.Key))
             .Select(ask => (ask.Title, Answer: CountAnew(ask, answers[ask.Key]))).ToList();
@@ -32,7 +33,7 @@ public static class TrialReport
         var told = all.Select(one => one.Counts.Words).Where(words => words > 0).ToList();
         var right = asked.GroupBy(one => one.Title)
             .Count(scene => scene.Count(one => IsRight(one.Answer)) >= RightRounds);
-        var tally = new FormTallyHoles(form.Wire(), all.Count, right)
+        return new FormTallyHoles(form.Name, all.Count, right)
         {
             WrongEndings = all.Count(one => !one.IsRightEnding),
             Wordless = all.Count(one => one.IsWordless),
@@ -52,7 +53,6 @@ public static class TrialReport
             Seconds = Math.Round(all.Select(one => one.Seconds).DefaultIfEmpty().Average(), 1),
             Usd = all.Sum(one => one.Usd)
         };
-        return MessageText.Format(SceneTrialText.FormTally, tally);
     }
 
     private static bool IsRight(TrialAnswer answer) => answer is

@@ -1165,7 +1165,8 @@ Before a photo was read, it says so, and never that nobody is there.
 `SceneFit` puts it in words, a `SceneSheet`, and makes it fit. `SceneText`, `SceneJson` and `SceneSvg` each write that
 sheet as it stands, so the three can't differ. Every field stands in all of them, and one that wasn't seen says so. Of
 hands it says "hands can't be seen, so not known". What only a model said stands behind "seems", "looks like" or its
-source. In the JSON `said_by` names who says each field.
+source. In the JSON `said_by` names who says each field. `ScenePair` writes any two of them, one under the other, and its
+`OfTheManager` says which two the Manager agent is to get: the JSON first and then the SVG.
 
 The text keeps to 2,400 letters. What RF-DETR alone thinks goes first, then older happenings, other things and whoever
 went, and then the middle of each way. Whoever is there goes last, and keeps their id and whether they are sure.

@@ -12,6 +12,7 @@ using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Scenes;
 using Nagwag.Bench.Checks.Scenes.Kept;
+using Nagwag.Bench.Checks.Scenes.Telling;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Cli;
@@ -20,9 +21,9 @@ using Nagwag.Bench.Testing.Stops;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
 // -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
-// -- scenes count, -- scenes count gemma, each of the scenes also with text+svg after it, or -- replay <id>, from the
-// repository's root. Each but "scenes", its count, Gemma and the last asks a model that costs money, and nothing is
-// asked until all of that is typed.
+// -- scenes count, -- scenes count gemma, each of the scenes also with two forms after it, such as json+svg, or
+// -- replay <id>, from the repository's root. Each but "scenes", its count, Gemma and the last asks a model that costs
+// money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -104,11 +105,12 @@ static int ShowScenes(TrialPlan plan)
     return (int)EvalVerdict.Passed;
 }
 
-// It asks nothing and writes nothing.
+// It asks nothing and writes nothing. Without two forms named, it sets all of them side by side too.
 static int CountScenes(TrialPlan plan, SceneModel asked)
 {
     var kept = new TrialFile(Path.Combine(SceneSettings.Folder, plan.FileOf(asked)));
     Console.WriteLine(TrialReport.Tell(plan, kept.Answers));
+    if (plan == TrialPlan.EachForm) Console.WriteLine($"\n{TrialMatrix.Tell(asked, SceneSettings.Folder)}");
     return (int)EvalVerdict.Passed;
 }
 

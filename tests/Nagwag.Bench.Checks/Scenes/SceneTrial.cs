@@ -14,6 +14,7 @@ using Nagwag.Bench.Checks.Scenes.Asking;
 using Nagwag.Bench.Checks.Scenes.Counting;
 using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Scenes.Stops;
+using Nagwag.Bench.Checks.Scenes.Telling;
 using Nagwag.Bench.Checks.Scenes.Written;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 

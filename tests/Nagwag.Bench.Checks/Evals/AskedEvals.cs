@@ -48,7 +48,7 @@ public sealed record AskedEvals(IReadOnlyList<EvalConversation> Conversations, s
             SpendingLimit.InDollars(EvalRun.MostUsdForSet), SpendingLimit.InDollars(JudgeTrial.MostUsdForAll),
             SpendingLimit.InDollars(JudgeTrial.MostUsdForOne), SpendingLimit.InDollars(JudgeRun.MostUsd),
             SpendingLimit.InDollars(LooksTry.MostUsd), SpendingLimit.InDollars(TrialPlan.EachForm.MostUsd),
-            SpendingLimit.InDollars(TrialPlan.Pair.MostUsd), Listed(file));
+            SpendingLimit.InDollars(TrialPlan.MostUsdForPair), Listed(file));
         return MessageText.Format(ChecksUserText.HowToRun, how);
     }
 

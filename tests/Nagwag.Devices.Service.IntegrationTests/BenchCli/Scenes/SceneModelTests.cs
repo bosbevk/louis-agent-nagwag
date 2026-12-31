@@ -3,6 +3,7 @@ using Nagwag.Bench.Checks.Scenes;
 using Nagwag.Bench.Checks.Scenes.Asking;
 using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Scenes.Stops;
+using Nagwag.Bench.Checks.Scenes.Telling;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 
@@ -83,6 +84,8 @@ public sealed class SceneModelTests
     [TestCase("gemma", "trial-gemma.jsonl", 288)]
     [TestCase("text+svg", "trial-text-svg.jsonl", 72)]
     [TestCase("gemma text+svg", "trial-gemma-text-svg.jsonl", 72)]
+    [TestCase("json+svg", "trial-json-svg.jsonl", 72)]
+    [TestCase("gemma svg+json", "trial-gemma-svg-json.jsonl", 72)]
     public void TheWordsTyped_ChooseTheTrial(string words, string file, int questions)
     {
         var (plan, asked) = TrialPlan.Find(words.Split(' ', StringSplitOptions.RemoveEmptyEntries))!.Value;

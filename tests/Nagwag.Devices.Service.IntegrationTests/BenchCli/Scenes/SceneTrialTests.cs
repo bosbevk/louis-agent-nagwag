@@ -4,6 +4,7 @@ using Nagwag.Bench.Checks.Scenes;
 using Nagwag.Bench.Checks.Scenes.Asking;
 using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Scenes.Stops;
+using Nagwag.Bench.Checks.Scenes.Telling;
 using Nagwag.Bench.Testing.Model;
 
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Scenes;
@@ -48,19 +49,50 @@ public sealed class SceneTrialTests
         });
     }
 
-    /// <summary>The pair's trial asks its own 72 questions, each with the text and the drawing, and no JSON.</summary>
-    [Test]
-    public async Task ThePair_IsAskedAlone()
+    /// <summary>A pair's trial asks its own 72 questions, with those two forms in that order alone.</summary>
+    [TestCase("text+json", "PEOPLE\n", "\"people\"", "<svg")]
+    [TestCase("text+svg", "PEOPLE\n", "<svg", "\"people\"")]
+    [TestCase("json+text", "\"people\"", "PEOPLE\n", "<svg")]
+    [TestCase("json+svg", "\"people\"", "<svg", "PEOPLE\n")]
+    [TestCase("svg+text", "<svg", "PEOPLE\n", "\"people\"")]
+    [TestCase("svg+json", "<svg", "\"people\"", "PEOPLE\n")]
+    public async Task APair_IsAskedAlone(string pair, string first, string second, string third)
     {
         using var screen = new StringWriter();
+        var plan = TrialPlan.Find([pair])!.Value.Plan;
 
-        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), screen, plan: TrialPlan.Pair);
+        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), screen, plan: plan);
 
         Assert.That((ended, _asked), Is.EqualTo((EvalVerdict.Passed, 72)));
-        Assert.That(new TrialFile(_path).Answers.Keys, Has.All.Contain(".text+svg."));
-        Assert.That(screen.ToString(), Does.Contain("text+svg: 72 answers, 24 of the 24 scenes right"));
-        var sent = SceneRequest.Write(TrialPlan.Pair.Asks[0])[1].Text;
-        Assert.That(sent, Does.Contain("PEOPLE\n").And.Contain("<svg").And.Not.Contain("\"people\""));
+        Assert.That(new TrialFile(_path).Answers.Keys, Has.All.Contain($".{pair}."));
+        Assert.That(screen.ToString(), Does.Contain($"{pair}: 72 answers, 24 of the 24 scenes right"));
+        var sent = SceneRequest.Write(plan.Asks[0])[1].Text;
+        Assert.That(sent, Does.Contain(first).And.Contain(second).And.Not.Contain(third));
+        Assert.That(sent.IndexOf(first, StringComparison.Ordinal),
+            Is.LessThan(sent.IndexOf(second, StringComparison.Ordinal)));
+    }
+
+    /// <summary>The first form is down and the second across, and a cell says when answers are missing.</summary>
+    [Test]
+    public async Task TheMatrix_SetsEveryTwoFormsSideBySide()
+    {
+        var folder = Path.GetDirectoryName(_path)!;
+        foreach (var (words, failsAt) in new[] { ("gemma", 0), ("gemma json+svg", 0), ("gemma svg+text", 30) })
+        {
+            var (plan, asked) = TrialPlan.Find(words.Split(' '))!.Value;
+            (_path, _asked) = (Path.Combine(folder, plan.FileOf(asked)), 0);
+            await RunAsync(new TrialPrice(0.1m, 0.5m), TextWriter.Null, failsAt: failsAt, plan: plan);
+        }
+
+        var told = TrialMatrix.Tell(SceneModel.Gemma, folder);
+
+        Assert.That(told, Does.StartWith("gemma-4-e4b, any two forms").And.Contain("""
+            Scenes right, of 24
+                      text     json      svg
+              text      24        -        -
+              json       -       24       24
+              svg        5*       -       24
+            """).And.Contain("Dollars together\n"));
     }
 
     /// <summary>The next request goes only when it fits under the money at the most it can cost.</summary>
@@ -69,7 +101,7 @@ public sealed class SceneTrialTests
     public async Task TheMoney_IsNeverPassed(bool isPair, decimal price, decimal most)
     {
         var ended = await RunAsync(new TrialPrice(price, 0m), TextWriter.Null, tellsTokens: false,
-            plan: isPair ? TrialPlan.Pair : null);
+            plan: isPair ? TrialPlan.Pairs[0] : null);
 
         var spent = new TrialFile(_path).SpentUsd;
         Assert.That(ended, Is.EqualTo(EvalVerdict.Unfinished));
@@ -85,7 +117,8 @@ public sealed class SceneTrialTests
         var kept = new TrialFile(_path);
         for (var sent = 0; sent < most - 1; sent++) kept.Add(new TrialLine("cat", 0, null));
 
-        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), TextWriter.Null, plan: isPair ? TrialPlan.Pair : null);
+        var ended = await RunAsync(new TrialPrice(0.1m, 0.5m), TextWriter.Null,
+            plan: isPair ? TrialPlan.Pairs[^1] : null);
 
         Assert.That((ended, _asked), Is.EqualTo((EvalVerdict.Unfinished, 1)));
     }
