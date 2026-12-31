@@ -21,11 +21,13 @@ internal sealed class StreamRig : IAsyncDisposable
 
     /// <summary>One in which nothing moved yet.</summary>
     /// <param name="isFast">Whether the person switched the fast photos on.</param>
-    public StreamRig(bool isFast = true)
+    /// <param name="atOnce">How many packets the model reads at once.</param>
+    public StreamRig(bool isFast = true, int atOnce = 1)
     {
         var limits = WakeLimits.Default with
         {
             FastPhotos = isFast,
+            PacketsAtOnce = atOnce,
             NextLookAfter = TimeSpan.FromSeconds(LaterSeconds)
         };
         Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, stream: Open);

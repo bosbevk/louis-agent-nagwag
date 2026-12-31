@@ -54,7 +54,9 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
             {
                 People = RememberedPeopleOptions.ReadFrom(settings).ToLimits(),
                 PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
-                PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile)
+                PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile),
+                PacketsAtOnce = ModelPictures.PacketsAtOnceOf(settings, agents.Looking.Profile) ??
+                                WakeLimits.Default.PacketsAtOnce
             })
         {
             ManagerEffort = agents.Manager.FindReasoning()

@@ -258,10 +258,13 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
 | `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. They go one by one, spread evenly over the packet, always with the newest | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `120` | `80` to `1000` |
+| `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
 
-The last two belong to a model, so any other profile may have them too, under its own name. They are blank for the
-others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while
-`Awake:ReadVisitActions` is `false`, as it ships, also in the five pairs below.
+The last three belong to a model, so any other profile may have them too, under its own name. The first two are blank for
+the others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while
+`Awake:ReadVisitActions` and `Awake:FastPhotos` are `false`, as they ship, also in the five pairs below.
+`PacketsAtOnce` works with `Awake:FastPhotos` only. It is `2` for `anthropic` and `sonnet`, which run in the cloud, and
+one where it is blank.
 
 `Awake:ReadVisitActions` is `false` by default. Set it to `true` to let the desktop watch ask what somebody is doing
 using up to six earlier captures from the same visit and the current photo. It uses photos already taken and the

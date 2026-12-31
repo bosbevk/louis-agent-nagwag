@@ -888,7 +888,10 @@ it was taken. Some looks are at full size all the same, one every `Awake:FullLoo
 them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
 stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
 such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-Both are blank for the paid models and `ollama`, which changes nothing for them.
+Both are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
+the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
+side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
+Manager agent.
 
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on
@@ -1352,6 +1355,7 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
 | `ModelWarmth:<profile>:Warm` | `false`, `true` for `ollama` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |

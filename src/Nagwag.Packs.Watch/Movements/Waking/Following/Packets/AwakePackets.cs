@@ -56,7 +56,7 @@ internal sealed class AwakePackets
         Func<PacketOffer, CancellationToken, BurstRun>? FindRun(StoryLook looks) => parts switch
         {
             { Stream: { } source } when limits.FastPhotos =>
-                new StreamedPacketWatch(parts, looks, source, action, clock).Begin,
+                new StreamedPacketWatch(parts, looks, source, action, limits, clock).Begin,
             { PacketInput: { } input } when !limits.FastPhotos =>
                 Whole(new DesktopPacketWatch(parts, looks, input, action, limits, clock)),
             _ => null

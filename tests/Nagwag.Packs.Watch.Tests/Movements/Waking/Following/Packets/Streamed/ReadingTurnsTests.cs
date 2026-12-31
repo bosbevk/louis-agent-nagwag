@@ -8,7 +8,7 @@ public sealed class ReadingTurnsTests
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
-    private readonly ReadingTurns _turns = new();
+    private readonly ReadingTurns _turns = new(1);
 
     /// <summary>The newest movement goes first, whoever came first, and one at a time.</summary>
     [Test]

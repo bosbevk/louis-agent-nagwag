@@ -132,14 +132,15 @@ public sealed class ChosenModelTests
     }
 
     /// <summary>
-    /// How many photos of a packet a model reads, and how long it may answer, are its profile's own too. The paid ones
-    /// keep to the collage and the usual room.
+    /// How many photos of a packet a model reads, how long it may answer and how many packets it reads at once are its
+    /// profile's own too. The paid ones keep to the collage and the usual room, and read two at once.
     /// </summary>
-    [TestCase("anthropic", null, null)]
-    [TestCase("sonnet", null, null)]
-    [TestCase("ollama", null, null)]
-    [TestCase("yours", 1, 1000)]
-    public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens)
+    [TestCase("anthropic", null, null, 2)]
+    [TestCase("sonnet", null, null, 2)]
+    [TestCase("gemma", 6, 120, 1)]
+    [TestCase("ollama", null, null, 1)]
+    [TestCase("yours", 1, 1000, 1)]
+    public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens, int atOnce)
     {
         var settings = Settings(("Agents:LookingAgent:Profile", profile), ("ModelPictures:ollama:CanSee", "yes"),
             ("ModelPictures:yours:PacketPhotos", "1"), ("ModelPictures:yours:PacketAnswerTokens", "1000"),
@@ -147,12 +148,13 @@ public sealed class ChosenModelTests
 
         var limits = ChatLimits.ReadFrom(settings).Waking;
 
-        Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens), Is.EqualTo((photos, tokens)));
+        Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens, limits.PacketsAtOnce),
+            Is.EqualTo((photos, tokens, atOnce)));
     }
 
     /// <summary>
     /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number. The
-    /// two numbers for a packet are held to their own ranges.
+    /// numbers for a packet are held to their own ranges.
     /// </summary>
     [TestCase("LookSide", "511", "is outside its range", "from 512 to 2576")]
     [TestCase("LookSide", "2577", "is outside its range", "from 512 to 2576")]
@@ -161,6 +163,7 @@ public sealed class ChosenModelTests
     [TestCase("PacketPhotos", "7", "is outside its range", "from 1 to 6")]
     [TestCase("PacketAnswerTokens", "79", "is outside its range", "from 80 to 1000")]
     [TestCase("PacketAnswerTokens", "short", "can't be read", "from 80 to 1000")]
+    [TestCase("PacketsAtOnce", "0", "is outside its range", "from 1 to 4")]
     public void ANumberThatIsNone_StopsTheStart(string setting, string value, string why, string range)
     {
         var refused = Assert.Throws<DamagedSettingsException>(() =>

@@ -1,17 +1,19 @@
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 
 /// <summary>
-/// Lets one packet at a time be read. The next turn goes to the newest movement that waits for one, so what is left of
-/// an older one never holds it up.
+/// Lets no more packets be read at once than the model may. The next turn goes to the newest movement that waits for
+/// one, so what is left of an older one never holds it up.
 /// </summary>
-internal sealed class ReadingTurns
+/// <param name="atOnce">How many turns there are.</param>
+internal sealed class ReadingTurns(int atOnce)
 {
     private readonly Lock _gate = new();
 
     /// <summary>Who waits, by the number of the movement.</summary>
     private readonly PriorityQueue<TaskCompletionSource, int> _waiting = new();
 
-    private bool _isTaken;
+    /// <summary>How many turns nobody has.</summary>
+    private int _free = atOnce;
 
     /// <summary>Waits for a turn, which <see cref="End"/> gives back.</summary>
     /// <param name="movement">Which movement it is for, a newer one with a higher number.</param>
@@ -34,18 +36,18 @@ internal sealed class ReadingTurns
             while (_waiting.TryDequeue(out var next, out _))
                 if (next.TrySetResult()) return;
 
-            _isTaken = false;
+            _free++;
         }
     }
 
-    /// <summary>A place in the line; none when the turn was free, which is then taken.</summary>
+    /// <summary>A place in the line; none when a turn was free, which is then taken.</summary>
     private TaskCompletionSource? LineUp(int movement)
     {
         lock (_gate)
         {
-            if (!_isTaken)
+            if (_free > 0)
             {
-                _isTaken = true;
+                _free--;
                 return null;
             }
 

@@ -67,6 +67,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         Func<AwakeRig, StreamSource>? stream = null)
     {
         Limits = limits ?? WakeLimits.Default;
+        Passed = new PassedPhotos(Newest);
         Health = opening ?? EventPhotosRig.Pretend;
         _pretend = Health.Health?.PretendParts ?? [];
         Offered = new OfferedPhotos(Limits, Screen);
@@ -121,7 +122,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public KeptScreen Screen { get; } = new();
 
     /// <summary>What each photo goes through on its way to a reader.</summary>
-    public PassedPhotos Passed { get; } = new();
+    public PassedPhotos Passed { get; }
+
+    /// <summary>The newest photo a reader was given.</summary>
+    public NewestPhoto Newest { get; } = new();
 
     /// <summary>The photos they were offered.</summary>
     public OfferedPhotos Offered { get; }

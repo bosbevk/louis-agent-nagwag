@@ -19,7 +19,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 /// and the rest after it, so the watch is never behind.
 /// </remarks>
 internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, StreamSource source, VisitAction action,
-    TimeProvider clock)
+    WakeLimits limits, TimeProvider clock)
 {
     /// <summary>How long the sensors have to be quiet before no more photos are asked for.</summary>
     private const int QuietLooks = 3;
@@ -31,7 +31,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
 
     private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, clock);
     private readonly SinglePhotosInstead _instead = new(parts, clock);
-    private readonly ReadingTurns _turns = new();
+    private readonly ReadingTurns _turns = new(limits.PacketsAtOnce);
     private int _movements;
 
     /// <summary>What looks at each photo as it comes; none where the host has no detector.</summary>
@@ -128,17 +128,12 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         var counting = CountDownAsync();
         try
         {
-            await ReadInTurnAsync(movement, waiting, reading, either.Token).ConfigureAwait(false);
+            await Task.WhenAll(Enumerable.Range(0, limits.PacketsAtOnce)
+                .Select(_ => ReadInTurnAsync(movement, waiting, reading, burst, either.Token))).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (either.IsCancellationRequested)
         {
             // All of it was stopped, or the last packets took too long.
-        }
-        catch
-        {
-            // With nobody left to read them, no more photos are taken. The countdown below waits for their end.
-            await burst.EndStillsAsync(PacketEnd.Fault).ConfigureAwait(false);
-            throw;
         }
         finally
         {
@@ -154,12 +149,16 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         }
     }
 
-    /// <summary>Has one packet after the other read, the newest of those that wait each time.</summary>
-    private async Task ReadInTurnAsync(int movement, WaitingPackets waiting, PacketReading reading,
+    /// <summary>
+    /// Has one packet after the other read, the newest of those that wait each time. As many of these run side by side
+    /// as the model may read at once.
+    /// </summary>
+    private async Task ReadInTurnAsync(int movement, WaitingPackets waiting, PacketReading reading, PacketBurst burst,
         CancellationToken stop)
     {
         Task? turn = null;
-        while (await waiting.HasOneAsync(stop).ConfigureAwait(false))
+        // A place in the line is always waited for, also when somebody else took the packet, or the turn would be lost.
+        while (turn is not null || await waiting.HasOneAsync(stop).ConfigureAwait(false))
         {
             await (turn ?? _turns.BeginAsync(movement, stop)).ConfigureAwait(false);
             try
@@ -167,9 +166,12 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
                 // Taken only now, so one that came during the wait goes first.
                 if (waiting.TakeNow() is { } packet) await reading.ReadAsync(packet, stop).ConfigureAwait(false);
             }
-            catch
+            catch (Exception failure)
             {
                 _turns.End();
+                // Something broke, so no more photos are taken. A stop has its own reason already.
+                if (failure is not OperationCanceledException || !stop.IsCancellationRequested)
+                    await burst.EndStillsAsync(PacketEnd.Fault).ConfigureAwait(false);
                 throw;
             }
 

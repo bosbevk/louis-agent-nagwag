@@ -131,6 +131,7 @@ public sealed class SettingsPageTests
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
         ["ModelPictures:gemma:PacketPhotos"] = ReadFrom(WakeLimits.PacketPhotosRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
+        ["ModelPictures:gemma:PacketsAtOnce"] = ReadFrom(WakeLimits.PacketsAtOnceRange),
         ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
         ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),

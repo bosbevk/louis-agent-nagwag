@@ -13,9 +13,11 @@ internal sealed class WaitingPackets
 
     private readonly Lock _gate = new();
 
-    /// <summary>Rings when a packet comes. One ring is enough for any number of them.</summary>
+    /// <summary>
+    /// Rings when a packet comes, for everybody who waits. One ring is enough for any number of them.
+    /// </summary>
     private readonly Channel<bool> _rings = Channel.CreateBounded<bool>(
-        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 
     /// <summary>Those that wait, the oldest first.</summary>
     private readonly List<VisitPacket> _waiting = [];
