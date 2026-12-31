@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Tests.Health;
 using Nagwag.Packs.Watch.Tests.Speaking.Voices;
 using Nagwag.Testing.Clocks;
@@ -57,8 +58,11 @@ internal sealed class EventPhotosRig : IAsyncDisposable
             onUse?.Invoke();
             tell?.Invoke(use);
             written.Write(use);
-        }, written, Limits, Clock);
+        }, written, Limits, Clock, Newest);
     }
+
+    /// <summary>The newest photo of the chat, which "show it" opens.</summary>
+    public NewestPhoto Newest { get; } = new();
 
     /// <summary>An Eye with nothing real in it, which has opened no event yet.</summary>
     public static HealthRead Pretend { get; } = HealthWith(AllPretend);

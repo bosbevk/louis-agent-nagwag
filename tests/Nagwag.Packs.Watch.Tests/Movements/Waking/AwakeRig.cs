@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -76,7 +77,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         var looks = story?.Invoke(this);
         var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
             People, first?.Invoke(this), RefusalOf, looks)
-        { PacketInput = packetInput };
+        {
+            PacketInput = packetInput,
+            Passed = Passed
+        };
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
         Model = SeeAsync;
     }
@@ -110,6 +114,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The person's screen.</summary>
     public KeptScreen Screen { get; } = new();
+
+    /// <summary>What each photo goes through on its way to a reader.</summary>
+    public PassedPhotos Passed { get; } = new();
 
     /// <summary>The photos they were offered.</summary>
     public OfferedPhotos Offered { get; }

@@ -34,6 +34,20 @@ public sealed class MovementPhotoTests
         Assert.That(rig.Screen.Handed, Has.Count.EqualTo(1));
     }
 
+    /// <summary>A photo that opened by itself is the one "show it" opens again. One that couldn't open isn't.</summary>
+    [TestCase(null, true)]
+    [TestCase("The viewer didn't open.", false)]
+    public async Task ThePhotoThatOpened_IsTheNewest(string? whyNot, bool isNewest)
+    {
+        await using var rig = new EventPhotosRig();
+        rig.Screen.Shows = _ => Task.FromResult(whyNot);
+
+        rig.Move();
+        await rig.UntilUsedAsync(1);
+
+        Assert.That(rig.Newest.Last?.Photo.Photo, isNewest ? Is.SameAs(rig.Screen.Handed.Single()) : Is.Null);
+    }
+
     /// <summary>When the second sensor comes later, the photo is still for the movement the first noticed.</summary>
     [Test]
     public async Task ASecondSensorThatJoins_OpensAPhoto_ForTheMovementsOwnTime()

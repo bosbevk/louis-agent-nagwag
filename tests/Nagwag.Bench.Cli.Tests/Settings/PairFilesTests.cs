@@ -16,9 +16,9 @@ public sealed class PairFilesTests
     /// <summary>Laid over the committed settings, each gives its pair, and the window says which.</summary>
     [TestCase("haiku-sonnet", "anthropic", "sonnet", "claude-haiku-5-5 : claude-sonnet-5-6")]
     [TestCase("haiku-haiku", "anthropic", "anthropic", "claude-haiku-5-5 : claude-haiku-5-5")]
-    [TestCase("haiku-gemma", "anthropic", "gemma", "claude-haiku-5-5 : gemma-4-e2b")]
-    [TestCase("gemma-haiku", "gemma", "anthropic", "gemma-4-e2b : claude-haiku-5-5")]
-    [TestCase("gemma-gemma", "gemma", "gemma", "gemma-4-e2b : gemma-4-e2b")]
+    [TestCase("haiku-gemma", "anthropic", "gemma", "claude-haiku-5-5 : gemma-4-e4b")]
+    [TestCase("gemma-haiku", "gemma", "anthropic", "gemma-4-e4b : claude-haiku-5-5")]
+    [TestCase("gemma-gemma", "gemma", "gemma", "gemma-4-e4b : gemma-4-e4b")]
     public void EachFile_GivesItsPair(string file, string manager, string looking, string pair)
     {
         // Other models chosen in the program's own settings, so each file has to name both of its two.
@@ -107,6 +107,10 @@ public sealed class PairFilesTests
             Assert.That(limits.Reading.LookSide, Is.EqualTo(800));
             Assert.That(limits.Waking.PacketPhotos, Is.EqualTo(6));
             Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(120));
+            // Two questions at once, and the helper model's two flags last, so they are easy to leave off.
+            Assert.That(settings["ModelServers:gemma:StartWith"], Does.Contain(" --ctx-size 32768 ")
+                .And.Contain(" --parallel 2 ").And.Contain(" --reasoning off ")
+                .And.EndsWith(" --jinja --spec-type draft-mtp --spec-draft-n-max 2"));
         });
     }
 

@@ -70,6 +70,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// <summary>What was wrong with the form when its photo couldn't be read; none when that isn't why.</summary>
     public FormFault? Refused { get; init; }
 
+    /// <summary>What such a form held, by its parts' names and counts alone; none when nobody looked closer.</summary>
+    public string? RefusedShape { get; init; }
+
     /// <summary>What was wrong with the form of its photo, for the log, whether it could be used or not.</summary>
     public IReadOnlyList<FormFault> FormFaults => Refused is { } fault ? [fault] : Reading?.Faults ?? [];
 

@@ -28,6 +28,20 @@ public sealed class WatchNotesTests
         });
     }
 
+    /// <summary>A photo nobody was told of opened last, so the AI doesn't hear that the one before it did.</summary>
+    [Test]
+    public void APhotoNeverToldOf_TakesThePlaceOfTheOneBefore()
+    {
+        var notes = new WatchNotes(TimeProvider.System);
+        var photo = Guid.NewGuid();
+        notes.Add(new NewsOrigin(NoticingSensors.Radar, photo), DateTimeOffset.UtcNow, "I see man 1.");
+
+        notes.NoteOpened(photo);
+        notes.NoteOpened(Guid.NewGuid());
+
+        Assert.That(notes.TakeNew().Opened, Is.Null);
+    }
+
     /// <summary>
     /// The newest look's time and the time now go with every line after it, also when the story was handed over
     /// already, so "is he still there?" goes by them.

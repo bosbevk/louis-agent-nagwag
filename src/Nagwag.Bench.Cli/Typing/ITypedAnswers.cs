@@ -13,13 +13,10 @@ internal interface ITypedAnswers
     void Listen();
 
     /// <summary>
-    /// Opens the photo the person was offered last, for a word that answers the offer, with no AI asked. It says no
-    /// when there is none.
+    /// Opens this photo with no AI asked, and says no when there is none. With no photo in the chat at all, asking for
+    /// the newest is answered here, in words.
     /// </summary>
-    /// <param name="onlyStanding">
-    /// Whether that offer still has to stand, with no line of the person's gone to the AI since.
-    /// </param>
-    bool TryShowPhoto(bool onlyStanding);
+    bool TryShowPhoto(WhichPhoto which);
 
     /// <summary>
     /// The line as the AI gets it: what the watchman told since the person's last line stands before it, and with

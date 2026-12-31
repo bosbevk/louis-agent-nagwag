@@ -22,6 +22,7 @@ using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Keeping;
 using Nagwag.Bench.Cli.Photos.Recording;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Reaching;
@@ -30,6 +31,7 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Accepting;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Cli.Starting.Sections.Waking;
 using Nagwag.Bench.Cli.Starting.Switches;
@@ -40,6 +42,7 @@ using Nagwag.Bench.Cli.Warming;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 
 // Usage: Nagwag.Bench.Cli [--settings <file>] ["one question"], or dotnet run from this folder. With no question it
 // opens a chat.
@@ -100,22 +103,8 @@ var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
 // With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends. Somebody at the
 // keyboard with no question typed yet waits for an Eye that isn't on, and stops waiting with Ctrl+C.
 await using var line = EyeLine.ForThisComputer(eye, lineTo);
-EyeArrival arrival;
-using (var key = new StopKey())
-{
-    var wait = new EyeWait(line.OpenAsync, () => EyeHealthReader.ReadOpeningAsync(eye, limits.Health), lineTo,
-        TimeProvider.System);
-    try
-    {
-        arrival = await wait.ArriveAsync(!SingleQuestion.IsIn(args) && !Console.IsInputRedirected,
-            () => Console.WriteLine(MessageText.Format(BenchUserText.EyeNotOnYet)), key.Pressed);
-    }
-    catch (OperationCanceledException) when (key.Pressed.IsCancellationRequested)
-    {
-        return 1;
-    }
-}
-
+if (await ChatStart.WaitForEyeAsync(line, lineTo, () => EyeHealthReader.ReadOpeningAsync(eye, limits.Health),
+        keepsTrying: !SingleQuestion.IsIn(args) && !Console.IsInputRedirected) is not { } arrival) return 1;
 if (arrival.Opening is not { } opening) return Stop(ChatOpening.DescribeDeadLine(arrival.Line, lineTo));
 // Without its health nobody knows which tools it has. What failed is for the log, which the chat hasn't opened yet, so
 // it is written there as a crash is, and the person reads only what to do.
@@ -172,10 +161,16 @@ try
         Console.Error.WriteLine(MessageText.Format(BenchUserText.TestRecordingUnavailable));
     }
 
+    // What the watch looks at goes in it, and what a person asks for, in a single question too. Each start clears it.
+    await using var kept = new KeptPhotos(KeptPhotosOptions.ReadFrom(builder.Configuration),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        (models.Looking.Name, models.Manager.Name), TimeProvider.System);
+
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
-        canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record);
+        canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record,
+        keeper: kept);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -214,6 +209,7 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                kept.Say = listening.SayBeside;
                 warming.Start();
                 line.Keep();
             }
@@ -221,6 +217,7 @@ try
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
         ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
+    if (!SingleQuestion.IsIn(args)) said = $"{said}\n{kept.Describe()}";
     var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
     {
         Version = VersionLine.Of(stamp, TimeProvider.System)

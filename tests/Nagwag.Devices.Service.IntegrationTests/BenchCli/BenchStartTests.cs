@@ -222,7 +222,7 @@ public class BenchStartTests
     }
 
     /// <summary>
-    /// With an Eye it may order, the last thing the program says before it asks for a question is which Eye that is.
+    /// With an Eye it may order, the program says which Eye that is before it asks for a question.
     /// </summary>
     [Test]
     public async Task WithAnEyeItMayOrder_TheProgram_SaysWhichEyeItIs_BeforeItAsks()
@@ -234,9 +234,14 @@ public class BenchStartTests
 
         // Each system's console ends a line its own way.
         var beforeItAsks = written.Split(Prompt)[0].TrimEnd().ReplaceLineEndings("\n");
-        // The test's program has no console, so its screen has no colour, and that is said last.
-        Assert.That(beforeItAsks, Does.EndWith("I'm not watching by myself. Your Eye is on.\nThis is a pretend Eye.\n" +
-            "This screen has no colour, so what I notice by myself shows only once you press Enter."));
+        // The test's program has no console, so its screen has no colour. Where asked photos stay is said last.
+        var events = Path.Combine(_chat.Folder, "events");
+        Assert.That(beforeItAsks, Does.EndWith($"""
+            I'm not watching by myself. Your Eye is on.
+            This is a pretend Eye.
+            This screen has no colour, so what I notice by myself shows only once you press Enter.
+            Photos I look at while I watch, and photos you ask for, are kept in {events}, for 7 days and up to 20 GB.
+            """.ReplaceLineEndings("\n")));
 
         // What the screen says in short stands whole in the chat's log.
         var logs = Directory.EnumerateFiles(Path.Combine(_chat.Folder, "logs"), "*", SearchOption.AllDirectories);
