@@ -1012,6 +1012,24 @@ One line is never counted: the first one of a visit, which is what the sensors n
 comes at once, also when no line is in hand. And once you have read of a movement, from that line or from the AI, no line
 of it comes later.
 
+#### The line at the bottom
+
+Under what you type stands one short line that stays, such as `Spent: R0,42`. It is what this chat cost since it opened,
+the chat, the Looking agent and the watchman together, and the requests that keep a model loaded too. It adds up the
+records the framework writes for every request, in the currency the chat shows costs in, and on models of your own it is
+`Spent: R0`. When a request's cost can't be known, because its model has no price or a paid answer was stopped, it says
+`Spent: at least R0,42`. With `Agent:UsageLedger` off nobody counts, and it says `Spent: not counted`. It only tells: no
+amount stops anything.
+
+The photos of the watch have a place beside it: `Photos: 10, none lost`, or `Photos lost: 3 of 10, 70% success
+(network)`, where the 10 has the lost ones in it, the percentage is rounded down and the last reason stands in brackets.
+When nobody can count them it says `Photos may be missing`. Nothing counts the photos yet, so for now you see only the
+amount. In a narrow window the reason goes first, then the percentage, then the photos.
+
+It looks for a change once a second and is drawn again only for one. The framework takes it away while an answer comes
+in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
+pipe and a single question have no such line, and nothing else changes there.
+
 ### 14. The AI that is woken
 
 Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
@@ -1266,6 +1284,9 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the models in use loaded while the chat is open: which are asked, the asking beside the chat, and what is asked |
+| `Bar/BottomBar.cs`, `SessionSpending.cs`, `BarWords.cs` | The line at the bottom of the chat: when it is drawn, what all agents spent, from the ledger's records, and its words, as many as the window has room for |
+| `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `NoPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that stands there while nothing counts them |
+| `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
 | `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
@@ -1433,6 +1454,8 @@ over the program's own settings and under all others, and that a key in it stops
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking.
+`BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
+counts as spent, over the framework's own ledger, and its words in a wide and a narrow window.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and

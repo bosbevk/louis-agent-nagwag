@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Bar;
 using Nagwag.Bench.Cli.Launching;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
@@ -197,6 +198,8 @@ try
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
         SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
+    // What the chat cost so far, under what the person is typing. It only tells, and stops nothing.
+    await using var bar = BottomBar.For(host.Services, shown, new NoPhotoCount());
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -210,6 +213,8 @@ try
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
                 kept.Say = listening.SayBeside;
+                // Before the warming, whose requests count too.
+                bar.Start();
                 warming.Start();
                 line.Keep();
             }
