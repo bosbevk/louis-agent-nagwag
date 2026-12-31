@@ -32,6 +32,18 @@ internal sealed record KeptEvent(
     /// </summary>
     public IReadOnlyList<PhotoLoss> Lost { get; init; } = [];
 
+    /// <summary>
+    /// What the person read about it, in order. None at all for an event of before this was kept, which says nothing
+    /// of what else is missing in it either.
+    /// </summary>
+    public IReadOnlyList<KeptLine>? Told { get; init; }
+
+    /// <summary>
+    /// Windows won't replace a file that somebody reads, however they opened it. So a look at an event and the photo
+    /// that comes in meanwhile take turns.
+    /// </summary>
+    private static readonly Lock Turn = new();
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -53,20 +65,29 @@ internal sealed record KeptEvent(
             file.Flush(flushToDisk: true);
         }
 
-        File.Move(saving, Path.Combine(folder, FileName), overwrite: !isFirst);
+        lock (Turn) File.Move(saving, Path.Combine(folder, FileName), overwrite: !isFirst);
     }
 
     /// <summary>The one in this folder; none when what stands there is no whole index of ours.</summary>
     /// <exception cref="IOException">It can't be read now, or isn't there.</exception>
     public static KeptEvent? Read(string folder)
     {
-        var bytes = File.ReadAllBytes(Path.Combine(folder, FileName));
+        var index = new FileInfo(Path.Combine(folder, FileName));
+        byte[] bytes;
+        lock (Turn)
+        {
+            // We never write a link, so one leads to somebody else's file.
+            if (index.LinkTarget is not null) return null;
+
+            bytes = File.ReadAllBytes(index.FullName);
+        }
+
         try
         {
             var read = JsonSerializer.Deserialize<KeptEvent>(bytes, Json);
             // The serializer lets a null into a list, and a person may have changed the file.
-            return read is not null && read.Photos.All(photo => photo is not null) &&
-                   read.Lost.All(loss => loss is not null)
+            return read is not null && read.Photos.All(photo => photo is not null && photo.IsWhole()) &&
+                   read.Lost.All(loss => loss is not null) && (read.Told ?? []).All(line => line is not null)
                 ? read
                 : null;
         }

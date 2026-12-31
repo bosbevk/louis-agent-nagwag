@@ -21,10 +21,10 @@ public class BenchReadsTests
 {
     /// <summary>
     /// The model is offered the Eye's three reads, its three acts, the photo for the person, what the camera sees, how
-    /// warm the Eye is and the framework's clock, and nothing else.
+    /// warm the Eye is, the look-up in the kept events and the framework's clock, and nothing else.
     /// </summary>
     [Test]
-    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_TheView_TheWarmth_AndTheClock()
+    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_TheView_TheWarmth_TheEvents_AndTheClock()
     {
         await using var eye = await PretendEye.StartAsync();
 
@@ -36,7 +36,7 @@ public class BenchReadsTests
             {
                 "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
                 "eye_thermal_get_hotspots", "eye_camera_capture_frame", "eye_camera_set_pan", "eye_camera_set_tilt",
-                "eye_audio_speak"
+                "eye_audio_speak", "FindEvents", "ReadEvent"
             };
             Assert.That(chat.Offered, Is.EquivalentTo(offered));
         });

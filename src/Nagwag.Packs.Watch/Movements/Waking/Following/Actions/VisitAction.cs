@@ -108,9 +108,9 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         story.Passed.Pass(current, stop, quietChanges);
         try
         {
-            var observation = OneObservation(await story.ReadActionAsync(question, answer, stop));
-            Record(story.RecordTestRead, current, question, earlier, observation, null, stop);
-            return observation;
+            var whole = KeepClear(await story.ReadActionAsync(question, answer, stop));
+            Record(story.RecordTestRead, current, question, earlier, whole, null, stop);
+            return OneObservation(whole);
         }
         catch (ReadingFailedException failure)
         {
@@ -124,32 +124,36 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>Pairs the exact collage, if any, and the included prior captures with this request's outcome.</summary>
     private static void Record(Action<WatchPhotoRead>? record, EyePhoto current, DoingQuestion question,
-        IReadOnlyList<VisitPhoto> earlier, DoingReading? observation, ReadingFailure? failure, CancellationToken stop)
+        IReadOnlyList<VisitPhoto> earlier, DoingReading? whole, ReadingFailure? failure, CancellationToken stop)
     {
         if (record is null || stop.IsCancellationRequested) return;
 
         var prior = question.Photos.Join(earlier, tile => tile.Number, photo => photo.Number,
             (tile, photo) => new WatchActionFrame(photo.Photo, tile.Number)).ToArray();
-        var words = observation is null ? null : LookWords.TellAction(observation);
+        var words = OneObservation(whole) is { } observation ? LookWords.TellAction(observation) : null;
         // A plain null would become an empty picture here, not none.
         var collage = question.Way is DoingWay.Collage ? question.Small[0].Jpeg : default(ReadOnlyMemory<byte>?);
         record(new WatchPhotoRead(current, WatchPhotoStage.Action, null, words)
         {
-            Action = new WatchActionRead(collage, prior, failure)
+            Action = new WatchActionRead(collage, prior, failure) { Answer = whole }
         });
     }
 
-    /// <summary>One usable observation, with any made-up photo pointers removed before the narrator sees it.</summary>
-    private static DoingReading? OneObservation(DoingReading answer)
+    /// <summary>A clear answer with any made-up photo pointers removed; none when it can't tell.</summary>
+    private static DoingReading? KeepClear(DoingReading answer) => answer.Seen is DoingSeen.Clear
+        ? answer with
+        {
+            Now = WithoutPointers(answer.Now),
+            Steps = [.. answer.Steps.Select(step => step with { What = WithoutPointers(step.What) })]
+        }
+        : null;
+
+    /// <summary>The one observation the narrator gets of an answer.</summary>
+    private static DoingReading? OneObservation(DoingReading? whole)
     {
-        if (answer.Seen is not DoingSeen.Clear) return null;
+        if (whole is { Now.Length: > 0 }) return whole with { Steps = [] };
 
-        var now = WithoutPointers(answer.Now);
-        if (now.Length > 0) return answer with { Now = now, Steps = [] };
-
-        return answer.Steps.FirstOrDefault() is { } step
-            ? answer with { Now = "", Steps = [step with { What = WithoutPointers(step.What) }] }
-            : null;
+        return whole?.Steps.FirstOrDefault() is { } step ? whole with { Steps = [step] } : null;
     }
 
     /// <summary>Removes invented labels since none was sent with these frames.</summary>

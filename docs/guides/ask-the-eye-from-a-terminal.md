@@ -363,12 +363,17 @@ Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you
 ```
 
 Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
-and `what-it-saw.json`, which says when each was taken, which sensors noticed something, what was read on it and by which
-model. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
+and `what-it-saw.json`, which says when each was taken, which sensors noticed something, all that was read on it and by
+which model, and what the chat told you. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
 administrators.
 
 A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
 goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.
+
+You can ask the chat about those events, also about one from before you started it, such as "who was at the gate on
+Tuesday evening?" It looks them up and reads the words that were kept. It gets no photo that way, and no path on your PC.
+Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
+kept then.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.

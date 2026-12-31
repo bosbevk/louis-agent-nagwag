@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -57,6 +58,9 @@ public sealed class WatchPack : IAgentPack
     /// </summary>
     public const string Told = "told";
 
+    /// <summary>The toolset that looks things up in the kept events. The AI that is woken never gets it.</summary>
+    public const string Events = "events";
+
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
 
@@ -74,12 +78,6 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The guide that tells an agent its Eye can't turn.</summary>
     private const string CantTurnGuide = "eye-that-cant-turn";
-
-    /// <summary>The guide that tells an agent it is the watchman who told what stands in the chat.</summary>
-    private const string ToldGuide = "told-photos";
-
-    /// <summary>The same guide where it can't look by itself, such as when no picture may go to a model.</summary>
-    private const string ToldGuideWithNoWatch = "told-photos-no-watch";
 
     /// <summary>
     /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
@@ -178,16 +176,9 @@ public sealed class WatchPack : IAgentPack
                         () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)
                 ],
                 ToolTypes: [typeof(HealthTools)]),
-            new PackToolset(Told, "Opens, or reads again, the photo of something the watchman told the person",
-                Skill: (wakes, watches) switch
-                {
-                    (false, _) => null,
-                    (_, true) => ToldGuide,
-                    _ => ToldGuideWithNoWatch
-                }, MissingSettings: _ => [],
-                CreateTools: _ => !wakes ? [] : AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(),
-                    tryTakeReading, sight, _opener),
-                ToolTypes: wakes ? [typeof(ToldPhotoTools), typeof(AskToldPhotoTools)] : []),
+            ToldToolset.Make(Told, wakes, watches, () => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(),
+                tryTakeReading, sight, _opener)),
+            EventTools.MakeSet(Events, () => _passed.Keeper?.Events),
             new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
                 CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
             new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
@@ -331,7 +322,7 @@ public sealed class WatchPack : IAgentPack
         var parts = new AwakeParts(host, _turn, LockFor(opening, opensByItself: false), offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, RefusalOf: _refusalOf)
             .WithReaders(_makeReader(), _photographer, _waking, NoteRead, _passed);
-        (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
+        (Notes.Photos, Notes.Story, Notes.Keeper) = (offered, () => parts.Story?.Newest, _passed.Keeper);
         return parts with { PacketInput = PacketInput };
     }
 

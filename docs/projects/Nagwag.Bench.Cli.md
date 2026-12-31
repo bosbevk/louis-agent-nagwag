@@ -305,8 +305,9 @@ The model sees each with `eye_` in front, the name the settings give the server.
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
 and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets two more, `ShowToldPhoto`, which
 opens the photo of something you were told, as section 14 tells, and `AskToldPhoto`, which has that photo read again for
-what you ask about the picture. One more is the framework's own, a clock
-called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
+what you ask about the picture. With `FindEvents` and `ReadEvent` it looks things up in the events kept on your PC, also
+those of before this chat, as [the photos of the watch](#the-photos-of-the-watch) tells. One more is the framework's own,
+a clock called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
 reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
 take their tools out too, as told below.
 
@@ -769,12 +770,30 @@ network was away for 12 seconds." It waits like the program's other short lines 
 the same in the event's index under `lost`, each with its reason, its number and its time. An event of which no photo
 came through has no folder, so then only the chat and the log have it.
 
+The index holds all that is known of the event, so you can ask about it later. Beside a photo's time stands what RF-DETR
+found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes, what
+they do and hold and where they are, the animals and things, what it couldn't see, and each step of what happened with its
+times. `Told` has the lines you read, with the number of the photo they speak of. A line about a photo of an event that is
+already closed isn't kept there. An event written before all this was kept is still read, and says what it hasn't got.
+
+The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptEvents` does the reading, and it gives words
+alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
+folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
+written or removed through it.
+
+An event may have its scene beside it. `scene.json` goes along with the words. `scene-for-model.svg` is given only when
+the agent asks for the drawing, and `SimpleDrawing` first makes it anew from the figures, the ways and the lines of words,
+so no background, picture or address in that file gets through. `scene.svg` is your own drawing, over your own place, and
+no model gets it. `KeptScene` refuses a scene file over 64 KB, or one with a text over 1000 characters or with anything in
+it that looks like a picture, an address or a path. Windows won't replace a file while somebody reads it, so a look at an
+index and the worker that writes it take turns.
+
 The end of the program waits five seconds at most for what is still to be written.
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
-folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index
-and the photos that index names. Only those count as room taken. It follows no link, and a day or an event it can't look
+folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index,
+the scene's three files and the photos that index names. Only those count as room taken. It follows no link, and a day or an event it can't look
 into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
@@ -1273,7 +1292,10 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading` and what was lost |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `SceneFile`, the names of the scene's files |
+| `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox` |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; and in `Scenes/`, `KeptScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
@@ -1553,7 +1575,9 @@ every sentence to the letter.
 the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` holds what an event on the disk looks like, who
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
 behind, and `EventShelfTests` what is cleared away and what
-never is. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
+never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
+and `KeptEventsPrivacyTests` that no photo, path or street behind the drawing goes with the words, that nothing outside
+the folder is read, and that nothing is written. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
 agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
 with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a

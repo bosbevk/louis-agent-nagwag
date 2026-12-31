@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Tests.Movements.Keeping;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Told;
 
@@ -40,6 +42,20 @@ public sealed class WatchNotesTests
         notes.NoteOpened(Guid.NewGuid());
 
         Assert.That(notes.TakeNew().Opened, Is.Null);
+    }
+
+    /// <summary>Each line the person reads is kept beside the event too, all that was seen with it.</summary>
+    [Test]
+    public void ALineTheyRead_IsKeptWithTheEvent()
+    {
+        var kept = new NotedPhotos();
+        var at = DateTimeOffset.UtcNow;
+        var notes = new WatchNotes(TimeProvider.System) { Keeper = kept };
+
+        notes.Add(new NewsOrigin(NoticingSensors.Radar), at, "I see man 1.", "I see man 1 with a lamp.");
+
+        var line = new ToldLine(at, "I see man 1.", "I see man 1 with a lamp.", null);
+        Assert.That(kept.Told, Is.EqualTo(new[] { line }));
     }
 
     /// <summary>

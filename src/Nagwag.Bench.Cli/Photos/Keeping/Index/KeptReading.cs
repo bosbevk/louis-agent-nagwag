@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using LouisAgent.Choices;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
 
@@ -16,7 +18,34 @@ internal sealed record KeptReading(
     int? People,
     string? Said)
 {
+    /// <summary>Its whole answer about the photo; none for another kind of reading, or in an older event.</summary>
+    public KeptStory? Story { get; init; }
+
+    /// <summary>What happened over the last few photos; none likewise, and when it couldn't tell.</summary>
+    public IReadOnlyList<KeptStep>? Steps { get; init; }
+
+    /// <summary>Whether the reading failed, so nobody knows what it would have said.</summary>
+    public bool Failed { get; init; }
+
     /// <summary>What is kept of this reading.</summary>
-    public static KeptReading Of(WatchPhotoRead read, DateTimeOffset at) =>
-        new(read.Stage, at, read.Count, read.Explanation);
+    public static KeptReading Of(WatchPhotoRead read, DateTimeOffset at)
+    {
+        var steps = KeptStep.AllOf(read);
+        // With the steps kept, its words are only what was going on in the newest photo.
+        var said = steps is null ? read.Explanation : read.Action?.Answer?.Now;
+        return new KeptReading(read.Stage, at, read.Count, said)
+        {
+            Story = KeptStory.Of(read),
+            Steps = steps,
+            Failed = read.Action?.Failure is not null
+        };
+    }
+
+    /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
+    public bool IsWhole() => (Steps ?? []).All(step => step is not null) &&
+                             (Story?.Persons ?? []).All(person => person is not null) &&
+                             (Story?.Others ?? []).All(other => other is not null);
+
+    /// <summary>The most people it saw; none when it says nothing of that.</summary>
+    public int? CountPeople() => Story is { } story ? Math.Max(People ?? 0, story.Persons.Count) : People;
 }

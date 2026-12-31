@@ -945,7 +945,16 @@ person's each photo opens once, and a second call hears that it was opened alrea
 when no picture may go to a model, `skills/told-photos-no-watch/SKILL.md` comes in its place and says so. All of it is
 there only where the watchman may be woken, and the woken AI has none of it.
 
-The set has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
+For what happened earlier there is the set `events`, with `FindEvents` and `ReadEvent`. The first finds kept events by day,
+time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when any one
+of them is in it with all of its words, about one person, thing or line. The near words, such as "blue jacket" beside
+"blue shirt", come from the AI. The second reads one event, or the simple drawing of its scene. Both only read. The host's
+`IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
+in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
+means nobody was there, and it counts the events it couldn't read and those in which nobody was counted. The woken AI
+has neither tool.
+
+The set `told` has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
 takes your question and, if you named one, the number; with none it takes the photo you opened last, and else the newest
 offered. That kept photo goes with the question to the model without tools that reads for `DescribeView`, and no new one
 is taken. It counts as the one picture read for your message, and the answer comes back in the frame for outside words,
@@ -1746,12 +1755,13 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
-| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; and the `PhotoEvent` it belongs to |
+| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; and `ToldLine`, a line the person read about it |
+| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; `EventLines`, what comes back; and `EventTools` with `EventPages`, the two tools and their pages, and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
-| `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
+| `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `ToldToolset.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it; and the set `told` with its guide |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |

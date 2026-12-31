@@ -1,4 +1,4 @@
-using Nagwag.Storage.Closing;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
@@ -50,43 +50,11 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
     }
 
     /// <summary>Every event of ours, the oldest first. What can't be looked into now waits for a later time.</summary>
-    private List<FoundEvent> List()
-    {
-        if (!Directory.Exists(root) || PrivateFolder.IsLink(root)) return [];
-
-        return
-        [
-            .. new DirectoryInfo(root).EnumerateDirectories().Where(day => EventName.IsDay(day.Name))
-                .SelectMany(ListDay).OrderBy(one => one.Name.Began).ThenBy(one => one.Name.Number)
-        ];
-    }
-
-    /// <summary>The events of one day; none when it is only a link, or can't be looked into.</summary>
-    private static IEnumerable<FoundEvent> ListDay(DirectoryInfo day)
-    {
-        var times = Try(() => IsNoLink(day) ? day.GetDirectories() : null) ?? [];
-        return times.Select(time => Try(() => Find(day, time))).OfType<FoundEvent>();
-    }
-
-    private static FoundEvent? Find(DirectoryInfo day, DirectoryInfo time) =>
-        IsNoLink(time) && EventName.Parse(day.Name, time.Name) is { } name
-            ? FoundEvent.Read(name, time.FullName)
-            : null;
-
-    private static bool IsNoLink(DirectoryInfo folder) => folder.LinkTarget is null;
-
-    /// <summary>What this look at the disk gives; none when the disk refuses it, which costs only that look.</summary>
-    private static T? Try<T>(Func<T?> look) where T : class
-    {
-        try
-        {
-            return look();
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
+    private List<FoundEvent> List() =>
+    [
+        .. EventPlace.ListIn(root)
+            .Select(place => EventPlace.Try(() => FoundEvent.Read(place.Name, place.Path))).OfType<FoundEvent>()
+    ];
 
     /// <summary>
     /// Deletes this event's own files, and its folder once that is empty. One that somebody has open stays until a

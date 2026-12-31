@@ -173,6 +173,32 @@ public sealed class VisitActionTests
         });
     }
 
+    /// <summary>
+    /// The record gets each step and the Looking agent's whole answer, while the Manager still hears one thing alone.
+    /// </summary>
+    [Test]
+    public async Task TheRecord_GetsAllOfTheAnswers()
+    {
+        const string both = """
+            {"steps":[{"who":"only","kind":"puts_down","from":4,"to":5,"what":"a crate (A)"}],
+             "now":"raises the orange handle","seen":"clear"}
+            """;
+        var exported = new List<WatchPhotoRead>();
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true },
+            record: exported.Add);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(both));
+        await visit.LookAsync();
+
+        var story = exported.Last(read => read.Stage is WatchPhotoStage.Story);
+        Assert.Multiple(() =>
+        {
+            Assert.That(exported.Single(read => read.Action is not null).Action!.Answer!.Steps.Single().What,
+                Does.StartWith("a crate").And.Not.Contain("(A)"));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action).And.Not.Contain("crate"));
+            Assert.That((story.Story!.Persons.Count, story.Names.Count), Is.EqualTo((2, 2)));
+        });
+    }
+
     /// <summary>A request that an eval's own spending limit stopped sent no collage, so none is exported.</summary>
     [Test]
     public async Task ARequestThatNeverLeft_ExportsNoActionEvidence()

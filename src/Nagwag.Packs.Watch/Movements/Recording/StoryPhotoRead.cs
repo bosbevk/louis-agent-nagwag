@@ -8,7 +8,12 @@ namespace Nagwag.Packs.Watch.Movements.Recording;
 internal static class StoryPhotoRead
 {
     /// <summary>Associates the story's descriptions and uncertainty with their newest still.</summary>
-    public static WatchPhotoRead Of(EyePhoto photo, LabelledMarks? marks, StoryReading story)
+    /// <param name="photo">The still.</param>
+    /// <param name="marks">Its boxes, if any were given.</param>
+    /// <param name="story">What was read, without the model's words where those may not be kept.</param>
+    /// <param name="names">What the chat calls the people in it, in the reading's order.</param>
+    public static WatchPhotoRead Of(EyePhoto photo, LabelledMarks? marks, StoryReading story,
+        IReadOnlyList<string> names)
     {
         IEnumerable<string?> descriptions =
         [
@@ -18,6 +23,10 @@ internal static class StoryPhotoRead
             story.CannotSee
         ];
         var explanation = string.Join('\n', descriptions.Where(text => !string.IsNullOrWhiteSpace(text)));
-        return new WatchPhotoRead(photo, WatchPhotoStage.Story, marks, explanation, story.Count);
+        return new WatchPhotoRead(photo, WatchPhotoStage.Story, marks, explanation, story.Count)
+        {
+            Story = story,
+            Names = names
+        };
     }
 }

@@ -1,6 +1,8 @@
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Reading.Story;
 
 namespace Nagwag.Packs.Watch.Movements.Recording;
 
@@ -15,6 +17,15 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
 {
     /// <summary>The extra input and result of an action reading, when this still was sent after a collage.</summary>
     public WatchActionRead? Action { get; init; }
+
+    /// <summary>The whole of the short form, where that was read. Its words are text from outside.</summary>
+    public StoryReading? Story { get; init; }
+
+    /// <summary>What the chat calls the people of that form, in its order.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+
+    /// <summary>What was found in the photo before any model read it; none where nothing looked for that.</summary>
+    public IReadOnlyList<PhotoFind>? Found { get; init; }
 
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()

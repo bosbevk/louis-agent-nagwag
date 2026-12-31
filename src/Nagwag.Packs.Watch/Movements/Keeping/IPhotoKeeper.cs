@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -22,4 +23,12 @@ public interface IPhotoKeeper
 
     /// <summary>Keeps which photos of this event were lost, and why.</summary>
     void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses);
+
+    /// <summary>Keeps a line the person read about the event that goes on.</summary>
+    void NoteTold(ToldLine line)
+    {
+    }
+
+    /// <summary>What was kept, for whoever looks something up in it; none where that can't be done.</summary>
+    IKeptEvents? Events => null;
 }
