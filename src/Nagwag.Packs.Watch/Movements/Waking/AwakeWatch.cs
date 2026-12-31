@@ -42,7 +42,8 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     private readonly AwakePackets _packets;
     private readonly NextLook _next;
 
-    private readonly Quietness _quiet = new();
+    /// <summary>The same one its photos go by, so none passes once quiet was asked for.</summary>
+    private readonly Quietness _quiet;
 
     /// <summary>Whether the last look due was one.</summary>
     private bool _looked;
@@ -50,7 +51,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     /// <summary>One that waits for movements already.</summary>
     public AwakeWatch(AwakeParts parts, WakeLimits limits, NoticingSensors fitted, TimeProvider clock)
     {
-        (_parts, _limits, _clock) = (parts, limits, clock);
+        (_parts, _limits, _clock, _quiet) = (parts, limits, clock, parts.Passed.Quiet);
         _notices = new HeardNotices(clock);
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);

@@ -8,7 +8,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 /// </summary>
 /// <param name="first">The ordinary look's still that the burst follows, which no later look gets again.</param>
 /// <param name="clock">The steady time.</param>
-internal sealed class BurstStills(EyePhoto first, TimeProvider clock)
+/// <param name="quiet">Quiet that is asked for from now on, after which no look gets a still of it.</param>
+internal sealed class BurstStills(EyePhoto first, TimeProvider clock, CancellationToken quiet = default)
 {
     /// <summary>
     /// How old a still may be, from when it was asked for, to show a look how it is now. A look waits no longer for
@@ -112,7 +113,7 @@ internal sealed class BurstStills(EyePhoto first, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (!_come) return (null, null);
+            if (!_come || quiet.IsCancellationRequested) return (null, null);
             if (_newest is not var (photo, askedAt, since) || photo.CaptureSequence <= _looked ||
                 askedAt <= movedAt || clock.GetElapsedTime(since) > LongestAge)
                 return (null, _changed.Task);

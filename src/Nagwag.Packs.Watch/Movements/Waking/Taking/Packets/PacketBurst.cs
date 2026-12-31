@@ -6,7 +6,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 /// </summary>
 internal sealed class PacketBurst : IDisposable
 {
-    private readonly CancellationToken _quiet;
     private readonly CancellationToken _ending;
     private readonly CancellationTokenSource _time;
     private readonly CancellationTokenSource _all;
@@ -23,12 +22,15 @@ internal sealed class PacketBurst : IDisposable
     public PacketBurst(TimeSpan longest, TimeSpan readsWithin, TimeProvider clock, CancellationToken quiet,
         CancellationToken ending, BurstStills stills)
     {
-        (_quiet, _ending, ReadsWithin, Stills) = (quiet, ending, readsWithin, stills);
+        (Quiet, _ending, ReadsWithin, Stills) = (quiet, ending, readsWithin, stills);
         _time = new CancellationTokenSource(longest, clock);
         _all = CancellationTokenSource.CreateLinkedTokenSource(quiet, ending, stills.Stopped);
         _stills = CancellationTokenSource.CreateLinkedTokenSource(_all.Token, _time.Token);
         (Stop, StillsEnd) = (_all.Token, _stills.Token);
     }
+
+    /// <summary>The person asked for quiet, which <see cref="Stop"/> hears of a moment later.</summary>
+    public CancellationToken Quiet { get; }
 
     /// <summary>Ends the stills and the reads.</summary>
     public CancellationToken Stop { get; }
@@ -54,7 +56,7 @@ internal sealed class PacketBurst : IDisposable
     /// <summary>Why it ended. Quiet and the end of the chat stand above any reason of its own.</summary>
     public PacketEnd Why => (Volatile.Read(ref _why), HasBegun) switch
     {
-        _ when _quiet.IsCancellationRequested => PacketEnd.Quiet,
+        _ when Quiet.IsCancellationRequested => PacketEnd.Quiet,
         _ when _ending.IsCancellationRequested => PacketEnd.ListeningOver,
         _ when Stills.StoppedFor is { } stopped => stopped,
         ( >= 0 and var why, _) => (PacketEnd)why,

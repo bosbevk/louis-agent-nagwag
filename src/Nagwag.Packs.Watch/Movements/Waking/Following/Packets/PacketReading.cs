@@ -27,6 +27,8 @@ internal sealed class PacketReading(AwakeParts parts, StoryLook story, VisitActi
     public async Task ReadAsync(VisitPacket packet, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
+        // Quiet itself too: the token hears of it later, and a newer look may have begun after it by then.
+        burst.Quiet.ThrowIfCancellationRequested();
         // Nothing is booked for a packet no model can be asked about.
         if (!action.CanRead(story) || action.MakeQuestion(packet) is not { } question)
         {

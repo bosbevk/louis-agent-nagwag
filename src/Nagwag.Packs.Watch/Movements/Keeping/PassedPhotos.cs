@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -25,6 +26,12 @@ internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clo
     /// <summary>The newest event, and when its last turn began or its last photo was passed.</summary>
     private volatile Latest? _latest;
 
+    /// <summary>What quiet's count was when the newest turn began.</summary>
+    private int _quietChanges;
+
+    /// <summary>Whether the person asked for quiet, in which no photo passes. The watch sets it.</summary>
+    public Quietness Quiet { get; } = new();
+
     /// <summary>What keeps them; none where nobody does.</summary>
     public IPhotoKeeper? Keeper { get; set; }
 
@@ -39,25 +46,36 @@ internal sealed class PassedPhotos(NewestPhoto? newest = null, TimeProvider? clo
     }
 
     /// <summary>A turn begins for this. A turn that goes on with a visit belongs to the event that began it.</summary>
-    public void BeginTurn(bool isNewVisit, PhotoEvent now) => NoteSign(
-        isNewVisit || _latest is not { During: var first } ? now : first with { By = first.By | now.By });
+    public void BeginTurn(bool isNewVisit, PhotoEvent now)
+    {
+        Volatile.Write(ref _quietChanges, Quiet.Changes);
+        NoteSign(isNewVisit || _latest is not { During: var first } ? now : first with { By = first.By | now.By });
+    }
 
     /// <summary>
-    /// The photo as the Looking agent gets it, kept first. One that a stop came before goes nowhere and isn't kept.
+    /// The photo as the Looking agent gets it, kept first. One that a stop came before, or quiet since the turn began,
+    /// goes nowhere and isn't kept.
     /// </summary>
     public PictureToRead Pass(EyePhoto photo, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
-        if (_passed.TryAdd(photo, this))
-        {
-            var taken = new OfferedPhoto(photo);
-            _newest.Note(taken);
-            var during = _latest?.During;
-            if (during is not null) NoteSign(during);
-            Keeper?.Keep(during ?? EventOf(photo), photo);
-        }
+        // Quiet is asked itself, since the stop hears of it only a moment later.
+        if (!Quiet.TryDo(Volatile.Read(ref _quietChanges), () => KeepOnce(photo)))
+            throw new OperationCanceledException();
 
         return photo.ToPictureToRead();
+    }
+
+    /// <summary>Keeps a photo of the watch with the event that goes on, unless it was kept before.</summary>
+    private void KeepOnce(EyePhoto photo)
+    {
+        if (!_passed.TryAdd(photo, this)) return;
+
+        var taken = new OfferedPhoto(photo);
+        _newest.Note(taken);
+        var during = _latest?.During;
+        if (during is not null) NoteSign(during);
+        Keeper?.Keep(during ?? EventOf(photo), photo);
     }
 
     /// <summary>
