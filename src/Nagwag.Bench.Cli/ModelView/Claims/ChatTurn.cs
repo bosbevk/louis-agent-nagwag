@@ -64,9 +64,9 @@ internal sealed class ChatTurn
     }
 
     /// <summary>Whether it is the person's own chat. The watch's turns and the readers lack its tools.</summary>
-    public bool IsChat => _offered.Contains(ChatsOwn);
+    public bool IsChat { get; init; }
 
-    /// <summary>The same of a request, where nothing else of the turn is asked.</summary>
+    /// <summary>Whether this request is of the person's own chat.</summary>
     public static bool IsOfChat(ChatOptions? options) => options?.Tools?.Any(tool => tool.Name == ChatsOwn) ?? false;
 
     /// <summary>The words the person read in this turn already, before a tool was called.</summary>

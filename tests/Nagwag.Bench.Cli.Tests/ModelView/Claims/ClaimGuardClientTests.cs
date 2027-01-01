@@ -174,4 +174,23 @@ public sealed class ClaimGuardClientTests
         Assert.That(await chat.AskAsync(), Is.EqualTo("I looked closer. The right hand hangs empty."));
         Assert.That(chat.Calls, Is.EqualTo(new[] { "ask What do you see of their hands?" }));
     }
+
+    /// <summary>With the Eye away the model has the kept events alone, and who is there now can't be said.</summary>
+    [Test]
+    public async Task WithTheEyeAway_OnlyTheKeptEventsAreOffered()
+    {
+        using var chat = new GuardedChat("Nothing happened.", "A dog came by.")
+        {
+            Line = "what happened yesterday",
+            IsOfKeptAlone = true
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("A dog came by."));
+        Assert.That(chat.Offered, Is.EqualTo(new[] { "FindEvents", "ShowKeptPhotos" }));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { "events yesterday" }));
+
+        using var other = new GuardedChat("The radar notices movement.") { Line = "thanks", IsOfKeptAlone = true };
+        Assert.That(await other.AskAsync(), Does.StartWith("I can't read"));
+        Assert.That(other.Calls, Is.Empty);
+    }
 }

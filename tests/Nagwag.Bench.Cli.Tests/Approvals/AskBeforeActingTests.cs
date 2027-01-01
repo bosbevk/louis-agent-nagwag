@@ -38,6 +38,21 @@ public sealed class AskBeforeActingTests
         Assert.That(Rule.Decide(said, NameOf(tool), identity: null), Is.EqualTo(expected));
     }
 
+    /// <summary>With the Eye away only the kept events are looked in, and no yes can be asked for any other.</summary>
+    [Test]
+    public void WithTheEyeAway_NoToolOfAnEyeRuns([Values] DeviceTool tool,
+        [ValueSource(nameof(EffectsAnEyeMaySay))]
+        ToolEffect said)
+    {
+        var rule = new AskBeforeActing(BenchComposition.Eye, () => true);
+
+        Assert.That(rule.Decide(said, NameOf(tool), identity: null), Is.EqualTo(ToolApproval.Refuse));
+        foreach (var other in (string[])["ShowPhoto", "DescribeView", "ReadEyeHealth", "AskToldPhoto", "unknown"])
+            Assert.That(rule.Decide(said, other, identity: null), Is.EqualTo(ToolApproval.Refuse), other);
+        foreach (var kept in (string[])["FindEvents", "ReadEvent", "ShowKeptPhotos", "GetToday"])
+            Assert.That(rule.Decide(said, kept, identity: null), Is.EqualTo(ToolApproval.Run), kept);
+    }
+
     /// <summary>
     /// The framework's clock runs, and so do the photo a person asked for, their question what the camera sees and the
     /// one how warm the Eye is. A tool nobody listed is asked about every time, even one that says it only reads, and

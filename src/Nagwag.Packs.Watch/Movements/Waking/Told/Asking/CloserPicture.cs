@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Nagwag.Packs.Watch.Marks;
-using Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Cutting;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Pictures.Opening;
 

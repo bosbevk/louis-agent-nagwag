@@ -126,6 +126,12 @@ public sealed class ToldNotesWordsTests
         Assert.That(AskedLine.In($"{seen}\nanybody there now?").SeenNow, Is.Empty);
     }
 
+    /// <summary>That the Eye can't be heard goes with the line, so the AI says so of what needs it.</summary>
+    [Test]
+    public void AnEyeThatIsAway_IsToldWithTheLine() =>
+        Assert.That(ToldNotesWords.PutBefore(new NewNotes([], LeftOut: 0) { IsEyeAway = true }, "what happened today"),
+            Does.StartWith("The Eye can't be heard right now").And.EndWith("\nwhat happened today"));
+
     /// <summary>With nothing told the line goes on byte for byte.</summary>
     [Test]
     public void WithNothingTold_TheLineIsUnchanged() =>

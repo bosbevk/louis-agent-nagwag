@@ -28,8 +28,12 @@ namespace Nagwag.Bench.Cli.Approvals;
 /// would be turned with nobody asked.
 /// </remarks>
 /// <param name="server">The name the settings give the Eye's server, which its tools' names start with.</param>
+/// <param name="isOfKeptAlone">
+/// Whether the Eye couldn't be heard as the person typed, so that nothing but the kept events may be looked in; left
+/// out, never.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0138-a-call-waits-for-a-person-bound-to-its-answer.md">the framework's ADR 0138: a call waits for a person, bound to its answer</seealso>
-internal sealed class AskBeforeActing(string server) : IApprovalPolicy
+internal sealed class AskBeforeActing(string server, Func<bool>? isOfKeptAlone = null) : IApprovalPolicy
 {
     /// <summary>The Eye's tools that only read.</summary>
     private static readonly DeviceTool[] Reads =
@@ -61,6 +65,13 @@ internal sealed class AskBeforeActing(string server) : IApprovalPolicy
     {
         if (identity?.Name == AwakeIdentity.IdentityName)
             return RunsAwake.Contains(tool) ? ToolApproval.Run : ToolApproval.Refuse;
+
+        if (isOfKeptAlone?.Invoke() ?? false)
+        {
+            return EventTools.Names.Contains(tool) || tool == nameof(ClockTools.GetToday)
+                ? ToolApproval.Run
+                : ToolApproval.Refuse;
+        }
 
         return _runs.Contains(tool) ? ToolApproval.Run : ToolApproval.AskEachTime;
     }

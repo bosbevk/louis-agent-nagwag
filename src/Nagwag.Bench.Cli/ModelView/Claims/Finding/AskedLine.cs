@@ -98,6 +98,17 @@ internal sealed partial record AskedLine(string Line)
     /// <summary>Whether it asks of what was before now.</summary>
     public bool IsOfEarlier => Earlier.IsMatch(Line);
 
+    /// <summary>
+    /// Whether the events and photos kept on this computer answer it, with no Eye: it asks of earlier or for kept
+    /// photos, and orders nothing.
+    /// </summary>
+    public bool IsOfKept => !Order.IsMatch(Line) && Wants switch
+    {
+        ClaimKind.Record => true,
+        null => !OfTheEye.IsMatch(Line) && (IsOfEarlier || (IsOfPhotos && Several.IsMatch(Line))),
+        _ => false
+    };
+
     /// <summary>The day it names, as the look-up takes it; empty for none.</summary>
     public string Day => Days.Match(Line).Value.ToLowerInvariant();
 
@@ -156,6 +167,18 @@ internal sealed partial record AskedLine(string Line)
         @"\bwho(?:'s| is) (?:there|outside)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Now { get; }
+
+    /// <summary>"Turn left" and "take a photo", which are for the Eye itself.</summary>
+    [GeneratedRegex(
+        @"^\W*(?:please\s+)?(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?" +
+        @"(?:turn|pan|tilt|move|take|play|say|speak|switch|stop|start)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Order { get; }
+
+    /// <summary>The Eye's own parts, of which no kept event tells.</summary>
+    [GeneratedRegex(@"\b(?:eye|camera|radar|sensors?|motors?|speaker)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OfTheEye { get; }
 
     /// <summary>A question for the camera, which the sensors don't answer.</summary>
     [GeneratedRegex(@"\b(?:see|look|view|pics?|pictures?|photos?|images?)\b",

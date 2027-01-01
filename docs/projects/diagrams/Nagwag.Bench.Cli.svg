@@ -313,10 +313,11 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       </g>
       <text class="crd-name quiet" x="509" y="432" text-anchor="start">TypedLines</text>
       <text class="pic-text" x="479" y="458" text-anchor="start">Each line you type passes</text>
-      <text class="pic-text" x="479" y="475" text-anchor="start">here first. None runs while</text>
-      <text class="pic-text" x="479" y="492" text-anchor="start">the Eye is away, and the</text>
-      <text class="pic-text" x="479" y="509" text-anchor="start">chat ends once another Eye</text>
-      <text class="pic-text" x="479" y="526" text-anchor="start">answers.</text>
+      <text class="pic-text" x="479" y="475" text-anchor="start">here first. While the Eye</text>
+      <text class="pic-text" x="479" y="492" text-anchor="start">is away only a question</text>
+      <text class="pic-text" x="479" y="509" text-anchor="start">about kept events runs, and</text>
+      <text class="pic-text" x="479" y="526" text-anchor="start">the chat ends once another</text>
+      <text class="pic-text" x="479" y="543" text-anchor="start">Eye answers.</text>
       <rect class="crd-quiet" x="688.5" y="398" width="207.5" height="159" rx="14" />
       <g class="crd-icon quiet" transform="translate(708.5 418) scale(0.75)">
         <path d="M8 9h8" />

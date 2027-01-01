@@ -46,6 +46,19 @@ internal sealed class KeptAnswers : ITypedAnswers
         return Told + line;
     }
 
+    /// <summary>Whether somebody sees to it that only the kept events are looked in.</summary>
+    public bool HoldsTheTools { get; init; } = true;
+
+    /// <summary>Whether the last line to the AI was held to them; none before one was.</summary>
+    public bool? IsOfKeptAlone { get; private set; }
+
+    /// <inheritdoc />
+    public bool TryKeepToEvents(bool only)
+    {
+        if (HoldsTheTools) IsOfKeptAlone = only;
+        return HoldsTheTools;
+    }
+
     /// <inheritdoc />
     public void ForgetOffer() => Given.Add(nameof(ForgetOffer));
 
