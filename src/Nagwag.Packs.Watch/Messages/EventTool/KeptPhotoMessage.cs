@@ -12,9 +12,9 @@ namespace Nagwag.Packs.Watch.Messages.EventTool;
 public enum KeptPhotoMessage
 {
     [Description("""
-        These photos were handed to the person's screen, each under its day and time. Whether they have seen them isn't
-        known. They were found by what was read then, never by a face: say "somebody in a blue shirt", and that it may
-        be different people when the events differ.
+        These photos were handed to the person's screen, each under its day and time, so don't ask if they want to see
+        them. Whether they have isn't known. They were found by what was read then, never by a face:
+        say "somebody in a blue shirt", and that it may be different people when the events differ.
         {Framed}
         """)]
     [Holes(typeof(OpenedPhotosHoles))]
@@ -47,6 +47,15 @@ public enum KeptPhotoMessage
         """)]
     [Holes(typeof(MorePhotosHoles))]
     More,
+
+    [Description("""
+        No kept photo fits all that they asked for, so none was opened. These have the clothes or the colour alone. Say
+        that you found nobody like that, then who you did find and when, such as "I found nobody like that, but a woman
+        in a blue jacket at 04:32." Ask if they want to see it, and open it by its event and number when they do.
+        {Framed}
+        """)]
+    [Holes(typeof(OpenedPhotosHoles))]
+    Near,
 
     [Description("No kept photo fits. That never means that nobody was there.")]
     NoneFound,

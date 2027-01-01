@@ -1,4 +1,6 @@
 using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Reading.People.Details;
+using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.Story;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
@@ -26,6 +28,10 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
     /// <summary>What stands behind the words of somebody who may be no person, in the form's own way.</summary>
     private const string Unsure = "may_be_an_animal";
 
+    /// <summary>The form's choices for what isn't there, or couldn't be told.</summary>
+    private static readonly string[] NotSeen =
+        [HatKind.None.Wire(), HatKind.CannotTell.Wire(), FaceKind.BareFace.Wire()];
+
     /// <summary>Their hair, by its length and shade; none in an event that was kept without it.</summary>
     public string? Hair { get; init; }
 
@@ -49,8 +55,17 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
         };
     }
 
-    /// <summary>All the words about them in one text, to look for some in.</summary>
-    public string ToWords() =>
-        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds, Hair, Face, Age,
-            MayBeAnimal ? Unsure : null);
+    /// <summary>
+    /// All the words about them in one text, to look for some in. Their number isn't among them, since it is another
+    /// one's in another chat, and neither is what nobody could tell.
+    /// </summary>
+    public string ToWords()
+    {
+        string?[] all = [Kind, string.Join(' ', Seen([Colour, Clothing])), Hat, Shoes, Carries, Posture, Does, Holds,
+            Hair, Face, Age, MayBeAnimal ? Unsure : null];
+        return string.Join(", ", Seen(all).Select(word => word.Replace('_', ' ')));
+
+        static IEnumerable<string> Seen(IEnumerable<string?> words) =>
+            words.OfType<string>().Where(word => word.Length > 0 && !NotSeen.Contains(word));
+    }
 }

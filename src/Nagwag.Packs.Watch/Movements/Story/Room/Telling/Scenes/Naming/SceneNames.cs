@@ -47,6 +47,14 @@ internal sealed class SceneNames(IReadOnlyList<SceneName> all)
             var word = words[at..end];
             var name = FindName(word);
             if (name == word && IsId(word)) name = NameUnknown(word);
+            if (name != word && before.Length > 0 && name.EndsWith($" {before}", StringComparison.OrdinalIgnoreCase))
+            {
+                // "The van C1" has its name already.
+                written.Length = written.ToString().TrimEnd().Length;
+                at = end;
+                continue;
+            }
+
             if (name != word) word = Fit(name, before, written);
             written.Append(word);
             (before, at) = (word, end);

@@ -47,7 +47,8 @@ one of these, they all say the same.
 - Tell only of what NEW points at. The rest is there so that you understand it. When NEW says "nothing", end with
   `NothingNew`.
 - Everybody and everything in it has an id, such as P1 or B1. Call each by that id, every time, just as it stands there.
-  The program writes a name in its place. Never make up an id, and never change one.
+  The program writes in its place what they are called or look like, such as "the woman in the blue dress" or "the van",
+  so don't say their clothes or what a thing is beside an id. Never make up an id, and never change one.
 - Never say that somebody took or owns a thing. Say where it was seen and who holds one now.
 
 ## Look again
@@ -89,7 +90,8 @@ seen, such as "man 1" or "woman 2", and tells you the names in the picture with 
 One or two short, plain sentences, under 25 words in all, as a watchman would say them. Tell only what is there and new:
 who, where and what they do. Such as: "Somebody in a dark jacket stands at the gate. They hold something long."
 
-- No sentence on what isn't there or doesn't happen, such as that nobody is at a door or that nothing needs them.
+- No sentence on what isn't there, can't be seen or doesn't happen, such as that nobody is at a door or that
+  nothing needs them.
 - A parked car or truck is never news, and neither is an empty yard.
 - When you don't know if it is a man or a woman, say "somebody" and "they". Write an id just as it stands, such as P1,
   and never "Person 1".

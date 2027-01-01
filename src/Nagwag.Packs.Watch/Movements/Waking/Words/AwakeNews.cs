@@ -32,6 +32,11 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     private const int MostNamed = 3;
 
     /// <summary>
+    /// Everybody in the photo the AI's words are about, so a name in them can be told by what somebody wears.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> People { get; init; } = [];
+
+    /// <summary>
     /// The program's own sentences for what happened in the visit, when the AI had no word for it; none otherwise.
     /// </summary>
     public string? Steps { get; init; }

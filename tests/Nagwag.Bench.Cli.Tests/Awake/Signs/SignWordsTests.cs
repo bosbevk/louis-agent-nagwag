@@ -121,7 +121,7 @@ public sealed class SignWordsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(said, Is.EqualTo((string[])["18:00:00  I looked: man 1."]));
+            Assert.That(said, Is.EqualTo((string[])["18:00:00  I looked: the man."]));
             Assert.That(notes.TakeNew().Notes, Is.Empty);
         });
     }

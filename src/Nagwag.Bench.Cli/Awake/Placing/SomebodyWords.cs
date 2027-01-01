@@ -2,13 +2,14 @@ using System.Text;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Messages.Awake;
+using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Bench.Cli.Awake.Placing;
 
 /// <summary>
-/// Calls whoever is only known as a person "somebody", as a neighbour would. The number is the program's own, and
-/// "man 1" and "woman 2" keep theirs.
+/// Calls whoever is only known as a person "somebody", as a neighbour would. The number is the program's own. A
+/// man or a woman goes by what they wear, in <see cref="WornNames"/>.
 /// </summary>
 internal static class SomebodyWords
 {

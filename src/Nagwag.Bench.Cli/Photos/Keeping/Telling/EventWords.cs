@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Messages.Keeping.Events;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Packs.Watch.Noticing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Telling;
@@ -45,7 +46,8 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
     /// <summary>What was told and read, a piece for each line, person and thing, to look for words in.</summary>
     public IEnumerable<SeenPiece> ListPieces()
     {
-        var told = (kept.Told ?? []).Select(line => new SeenPiece(TellTime(line.At), $"{line.Said}\n{line.InFull}"));
+        var told = (kept.Told ?? []).Select(line =>
+            new SeenPiece(TellTime(line.At), WithoutNumbers($"{line.Said}\n{line.InFull}")));
         return told.Concat(
             from photo in kept.Photos
             from reading in photo.Readings
@@ -95,14 +97,17 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
 
     private string TellTold(KeptLine line)
     {
-        var piece = new SeenPiece(TellTime(line.At), line.Said);
+        var piece = new SeenPiece(TellTime(line.At), WithoutNumbers(line.Said));
         var told = new ToldThenHoles(piece.Tell(), line.Photo is { } photo ? $"photo {photo}" : "no photo");
         var words = MessageText.Format(EventWordsText.Told, told);
         if (line.InFull is not { } all) return words;
 
-        var inFull = new JustWordsHoles(all.ReplaceLineEndings("; "));
+        var inFull = new JustWordsHoles(WithoutNumbers(all).ReplaceLineEndings("; "));
         return $"{words} {MessageText.Format(EventWordsText.InFull, inFull)}";
     }
+
+    /// <summary>A number is somebody's in one chat alone, and "man 1" of another evening is another man.</summary>
+    private static string WithoutNumbers(string told) => WornNames.Tell(told, []);
 
     private string NameSensors() => MessageText.Format(kept.NoticedBy switch
     {

@@ -23,6 +23,9 @@ public class ManagerSeesNoPhotoTests
     private const string Sonnet = "claude-sonnet-5-6";
 
     private const string Said = "Man 1 sits at the desk with a cup.";
+
+    /// <summary>The same as the person reads it: by what he wears, with no number.</summary>
+    private const string SaidToThem = "The man in the black coat sits at the desk with a cup.";
     private const string Answer = """{"answer":"A cup.","can_tell":true,"sure":"sure","people":"one"}""";
 
     /// <summary>What the reader answers when the person asks what the camera sees.</summary>
@@ -70,7 +73,7 @@ public class ManagerSeesNoPhotoTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Any(line => line.Contains(Said)), "What it says",
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains(SaidToThem)), "What it says",
                 () => string.Join(" | ", woken.Lines));
 
             var line = woken.Type("so what is on that picture?")!;

@@ -11,6 +11,15 @@ public enum BenchToolMessage
     [Description("Nothing was opened on the person's screen.")]
     NothingOpened,
 
+    [Description("""
+        That call couldn't be read, so nothing was done. Call it once more with one plain value for each part, and leave
+        out what you don't need. If that fails too, tell them in one plain sentence that it didn't work.
+        """)]
+    CallNotRead,
+
+    [Description("That didn't work, and nothing is known of it. Say so in one plain sentence, and don't guess why.")]
+    CallBroke,
+
     [Description("Photos open only on Windows, so no picture was taken.")]
     NotOnWindows,
 

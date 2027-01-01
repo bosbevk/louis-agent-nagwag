@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.EventTool.Holes;
+using Nagwag.Packs.Watch.Messages.EventTool.Holes.Finding;
 
 namespace Nagwag.Packs.Watch.Messages.EventTool;
 
@@ -12,16 +13,27 @@ namespace Nagwag.Packs.Watch.Messages.EventTool;
 public enum EventToolMessage
 {
     [Description("""
-Kept events that fit: {Count}, the newest first. This is page {Page} of {Pages}. Each line starts with the event's name.
+It is {Now} now. Kept events that fit: {Count}, the newest first. This is page {Page} of {Pages}. Each line starts with
+the event's name.
 {Framed}
 """)]
     [Holes(typeof(FoundHoles))]
     Found,
 
     [Description("""
-No kept event fits. That never means that nobody was there: old events are cleared away, and not every photo was read.
+No kept event fits. It is {Now} now. That never means that nobody was there: old events are cleared away, and not every
+photo was read.
 """)]
+    [Holes(typeof(NoneFoundHoles))]
     NoneFound,
+
+    [Description("""
+Nothing fits all that they asked for. These have the clothes or the colour alone. Say that you found nobody like that,
+then who you did find and when, such as "I found nobody like that, but a woman in a blue jacket at 04:32."
+{Framed}
+""")]
+    [Holes(typeof(NearHoles))]
+    Near,
 
     [Description("Events that couldn't be read now, and may fit too: {Count}.")]
     [Holes(typeof(HowManyHoles))]
@@ -48,7 +60,7 @@ wrong, and somebody dressed alike may be somebody else. What isn't in it wasn't 
     [Holes(typeof(WhatWasReadHoles))]
     WhatWasRead,
 
-    [Description("Nothing was looked up. Write a day as 2026-12-31 and a time as 18:05.")]
+    [Description("Nothing was looked up. Write a day as today, last night or 2026-12-31, and a time as 18:05.")]
     NoSuchTime,
 
     [Description("No kept event has that name. FindEvents gives the names there are.")]

@@ -107,14 +107,14 @@ public class SceneKeepsPhotosHereTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilReadAsync(woken, "Man 1 sits on the left.");
+            await UntilReadAsync(woken, "The man in the black coat sits on the left.");
             woken.TypeWhileAway("show me");
             await UntilAsync(() => photos.Viewer.Given.Count == 1, "The photo");
 
             looks.AddWords(OneMan(then, box: "321,243,643,721", like: 1));
             model.AddReply(End("SomethingNew", "P1 does something else, and P9 helps."));
             await MoveAsync(eye);
-            await UntilReadAsync(woken, "Man 1 does something else, and somebody helps.");
+            await UntilReadAsync(woken, "The man in the black coat does something else, and somebody helps.");
             Assert.That(woken.Lines, Has.None.Contains("P1"), "no id reaches the person");
 
             model.AddDone();

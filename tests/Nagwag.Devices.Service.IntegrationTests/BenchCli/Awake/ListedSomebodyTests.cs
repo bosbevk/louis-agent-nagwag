@@ -20,7 +20,8 @@ public class ListedSomebodyTests
     /// Somebody the reader listed has a name. The person reads it in the AI's words, without a number it made up, or in
     /// the program's own sentence when the AI told nothing.
     /// </summary>
-    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.", "Man 1 sits at the desk. Man isn't there.")]
+    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.",
+        "The man in the black coat sits at the desk. Man isn't there.")]
     [TestCase("NothingNew", "", ManOneIsThere)]
     public async Task SomebodyListed_IsToldOfByTheirName(string finding, string said, string told)
     {

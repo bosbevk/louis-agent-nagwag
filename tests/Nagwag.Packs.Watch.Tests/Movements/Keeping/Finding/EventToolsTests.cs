@@ -1,5 +1,6 @@
 using System.Reflection;
 using LouisAgent.Abstractions.Tools;
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -59,10 +60,23 @@ public sealed class EventToolsTests
         {
             Assert.That(found, Does.Contain("never means that nobody was there").And.Contain("may fit too: 2.")
                 .And.Contain("isn't known: 3."));
-            Assert.That(await none.FindEvents(day: "yesterday"), Does.StartWith("Nothing was looked up."));
+            Assert.That(await none.FindEvents(day: "someday"), Does.StartWith("Nothing was looked up."));
             Assert.That(await damaged.ReadEvent("one"), Does.Contain("never means that nothing happened"));
             Assert.That(await new EventTools(() => null).FindEvents(), Does.StartWith("No events are kept here"));
         });
+    }
+
+    /// <summary>Nobody fits all of it, so the AI hears who wore that colour, and that it is somebody else.</summary>
+    [Test]
+    public async Task WhenNothingFitsWhole_TheClothesAloneAreLookedFor()
+    {
+        var tools = new EventTools(() => new ByWords("woman blue jacket")) { Clock = new FakeTimeProvider() };
+
+        var near = await tools.FindEvents(words: ["guy with the blue shirt"]);
+        var none = await tools.FindEvents(words: ["man with a red shirt"]);
+
+        Assert.That(near, Does.StartWith("Nothing fits all that they asked for.").And.Contain("woman blue jacket"));
+        Assert.That(none, Does.StartWith("No kept event fits. It is 2000-01-01 00:00 now."));
     }
 
     /// <summary>Who is asked for by their skin is looked up by nothing, and the AI hears why.</summary>
@@ -92,6 +106,18 @@ public sealed class EventToolsTests
     }
 
     private static EventTools Tools(EventLines answer) => new(() => new OneAnswer(answer));
+
+    /// <summary>One kept event that is found by its words.</summary>
+    private sealed class ByWords(string words) : IKeptEvents
+    {
+        /// <inheritdoc />
+        public EventLines Find(EventSearch search, CancellationToken cancellationToken) =>
+            new(EventLookUp.Read, search.Fits(words) ? [words] : []);
+
+        /// <inheritdoc />
+        public EventLines Read(string name, bool asDrawing, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Nothing is read here.");
+    }
 
     /// <summary>Kept events that always give the same.</summary>
     private sealed class OneAnswer(EventLines answer) : IKeptEvents

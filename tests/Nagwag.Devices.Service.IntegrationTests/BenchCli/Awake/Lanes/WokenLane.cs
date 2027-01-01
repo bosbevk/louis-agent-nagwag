@@ -10,11 +10,14 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.Lanes;
 /// </summary>
 internal sealed class WokenLane
 {
-    /// <summary>What it says in its first turn.</summary>
-    public const string Said = "Man 1 sits at the desk, hands behind his head.";
+    /// <summary>Man 1 as the person reads him, by what he wears; the Manager writes his number.</summary>
+    private const string Him = "The man in the black coat";
 
-    /// <summary>What it says in each later one, which is more than the program's own warning says.</summary>
-    public const string SaidNext = "Man 1 climbs through the window and knocks over the lamp.";
+    /// <summary>What the person reads of its first turn.</summary>
+    public const string Said = $"{Him} sits at the desk, hands behind his head.";
+
+    /// <summary>What they read of each later one, which is more than the program's own warning says.</summary>
+    public const string SaidNext = $"{Him} climbs through the window and knocks over the lamp.";
 
     private readonly ConcurrentQueue<string> _asked = new();
     private readonly TaskCompletionSource _sign = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -53,7 +56,7 @@ internal sealed class WokenLane
         var open = Interlocked.Increment(ref _open);
         // The lane has one request at a time, so nobody else writes the most here.
         if (open > _most) _most = open;
-        var words = _asked.IsEmpty ? Said : SaidNext;
+        var words = (_asked.IsEmpty ? Said : SaidNext).Replace(Him, "Man 1", StringComparison.Ordinal);
         _asked.Enqueue(asked);
         try
         {

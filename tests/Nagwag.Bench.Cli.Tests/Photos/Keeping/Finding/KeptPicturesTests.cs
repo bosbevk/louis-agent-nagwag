@@ -49,7 +49,7 @@ public sealed class KeptPicturesTests : IDisposable
 
         var told = await _tools.ShowKeptPhotos(["navy top", "blue shirt"], day: "2026-12-31");
 
-        Assert.That(told, Does.Contain("2026-12-31 20:15:04, event 2026-12-31 20-15-03, photo 1: man 1 man blue shirt")
+        Assert.That(told, Does.Contain("2026-12-31 20:15:04, event 2026-12-31 20-15-03, photo 1: man, blue shirt")
             .And.Contain("can't be found by words: 1.").And.Contain("lost: 2 or more.").And.Not.Contain("photo 2"));
         Assert.That(_viewer.Given.Single().Path, Does.EndWith(".jpg"));
     }
@@ -71,7 +71,7 @@ public sealed class KeptPicturesTests : IDisposable
             "2026-12-31 21:00:20, event 2026-12-31 21-00-00, photo 4",
             "2026-12-31 22:00:01, event 2026-12-31 22-00-00, photo 1"
         }));
-        Assert.That(titles, Has.All.Matches<string>(title => told.Contains($"{title}: man blue shirt")));
+        Assert.That(titles, Has.All.Matches<string>(title => told.Contains($"{title}: man, blue shirt")));
         Assert.That(told, Does.Contain("weren't opened: 2.").And.Contain("aren't shown: 0."));
     }
 
@@ -134,7 +134,7 @@ public sealed class KeptPicturesTests : IDisposable
                  })
             Assert.That(given, Has.None.Contains(secret));
         foreach (var answer in given.Take(2))
-            Assert.That(answer.IndexOf("man 1", StringComparison.Ordinal),
+            Assert.That(answer.IndexOf("man, blue shirt", StringComparison.Ordinal),
                 Is.GreaterThan(answer.IndexOf("<outside-text kind=\"tool-result\"", StringComparison.Ordinal))
                     .And.LessThan(answer.IndexOf("</outside-text", StringComparison.Ordinal)));
     }
@@ -219,7 +219,7 @@ public sealed class KeptPicturesTests : IDisposable
 
     private FoundPhotos Find(string[] words, bool onlySure = false)
     {
-        EventSearch.TryParse("", "", "", words, PeopleWanted.Any, out var what);
+        EventSearch.TryParse(("", "", ""), words, PeopleWanted.Any, default, out var what);
         return _written.Pictures.Find(new PhotoSearch(what, onlySure), CancellationToken.None);
     }
 
