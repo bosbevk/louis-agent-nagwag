@@ -37,6 +37,9 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     // When the newest photo kept was taken, or due if it came early, or none when the next is the first after a while.
     private DateTimeOffset? _lastTakenAt;
 
+    // The newest photo since then that came too early to be the next, for when the next one doesn't come.
+    private CameraFrame? _early;
+
     // Why the camera gave none when somebody last said so, or none since a photo came. A watch begins with an opening.
     private GapReason? _whyNone;
 
@@ -63,12 +66,24 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
             if (_toldUntil is not { } since) return;
 
             var passed = FindTimeBefore(frame, clock.GetElapsedTime(since));
-            if (_lastTakenAt is not null && passed < LeastApart) return;
+            if (_lastTakenAt is not null && passed < LeastApart)
+            {
+                _early = frame;
+                return;
+            }
 
-            // As many as fit between the two, and this photo is the last of them itself.
-            photos.NoteMissing(Math.Max(0, CountDue(passed + Pace / 2) - 1), _whyNone ?? GapReason.CameraFailed);
+            // As many as fit between the two, and this photo is the last of them itself. One that came early fills the
+            // first place, since the camera did give it.
+            var missing = Math.Max(0, CountDue(passed + Pace / 2) - 1);
+            if (missing > 0 && _early is { } first)
+            {
+                photos.Keep(first);
+                missing--;
+            }
+
+            photos.NoteMissing(missing, _whyNone ?? GapReason.CameraFailed);
             photos.Keep(frame);
-            (_whyNone, _hasUntoldFailure) = (null, false);
+            (_early, _whyNone, _hasUntoldFailure) = (null, null, false);
 
             // After one that came early the next is due no sooner, or a fast camera would have more of them kept.
             var early = _lastTakenAt is not null && passed < Pace ? Pace - passed : TimeSpan.Zero;
@@ -105,7 +120,7 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
             var isNormal = !isByHeat && _whyNone is null && clock.GetElapsedTime(since) < LongestBeforeAnEnd;
             if (!isNormal && TellMissing(reason) == 0 && (isByHeat || _hasUntoldFailure)) photos.NoteMissing(1, reason);
             _toldUntil = null;
-            _lastTakenAt = null;
+            (_early, _lastTakenAt) = (null, null);
         }
     }
 
@@ -123,7 +138,7 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
         // What is left of the pace under way counts for the next one.
         var left = TimeSpan.FromTicks(passed.Ticks % Pace.Ticks);
         _toldUntil = clock.GetTimestamp() - (long)(left.TotalSeconds * clock.TimestampFrequency);
-        _lastTakenAt = null;
+        (_early, _lastTakenAt) = (null, null);
         return due;
     }
 

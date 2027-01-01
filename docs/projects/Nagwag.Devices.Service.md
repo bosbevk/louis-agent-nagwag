@@ -2284,7 +2284,8 @@ and the number of the movement. `EyeConditions` says the rest: how warm the came
 state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
 
 `HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was
-due and didn't come as missing. Until the first photo that is for `camera_opening`. A camera that fails is always told
+due and didn't come as missing. A photo that came too early to be the next one is passed over, and takes the place of the
+next one when that doesn't come. Until the first photo that is for `camera_opening`. A camera that fails is always told
 as `camera_failed`, as at least one photo even when the watch ends before one was due. A watch that ends as it should,
 less than 1.5 seconds after its newest photo, misses none: nobody can tell whether another would have come. After a
 longer silence the photos that were due are told as `camera_failed`. While the camera is `slowed`
