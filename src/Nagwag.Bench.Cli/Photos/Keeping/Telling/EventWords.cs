@@ -4,6 +4,7 @@ using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Messages.Keeping.Events;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Passing;
 using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Packs.Watch.Noticing;
 
@@ -42,6 +43,10 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
             TellCount(CountPeople()));
         return MessageText.Format(EventWordsText.Shortly, shortly);
     }
+
+    /// <summary>How often somebody passed, when and which way; none when nobody was found or nothing looked.</summary>
+    public string? TellPasses() => PassWords.Tell(Passes.Count(kept.Photos),
+        at => ToLocal(at).ToString("HH:mm:ss", CultureInfo.InvariantCulture));
 
     /// <summary>Everybody who came, in one line; none when no reading shows anybody.</summary>
     public string? TellEverybody() => EverybodyWords.Tell(kept.Photos, TellTime);
@@ -93,6 +98,7 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
             yield return MessageText.Format(EventWordsText.Lost, lost);
         }
 
+        if (TellPasses() is { } passes) yield return passes;
         foreach (var line in kept.Told ?? []) yield return TellTold(line);
         if (kept.Photos.Any(photo => photo.Found is not null) is false)
             yield return MessageText.Format(EventWordsText.NothingLookedFirst);

@@ -35,7 +35,7 @@ public sealed class StoryFileTests : IDisposable
             """.ReplaceLineEndings()));
     }
 
-    /// <summary>A line that was told late stands at its own time, and lines of one time stay as they were told.</summary>
+    /// <summary>A line told late stands at its own time, and lines of one time stay as they were told.</summary>
     [Test]
     public void ALineToldLate_StandsAtItsOwnTime()
     {

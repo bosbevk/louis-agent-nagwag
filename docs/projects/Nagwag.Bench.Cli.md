@@ -961,9 +961,18 @@ read. In the answer nobody has a number, since "man 1" of one evening isn't "man
 An event ends once you were told that it is quiet again, and whoever comes after that is in an event of their own. Each
 event comes in one line: how many photos were kept, read and lost, and the most people on one of them. After that stands
 everybody who came in it, each once, with their clothes, what they did and when they were first and last seen, so a long
-event leaves out nobody. That nobody
-was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
-known", and a search for events without people counts that event apart. Somebody who was seen always counts.
+event leaves out nobody.
+
+How often somebody passed is counted by the program, since a model that reads one photo after another gets it wrong.
+`Passes` goes by RF-DETR's boxes alone. One pass is one stretch in which somebody is in view, and it ends after more
+than five seconds with nobody found. Each has its times, where across the picture it began and ended, and which way it
+went, so somebody who turned round is one pass that went to the left and came back. A second box under 0.5 is nobody. With
+two people at once, or one photo alone, the way isn't told, since the boxes can't say whose way it was. The line never
+says that the passes were different people. It is worked out from the index each time, so an event of before has it too,
+as long as RF-DETR's finds were kept with it.
+
+That nobody was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line
+says "not known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
 words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
@@ -1697,6 +1706,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
+| `Photos/Keeping/Passing/` | How often somebody passed: `Passes`, which counts, its `Pass` and `PassWay`, and `PassWords`, the line |
 | `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
@@ -2040,7 +2050,8 @@ the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds
 and each whole answer stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk
 looks like, who can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed
 write leaves nothing behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests`
-what is cleared away and what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an
+what is cleared away and what never is. In `Passing/` there, `PassesTests` and `PassWordsTests` hold how passes are
+counted and told. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an
 event of before, and `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
 is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
 it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
