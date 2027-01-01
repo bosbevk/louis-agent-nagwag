@@ -23,7 +23,8 @@ public sealed class EveningTests
               ├ RF-DETR         1 person, 89% sure
               └ Looking agent   1 person · A person in a green coat and a cap is standing
                                 beside a fence
-              Somebody is walking along the path, in the middle. Want to see it?
+              Somebody in a green jacket is walking along the path, in the middle. Want to
+              see it?
 
             ● 21:06:12  They are gone. I didn't see which way they went.
 
@@ -72,7 +73,7 @@ public sealed class EveningTests
               ├ RF-DETR         1 person, 91% sure
               └ Looking agent   1 person · A person in a red jacket is standing in the
                                 garden
-              Somebody is standing in the middle. Want to see it?
+              Somebody in a red jacket is standing in the middle. Want to see it?
 
             ● 20:10:20  They are still there, standing in the middle.
 
@@ -94,7 +95,8 @@ public sealed class EveningTests
               ├ RF-DETR         1 person, 92% sure
               └ Looking agent   1 person · A person in a grey coat is walking along the
                                 path
-              Somebody is walking along the path, in the middle. Want to see it?
+              Somebody in a grey jacket is walking along the path, in the middle. Want to
+              see it?
 
             ● 19:20:08  They seem to be trying a gate, a door or a car: opening the gate.
                         Want to see it?
@@ -132,7 +134,8 @@ public sealed class EveningTests
 
         var screen = evening.Screen.Draw(80);
 
-        Assert.That(screen, Does.Contain("Somebody is walking along the path").And.Contain("They are gone."));
+        Assert.That(screen,
+            Does.Contain("Somebody in a black jacket is walking along the path").And.Contain("They are gone."));
         Assert.That(screen, Does.Not.Contain("orange is").And.Not.Contain("vehicle").IgnoreCase);
     }
 

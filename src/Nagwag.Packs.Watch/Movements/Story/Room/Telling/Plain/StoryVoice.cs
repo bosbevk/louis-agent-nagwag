@@ -104,7 +104,9 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
         var says = steps[0].IsUnsure ? PlainMessage.NowIThink : PlainMessage.Now;
         if (seen is [var one])
         {
-            var who = Text(hasOthers ? PlainMessage.SomebodyElse : PlainMessage.Somebody);
+            var who = hasOthers
+                ? TellDressed(one, PlainMessage.SomebodyElse, PlainMessage.SomebodyElseIn)
+                : TellDressed(one, PlainMessage.Somebody, PlainMessage.SomebodyIn);
             return SeveralWords.Begin(Fill(says, Fill(PlainMessage.OneIs, who), SightingWords.Tell(one)));
         }
 
@@ -112,6 +114,16 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
         return SeveralWords.TellAlike(seen) is { } alike
             ? SeveralWords.Begin(Fill(says, several, alike))
             : $"{SeveralWords.Begin(Fill(says, several, Text(PlainMessage.There)))} {SeveralWords.TellEach(seen)}";
+    }
+
+    /// <summary>Whoever came, with their clothes as far as those were seen: "somebody in a red jacket".</summary>
+    private static string TellDressed(Sighting seen, PlainMessage who, PlainMessage dressed)
+    {
+        var worn = seen.Looks?.TellClothing() ?? "";
+        if (worn.Length == 0) return Text(who);
+
+        // "In black" has its "in" already.
+        return Fill(dressed, worn.StartsWith("in ", StringComparison.Ordinal) ? worn[3..] : AddArticle(worn));
     }
 
     private IEnumerable<string> TellGone(IReadOnlyList<RoomMember> gone)

@@ -28,7 +28,7 @@ public sealed class StoryVoiceTests
 
         Assert.That(told, Is.EqualTo(new[]
         {
-            "Somebody is walking along the road, in the middle.", "", "",
+            "Somebody in a black jacket is walking along the road, in the middle.", "", "",
             "They are gone. I didn't see which way they went.",
             "I think they are back, standing with a bag, in the middle.", "", "",
             "They have left."
@@ -36,12 +36,28 @@ public sealed class StoryVoiceTests
     }
 
     /// <summary>What they hold is left out when it isn't clear what it is, and the bag beside it stays.</summary>
-    [TestCase("something that isn't clear", "Somebody is standing in the middle.")]
-    [TestCase("unclear object", "Somebody is standing in the middle.")]
-    [TestCase("something that isn't clear, red backpack", "Somebody is standing with a red backpack, in the middle.")]
-    [TestCase("clear bottle", "Somebody is standing with a clear bottle, in the middle.")]
+    [TestCase("something that isn't clear", "standing in the middle.")]
+    [TestCase("unclear object", "standing in the middle.")]
+    [TestCase("something that isn't clear, red backpack", "standing with a red backpack, in the middle.")]
+    [TestCase("clear bottle", "standing with a clear bottle, in the middle.")]
     public void AThingThatIsNotClear_IsLeftOut(string holds, string told) =>
-        Assert.That(new PlayedVisit().Tell(Who(One, "standing", holds: holds)), Is.EqualTo(told));
+        Assert.That(new PlayedVisit().Tell(Who(One, "standing", holds: holds)),
+            Is.EqualTo($"Somebody in a black jacket is {told}"));
+
+    /// <summary>Whoever comes is told of with their clothes, as far as the photo shows those.</summary>
+    [TestCase("jacket green", "Somebody in a green jacket is", "Somebody else, in a green jacket, is")]
+    [TestCase("overall cannot_tell", "Somebody in an overall is", "Somebody else, in an overall, is")]
+    [TestCase("cannot_tell red", "Somebody in red is", "Somebody else, in red, is")]
+    [TestCase("other mixed", "Somebody is", "Somebody else is")]
+    public void WhoeverComes_IsToldOfWithTheirClothes(string worn, string first, string second)
+    {
+        var comes = Who($"man {worn} cap boots ?", "standing");
+        var beside = new PlayedVisit();
+        beside.Tell(Who(Another, "standing", spot: "right"));
+
+        Assert.That((new PlayedVisit().Tell(comes), beside.Tell(Who(Another, "standing", spot: "right"), comes)),
+            Is.EqualTo(($"{first} standing in the middle.", $"{second} standing in the middle.")));
+    }
 
     /// <summary>
     /// Somebody who couldn't be placed turns out to be one of before. They are told apart by clothes only, since "the
@@ -117,7 +133,8 @@ public sealed class StoryVoiceTests
         visit.Tell(Who(One, "standing", spot: "left"));
         var more = visit.Tell(Who(One, "standing", spot: "left"), Who(Another, "bent_down", "looks into the car"));
 
-        Assert.That(more, Is.EqualTo("Somebody else is bent down and looking into the car, in the middle."));
+        Assert.That(more, Is.EqualTo(
+            "Somebody else, in a red dress, is bent down and looking into the car, in the middle."));
     }
 
     /// <summary>Other clothes are said as a doubt, and never as somebody known.</summary>

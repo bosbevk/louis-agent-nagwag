@@ -12,7 +12,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Offering;
 /// </summary>
 public sealed class OwnPhotoTests
 {
-    private const string ManCame = "Somebody is sitting on the left.";
+    private const string ManCame = "Somebody in a black hoodie is sitting on the left.";
 
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(3);
 
@@ -70,7 +70,7 @@ public sealed class OwnPhotoTests
 
         Assert.That(ListLines(visit), Is.EqualTo(((string, long?, long?)[])
         [
-            (ManCame, 1, 1), ("Somebody else is sitting and reading, on the right.", 2, 2),
+            (ManCame, 1, 1), ("Somebody else, in a black dress, is sitting and reading, on the right.", 2, 2),
             ("Man 1 hums a song.", 1, 1)
         ]));
     }

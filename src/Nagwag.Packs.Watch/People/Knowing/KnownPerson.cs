@@ -113,6 +113,14 @@ internal sealed class KnownPerson(ListedPerson first)
     public bool LeftInAnotherTop(DescribedPerson person) =>
         (_isMissed || Whereabouts is not Whereabouts.Here) && person.Looks.WearsAnotherTop(First.Looks);
 
+    /// <summary>
+    /// Whether they were in the last clear picture too, with no doubt the person has yet to read, and this one may
+    /// well wear the same top.
+    /// </summary>
+    public bool StaysInTheirTop(DescribedPerson person) =>
+        IsSurelyHere && !_isMissed && MayBeCalled(person.Word) &&
+        person.Looks.WearsTheSameTop(First.Looks);
+
     /// <summary>A clear picture showed everybody, and not them.</summary>
     public void Miss() => _isMissed = true;
 

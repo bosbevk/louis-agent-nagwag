@@ -118,6 +118,14 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
                (!AreOne(OneTop, Clothing.Wire(), before.Clothing.Wire()) && !AreOne(OneColour, now, then));
     }
 
+    /// <summary>
+    /// Whether their top may well be the one of before: the same garment, in that colour or one that light makes of it.
+    /// What the picture doesn't show is never the same.
+    /// </summary>
+    public bool WearsTheSameTop(PersonLooks before) =>
+        NameGarment().Length > 0 && Clothing == before.Clothing &&
+        NameColour().Length > 0 && before.NameColour().Length > 0 && !WearsAnotherTop(before);
+
     /// <summary>Whether two choices are the same, or stand in one of these rows.</summary>
     private static bool AreOne(string[][] rows, string now, string then) =>
         now == then || rows.Any(row => row.Contains(now) && row.Contains(then));

@@ -8,8 +8,8 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Plain.Warned;
 /// <summary>What a warning says is said nowhere else, and what it doesn't say is never lost.</summary>
 public sealed class WarnedPartsTests
 {
-    private const string Man = "man jacket black none boots 1";
-    private const string Woman = "woman dress red none sandals else";
+    private const string Man = "man cannot_tell cannot_tell cap boots 1";
+    private const string Woman = "woman cannot_tell cannot_tell beanie sandals else";
     private const string Armed = "They have what looks like a weapon or a break-in tool";
     private const string Tries = "They seem to be trying a gate, a door or a car";
     private const string Climbs = "They seem to be climbing a wall or a fence";

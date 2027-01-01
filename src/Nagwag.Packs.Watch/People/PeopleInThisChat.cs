@@ -128,7 +128,9 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         lock (_gate)
         {
             var hadPeople = _known.Exists(person => person.Whereabouts is not Whereabouts.Earlier);
-            var match = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet(), mayBeMore);
+            // Only the watch keeps whoever is missed, and its photos follow each other within seconds.
+            var match = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet(), mayBeMore,
+                followsTheLast: keepsMissed);
             var placings = new SecondPhoto(look, match, _known, _waiting).Decide();
             var inPicture = new List<KnownPerson>();
             var seen = new List<SeenPerson>();
