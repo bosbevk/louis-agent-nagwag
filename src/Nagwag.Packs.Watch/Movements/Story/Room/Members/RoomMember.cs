@@ -34,10 +34,10 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     private readonly Dictionary<(StepKind, string), DateTimeOffset> _news = [];
 
     /// <summary>
-    /// How they last clearly looked, part by part; none for an animal or a thing. A look that misses them changes
-    /// nothing of it.
+    /// How they last clearly looked in settled light, part by part; none for an animal or a thing. A look that misses
+    /// them changes nothing of it.
     /// </summary>
-    private PersonLooks? _clearLooks = first.Looks;
+    private PersonLooks? _clearLooks = first.SureLooks;
 
     /// <summary>Whether it did more than stand until the last look, such as drive in.</summary>
     private bool _didMore;
@@ -178,8 +178,8 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <param name="hasOtherNews">Whether this look has more to say of them, which it can go with.</param>
     public string? Doubt(Sighting now, bool isDoubt, bool hasOtherNews)
     {
-        var otherwise = now.Looks is { } looks && _clearLooks is { } before ? looks.TellOtherwise(before) : "";
-        if (now.Looks is { } seen) _clearLooks = seen.FillFrom(_clearLooks ?? seen);
+        var otherwise = now.SureLooks is { } looks && _clearLooks is { } before ? looks.TellOtherwise(before) : "";
+        if (now.SureLooks is { } seen) _clearLooks = seen.FillFrom(_clearLooks ?? seen);
         IsDoubtWaiting = isDoubt && otherwise.Length == 0 && !hasOtherNews && !IsDoubtWaiting;
         return isDoubt && !IsDoubtWaiting ? otherwise : null;
     }

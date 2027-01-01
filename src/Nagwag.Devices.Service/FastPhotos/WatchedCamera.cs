@@ -53,8 +53,7 @@ internal sealed class WatchedCamera(
                 {
                     { IsLetGo: true } => GapReason.CameraClosed,
                     { Camera: not null } => null,
-                    // Still on its way.
-                    { } => GapReason.CameraFailed,
+                    { } => GapReason.CameraOpening,
                     null => _whyNone
                 };
             }

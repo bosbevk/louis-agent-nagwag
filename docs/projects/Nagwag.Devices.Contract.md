@@ -623,10 +623,11 @@ which movement it belongs to, whether the camera had settled on the light, and t
 those rows for what the camera saw. What isn't known is said. A temperature nobody could read is "not measured", and a movement
 nobody knows is none.
 
-A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one
-`GapReason` for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends.
-None of the reasons says that nobody was there. The count holds within one start only: photos nobody had read when the
-Eye's service starts again are lost, and no gap tells of them.
+A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one `GapReason`
+for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends. `camera_opening`
+is no fault: the camera was still on its way, and a reader never counts such a number as lost. One that wouldn't open,
+or gave nothing once open, is `camera_failed`. None of the reasons says that nobody was there. The count holds within
+one start only: photos nobody had read when the Eye's service starts again are lost, and no gap tells of them.
 
 A program that asks for a watch hears a `WatchReply`: a `WatchState`, the `WatchReason` it isn't open, and since when.
 Only `open` has no reason, and an answer that breaks that can't be made. When no sensor noticed anything, the reason is
@@ -760,7 +761,7 @@ This is the place to look things up.
 | `Kept/KeptNumber.cs` | A watch photo's number: its `Start` and its `Place` there, from 1; `IsFromSameStartAs(other)`, and `IsAfter(other)`, refused across two starts |
 | `Kept/KeptFacts.cs` | What is told of one photo: `Number`, `TakenAtUtc`, `AgeMilliseconds`, `Bytes`, its strip included, `CameraCelsius`, a `MeasurementReply`, `Movement`, from 1 or none, `IsLightSettled`, and `Strip`, a `StripReply` |
 | `Kept/KeptGap.cs` | Numbers in a row without a photo, `First` to `Last`, with one `Reason`; `CountMissing()` counts both ends |
-| `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
+| `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraOpening`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
 | `Camera/Watching/WatchReply.cs` | What a program that asks for a watch hears: its `State`, the `Reason` it isn't open, none exactly when it is, and `SinceUtc` |
 | `Camera/Watching/WatchState.cs` | `NotAllowed`, `Open`, `Slowed` or `Stopped`, each with the name it travels by |
 | `Camera/Watching/WatchReason.cs` | Why a watch isn't open: `Heat`, `HeatUnread`, `DeviceState`, `NotRenewed`, `NoSign`, `OneSensorAlone` or `SensorsNotCounted`, each with the name it travels by |

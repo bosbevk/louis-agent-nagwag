@@ -28,6 +28,12 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
     public DateTimeOffset? TakenAt { get; init; }
 
     /// <summary>
+    /// Whether the camera had just opened and not settled on the light yet, so the colours may be wrong. Nobody is
+    /// doubted by such a photo.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
+    /// <summary>
     /// Whether it comes from the photos kept on this computer. An older one may have a strip nobody noted.
     /// </summary>
     public bool IsKept { get; init; }

@@ -213,7 +213,7 @@ public sealed class HeldDriverTests
         await rig.Bench.FinishOpeningAsync(rig.Bench.Driver.TakeTrialAsync(CancellationToken.None), opening: 3);
         await OpenAsync(rig);
 
-        Assert.That(noted, Is.EqualTo(new[] { CameraFinding.CameraLost }));
+        Assert.That(noted, Is.EqualTo(new[] { CameraFinding.Opened, CameraFinding.CameraLost }));
         Assert.That(beforeATrial, Is.TypeOf<PartFailedException>());
         Assert.That(rig.Bench.Journal.Findings.Count(finding => finding is CameraFinding.CameraLost), Is.EqualTo(1));
         Assert.That(rig.Bench.Port.MostPrograms, Is.EqualTo(1));

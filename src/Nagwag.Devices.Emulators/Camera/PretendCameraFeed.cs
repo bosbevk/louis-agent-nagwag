@@ -19,8 +19,8 @@ public sealed class PretendCameraFeed : ICameraFeed
     /// <summary>How far apart its pictures are until a test says otherwise.</summary>
     private static readonly TimeSpan UsualPace = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>How much it makes of the light until a test says otherwise.</summary>
-    private const double UsualLight = 1000;
+    /// <summary>How bright its pictures say they are until a test says otherwise, as a share of white.</summary>
+    private const double UsualBrightness = 0.1;
 
     private readonly Lock _gate = new();
     private readonly Queue<FeedPicture> _sent = [];
@@ -32,7 +32,7 @@ public sealed class PretendCameraFeed : ICameraFeed
     private long _next;
     private double? _sensorCelsius = PretendCameraHardware.UsualCelsius;
     private bool _hasLightSettled = true;
-    private double? _light = UsualLight;
+    private double? _brightness = UsualBrightness;
     private int _picturesSent;
     private CameraCause? _failed;
     private double? _failedAtCelsius;
@@ -93,12 +93,12 @@ public sealed class PretendCameraFeed : ICameraFeed
 
     /// <summary>
     /// Makes every picture it sends from now on say this of the light: whether the camera has settled on it, and how
-    /// much it made of it, or nothing.
+    /// bright the picture is as a share of white, or nothing.
     /// </summary>
-    public void SetLight(bool hasSettled, double? light)
+    public void SetLight(bool hasSettled, double? brightness)
     {
         lock (_gate)
-            (_hasLightSettled, _light) = (hasSettled, light);
+            (_hasLightSettled, _brightness) = (hasSettled, brightness);
     }
 
     /// <summary>Sends nothing more from now on, though its program still runs.</summary>
@@ -222,7 +222,7 @@ public sealed class PretendCameraFeed : ICameraFeed
         {
             SensorCelsius = _sensorCelsius,
             HasLightSettled = _hasLightSettled,
-            Light = _light
+            Brightness = _brightness
         });
         _picturesSent++;
         Signal();

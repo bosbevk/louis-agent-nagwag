@@ -67,6 +67,9 @@ internal sealed class OpeningDriverRig : ICameraOpeningRig
     /// <summary>The pretend feed of the last opening.</summary>
     public Task<PretendCameraFeed> NewestFeedAsync() => Bench.FeedAsync(Bench.Port.Openings);
 
+    /// <summary>The pretend feed of an opening that has only just been asked for.</summary>
+    public Task<PretendCameraFeed> NextFeedAsync() => Bench.FeedAsync(_openingsBefore + 1);
+
     /// <inheritdoc />
     public void Rest(TimeSpan time) => Bench.Clock.Advance(time);
 

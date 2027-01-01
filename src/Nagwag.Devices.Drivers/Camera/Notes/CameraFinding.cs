@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Drivers.Camera.Notes;
 /// <summary>
 /// What the camera's driver found, as a code the program can log in its own words: a still that failed or came back
 /// after one, an open camera that was lost, one that stays on with no program, somebody else's program at it, the one
-/// still of a camera that has cooled down, a round over its heat that broke, a child the stop couldn't see gone, and a
-/// sensor time missing or outside the call.
+/// still of a camera that has cooled down, an opening with its times, a round over its heat that broke, a child the
+/// stop couldn't see gone, and a sensor time missing or outside the call.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum CameraFinding
@@ -41,5 +41,8 @@ public enum CameraFinding
     [WireName("cooling_photo_taken")] CoolingPhotoTaken,
 
     /// <summary>A round of the watch over the camera's heat broke, so nobody knows what its look found.</summary>
-    [WireName("round_broke")] RoundBroke
+    [WireName("round_broke")] RoundBroke,
+
+    /// <summary>The camera was opened for somebody to hold, told once its light has settled or it has ended.</summary>
+    [WireName("opened")] Opened
 }

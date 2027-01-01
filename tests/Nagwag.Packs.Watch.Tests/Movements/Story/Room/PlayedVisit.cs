@@ -74,6 +74,9 @@ internal sealed class PlayedVisit
     /// <summary>How many animals and things go along with the next look.</summary>
     public int CountListed() => _room.ListOthers().Count;
 
+    /// <summary>How many people go along with the next look, each with their clothes.</summary>
+    public int CountPeopleListed() => _people.List().Count;
+
     /// <summary>What the person reads after a look at these people and others.</summary>
     public string See(params object[] seen) => See(new StoryReading(seen.OfType<StoryPerson>().Count(), false,
         [.. seen.OfType<StoryPerson>()], [.. seen.OfType<StoryOther>()], "", ""));

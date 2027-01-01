@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Notes.Openings;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Watching;
 
@@ -84,6 +85,24 @@ public enum CameraMessage
         """)]
     [Holes(typeof(SensorTimeOutsideCallHoles))]
     SensorTimeOutsideCall,
+
+    [Description("""
+        The camera began to open at {BeganAtUtc}. Its first picture came after {FirstPicture} s, and its light had
+        settled after {LightSettled} s.
+        """)]
+    [Holes(typeof(CameraOpenedHoles))]
+    CameraOpened,
+
+    [Description("""
+        The camera began to open at {BeganAtUtc}. Its first picture came after {FirstPicture} s, and it closed before
+        its light had settled.
+        """)]
+    [Holes(typeof(CameraOpenedUnsettledHoles))]
+    CameraOpenedUnsettled,
+
+    [Description("The camera began to open at {BeganAtUtc}. It closed before its first picture came.")]
+    [Holes(typeof(CameraOpenedInVainHoles))]
+    CameraOpenedInVain,
 
     [Description("""
         The open camera is lost: {Cause}. Every picture is refused until the camera has proved itself again.

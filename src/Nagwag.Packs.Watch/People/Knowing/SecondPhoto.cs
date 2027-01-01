@@ -61,21 +61,25 @@ internal sealed class SecondPhoto(LookReading look, PhotoMatch match, IReadOnlyL
         _taken.Add(nearest);
         // The second picture doesn't say again that it is somebody else, so the doubt keeps the number.
         return stranger is null
-            ? new Placing(NumberReason.Waits, Stranger: new Stranger(look.Persons[at], mayBe, fitsNobody: !isElse))
+            ? new Placing(NumberReason.Waits, Stranger: LetWait(at, mayBe, fitsNobody: !isElse))
             : Keep(at, nearest, isUnsure: true, stranger);
     }
 
     /// <summary>
     /// They are new, but for one whose word and clothes speak against everybody in a picture that shows too little of
-    /// them: they wait.
+    /// them, or in a light that hadn't settled: they wait.
     /// </summary>
     private Placing PlaceNew(int at, NumberReason why, Stranger? stranger)
     {
         if (why is not NumberReason.WordAndClothes || match.IsClear(at)) return new Placing(why, Stranger: stranger);
 
         IReadOnlyList<KnownPerson> left = [.. _ofThisVisit.Where(one => !IsPlaced(one))];
-        return new Placing(NumberReason.Waits, Stranger: new Stranger(look.Persons[at], left, fitsNobody: true));
+        return new Placing(NumberReason.Waits, Stranger: LetWait(at, left, fitsNobody: true));
     }
+
+    /// <summary>Somebody who waits from this picture on, and may be one of these.</summary>
+    private Stranger LetWait(int at, IReadOnlyList<KnownPerson> mayBe, bool fitsNobody) =>
+        new(look.Persons[at], mayBe, fitsNobody, look.IsLightUnsettled);
 
     /// <summary>They keep this number. Whoever waited may be that one, which the person has to hear.</summary>
     private Placing Keep(int at, KnownPerson kept, bool isUnsure, Stranger? stranger)

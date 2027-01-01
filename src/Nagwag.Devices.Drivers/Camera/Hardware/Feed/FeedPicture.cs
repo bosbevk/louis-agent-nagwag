@@ -19,7 +19,7 @@ public sealed record FeedPicture(byte[] Jpeg, long SensorTimestamp)
     public bool HasLightSettled { get; init; }
 
     /// <summary>
-    /// How much the camera made of the light in this picture, to be set beside another's, or none when it didn't say.
+    /// About how bright the picture is on the whole, as a share of white, or none when the camera didn't say.
     /// </summary>
-    public double? Light { get; init; }
+    public double? Brightness { get; init; }
 }

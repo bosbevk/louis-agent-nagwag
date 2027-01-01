@@ -1,8 +1,10 @@
 using Nagwag.Devices.Contract.Camera.HeldBack;
 using Nagwag.Devices.Contract.Camera.Open;
+using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
+using Nagwag.Devices.Drivers.Camera.Notes;
 using Nagwag.Devices.Drivers.Camera.Taking;
 
 namespace Nagwag.Devices.Drivers.Camera.Holding;
@@ -13,7 +15,7 @@ namespace Nagwag.Devices.Drivers.Camera.Holding;
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, CameraModuleState state,
-    PictureStamps stamps, TimeProvider clock)
+    PictureStamps stamps, CameraNotes notes, TimeProvider clock)
 {
     private readonly Lock _gate = new();
     private HeldCamera? _held;
@@ -43,6 +45,7 @@ internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, C
         {
             LetGoOf(hold);
             if (refused is CameraHeldBackException) throw CameraHeldBackException.CreateKeptClosed();
+            hold.TellItsOpening();
             throw;
         }
 
@@ -67,7 +70,7 @@ internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, C
                 : TimeSpan.Zero;
             if (left > TimeSpan.Zero) throw CameraHeldBackException.CreateTooSoon(left);
 
-            return _held = new HeldCamera(camera, stamps, taker.KeepFailure, HearTheEnd, clock);
+            return _held = new HeldCamera(camera, stamps, taker.KeepFailure, HearTheEnd, NoteTheOpening, clock);
         }
     }
 
@@ -77,8 +80,13 @@ internal sealed class CameraHolding(IOpensForAHolder camera, StillTaker taker, C
         // The heat keeps the moment it closed the camera itself, and a photo that waited was told the time from then.
         if (end.By is not OpenCameraEndedBy.Heat) state.KeepTheEndOfAHold();
         taker.NoteTrouble();
+        hold.TellItsOpening();
         LetGoOf(hold);
     }
+
+    /// <summary>Notes how an opening went.</summary>
+    private void NoteTheOpening(CameraOpening opening) =>
+        notes.Write(new CameraNote(DevicePart.CameraModule, CameraFinding.Opened) { Opening = opening });
 
     /// <summary>Lets the next hold in once the camera has rested from now on.</summary>
     private void LetGoOf(HeldCamera hold)

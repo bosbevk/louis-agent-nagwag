@@ -46,7 +46,8 @@ internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Part
         var photo = TakenPicture.TryRead(picture, facts.Bytes, said: "", facts.Strip, facts.TakenAtUtc);
         return photo is null
             ? StreamPart.OfUnusable(facts.Number)
-            : StreamPart.Of(facts.Number, photo, TimeSpan.FromMilliseconds(facts.AgeMilliseconds));
+            : StreamPart.Of(facts.Number, photo with { IsLightUnsettled = !facts.IsLightSettled },
+                TimeSpan.FromMilliseconds(facts.AgeMilliseconds));
     }
 
     /// <summary>

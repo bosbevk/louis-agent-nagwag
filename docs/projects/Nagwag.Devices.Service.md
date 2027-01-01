@@ -2283,10 +2283,12 @@ The signs reach the lease from `PresenceSampler`, which hands `WatchSenses` each
 and the number of the movement. `EyeConditions` says the rest: how warm the camera is, from its driver, and whether the
 state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
 
-`HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was due
-and didn't come as missing. While the camera is `slowed` there is no open camera at all: `SlowedPhotos` asks for single
-ones, by the same turn and the same pace as any caller, so a caller may be told to come back later because of it.
-`WatchPhotos` puts either kind in the queue with its heat and its movement, and keeps none once the state allows none.
+`HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was
+due and didn't come as missing. Until the first photo that is for `camera_opening`. A camera that fails is always told
+as `camera_failed`, as at least one photo even when the watch ends before one was due. While the camera is `slowed`
+there is no open camera at all: `SlowedPhotos` asks for single ones, by the same turn and the same pace as any caller,
+so a caller may be told to come back later because of it. `WatchPhotos` puts either kind in the queue with its heat and
+its movement, and keeps none once the state allows none.
 
 `StripWorker` draws the strips, one after another, beside the camera. When another photo has the turn it waits a tenth of a
 second and tries again. A program's first drawings take several times as long as its later ones, since .NET compiles the
@@ -2463,6 +2465,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/CameraJob.cs` | One job for the camera, a closed set of four records made by the controller's `AimAt(aim)`, a caller's `Move(axis, degrees)`, `Capture`, a picture, or `ReadScene`, the controller's read of the scene's light: `Aiming`, `Moving`, `Capturing` and `ReadingScene` |
 | `Camera/CameraBusy.cs` | The job under way, which says why the next one is refused |
 | `Camera/CameraLog.cs` | The camera driver's `ICameraJournal`: each `CameraNote` written as one line in the program's own words, a failed still told by its `CameraCause`, another program at the camera told on one line with its name, cleaned and cut to 64 letters, its number and its memory in two looks, and an error once it is stuck, an open camera that was lost told with that cause's name, a child that may still hold the camera an error, as a camera that stays on without its program is, the camera proving itself again information, and the rest a warning, a round of the heat's watch that broke among them, with the end of what the camera's program said, or else the failure underneath, through `DiagnosticText` on the same line, registered only for a camera the container makes and handed to its driver in its `CameraInputs` |
+| `Camera/Openings/OpeningLine.cs` | `Tell(opening)`: the log's line about one opening of the camera, by how far it came |
 | `Camera/CameraInputs.cs` | What a real camera's factory is given: the camera's hardware, the device's one `PiTemperatureReader`, the switch of the camera's power, the `CameraLog` and the device's clock; and `BuildWatch(heat)`, a watch over that heat for the driver |
 | `Camera/Trials/CameraTrials.cs` | The trials of a camera that failed or was stopped by its heat: a look every `Retries:CameraLookPeriod` once the service has started, the driver asked before the state, and in Fault one trial under its ticket, within `LongestTrial`, called off by the end of Fault or the stop; one refresh of the health after a trial that came back, and a warning for the first of a streak that broke with no part at fault; a look that breaks told once a streak and never the end of the run; ends at once for a camera that isn't an `IProvesAgain` |
 | `Camera/Trials/TrialDeadline.cs` | `Longest`, how long a trial may take: `CameraFeed:OpeningDeadline` for a camera that can stay open, `Camera:CaptureDeadline` for any other |
@@ -2544,7 +2547,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Messages/Settings/Holes/` | One record for each settings text's holes, such as `CameraRangeBeyondReachHoles`; and in `Holes/Stills/`, `StillSettingOutsideLimitsHoles`, the key, and `StillOutlastsDeadlineHoles`, `FirstStillOutlastsStartHoles` and `StillOutlastsStopHoles`, what a capture's, a start's and a stop's deadline too short are refused with |
 | `Messages/Camera/CameraMessage.cs` | What the log says of the camera's driver: one line for each `CameraFinding`, a failed still's by each `CameraCause`, and `NoteFailed`, the same line with what came with the failure; and `TrialBroke` and `LookBroke`, which the service writes itself, for the first of a streak of trials that broke with no part at fault and for the first of a streak of looks that broke |
 | `Messages/Camera/CameraToolMessage.cs` | What the camera's tools and resource answer a caller in words: past an axis's limit, where the head now faces, still turning, taking a picture, a camera that says it is busy itself, one that is slowed and says how many seconds are left, a borrowed picture that was called off or not started for other work, the state changed since the call was let in, a picture too large, when and where one was taken, when one was taken by a camera that can't turn, and that a photo's strip couldn't be put on |
-| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word; in `Holes/Programs/`, `ProgramHoldsCameraHoles`, another program's name, number and memory in two looks, and `ProgramWontEndHoles`, a stuck one's name and number; and in `Holes/Pace/`, `TooSoonHoles`, the seconds a slowed camera's caller has left |
+| `Messages/Camera/Holes/` | One record for each camera text's holes, such as `CameraTurningHoles`, a caller's axis and angle, `CameraAimingHoles`, the controller's pan and tilt, and `FrameTakenHoles`; in `Holes/WithoutMotors/`, `FrameTakenFixedHoles`, the time alone; in `Holes/Notes/`, the driver's log lines' `NoteFailedHoles` and `SensorTimeOutsideCallHoles`, the sensor's time in UTC to the millisecond, `CameraLostHoles`, why an open camera was lost, in `Openings/`, `CameraOpenedHoles`, `CameraOpenedUnsettledHoles` and `CameraOpenedInVainHoles`, an opening's beginning and the seconds it has, and a broken trial's `TrialBrokeHoles` and a broken look's `LookBrokeHoles`, each the failure's clean word; in `Holes/Programs/`, `ProgramHoldsCameraHoles`, another program's name, number and memory in two looks, and `ProgramWontEndHoles`, a stuck one's name and number; and in `Holes/Pace/`, `TooSoonHoles`, the seconds a slowed camera's caller has left |
 | `Messages/AdjustedPicture/AdjustedPictureToolMessage.cs` | Why a picture with settings of its own wasn't taken: a name, a kind or a choice that isn't the tool's, a mode or a side that is missing, a value of another mode, and each value past its limit, which it names; and what is said of one that was taken: its focus, the part it shows, its real pixels and that it isn't the usual picture |
 | `Messages/AdjustedPicture/Holes/` | One record for each of those texts' holes: in `Arguments/` for what can't be read, in `Framing/` for the part and the picture's size, in `Limits/` for the lens, the light and the sharpness, and in `Answers/` for a picture that was taken |
 | `Messages/Speech/SpeechToolMessage.cs` | The descriptions of the tool and its input, and what the speaker's tool answers a caller in words. Too long, blank, not plain, a control character, speaking, the state changed since the call was let in, resting, cut off, cut off as the state changed, and said in full |
@@ -3128,19 +3131,20 @@ costs. `KeptLockTests` holds one call in the middle, on `HeldClock`, and sees ev
 lets a camera, a strip worker and several readers run at once, and holds that every reader hears of every number exactly
 once, as a photo or as a loss.
 
-The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on, over
-MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock moving, a
-warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one sensor's
-five minutes a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through `WatchedRig`: a
-loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second owner and a camera
-that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works. `EyeConditionsTests`
-holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests` holds
-which photos are kept and which are told as missing, `StripWorkerTests` the pause while another photo has the turn and that
-a caller's photo goes first, and `KeptGroupResourceTests` what one read gives. `StripWarmUpTests`, in
-`Frames/Strip/Warming/`, holds when the warm-up ends, and that its made-up picture passes the real painter.
-`FastPhotosSettingTests` holds each refusal by its own words, that the real camera passes only with both settings and its
-own sensors, and how long a watch's photos stay. `WatchAnswerTests`, in the integration tests' `Guards/`, has a reader on a
-real socket who doesn't take the photos: the next one is told to ask again, until the first leaves or 30 seconds are over.
+The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on,
+over MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock
+moving, a warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one
+sensor's five minutes a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through
+`WatchedRig`: a loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second
+owner and a camera that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works.
+`EyeConditionsTests` holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests`
+holds which photos are kept and which are told as missing, for an opening and for a failure, `StripWorkerTests` the
+pause while another photo has the turn and that a caller's photo goes first, and `KeptGroupResourceTests` what one read
+gives. `StripWarmUpTests`, in `Frames/Strip/Warming/`, holds when the warm-up ends, and that its made-up picture passes
+the real painter. `FastPhotosSettingTests` holds each refusal by its own words, that the real camera passes only with
+both settings and its own sensors, and how long a watch's photos stay. `WatchAnswerTests`, in the integration tests'
+`Guards/`, has a reader on a real socket who doesn't take the photos: the next one is told to ask again, until the first
+leaves or 30 seconds are over.
 
 `PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
 on for 3 seconds. The Eye's own look at how lit the scene is waits until that program has gone, and starts none of its

@@ -22,7 +22,7 @@ public sealed class LateTimerTests
     {
         var clock = new TimerlessClock();
         var camera = new OneProgram();
-        var held = new HeldCamera(camera, null!, _ => { }, (_, _) => { }, clock);
+        var held = new HeldCamera(camera, null!, _ => { }, (_, _) => { }, _ => { }, clock);
         var first = held.HoldOn(SteadyMoment.After(TimeSpan.FromSeconds(2), clock));
 
         clock.Seconds = 3;
@@ -39,7 +39,7 @@ public sealed class LateTimerTests
     public async Task AWordAfterTooLongASilence_ClosesIt()
     {
         var clock = new TimerlessClock();
-        var held = new HeldCamera(new OneProgram(), null!, _ => { }, (_, _) => { }, clock);
+        var held = new HeldCamera(new OneProgram(), null!, _ => { }, (_, _) => { }, _ => { }, clock);
         var until = SteadyMoment.After(TimeSpan.FromSeconds(60), clock);
         held.HoldOn(until);
 

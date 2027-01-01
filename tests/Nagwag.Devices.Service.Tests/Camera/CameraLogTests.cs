@@ -28,7 +28,8 @@ public sealed class CameraLogTests
             [CameraFinding.StaysOn] = LogLevel.Error,
             [CameraFinding.AnotherProgram] = LogLevel.Warning,
             [CameraFinding.CoolingPhotoTaken] = LogLevel.Information,
-            [CameraFinding.RoundBroke] = LogLevel.Warning
+            [CameraFinding.RoundBroke] = LogLevel.Warning,
+            [CameraFinding.Opened] = LogLevel.Information
         };
 
     /// <summary>Each cause of a failed still, with its own line and level.</summary>
@@ -137,6 +138,25 @@ public sealed class CameraLogTests
             """;
         Assert.That(lines.Select(line => line.Level), Is.EqualTo(new[] { LogLevel.Warning }));
         Assert.That(lines.Single().Text, Does.StartWith(words).And.Contains("the look broke"));
+    }
+
+    /// <summary>
+    /// An opening says when it began, and how long its first picture and its light took, or didn't come.
+    /// </summary>
+    [TestCase(1.784, 3.3, "Its first picture came after 1.78 s, and its light had settled after 3.30 s.")]
+    [TestCase(1.784, null, "Its first picture came after 1.78 s, and it closed before its light had settled.")]
+    [TestCase(null, null, "It closed before its first picture came.")]
+    public void AnOpening_IsToldWithItsTimes(double? first, double? settled, string rest)
+    {
+        var began = new DateTimeOffset(2027, 1, 1, 15, 4, 5, 250, TimeSpan.FromHours(2));
+        var opening = new CameraOpening(began, InSeconds(first), InSeconds(settled));
+
+        var lines = LinesOf(new CameraNote(DevicePart.CameraModule, CameraFinding.Opened) { Opening = opening });
+
+        Assert.That(lines.Select(line => line.Text.ReplaceLineEndings(" ")),
+            Is.EqualTo(new[] { $"The camera began to open at 2027-01-01T13:04:05.250Z. {rest}" }));
+
+        static TimeSpan? InSeconds(double? time) => time is { } seconds ? TimeSpan.FromSeconds(seconds) : null;
     }
 
     /// <summary>What the camera's program said follows the failed still's own words, on one clean line.</summary>

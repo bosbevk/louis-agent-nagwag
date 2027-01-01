@@ -27,7 +27,7 @@ public sealed class WrittenPictureTests
                 Is.EqualTo(TimeSpan.FromSeconds(1883.798268)));
             Assert.That(picture.SensorCelsius, Is.EqualTo(33));
             Assert.That(picture.HasLightSettled, Is.False, "the camera said that it was still looking");
-            Assert.That(picture.Light, Is.EqualTo(44945 * 2.0 * 1.000082).Within(0.001));
+            Assert.That(picture.Brightness, Is.EqualTo(0.089).Within(0.001), "an ordinary room is a dark grey");
         });
     }
 
@@ -52,15 +52,31 @@ public sealed class WrittenPictureTests
     public void TheLightHasSettled_OnlyWhenTheCameraSaysSo(string line, bool expected) =>
         Assert.That(Read($"SensorTimestamp=1\n{line}\n", new FakeTimeProvider()).HasLightSettled, Is.EqualTo(expected));
 
-    /// <summary>A light with one of its three numbers missing isn't known, and that never fails the picture.</summary>
+    /// <summary>
+    /// A real opening's black first pictures had the first numbers. The second are of the camera's own reference
+    /// picture.
+    /// </summary>
+    [TestCase(125, "881", "1.12", 0.0014)]
+    [TestCase(10672, "977", "1.12", 0.1316)]
+    public void ItsBrightness_IsWorkedOutFromItsLight(int exposure, string lux, string gain, double expected)
+    {
+        var picture = Read($"SensorTimestamp=1\nExposureTime={exposure}\nLux={lux}\nAnalogueGain={gain}\n\n",
+            new FakeTimeProvider());
+
+        Assert.That(picture.Brightness, Is.EqualTo(expected).Within(0.0001));
+    }
+
+    /// <summary>
+    /// A brightness with one of its three numbers missing isn't known, and that never fails the picture.
+    /// </summary>
     [TestCase("ExposureTime")]
     [TestCase("AnalogueGain")]
-    [TestCase("DigitalGain")]
-    public void ALightWithANumberMissing_IsNotKnown(string missing)
+    [TestCase("Lux")]
+    public void ABrightnessWithANumberMissing_IsNotKnown(string missing)
     {
         string text = Encoding.ASCII.GetString(MeasuredMetadata.Ordinary).Replace(missing, "Other");
 
-        Assert.That(Read(text, new FakeTimeProvider()).Light, Is.Null);
+        Assert.That(Read(text, new FakeTimeProvider()).Brightness, Is.Null);
     }
 
     /// <summary>A picture without a time that can be read fails, and still says how warm the camera was.</summary>

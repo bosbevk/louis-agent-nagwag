@@ -11,4 +11,8 @@ public sealed record CameraNote(
     DevicePart Part,
     CameraFinding Finding,
     CaptureFailedException? Failure = null,
-    DateTimeOffset? SensorTimeUtc = null);
+    DateTimeOffset? SensorTimeUtc = null)
+{
+    /// <summary>How an opening went; none for any other finding.</summary>
+    public CameraOpening? Opening { get; init; }
+}

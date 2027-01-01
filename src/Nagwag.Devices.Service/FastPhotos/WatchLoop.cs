@@ -122,6 +122,8 @@ internal sealed class WatchLoop(
         }
 
         var isByHeat = now.Reason is WatchReason.Heat or WatchReason.HeatUnread;
+        // Before it is let go, or nobody would hear of an opening that had just failed.
+        if (!isByHeat && camera.WhyNone is { } whyNone) held.NoteNone(whyNone);
         camera.LetGo(now.Reason is WatchReason.DeviceState ? LetGoWhy.State : LetGoWhy.Asked);
         held.End(isByHeat);
         if (now.State is WatchState.Slowed) slowed.TakeWhenDue(ticket);

@@ -31,10 +31,22 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     // When the newest photo kept was taken, or due if it came early, or none when the next is the first after a while.
     private DateTimeOffset? _lastTakenAt;
 
+    // Why the camera gave none when somebody last said so, or none since a photo came. A watch begins with an opening.
+    private GapReason? _whyNone;
+
+    // Whether the camera failed since the last telling, with no photo due yet to tell it by.
+    private bool _hasUntoldFailure;
+
     /// <summary>A watch may have the camera open, just now or still, so photos are due.</summary>
     public void Begin()
     {
-        lock (_gate) _toldUntil ??= clock.GetTimestamp();
+        lock (_gate)
+        {
+            if (_toldUntil is not null) return;
+
+            _toldUntil = clock.GetTimestamp();
+            (_whyNone, _hasUntoldFailure) = (GapReason.CameraOpening, false);
+        }
     }
 
     /// <summary>Takes one photo of the open camera, and keeps it if one is due and a watch is open.</summary>
@@ -48,8 +60,9 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
             if (_lastTakenAt is not null && passed < LeastApart) return;
 
             // As many as fit between the two, and this photo is the last of them itself.
-            photos.NoteMissing(Math.Max(0, CountDue(passed + Pace / 2) - 1), GapReason.CameraFailed);
+            photos.NoteMissing(Math.Max(0, CountDue(passed + Pace / 2) - 1), _whyNone ?? GapReason.CameraFailed);
             photos.Keep(frame);
+            (_whyNone, _hasUntoldFailure) = (null, false);
 
             // After one that came early the next is due no sooner, or a fast camera would have more of them kept.
             var early = _lastTakenAt is not null && passed < Pace ? Pace - passed : TimeSpan.Zero;
@@ -61,12 +74,19 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     /// <summary>Tells the photos that were due until now as missing for this reason, the camera giving none.</summary>
     public void NoteNone(GapReason reason)
     {
-        lock (_gate) TellMissing(reason);
+        lock (_gate)
+        {
+            if (_toldUntil is null) return;
+
+            var hasJustFailed = reason is GapReason.CameraFailed && _whyNone != reason;
+            _whyNone = reason;
+            _hasUntoldFailure = TellMissing(reason) == 0 && (hasJustFailed || _hasUntoldFailure);
+        }
     }
 
     /// <summary>
     /// The watch may not have the camera open any more. What was due until now is told as missing, and an end by the
-    /// heat always as at least one, so whoever reads the photos hears of it.
+    /// heat or after a failure nobody was told of always as at least one, so whoever reads the photos hears of it.
     /// </summary>
     public void End(bool isByHeat)
     {
@@ -74,8 +94,8 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
         {
             if (_toldUntil is null) return;
 
-            var reason = isByHeat ? GapReason.Heat : GapReason.CameraFailed;
-            if (TellMissing(reason) == 0 && isByHeat) photos.NoteMissing(1, reason);
+            var reason = isByHeat ? GapReason.Heat : _whyNone ?? GapReason.CameraFailed;
+            if (TellMissing(reason) == 0 && (isByHeat || _hasUntoldFailure)) photos.NoteMissing(1, reason);
             _toldUntil = null;
             _lastTakenAt = null;
         }

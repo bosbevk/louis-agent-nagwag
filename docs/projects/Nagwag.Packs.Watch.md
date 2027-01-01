@@ -934,7 +934,8 @@ loss nobody can count, as after a restart of the Eye, has the number 0 and says 
 `WatchPack.PhotoCount` reads the count of the whole chat at any moment, from any thread and without waiting: how many the
 Eye took for the watch, how many of them were lost, the last reason, and whether more may be missing that nobody could
 count. A photo on the disk isn't lost, also when no model read it. What came after quiet, what the camera didn't give
-while it was still opening, and photos you asked for are in neither number. `NotLooked` beside them is how many are kept
+while it was still opening, also within a movement, and photos you asked for are in neither number. An opening that failed
+lost what it owed. `NotLooked` beside them is how many are kept
 that no look was given: those of packets that were let go and those that made way for newer ones while packets waited.
 `UnreadPhotos` counts each once, also when it is in two packets, and takes one out again when a look is given it after all.
 
@@ -1134,6 +1135,12 @@ once instead that they wear something else now, and that it may be somebody else
 
 A packet's photo counts here too. When one between two looks shows nobody, `VisitVerdicts` remembers that until the next
 look, and whoever then wears plainly another top is somebody new. Whoever wears the same again is no doubt for that.
+
+The first photos of a camera that has just opened may have wrong colours, and the Eye marks them, `IsLightUnsettled`. They
+are looked at like any other, and you hear at once who is there. But nobody is doubted, told of in other clothes or
+given up for somebody else by one. Whoever is first seen in such a photo is known by their looks in the next clear one
+in settled light, and until then their clothes don't go along with the list. Somebody who comes after man 1 has gone, and
+doesn't look like him in it, waits without a number for that next photo.
 
 When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
 wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
@@ -2276,7 +2283,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
 | `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
-| `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
+| `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `IsLightUnsettled`, whether its colours may be wrong; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
 | `Photos/JpegHead.cs` | How many rows a JPEG says it has, by `FindHeight`, or none, as Nagwag.Pictures reads its size |
@@ -2701,7 +2708,9 @@ holds that no line takes somebody for gone after one look without them, and that
 `ListedAnimalTests`, beside `GonePeopleTests`, holds that an animal put among the people gets no number.
 `VisitDoubtTests` there holds what a doubt says, that whoever one look missed is still held against their clear looks,
 and that a doubted look never counts as one without them, and `StillTheSameTests`, in `Doubts/`, that nobody is doubted
-who is still there in the same clothes. `FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you
+who is still there in the same clothes.
+`UnsettledLightTests`, beside it, holds that nobody is for a photo taken before the light had settled.
+`FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you
 want to see its photo. `LookSizeTests`, beside `WalkingTests`, holds which looks are small and which are at full size,
 and the one more look for whoever is missed. `LooksBesideTests`, in `Movements/Waking/Taking/`, holds that photos go on
 coming while a model reads or answers, that whoever comes meanwhile is told of at once, that such a look is counted with

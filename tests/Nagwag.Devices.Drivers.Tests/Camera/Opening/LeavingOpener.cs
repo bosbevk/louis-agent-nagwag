@@ -39,6 +39,6 @@ internal sealed class LeavingOpener(FedCameraHardware camera, CancellationTokenS
         var notes = new CameraNotes(bench.Journal, bench.Clock);
         var search = new AnotherProgramSearch(camera, bench.Heat, state, notes);
         var taker = new StillTaker(camera, bench.Heat, state, notes, search, CancellationToken.None);
-        return new CameraHolding(this, taker, state, new PictureStamps(state, notes.Write), bench.Clock);
+        return new CameraHolding(this, taker, state, new PictureStamps(state, notes.Write), notes, bench.Clock);
     }
 }

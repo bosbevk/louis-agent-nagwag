@@ -6,6 +6,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
+using Nagwag.Devices.Drivers.Camera.Notes;
 
 namespace Nagwag.Devices.Drivers.Camera.Holding;
 
@@ -24,6 +25,7 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
     private readonly IOpensForAHolder _camera;
     private readonly PictureStamps _stamps;
     private readonly Action<CaptureFailedException> _keepFailure;
+    private readonly OpeningTimes _times;
     private readonly TimeProvider _clock;
     private readonly ITimer _silence;
 
@@ -34,12 +36,14 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
     private SteadyMoment? _closesAt;
 
     /// <summary>
-    /// A hold that isn't open yet. It tells of a camera that wouldn't close, and of its own end once that has come.
+    /// A hold that isn't open yet. It tells of a camera that wouldn't close, of how its opening went, and of its own
+    /// end once that has come.
     /// </summary>
     public HeldCamera(IOpensForAHolder camera, PictureStamps stamps, Action<CaptureFailedException> keepFailure,
-        Action<HeldCamera, OpenCameraEnd> hearTheEnd, TimeProvider clock)
+        Action<HeldCamera, OpenCameraEnd> hearTheEnd, Action<CameraOpening> tellItsOpening, TimeProvider clock)
     {
         (_camera, _stamps, _keepFailure, _clock) = (camera, stamps, keepFailure, clock);
+        _times = new OpeningTimes(tellItsOpening, clock);
         _silence = clock.CreateTimer(_ => _ = LetGoInSilenceAsync(), null, Timeout.InfiniteTimeSpan,
             Timeout.InfiniteTimeSpan);
         Ended = SeeTheEndAsync(hearTheEnd);
@@ -87,7 +91,14 @@ internal sealed class HeldCamera : IOpenCamera, IPictureHolder
         CloseAsync(why is LetGoWhy.State ? OpenCameraEndedBy.State : OpenCameraEndedBy.Asked);
 
     /// <summary>Keeps the picture for its owner, in place of the oldest when too many wait already.</summary>
-    public void Take(CameraStill still) => _waiting.Writer.TryWrite(still);
+    public void Take(CameraStill still)
+    {
+        _waiting.Writer.TryWrite(still);
+        _times.Take(still);
+    }
+
+    /// <summary>Tells how its opening went, unless that was told already.</summary>
+    public void TellItsOpening() => _times.End();
 
     /// <summary>Hears that the camera's program is gone or can't be ended.</summary>
     public void HearTheEnd(CaptureFailedException? failure, PartReason? heat)

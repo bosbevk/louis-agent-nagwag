@@ -23,6 +23,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
     public PersonLooks? Looks { get; init; }
 
+    /// <summary>Whether the camera hadn't settled on the light, so their colours may be wrong.</summary>
+    public bool IsLightUnsettled { get; init; }
+
     /// <summary>Their hair, what is on their face and how old they look.</summary>
     public PersonDetails Details { get; init; } = PersonDetails.NotSeen;
 
@@ -44,6 +47,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>Whether it is a vehicle that came where none was before.</summary>
     public bool HasCome { get; init; }
 
+    /// <summary>The looks that others may be held against; none in a light that hadn't settled.</summary>
+    public PersonLooks? SureLooks => IsLightUnsettled ? null : Looks;
+
     /// <summary>Which third of the picture the middle of this place is in.</summary>
     public static StorySpot SpotOf(ViewArea area) => (area.Left + (area.Width / 2)) switch
     {
@@ -53,10 +59,13 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     };
 
     /// <summary>How a person was.</summary>
-    public static Sighting SightingOf(StoryPerson person) =>
+    /// <param name="person">What the reader said of them.</param>
+    /// <param name="isLightUnsettled">Whether the camera hadn't settled on the light.</param>
+    public static Sighting SightingOf(StoryPerson person, bool isLightUnsettled = false) =>
         new(person.Spot, person.Area, person.Posture, person.Does, person.Holds)
         {
             Looks = person.Seen.Looks,
+            IsLightUnsettled = isLightUnsettled,
             Details = person.Details,
             HoldsAtFirst = person.HoldsAtFirst,
             IsInABox = person.IsInABox
