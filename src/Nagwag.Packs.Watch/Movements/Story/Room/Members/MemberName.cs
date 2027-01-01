@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Messages.People.Holes;
 using Nagwag.Packs.Watch.Messages.Room;
 using Nagwag.Packs.Watch.Messages.Room.Holes;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
@@ -29,6 +30,12 @@ internal sealed record MemberName(string What, int Which, bool IsPerson)
     /// <summary>What a model may put before a name.</summary>
     private static readonly string[] Articles = ["a ", "an ", "the "];
 
+    /// <summary>What an animal or a thing is, with its colour where that is known: "white vehicle".</summary>
+    public string InColour { get; private init; } = What;
+
+    /// <summary>Whether neither its name nor its colour tells it from one that was there before it.</summary>
+    public bool IsLikeAnother { get; private init; }
+
     /// <summary>Whether nobody else of the visit has this name, as more than one may be "a man".</summary>
     public bool IsTheirsAlone => !IsPerson || Which != NoNumber;
 
@@ -40,9 +47,19 @@ internal sealed record MemberName(string What, int Which, bool IsPerson)
     public static MemberName NameOf(StoryOther other, IEnumerable<MemberName> taken)
     {
         var what = WhatOf(other);
-        var last = taken.Where(name => !name.IsPerson && name.What == what).Select(name => name.Which);
-        return new MemberName(what, last.DefaultIfEmpty(0).Max() + 1, IsPerson: false);
+        List<MemberName> alike = [.. taken.Where(name => !name.IsPerson && name.What == what)];
+        var inColour = AddColour(what, other.Colour);
+        return new MemberName(what, alike.Select(name => name.Which).DefaultIfEmpty(0).Max() + 1, IsPerson: false)
+        {
+            InColour = inColour,
+            IsLikeAnother = alike.Exists(name => name.InColour == inColour || inColour == what)
+        };
     }
+
+    private static string AddColour(string what, ClothingColour colour) =>
+        colour is ClothingColour.CannotTell || what.Split(' ').Contains(colour.Wire())
+            ? what
+            : $"{colour.Wire()} {what}";
 
     /// <summary>The name as it is said.</summary>
     public string Tell()

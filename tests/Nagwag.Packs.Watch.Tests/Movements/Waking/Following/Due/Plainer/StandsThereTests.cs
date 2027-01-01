@@ -38,7 +38,6 @@ public sealed class StandsThereTests
     [TestCase("The street light is flashing on the right.")]
     [TestCase("A tree stands in flames.")]
     [TestCase("A ladder stands by the wall.")]
-    [TestCase("The fence is gone.")]
     public void AllElse_Stays(string words) => Assert.That(Keep(words, "stands open"), Is.EqualTo(words));
 
     /// <summary>A gate that was shut a look ago and is open now is told, and not that it is visible.</summary>

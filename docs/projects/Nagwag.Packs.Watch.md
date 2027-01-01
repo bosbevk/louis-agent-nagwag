@@ -1242,13 +1242,15 @@ not "on the right side of the frame". And a gate, a door or a fence is only said
 seen at work on it, or when it was read the other way round before in the visit. A small model writes "gate is open" of
 every photo, so a gate that was open all along isn't told, and stands in the event's readings. That one is broken or
 moved also counts when the Looking agent says it of that very thing and said nothing else of it in the visit. That a
-fence, a street light or another fixed thing stands or can be seen somewhere is never news, so `StandsThere` takes it
-out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
+fence, a street light or another fixed thing stands there, is still in place or is gone from view is never news, so
+`StandsThere` takes it out. `NothingDone` takes out what somebody is not doing, as in "they are not seen trying the
+fence", but not that they stopped doing it. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
 car "moved" only when it is read as driving or its boxes in two photos lie apart. What is said of a car stays while the
 program tells of one that came or went, but for that it stands parked when the program said so of the same look.
 `DrivenOn` takes out what the AI makes of a car that was on the move and isn't in the photo any more, as in "a grey
 sedan was seen driving through the fence". You read once that it is gone, in the program's words or as the AI's "I don't
-see the car any more." A sentence that names a person too stays.
+see the car any more." A sentence that names a person too stays. `GoneCars` takes out that a car is gone when that was
+told or when the look before still had it. A parked car that two looks missed may have been taken, so that stays, once.
 `LikeItself` takes out that something "looks like" what it was just called, or is called so twice.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
@@ -1372,7 +1374,8 @@ words, the close-up is read before it, and so it is in every later look.
 form goes in with the time its picture was taken. People get their number from `PeopleInThisChat`, as everywhere, so
 there is one place that knows who somebody is. Animals and things are matched here by the same idea: a doubt keeps the
 one it was. So a cat that one look calls a dog is still the cat. Of a kind, the first is "the cat" and the next
-"cat 2". A thing is known by what it is called, so a cup never turns into a book.
+"cat 2". A thing is known by what it is called, so a cup never turns into a book. Nobody reads such a number: to a
+person the second car is "the white car", and "a car" when nothing tells it from the first.
 
 A doubt says why. Each person is remembered by how they last clearly looked, part by part, since a poor look says
 nothing of them. When a doubted look clearly differs from that in the clothes, the hat or the shoes, you read it at
@@ -1439,6 +1442,14 @@ whatever the sensors say. Only a vehicle that was on the move is gone after one,
 in that photo either: what drives past is seldom there for a second look. The memory says "has left" only when the last
 picture of them showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or
 can't tell how many people there are takes nobody away. One that counts two people and lists one takes no person away.
+
+A reading may take seconds, and the next visitor may be there by then. So `WhoWent` doesn't wait for one: once RF-DETR
+clearly has nobody in two photos after the last with somebody in it, everybody is gone, and you read it at once, under
+the movement that was theirs. Something too faint for a box starts that count again. It only holds when RF-DETR had a
+box for each person in the last look, so somebody whom only a model saw never goes this way, and neither does one of
+two while the other stays. An answer about an older photo that comes after it is dropped, or they would be back. It
+counts all the same when it has a new warning or more people. While a turn's own photo is being read nothing is told
+between, so there you read it right after that. `GoneSoonerTests` holds this.
 
 Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
 once, with "I can't tell yet if I've seen them before." While they wait, whoever they may be isn't gone. When the next
@@ -2429,7 +2440,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
-| `Reading/Turns/` | `FirstInLine`, which marks all that a movement's first look asks, so a model that answers one question at a time takes it before a packet, a later look or the AI's words |
+| `Reading/Turns/` | `FirstInLine`, which marks all that a movement's first look asks, so a model that answers one question at a time takes it before a packet or a later look; and `ReadingTime`, the time one reading has, which stands still while it waits for a place at the model |
 | `Movements/Story/LookSizes.cs` | Which looks of a visit are read from a smaller copy, and which at full size |
 | `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
@@ -2559,7 +2570,9 @@ set nothing, and the bench's command line makes settings of all but the Eye's 11
 What reads a photo reads no settings here either. Whether a photo may go to a model is the program's to know, and so are
 the limits it is read within, which the program hands to the pack as one `ReadingLimits`. The bench's settings for both are
 on [its page](Nagwag.Bench.Cli.md#configuration). `ReadingLimits.Default` is what a program gets when a person set nothing.
-The model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+The model has 20 seconds for one picture and 30 for several. On a model that is asked in turn, they count from when it
+begins on the picture, so a photo isn't lost to waiting. The wait has a minute of its own, after which the reading is
+given up as too slow. A picture may be 7 MiB and all of them together 20 MiB, and an
 answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
 and what comes after 18 lines or 300 letters is left out, since a model counts letters badly. Beside each of these numbers
 `ReadingLimits` keeps the range a person may set it in, and the program that reads the setting holds it to that range.

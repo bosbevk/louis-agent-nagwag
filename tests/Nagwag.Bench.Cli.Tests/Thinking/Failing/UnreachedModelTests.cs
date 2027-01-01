@@ -36,6 +36,9 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
 
     private int _asked;
 
+    /// <summary>How often the program heard that the person got no answer.</summary>
+    private int _unreached;
+
     /// <summary>Which model the last piece of an answer says it is of.</summary>
     private string? _model;
 
@@ -51,7 +54,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
 
         var said = await AskAsync(Chat, isWatching: isWatching);
 
-        Assert.That(said, Is.EqualTo(expected));
+        Assert.That((said, _unreached), Is.EqualTo((expected, 1)));
         // A warning would stand in the chat too, as would the framework's about a model with no name.
         Assert.That(_log.Single(), Does.StartWith("Information: the chat got no answer").And
             .Contain("(IOException, HttpRequestException)").And.Not.Contain("10.0.0.1"));
@@ -95,7 +98,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
         Assert.That(asking.IsCompleted, Is.False);
 
         _clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.That(await asking.WaitAsync(Patience), Is.EqualTo("Good evening."));
+        Assert.That((await asking.WaitAsync(Patience), _unreached), Is.EqualTo(("Good evening.", 0)));
     }
 
     /// <summary>A busy moment is asked again first, and the sentence comes only once that failed too.</summary>
@@ -107,6 +110,20 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
         _answers = [.. Enumerable.Repeat(Break(refused), busy).Select(Always), Always(SayAsync("Good evening."))];
 
         Assert.That((await AskAsync(Chat), _asked), Is.EqualTo((expected, 2)));
+    }
+
+    /// <summary>A chat that no longer fits in the model is told as that, at once and with the way out.</summary>
+    [Test]
+    public async Task AChatThatGotTooLong_IsToldWithTheWayOut()
+    {
+        // As llama's server says it.
+        var refused = new HttpRequestException("request (16507 tokens) exceeds the available context size", null,
+            HttpStatusCode.BadRequest);
+        _answers = [_ => Break(refused)];
+
+        Assert.That(await AskAsync(Chat, isWatching: true),
+            Is.EqualTo("This chat got too long for my AI. Close me and start me again for a new chat."));
+        Assert.That(_asked, Is.EqualTo(1));
     }
 
     /// <summary>A person who stops the answer, and a limit that money sets, are told of as before.</summary>
@@ -198,6 +215,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
             FindLog = () => this,
             Clock = _clock,
             IsWatching = () => isWatching,
+            WhenUnreached = () => _unreached++,
             IsMeasured = isMeasured
         };
         var client = provider.Create(new LlmOptions { Model = "any", MaxRetries = 1 });

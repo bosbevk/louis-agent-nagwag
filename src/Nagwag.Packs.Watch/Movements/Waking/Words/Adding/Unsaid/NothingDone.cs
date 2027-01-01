@@ -35,7 +35,7 @@ internal static partial class NothingDone
     /// <summary>These words without such parts.</summary>
     public static string TakeOut(string words)
     {
-        var told = new[] { NoTry, ShowsNoTry, NotSeen, NoNeed }
+        var told = new[] { NoTry, NotDoing, ShowsNoTry, NotSeen, NoNeed }
             .Aggregate(words, (left, part) => part.Replace(left, ""));
         // Nothing but the end of a sentence is left where all of it went.
         return Left.Replace(told, "").Trim();
@@ -51,6 +51,21 @@ internal static partial class NothingDone
         (?:\s+(?:now|here|there|else|unusual|suspicious|with\s+(?:it|them)))*{{Ends}}
         """, Options)]
     private static partial Regex NoTry { get; }
+
+    /// <summary>
+    /// "They are not seen trying the fence", and not "they are not trying the gate any more" or "he is not moving".
+    /// </summary>
+    [GeneratedRegex($$"""
+        {{Begins}}(?:(?:man|woman|child|person)\s+\d{1,3}|somebody|nobody|no\s+one|he|she|they|
+           the\s+(?:man|woman|child|person|one)(?:\s+in\s+[^,.;!?]*?)?)\s+
+        (?:(?:(?:is|are|was|were)(?:\s+not|n['’]t)|(?:has|have)(?:\s+not|n['’]t)\s+been)
+              (?:\s+(?:yet|currently|visibly|clearly|actively|seen|shown|noticed|to\s+be))*\s+
+              (?:trying|attempting|doing|climbing|opening|touching|entering|forcing|breaking|interacting) |
+           (?:does|do|did)(?:\s+not|n['’]t)\s+(?:try|attempt|climb|open|touch|enter|force|break|interact))\b
+        (?:(?!\bany\s*more\b|\bany\s+longer\b|\b(?:and|but|while)\b)[^,.;!?])*{{Ends}}
+        (?!\s*,?\s*but\b)
+        """, Options)]
+    private static partial Regex NotDoing { get; }
 
     /// <summary>"Nothing shows them trying the gate", and not "nothing stands at the gate".</summary>
     [GeneratedRegex($$"""

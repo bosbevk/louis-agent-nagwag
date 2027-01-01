@@ -173,11 +173,13 @@ try
         (models.Looking.Name, models.Manager.Name), TimeProvider.System);
     await using var finder = PersonFinder.For(builder);
 
+    // Whether every question so far got an answer, which a script that asks a single one goes by.
+    var isAnswered = true;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
         picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes, spotter: finder.Fitted,
         canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record,
-        keeper: kept);
+        keeper: kept, whenUnreached: () => isAnswered = false);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -240,7 +242,7 @@ try
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
     // Gone before any last words, which the screen gets past the chat.
     await bar.DisposeAsync();
-    if (!lines.HasEnded) return 0;
+    if (!lines.HasEnded) return isAnswered || !SingleQuestion.IsIn(args) ? 0 : 1;
 
     // An Eye that could be read at the opening had its last line in the chat already.
     return Stop(opening.Health is null

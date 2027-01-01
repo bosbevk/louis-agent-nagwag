@@ -10,9 +10,9 @@ using static Nagwag.Devices.Service.IntegrationTests.BenchCli.Thinking.IconProgr
 namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Awake.Lanes;
 
 /// <summary>
-/// The Manager's two lanes in the real program: one for what the person types and one for what the watch wakes. With
-/// Haiku as the Manager neither waits for the other. Gemma on this computer is asked one thing at a time, so there the
-/// second waits for the first and then comes.
+/// The Manager's two lanes in the real program: one for what the person types and one for what the watch wakes. Neither
+/// waits for the other, but where Gemma on this computer does both jobs: there they take turns, and no photo waits for
+/// either.
 /// </summary>
 [Category("Integration")]
 [NonParallelizable]
@@ -21,7 +21,7 @@ public class LanesOfTheProgramTests
     /// <summary>The main setup, with Haiku as the Manager and Gemma that looks.</summary>
     private const string HaikuManages = "haiku-gemma.json";
 
-    /// <summary>Gemma as both, so photos wait in the same line.</summary>
+    /// <summary>Gemma as both, with one place for the photos and one for the Manager.</summary>
     private const string GemmaDoesBoth = "gemma-gemma.json";
 
     /// <summary>Gemma as the Manager and Haiku that looks.</summary>
@@ -34,13 +34,14 @@ public class LanesOfTheProgramTests
     private static readonly TimeSpan AWhile = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// With Haiku as the Manager, somebody who comes while a typed question's answer is on its way is looked at, and
-    /// the Manager is woken for them beside that answer.
+    /// Somebody who comes while a typed question's answer is on its way is looked at, and the Manager is woken for them
+    /// beside that answer.
     /// </summary>
-    [Test]
-    public async Task HaikuManages_TheWakeDoesNotWaitForATypedAnswer()
+    [TestCase(HaikuManages)]
+    [TestCase(GemmaManages)]
+    public async Task TheWakeDoesNotWaitForATypedAnswer(string icon)
     {
-        await using var stage = await Stage.StartAsync(HaikuManages, IsTyped);
+        await using var stage = await Stage.StartAsync(icon, IsTyped);
 
         var written = await stage.RunAsync(async typing =>
         {
@@ -55,13 +56,13 @@ public class LanesOfTheProgramTests
     }
 
     /// <summary>
-    /// With Gemma as the Manager the wake waits for the typed answer and comes after it. Haiku reads the photo
-    /// meanwhile, and the program tells who is there without waiting for either.
+    /// With Gemma as both, the photo is read and told of while the typed answer is on its way. The wake waits for that
+    /// answer and comes after it.
     /// </summary>
     [Test]
-    public async Task GemmaManages_TheWakeComesAfterATypedAnswer_AndThePhotoIsReadAndToldMeanwhile()
+    public async Task GemmaDoesBoth_ThePhotoIsReadAndToldDuringATypedAnswer_AndTheWakeComesAfterIt()
     {
-        await using var stage = await Stage.StartAsync(GemmaManages, IsTyped);
+        await using var stage = await Stage.StartAsync(GemmaDoesBoth, IsTyped);
         var wokenMeanwhile = true;
 
         var written = await stage.RunAsync(async typing =>
@@ -76,49 +77,16 @@ public class LanesOfTheProgramTests
             await stage.UntilAskedAsync(IsWoken, "The wake after the answer");
         });
 
-        Assert.That(wokenMeanwhile, Is.False, "Gemma is asked one thing at a time");
+        Assert.That(wokenMeanwhile, Is.False, "the Manager has one place");
         Assert.That(written, Does.Contain(ManOneIsThere));
     }
 
-    /// <summary>
-    /// With Gemma as both, the photo and the wake wait for the typed answer and come after it in that order, and the
-    /// person is told of who came.
-    /// </summary>
-    [Test]
-    public async Task GemmaDoesBoth_ThePhotoAndThenTheWakeComeAfterATypedAnswer()
+    /// <summary>A typed question is answered while the woken Manager hangs, and leaving ends both.</summary>
+    [TestCase(HaikuManages)]
+    [TestCase(GemmaManages)]
+    public async Task ATypedQuestionDoesNotWaitForAWokenTurn_AndLeavingEndsBoth(string icon)
     {
-        await using var stage = await Stage.StartAsync(GemmaDoesBoth, IsTyped);
-        var (before, meanwhile) = (0, 0);
-
-        var written = await stage.RunAsync(async typing =>
-        {
-            await AskAsync(typing);
-            await stage.UntilAskedAsync(IsTyped, "The question at the Manager");
-            before = stage.Gemma.Bodies.Count;
-            await stage.SomebodyComesAsync();
-            await stage.UntilLoggedAsync("The Eye noticed something");
-            await Task.Delay(AWhile);
-            meanwhile = stage.Gemma.Bodies.Count;
-            stage.Release();
-            await stage.UntilAskedAsync(IsWoken, "The wake after the answer");
-        });
-
-        var after = stage.Gemma.Bodies.Skip(before).ToList();
-        Assert.Multiple(() =>
-        {
-            Assert.That(meanwhile, Is.EqualTo(before), "Gemma is asked one thing at a time");
-            Assert.That(after.FindIndex(IsWoken), Is.GreaterThan(0), "the photo was read before the wake");
-            Assert.That(written, Does.Contain(ManOneIsThere));
-        });
-    }
-
-    /// <summary>
-    /// With Haiku as the Manager a typed question is answered while the woken Manager hangs, and leaving ends both.
-    /// </summary>
-    [Test]
-    public async Task HaikuManages_ATypedQuestionDoesNotWaitForAWokenTurn_AndLeavingEndsBoth()
-    {
-        await using var stage = await Stage.StartAsync(HaikuManages, IsWoken);
+        await using var stage = await Stage.StartAsync(icon, IsWoken);
         var left = 0L;
 
         await stage.RunAsync(async typing =>
@@ -134,12 +102,11 @@ public class LanesOfTheProgramTests
         Assert.That(Stopwatch.GetElapsedTime(left), Is.LessThan(TimeSpan.FromSeconds(10)));
     }
 
-    /// <summary>With Gemma as the Manager a typed question waits for the woken turn, and is asked after it.</summary>
-    [TestCase(GemmaDoesBoth)]
-    [TestCase(GemmaManages)]
-    public async Task GemmaManages_ATypedQuestionComesAfterAWokenTurn(string icon)
+    /// <summary>With Gemma as both a typed question waits for the woken turn, and is asked after it.</summary>
+    [Test]
+    public async Task GemmaDoesBoth_ATypedQuestionComesAfterAWokenTurn()
     {
-        await using var stage = await Stage.StartAsync(icon, IsWoken);
+        await using var stage = await Stage.StartAsync(GemmaDoesBoth, IsWoken);
         var askedMeanwhile = true;
 
         await stage.RunAsync(async typing =>
@@ -153,15 +120,14 @@ public class LanesOfTheProgramTests
             await stage.UntilAskedAsync(IsTyped, "The question after the woken turn");
         });
 
-        Assert.That(askedMeanwhile, Is.False, "Gemma is asked one thing at a time");
+        Assert.That(askedMeanwhile, Is.False, "the Manager has one place");
     }
 
-    /// <summary>With Gemma as the Manager, leaving ends a woken turn that hangs, and doesn't wait for it.</summary>
-    [TestCase(GemmaDoesBoth)]
-    [TestCase(GemmaManages)]
-    public async Task GemmaManages_LeavingEndsAWokenTurnThatHangs(string icon)
+    /// <summary>With Gemma as both, leaving ends a woken turn that hangs, and doesn't wait for it.</summary>
+    [Test]
+    public async Task GemmaDoesBoth_LeavingEndsAWokenTurnThatHangs()
     {
-        await using var stage = await Stage.StartAsync(icon, IsWoken);
+        await using var stage = await Stage.StartAsync(GemmaDoesBoth, IsWoken);
         var left = 0L;
 
         await stage.RunAsync(async typing =>
@@ -175,15 +141,15 @@ public class LanesOfTheProgramTests
         Assert.That(Stopwatch.GetElapsedTime(left), Is.LessThan(TimeSpan.FromSeconds(10)));
     }
 
-    /// <summary>
-    /// While the woken Manager hangs, a Looking agent with a model of its own goes on reading the photos that come.
-    /// </summary>
+    /// <summary>While the woken Manager hangs, the Looking agent goes on reading the photos that come.</summary>
     [TestCase(HaikuManages)]
     [TestCase(GemmaManages)]
+    [TestCase(GemmaDoesBoth)]
     public async Task WhileTheWokenManagerHangs_TheNextPhotosAreRead(string icon)
     {
         await using var stage = await Stage.StartAsync(icon, IsWoken, hasFastPhotos: true);
-        var (manager, looking) = icon == HaikuManages ? (stage.Haiku, stage.Gemma) : (stage.Gemma, stage.Haiku);
+        var manager = icon == HaikuManages ? stage.Haiku : stage.Gemma;
+        var looking = icon == GemmaManages ? stage.Haiku : stage.Gemma;
 
         await stage.RunAsync(async typing =>
         {

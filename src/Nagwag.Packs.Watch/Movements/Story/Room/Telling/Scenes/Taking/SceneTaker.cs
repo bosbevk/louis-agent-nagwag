@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
@@ -130,7 +131,8 @@ internal sealed class SceneTaker
 
     private SceneNames MakeNames(IReadOnlyList<RoomMember> members) => new(
     [
-        .. members.Select(one => new SceneName(_known[one].Tell(), one.Name.Tell(), one.Name.IsTheirsAlone)),
+        .. members.Select(one => new SceneName(_known[one].Tell(), OtherWords.Call(one.Name),
+            one.Name is { IsTheirsAlone: true, IsLikeAnother: false })),
         .. _unlisted.ListNames()
     ]);
 }

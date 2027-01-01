@@ -52,6 +52,8 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <summary>The turn's own look; none before it.</summary>
     private FollowedLook? _own;
 
+    private readonly WhoWent _went = new(parts, new SeenNow(visit, teller));
+    private readonly SeenNow _seen = new(visit, teller);
     private int _quietChanges;
     private bool _owesWords;
 
@@ -98,9 +100,22 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
         var way = TakeWays(turn.Story);
         var look = TakePackets(turn.Story, turn.MovementAt);
         HasNews |= look is { HasNews: true };
-        look = TakeWays(turn.Story) ?? look ?? way;
-        if (look is not null) turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+        var went = _went.Take(turn, Standing);
+        if (went is not null) _last = _newest = went;
+        look = TakeWays(turn.Story) ?? went ?? look ?? way;
+        if (look is null) return;
+
+        var steps = turn.TellerOf(look);
+        steps.TellDue(turn.MovementAt, turn.Moved);
+        // Words of the AI's about them are about before by now.
+        if (went is not null) (HasNews, HasTold) = (true, HasTold || steps.HasTold);
     }
+
+    /// <summary>Whether the person finder shows by now that whoever the last look had is gone.</summary>
+    public bool SeesThemGone(StoryLook story) => WhoWent.IsSeen(story, _last);
+
+    /// <summary>The last look, unless the person asked for quiet since.</summary>
+    private FollowedLook? Standing => quiet.IsNow || quiet.Changes != _quietChanges ? null : _last;
 
     /// <summary>
     /// The last look with what is new of which way somebody went; none when nothing is. The boxes say that alone, so no
@@ -108,8 +123,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// </summary>
     public FollowedLook? TakeWays(StoryLook story)
     {
-        if (quiet.IsNow || quiet.Changes != _quietChanges || _last is not { } last) return null;
-        if (story.Judge is not { } judge) return null;
+        if (Standing is not { } last || story.Judge is not { } judge) return null;
 
         var untold = story.Room.Ways.Take(judge.FindWays(), clock.GetUtcNow() - OldestWalk);
         return untold is null ? null : _last = last with { InRoom = last.InRoom with { Untold = untold } };
@@ -247,7 +261,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     {
         await TellAsync(turn);
         TellPackets(turn);
-        if (_newest is { } newest && quiet.Changes == _quietChanges) NoteSeen(newest);
+        if (_newest is { } newest && quiet.Changes == _quietChanges) _seen.Note(newest);
     }
 
     private bool SensorsNotice => teller.Signs.Sensors is SensorsNow.Notices;
@@ -279,6 +293,9 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
             if (quiet.Changes != _quietChanges) return null;
 
             TellPackets(turn);
+            // They went while it was read, and it may not bring them back.
+            if (_went.IsOnlyOfThem(turn.Story, asked)) return TimeSpan.Zero;
+
             var look = turn.Story.Take(asked, teller.Signs.Sensors is SensorsNow.Nothing);
             _last = _newest = look;
             parts.Log.WriteLook(turn.MovementAt, look);
@@ -288,7 +305,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
             steps.TellDue(turn.MovementAt, turn.Moved);
             HasTold |= steps.HasTold;
             teller.Maybe.TellDue();
-            NoteSeen(look);
+            _seen.Note(look);
             return TimeSpan.Zero;
         }
         catch (Exception fault)
@@ -300,17 +317,5 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
             parts.Log.WriteFault(turn.MovementAt, fault);
             return fault is ReadingFailedException { Why: ReadingFailure.NoCredit } ? null : WakeLimits.AfterAFailure;
         }
-    }
-
-    /// <summary>What this photo shows is how it is now, for the short lines and for who comes next.</summary>
-    private void NoteSeen(FollowedLook look)
-    {
-        visit.NotePhoto();
-        visit.NoteSeen(look.Seen.Reading!.People);
-        teller.Signs.NoteLooked(look.Seen with
-        {
-            MissesSomebody = look.InRoom.MissesSomebody,
-            IsEmptyToTheFinder = look.IsEmptyToTheFinder
-        });
     }
 }
