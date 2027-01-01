@@ -658,8 +658,8 @@ and one that drove in and then parks is news once more. One that is gone or back
 
 A car that only stands there is news when it came. `VehiclesBefore` holds the finder's boxes of each look against those of
 the look before, which may be of the visit before, so a car in a visit's very first photo counts too. One where no box
-was, and that the finder is sure of by a score of 0.5 or more, has come: you read "A silver sedan is standing in the
-middle. Want to see it?" once. A box in the same place is the same parked car, also when the finder has only a part of it,
+was, and that the finder is sure of by a score of 0.5 or more, has come: you read "A silver sedan is in the middle.
+Want to see it?" once. A box in the same place is the same parked car, also when the finder has only a part of it,
 and you don't hear of it. Neither do you of a fainter find, which may be a gate, or of a car that the finder missed in
 one photo while the model still had it. Before the first look of the chat there is nothing to hold it against, so
 nothing is told. The same goes when the Eye says that the camera faced elsewhere by more than a degree, or when a car
@@ -1810,8 +1810,15 @@ which never means that they stood still. The Manager's scene has the same ways. 
 or right is taken out as its answer is read, by `WayWords`.
 
 A car may be gone again before any look shows it. Then `PassingCars` has it told by its boxes alone, once: "The car went
-to the left." One that stands still is no news. While a car's boxes move, a model's word that it is parked is left out,
-of the look and of the Manager's words. `PassingCarsTests` holds this.
+to the left." One that stands still is no news. While a car's boxes move, a model's word that it is parked or standing
+is left out, of the look and of the Manager's words. Of a car that just came it is left out until its boxes stay, so
+that line only says where it is. Once its way is known, the way is all that is told of a car that came, and that line
+asks "Want to see it?" too. `PassingCarsTests` holds this.
+
+A line about a way goes with the photo that shows it, and never with an empty one of the last look. Of a car that is the
+photo with its largest box so far, sooner one that the view's side doesn't cut, and of a person the newest that still
+shows them. `ShownPhotos` keeps the visit's last sixty photos with anything in them for that, in memory alone. Where no
+model read that photo, it has the finder's own boxes.
 
 #### A photo every half second, from the Eye's own queue
 
@@ -2501,7 +2508,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; `NewestSomebody`, the newest photo with somebody in it; and `NewestVehicle`, the newest photo while a vehicle is in it |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; `NewestSomebody`, the newest photo with somebody in it; `NewestVehicle`, the newest photo while a vehicle is in it; and `ShownPhotos`, the last photos with anything in them |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |

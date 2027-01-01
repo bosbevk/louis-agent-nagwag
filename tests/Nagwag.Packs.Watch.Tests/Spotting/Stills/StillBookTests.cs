@@ -53,6 +53,28 @@ public sealed class StillBookTests
         Assert.That(book.ListFound(), Is.Empty);
     }
 
+    /// <summary>
+    /// The last sixty photos with somebody in them are kept to be shown, no empty one is, and none outlives the visit.
+    /// </summary>
+    [Test]
+    public async Task PhotosToShow_AreTheLastWithSomebody()
+    {
+        var spotter = new PretendSpotter(_clock) { Boxes = [Person] };
+        var book = Keep(spotter);
+        for (var photo = 1; photo <= 62; photo++)
+        {
+            if (photo == 62) spotter.Boxes = [];
+            await LookAsync(book, photo);
+            _clock.Advance(TimeSpan.FromSeconds(0.5));
+        }
+
+        Assert.That(new[] { 1, 2, 61, 62 }.Select(IsKept), Is.EqualTo(new[] { false, true, true, false }));
+        book.BeginVisit();
+        Assert.That(IsKept(61), Is.False);
+
+        bool IsKept(int photo) => book.Shown.Find(Photo(photo).TakenAt!.Value) is not null;
+    }
+
     /// <summary>The look of a caller who was called off is begun anew for the next.</summary>
     [Test]
     public async Task ALookThatWasCalledOff_IsBegunAnew()

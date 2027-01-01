@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
@@ -63,14 +64,50 @@ public sealed class PassingCarsTests
         _visit.Tell();
         Ways(isParked ? [.. Passes[..3], last, last, last] : Passes);
 
-        var told = _visit.Tell(What("vehicle grey large", "car", "parked near the gate") with
-        {
-            Area = Box(last),
-            Proof = VehicleProof.Found,
-            HasCome = true
-        });
+        var told = _visit.Tell(Comes(last, "parked near the gate"));
 
-        Assert.That(told, isParked ? Does.Contain("parked") : Does.Contain("car").And.Not.Contain("parked"));
+        Assert.That(told, isParked ? Does.Contain("parked") : Does.Not.Contain("parked"));
+    }
+
+    /// <summary>
+    /// A car that came and has one box so far is told of by where it is. That it stands or is parked waits for boxes
+    /// that stay.
+    /// </summary>
+    [TestCase("stands")]
+    [TestCase("parked")]
+    public void ACarWithOneBox_IsNotToldAsStanding(string does)
+    {
+        _visit.Tell();
+        Ways(Passes[0]);
+
+        Assert.That(_visit.Tell(Comes(Passes[0], does)), Is.EqualTo("A grey car is on the left."));
+    }
+
+    /// <summary>
+    /// The look at its first box is read when its way is known. Then the way alone is told, once, whether or not it
+    /// was told before.
+    /// </summary>
+    [TestCase(true, "")]
+    [TestCase(false, "The car went to the left.")]
+    public void ACarWhoseWayIsKnown_IsToldByThatAlone(bool isTold, string expected)
+    {
+        _visit.See();
+        if (isTold) Ways(Passes);
+        else _visit.NoteWays([.. SeenWays.Find(Photos(Passes, first: 3))]);
+
+        var told = _visit.Tell(Comes(Passes[0], "stands"));
+
+        Assert.That(told, Is.EqualTo(expected));
+    }
+
+    /// <summary>It is the same when the boxes tell its way after the look and before the line.</summary>
+    [Test]
+    public void ACarWhoseWayComesBeforeItsLine_IsToldByThatAlone()
+    {
+        _visit.See();
+        _visit.See(new StoryReading(0, false, [], [Comes(Passes[0], "stands")], "", ""), isTold: false);
+
+        Assert.That(Ways(Passes), Is.EqualTo("The car went to the left."));
     }
 
     /// <summary>A person no look showed isn't told of by a box alone.</summary>
@@ -78,18 +115,26 @@ public sealed class PassingCarsTests
     public void APersonNoLookShowed_IsNotTold()
     {
         _visit.Tell();
-        var ways = SeenWays.Find(Photos(Passes)).Select(way => way with { Kind = SpottedKind.Person });
+        var ways = SeenWays.Find(Photos(Passes, first: 3)).Select(way => way with { Kind = SpottedKind.Person });
 
         Assert.That(_visit.TellWays(_visit.Now.AddSeconds(-6), [.. ways]), Is.Empty);
     }
 
     private string Ways(params double[] lefts) =>
-        _visit.TellWays(_visit.Now.AddSeconds(-6), [.. SeenWays.Find(Photos(lefts))]);
+        _visit.TellWays(_visit.Now.AddSeconds(-6), [.. SeenWays.Find(Photos(lefts, first: 3))]);
 
-    /// <summary>The photos the finder looked at, three seconds apart.</summary>
-    private static IEnumerable<FoundAt> Photos(double[] lefts) => lefts.Select((left, at) =>
+    /// <summary>A car that a look shows where none was.</summary>
+    private static StoryOther Comes(double left, string does) => What("vehicle grey large", "car", does) with
     {
-        var takenAt = new DateTimeOffset(2026, 12, 28, 14, 0, 1, TimeSpan.Zero).AddSeconds(3 * at);
+        Area = Box(left),
+        Proof = VehicleProof.Found,
+        HasCome = true
+    };
+
+    /// <summary>The photos the finder looked at, three seconds apart, the first as the second look's.</summary>
+    private static IEnumerable<FoundAt> Photos(double[] lefts, int first) => lefts.Select((left, at) =>
+    {
+        var takenAt = new DateTimeOffset(2026, 12, 28, 14, 0, 0, TimeSpan.Zero).AddSeconds(first + (3 * at));
         var answer = new Spotted(at, takenAt, [], CallsForALook: false, SpotterCare.AllPieces, [])
         {
             Vehicles = [],

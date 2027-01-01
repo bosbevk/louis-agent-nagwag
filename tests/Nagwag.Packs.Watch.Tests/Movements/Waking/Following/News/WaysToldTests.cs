@@ -36,6 +36,27 @@ public sealed class WaysToldTests
     }
 
     /// <summary>
+    /// The photo that goes with the way is the newest that still showed them as it was told, with the box of that very
+    /// photo, and not the one of the look before.
+    /// </summary>
+    [Test]
+    public async Task TheLineOfAWalk_HasTheNewestPhotoOfThem()
+    {
+        await using var walk = await WatchAsync(StandsStill, 0.1);
+        var before = walk.Rig.Follow.Rig.Offered.LastOffer!.Photo;
+        for (var photo = 1; photo <= 14 && NewsOf(walk).Count == 0; photo++)
+        {
+            var left = 0.1 + (0.04 * photo);
+            await WalkAsync(walk, _ => [At(left)], photos: 1);
+        }
+
+        var offered = walk.Rig.Follow.Rig.Offered.LastOffer!;
+        Assert.That(offered.Photo.CaptureSequence, Is.GreaterThan(before.CaptureSequence));
+        Assert.That(offered.Marks?.Somebody.Select(mark => mark.Mark.Area),
+            Is.EqualTo(new[] { walk.Finder.Boxes[0].Area }));
+    }
+
+    /// <summary>
     /// The first look is read fourteen seconds late, long after the walk, and then both are told, each once.
     /// </summary>
     [Test]

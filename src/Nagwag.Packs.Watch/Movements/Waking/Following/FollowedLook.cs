@@ -1,10 +1,12 @@
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -22,6 +24,28 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
 {
     /// <summary>What the look saw whose photo shows this step, which may be one before this.</summary>
     public TurnEnd FindSeen(RoomStep step) => Untold?.GetValueOrDefault(step.At) ?? Seen;
+
+    /// <summary>
+    /// The photo that goes with a line about this step: the one it is about, with its boxes. A way somebody went is
+    /// shown by a photo of the stream, which no model may have read.
+    /// </summary>
+    /// <param name="step">What is told.</param>
+    /// <param name="judge">What keeps the stream's photos; none where no person finder looks.</param>
+    public OfferedPhoto Offer(RoomStep step, PhotoJudge? judge)
+    {
+        var seen = FindSeen(step);
+        if (step.ShownAt is { } shown)
+        {
+            // A look at that very photo knows who is in it, and the finder's boxes alone don't.
+            var look = shown == InRoom.At ? Seen : Untold?.GetValueOrDefault(shown);
+            if (look is null && judge?.FindShown(shown) is { } photo) return photo;
+
+            seen = look ?? seen;
+        }
+
+        // The program's words point at nothing by a letter, so only people get a box.
+        return new OfferedPhoto(seen.Seen!, seen.Marks?.KeepTold(""), seen.MostPeople, seen.Names!.Count);
+    }
 
     /// <summary>How many photos came since the one read before it and were read by nobody.</summary>
     public int Skipped { get; init; }

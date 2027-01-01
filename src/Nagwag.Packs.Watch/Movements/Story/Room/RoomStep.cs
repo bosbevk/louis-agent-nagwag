@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room;
 
@@ -56,8 +57,17 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     public bool IsWarning => Kind is StepKind.HasAWeapon or StepKind.TriesToGetIn or StepKind.Climbs
         or StepKind.CoversTheirFace or StepKind.StaysLong;
 
-    /// <summary>Whether it is which way somebody went who is gone by now.</summary>
-    internal bool IsAWayOut => Kind is StepKind.Went && Of is { Presence: not Presence.Here };
+    /// <summary>
+    /// When the photo was taken that shows it best, in UTC; none when that is the one it was seen in.
+    /// </summary>
+    internal DateTimeOffset? ShownAt { get; init; }
+
+    /// <summary>Whether it is which way somebody went who is gone by now, or a car that no look showed.</summary>
+    internal bool IsAWayOut =>
+        Kind is StepKind.Went && Of is { Presence: not Presence.Here } or { IsOfNoLook: true };
+
+    /// <summary>Whether it is which way a vehicle went.</summary>
+    internal bool IsACarsWay => this is { Kind: StepKind.Went, Of.Other.Kind: OtherKind.Vehicle };
 
     /// <summary>Whether these words may hold it. Which way somebody went counts only when they say it.</summary>
     internal bool IsReadIn(string said) =>

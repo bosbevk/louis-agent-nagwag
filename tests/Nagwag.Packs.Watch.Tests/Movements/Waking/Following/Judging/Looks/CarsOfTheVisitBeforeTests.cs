@@ -11,7 +11,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging.Looks;
 /// </summary>
 public sealed class CarsOfTheVisitBeforeTests
 {
-    private const string Silver = "A silver sedan is standing in the middle.";
+    private const string Silver = "A silver sedan is in the middle.";
     private static readonly ViewArea Middle = new(0.3, 0.4, 0.35, 0.3);
     private static readonly ViewArea Left = new(0.02, 0.35, 0.25, 0.25);
 
