@@ -185,32 +185,56 @@ public sealed class StreamedStoringTests
     }
 
     /// <summary>
-    /// The camera opens once more within one movement, as after a cooling rest. What was due meanwhile is no loss.
+    /// The camera opens once more within one movement, and may first rest after its last closing. The Eye chose that
+    /// rest itself, so what was due meanwhile is neither told, nor counted as lost, nor as taken. The five
+    /// taken are the look's photo and these four.
     /// </summary>
-    [Test]
-    public async Task ACameraThatOpensAgainWithinAMovement_LostNothing()
+    [TestCase(GapReason.CameraOpening)]
+    [TestCase(GapReason.CameraClosed)]
+    public async Task ACameraThatOpensAgainWithinAMovement_LostNothing(GapReason before)
     {
         await using var rig = new StreamRig();
         rig.Follow.ShowInTurn(Nobody, Sits, Sits);
         await rig.MoveAsync();
         await rig.PassAsync(() => rig.Queue.Miss(2, GapReason.CameraOpening));
         await rig.TakeAsync(2);
+        await rig.PassAsync(() => rig.Queue.Miss(10, before));
         await rig.PassAsync(() => rig.Queue.Miss(4, GapReason.CameraOpening));
         await rig.TakeAsync(2);
         await rig.EndBySensorsAsync();
         await rig.UntilEndsAsync(1);
 
         Assert.That(rig.Follow.Rig.Lost, Is.Empty);
-        Assert.That(rig.Follow.Rig.Passed.Losses.Count.Lost, Is.Zero);
+        Assert.That(rig.Follow.Rig.Passed.Losses.Count, Is.EqualTo(new PhotoCount(5, 0, null, false)));
     }
 
     /// <summary>
-    /// The photos break off for another reason while the camera still opens. No photo was lost by that, though one
-    /// that a closed camera owed is.
+    /// The camera stays closed for far longer than it ever rests, with somebody there. That is a silence nobody chose,
+    /// so all of it is told and counted, and what comes after it too.
     /// </summary>
-    [TestCase(GapReason.CameraOpening, 0)]
-    [TestCase(GapReason.CameraClosed, 3)]
-    public async Task BrokenOffWhileItOpens_OnlyAClosedCameraLost(GapReason why, int lost)
+    [Test]
+    public async Task ACameraThatStaysClosedTooLong_IsToldOf()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.ShowInTurn(Nobody, Sits, Sits);
+        await rig.MoveAsync();
+        await rig.TakeAsync(2);
+        await rig.PassAsync(() => rig.Queue.Miss(15, GapReason.CameraClosed));
+        await rig.PassAsync(() => rig.Queue.Miss(15, GapReason.CameraClosed));
+        await rig.PassAsync(() => rig.Queue.Miss(1, GapReason.CameraClosed));
+        await rig.EndBySensorsAsync();
+        await rig.Follow.Rig.UntilAsync(() => !rig.Follow.Rig.Lost.IsEmpty, "The word about lost photos");
+
+        Assert.That(rig.Follow.Rig.Lost.Select(loss => (loss.Cause, loss.Photos)),
+            Is.EqualTo(new[] { (LossCause.Camera, 31L) }));
+    }
+
+    /// <summary>
+    /// The photos break off for another reason while the camera still opens or rests. No photo was lost by that.
+    /// </summary>
+    [TestCase(GapReason.CameraOpening)]
+    [TestCase(GapReason.CameraClosed)]
+    public async Task BrokenOffWhileItOpensOrRests_NothingIsLost(GapReason why)
     {
         await using var rig = new StreamRig();
         rig.Follow.Show(FollowRig.Nobody);
@@ -219,7 +243,7 @@ public sealed class StreamedStoringTests
         rig.Queue.Says = StreamTrouble.TooWarm;
         await rig.PassUntilOverAsync();
 
-        Assert.That(rig.Follow.Rig.Passed.Losses.Count.Lost, Is.EqualTo(lost));
+        Assert.That(rig.Follow.Rig.Passed.Losses.Count.Lost, Is.Zero);
     }
 
     /// <summary>
