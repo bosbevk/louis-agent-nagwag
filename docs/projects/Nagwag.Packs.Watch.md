@@ -1788,6 +1788,9 @@ one decides whether you read that he can't look any more. No burst begins until 
 
 Each burst leaves one line in the log: why it ended, how many stills it took, how many packets were read, failed, dropped
 and missed, and how many stills the detector didn't judge. It holds no word of the model and nothing of a photo.
+`PhotoSetLog` writes one line for each set of photos that was read: the time of its newest photo, whether it went as
+"one strip, 2 rows of 3" or as "6 pictures (the person finder saw nobody)", and how long the reading took, with the wait
+for its turn.
 
 What a packet saw is held against the visit as a look at one photo is, by the same road: the visit alone says what is
 new, a warning is told at once, and the AI hears of the rest in its next turn. It is the last look once more, with what

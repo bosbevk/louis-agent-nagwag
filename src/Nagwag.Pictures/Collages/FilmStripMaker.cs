@@ -41,6 +41,9 @@ public static class FilmStripMaker
             }
         }
 
-        return Collage.Of(sheet, [.. opened.Photos.Select(one => one.Photo.Number)], opened.LeftOut);
+        return Collage.Of(sheet, [.. opened.Photos.Select(one => one.Photo.Number)], opened.LeftOut) with
+        {
+            Columns = grid.Columns
+        };
     }
 }

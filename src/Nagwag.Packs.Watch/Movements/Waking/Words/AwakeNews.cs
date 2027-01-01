@@ -65,6 +65,9 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public DateTimeOffset? Since { get; init; }
 
+    /// <summary>Whether it was seen in a set of photos that were read together, and not in a single one.</summary>
+    public bool IsOfASet { get; init; }
+
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;
 

@@ -146,12 +146,16 @@ public sealed class OfferLineTests
     /// <summary>
     /// A line of the watchman's is written in the log once the screen has taken it, by its kind and times alone.
     /// </summary>
-    [Test]
-    public async Task ALineThatReachesTheScreen_IsLoggedThen_WithoutItsWords()
+    [TestCase(false, "")]
+    [TestCase(true, ", the newest of a set of photos")]
+    public async Task ALineThatReachesTheScreen_IsLoggedThen_WithoutItsWords(bool isOfASet, string set)
     {
         await using var rig = new ToldLinesRig();
         var news = new AwakeNews(ToldLinesRig.Began, "A man sits at the desk.", Why: null,
-            PhotoAt: ToldLinesRig.Began.AddSeconds(150));
+            PhotoAt: ToldLinesRig.Began.AddSeconds(150))
+        {
+            IsOfASet = isOfASet
+        };
         rig.Screen.Block();
 
         rig.Told.Say(Offer, Offered, news);
@@ -162,6 +166,6 @@ public sealed class OfferLineTests
 
         Assert.That(rig.Log.Single(), Is.EqualTo(
             "Information: A line of the watchman's reached the screen: what the AI said, of the movement of " +
-            "2027-01-10T18:00:00.000Z. Its photo: 2027-01-10T18:02:30.000Z."));
+            $"2027-01-10T18:00:00.000Z. Its photo: 2027-01-10T18:02:30.000Z{set}."));
     }
 }

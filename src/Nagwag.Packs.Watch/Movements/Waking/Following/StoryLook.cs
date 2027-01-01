@@ -321,7 +321,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             });
         }
 
-        var seen = FollowedLook.See(photo, reading, look, marks);
+        var seen = FollowedLook.See(photo, reading, look, marks) with { IsOfASet = asked.IsOfAPacket };
         return FollowedLook.Of(asked, look, seen, _untold.Take(look, seen));
     }
 

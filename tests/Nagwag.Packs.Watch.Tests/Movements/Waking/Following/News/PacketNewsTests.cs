@@ -24,6 +24,8 @@ public sealed class PacketNewsTests
         await ReadPacketAsync(rig, 3);
 
         Assert.That(rig.Follow.Steps.Count(step => step!.Contains("climb", StringComparison.Ordinal)), Is.EqualTo(1));
+        Assert.That(rig.Follow.Rig.Told.Where(news => news.Steps is not null).Select(news => news.IsOfASet),
+            Is.EqualTo(new[] { false, true }));
     }
 
     /// <summary>What they do by now is known of the visit, so the AI hears of it in the story.</summary>

@@ -31,6 +31,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
+    /// <summary>Whether its photo is the newest of a set that was read together.</summary>
+    public bool IsOfASet { get; init; }
+
     /// <summary>Room landmarks from this photo, in the same order as the people it lists.</summary>
     public IReadOnlyList<string?> Landmarks { get; init; } = [];
 

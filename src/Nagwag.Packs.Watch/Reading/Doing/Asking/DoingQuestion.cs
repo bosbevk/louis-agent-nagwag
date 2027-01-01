@@ -22,6 +22,9 @@ public sealed record DoingQuestion(DoingWay Way, IReadOnlyList<DoingPhoto> Photo
     /// <summary>Whether each photo was taken half a second after the one before it.</summary>
     public bool IsEveryHalfSecond { get; init; }
 
+    /// <summary>How many photos stand side by side on its film strip; none without one.</summary>
+    public int? Columns { get; init; }
+
     /// <summary>The same photos one by one, for a film strip that no close-up goes with.</summary>
     public DoingQuestion? OneByOne { get; init; }
 
