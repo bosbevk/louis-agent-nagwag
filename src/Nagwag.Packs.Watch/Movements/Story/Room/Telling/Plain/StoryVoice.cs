@@ -166,9 +166,12 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             (2, false) => PlainMessage.BothAre,
             _ => PlainMessage.AllAre
         };
-        if (!others) return [SeveralWords.Begin(Fill(PlainMessage.Gone, Text(together)))];
+        // Which way they went was told right before, by the boxes.
+        var wereSeen = gone.All(one => one.WalksOff);
+        if (!others)
+            return [SeveralWords.Begin(Fill(wereSeen ? PlainMessage.IsGone : PlainMessage.Gone, Text(together)))];
 
-        var says = gone.Count == 1 ? PlainMessage.Gone : PlainMessage.IsGone;
+        var says = gone.Count == 1 && !wereSeen ? PlainMessage.Gone : PlainMessage.IsGone;
         HashSet<RoomMember> among = [.. _around, .. gone];
         return gone.Select(one => SeveralWords.Begin(Fill(says, Fill(PlainMessage.OneIs, Call(one, among)))));
     }

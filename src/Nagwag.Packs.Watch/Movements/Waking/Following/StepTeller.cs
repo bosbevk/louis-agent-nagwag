@@ -289,7 +289,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
 
     /// <summary>
     /// The person read these words of the AI's. They count as told of every step, but for one that has to be told of a
-    /// person with a number whom they don't name.
+    /// person with a number whom they don't name, and for a way somebody went that they don't tell.
     /// </summary>
     private void NoteTold(ToldBefore words)
     {
@@ -298,9 +298,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             .Select(person => person.TellName()).ToHashSet();
         List<RoomStep> read =
         [
-            .. look.InRoom.Untold.Where(step => !step.IsOfACrowd && (!step.MustBeTold || !step.IsOfAPerson ||
-                                                !step.Who.Any(char.IsDigit) || names.HasName(step.Who) ||
-                                                added.Contains(step.Who)))
+            .. look.InRoom.Untold.Where(step => !step.IsOfACrowd && step.IsReadIn(words.Said) &&
+                (!step.MustBeTold || !step.IsOfAPerson || !step.Who.Any(char.IsDigit) ||
+                 names.HasName(step.Who) || added.Contains(step.Who)))
         ];
         _told.UnionWith(read);
         last.Note(words.Said, look.InRoom);

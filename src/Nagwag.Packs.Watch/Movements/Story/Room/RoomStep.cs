@@ -56,6 +56,13 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     public bool IsWarning => Kind is StepKind.HasAWeapon or StepKind.TriesToGetIn or StepKind.Climbs
         or StepKind.CoversTheirFace or StepKind.StaysLong;
 
+    /// <summary>Whether it is which way somebody went who is gone by now.</summary>
+    internal bool IsAWayOut => Kind is StepKind.Went && Of is { Presence: not Presence.Here };
+
+    /// <summary>Whether these words may hold it. Which way somebody went counts only when they say it.</summary>
+    internal bool IsReadIn(string said) =>
+        Kind is not StepKind.Went || said.Contains(Words, StringComparison.Ordinal);
+
     /// <summary>Whether the person still has to hear this of somebody.</summary>
     internal bool IsOwedOfAPerson => MustBeTold && (IsOfAPerson || IsOfACrowd);
 

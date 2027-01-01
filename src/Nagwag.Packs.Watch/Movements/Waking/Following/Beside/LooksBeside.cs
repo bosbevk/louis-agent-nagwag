@@ -35,8 +35,10 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// </summary>
     private static readonly TimeSpan LookAgainEvery = TimeSpan.FromSeconds(1);
 
-    /// <summary>A walk that ended longer ago than this is told to nobody.</summary>
-    private static readonly TimeSpan OldestWalk = TimeSpan.FromSeconds(6);
+    /// <summary>
+    /// A walk that ended longer ago than this is told to nobody. It is this long since a slow first look comes late.
+    /// </summary>
+    private static readonly TimeSpan OldestWalk = TimeSpan.FromSeconds(30);
 
     /// <summary>The reading that was still on its way when the AI had ended.</summary>
     private Task<AskedPhoto>? _reading;
@@ -79,9 +81,11 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// </summary>
     public void TellPackets(TurnBeside turn)
     {
+        // Before the packets, which may show that somebody is gone, and after them, for whom they show first.
+        var way = TakeWays(turn.Story);
         var look = TakePackets(turn.Story, turn.MovementAt);
         HasNews |= look is { HasNews: true };
-        look = TakeWays(turn.Story) ?? look;
+        look = TakeWays(turn.Story) ?? look ?? way;
         if (look is not null) turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
     }
 
@@ -89,7 +93,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// The last look with what is new of which way somebody went; none when nothing is. The boxes say that alone, so no
     /// model is asked and none is believed.
     /// </summary>
-    private FollowedLook? TakeWays(StoryLook story)
+    public FollowedLook? TakeWays(StoryLook story)
     {
         if (quiet.IsNow || quiet.Changes != _quietChanges || _last is not { } last) return null;
         if (story.Judge is not { } judge) return null;
@@ -146,6 +150,8 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <param name="stop">The stop of the turn. A reading that runs by then isn't lost with it.</param>
     public async Task LookWhileAsync(TurnBeside turn, Task words, CancellationToken stop)
     {
+        // They may have walked before anybody knew who they are.
+        if (!words.IsCompleted) TellPackets(turn);
         var pace = turn.Story.Pace;
         while (!words.IsCompleted && pace.IsOn)
         {
@@ -163,6 +169,9 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
             if (!_reading.IsCompleted || await TellAsync(turn) is not { } rest) return;
             if (rest > TimeSpan.Zero) await RestAsync(rest, turn, words, stop);
         }
+
+        // Once the sensors are quiet nothing more is looked at, and the walk out of the picture is told all the same.
+        await WaitForAsync(words, turn, words, stop);
     }
 
     /// <summary>The newest photo nobody read, or the next; none once the AI has ended, or while none come.</summary>
@@ -192,6 +201,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     public async Task FinishAsync(TurnBeside turn)
     {
         await TellAsync(turn);
+        TellPackets(turn);
         if (_newest is { } newest && quiet.Changes == _quietChanges) NoteSeen(newest);
     }
 

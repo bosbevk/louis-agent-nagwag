@@ -476,10 +476,12 @@ names and a hash the framework worked out itself.
 The chat opens with a card. It gives the name people know the product by, louis-agent Eye, with the program's own
 version and build time beside it (section 1), what it is for, and the version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
 colours the card is a box with louis-agent's mark beside it. Send the output to a file and you get the same words as
-plain lines. Under the card stand a row about the Eye's camera and one for each of its two agents:
+plain lines. Under the card stand a row about the Eye's camera, one about RF-DETR, which finds people on the
+photos, and one for each of its two agents:
 
 ```
   Camera          ok                 pretend
+  RF-DETR         ok
   Looking agent   claude-haiku-5-5
   Manager agent   claude-haiku-5-5   effort low, chat medium
 ```
@@ -495,6 +497,14 @@ nobody watches, is never called real: the row ends after its health.
 `ChatLook` makes the card and the row from the same health read as the lines below. When that read failed, says nothing
 of the camera, or says that the Eye can't see its camera now, there is no row at all, since a green `ok` would claim
 what nobody knows. The row is about the camera alone. For the rest of the Eye you need the lines under it.
+
+Before the chat opens the program starts RF-DETR and has it look at an empty picture once. Meanwhile you read
+`RF-DETR         starting`, and it doesn't listen to the sensors yet, so the first visitor is found as well as the next.
+A start gets a minute, since a busy PC makes it slow, and one that fails is tried again once. After that the chat opens
+all the same. The row then says `not working`, the chat says so too, and it is tried again as long as photos come.
+Ctrl+C ends the program while it waits, and so does typing `exit`. Any other line you type before the chat is there is
+lost. A chat that looks at no photo by itself, and a single question, wait for nothing and have no such row.
+`FinderWait` does the waiting.
 
 A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
 apart either, so the program tells you itself, before your first question:
@@ -1584,7 +1594,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `WatchPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that reads the watch's own count |
 | `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
-| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Messages/Finding/` | The program that finds people on the watch's photos, loaded once the chat is open, and what is told of it: each change and how its first look at an empty picture went in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
+| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Waiting/`, `Messages/Finding/` | The program that finds people on the watch's photos, the wait for it before the chat opens, and what is told of it: each change and how its first look at an empty picture went in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
 | `Starting/Sections/Finding/SpotterOptions.cs`, `SpotterRanges.cs` | Where its files are and how it works, from `Spotter`: `ReadFrom(settings)`, `FindFolder(programsFolder)` and the limits |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
 | `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
@@ -1788,7 +1798,8 @@ holds what you read of a refused Eye.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
 `PersonFinderTests` holds that the finder is loaded only where something looks, and that missing files cost one line in the
-log and one in the chat. `FinderNewsTests` holds that the chat says it once, and once when it works again.
+log and one in the chat. `FinderWaitTests` holds that the chat waits for a slow start and a second try, opens without
+one that never starts, and lets you leave. `FinderNewsTests` holds that the chat says it once, and once when it works again.
 `SpotterOptionsTests`, in `Starting/Sections/Finding/`, holds what its settings take.
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.

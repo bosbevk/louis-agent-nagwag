@@ -12,6 +12,7 @@ public sealed class VisitWaysTests
 {
     private const string Man = "man hoodie black none boots ?";
     private const string Woman = "woman dress red none shoes ?";
+    private const string Right = "They went to the right.";
     private const double There = 0.45;
 
     private readonly PlayedVisit _visit = new();
@@ -69,6 +70,40 @@ public sealed class VisitWaysTests
         _visit.Tell(At(Man, There));
 
         Assert.That(_visit.TellWays(_visit.Now.AddSeconds(60), Way(There, 0.05)), Is.Empty);
+    }
+
+    /// <summary>A walk that was over before the first look at somebody is told once they are known.</summary>
+    [Test]
+    public void AWalkOfBefore_IsToldOnceTheyAreKnown()
+    {
+        _visit.Tell();
+        var way = Way(There, 0.05);
+        var early = Ways(way);
+        _visit.Tell(At(Man, There + 0.15));
+
+        Assert.That((early, Ways(way), Ways(way)), Is.EqualTo(("", Right, "")));
+    }
+
+    /// <summary>Whoever walks out of the picture is gone that way, and whoever stood there last just is gone.</summary>
+    [TestCase(0, "They are gone.")]
+    [TestCase(6, "They are gone. I didn't see which way they went.")]
+    public void WhoeverWalksOut_IsGoneThatWay(int stands, string gone)
+    {
+        _visit.Tell(At(Man, There));
+        var way = Ways(WayOf([.. Enumerable.Range(0, 4 + stands).Select(at => Box(There + (0.05 * Math.Min(at, 3))))]));
+
+        Assert.That((way, $"{_visit.Tell()}{_visit.Tell()}{_visit.Tell()}"), Is.EqualTo((Right, gone)));
+    }
+
+    /// <summary>A packet that is read late shows the walk before the last one, which isn't told again.</summary>
+    [Test]
+    public void AnOlderWalk_IsNotToldAgain()
+    {
+        _visit.Tell(At(Man, There));
+        var there = Way(There, 0.05);
+        string[] told = [Ways(there), Ways(Way(There, 0.05, 6, back: 4)), Ways(there)];
+
+        Assert.That(told, Is.EqualTo(new[] { Right, "They went to the left.", "" }));
     }
 
     /// <summary>With several people each is told of by what tells them apart.</summary>

@@ -16,7 +16,8 @@ public sealed class FinderNewsTests
     {
         var said = new List<string>();
         var news = new FinderNews();
-        news.TellIn(NullLogger.Instance, said.Add);
+        news.TellIn(NullLogger.Instance);
+        news.SayIn(said.Add);
 
         news.Hear(RecoveryNews.Remade, null);
         Assert.That(said, Is.Empty, "a start that worked is no news");
@@ -38,7 +39,8 @@ public sealed class FinderNewsTests
     {
         var said = new List<string>();
         var news = new FinderNews();
-        news.TellIn(NullLogger.Instance, said.Add);
+        news.TellIn(NullLogger.Instance);
+        news.SayIn(said.Add);
 
         news.Hear(RecoveryNews.Hung, null);
         news.Hear(RecoveryNews.Remade, null);
@@ -53,7 +55,8 @@ public sealed class FinderNewsTests
         var log = new KeptLog();
         var said = new List<string>();
         var news = new FinderNews();
-        news.TellIn(log, said.Add);
+        news.TellIn(log);
+        news.SayIn(said.Add);
 
         news.HearWarmUp(new WarmUpEnd(TimeSpan.FromSeconds(0.61), null, null));
         news.HearWarmUp(new WarmUpEnd(TimeSpan.FromSeconds(5), SpotterFailure.TooSlow, null));

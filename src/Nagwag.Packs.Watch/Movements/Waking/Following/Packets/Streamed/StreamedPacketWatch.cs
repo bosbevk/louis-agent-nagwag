@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -32,11 +33,26 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
 
     private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, clock);
     private readonly SinglePhotosInstead _instead = new(parts, clock);
-    private readonly ReadingTurns _turns = new(limits.PacketsAtOnce);
+    private readonly ReadingTurns _turns = parts.PacketTurns ?? new ReadingTurns(limits.PacketsAtOnce);
     private int _movements;
 
     /// <summary>What looks at each photo as it comes; none where the host has no detector.</summary>
     private readonly StillObserver? _observer = parts.PacketInput is { } input ? new StillObserver(input, clock) : null;
+
+    /// <summary>
+    /// A sensor notices something, and the look that begins a burst may still wait for a turn. Has a camera that is
+    /// open from the last burst go on meanwhile, before it closes and has to rest. It never waits.
+    /// </summary>
+    /// <param name="quietChanges">How often quiet was asked for or lifted by now.</param>
+    /// <param name="quiet">The person asks for quiet.</param>
+    /// <param name="ending">The chat or its listening ends.</param>
+    public void GoOn(int quietChanges, CancellationToken quiet, CancellationToken ending)
+    {
+        if (!action.CanRead(story)) return;
+
+        var guard = new PhotoAttempt(parts.Hold, () => parts.Passed.Quiet.Changes != quietChanges);
+        _ = _stream.GoOnAsync(guard.MayAskAsync, quietChanges, quiet, ending);
+    }
 
     /// <summary>Begins to follow this movement.</summary>
     /// <param name="offer">The ordinary look's still, with all this goes by.</param>

@@ -94,6 +94,10 @@ internal sealed class StreamRig : IAsyncDisposable
     public Task UntilAskedAsync(int times) =>
         Follow.Rig.UntilAsync(() => Follow.Reader.Asks.Count >= times, $"Request {times} to the reader");
 
+    /// <summary>Waits until a movement stands in line for the model that reads another one's packet.</summary>
+    public Task UntilInLineAsync() =>
+        Follow.Rig.UntilAsync(() => Follow.Rig.PacketTurns.InLine > 0, "A movement in line for the model");
+
     /// <summary>Waits until so many packets were read.</summary>
     public Task UntilReadAsync(int packets) =>
         Follow.Rig.UntilAsync(() => Packets.Count >= packets, $"Packet {packets}");

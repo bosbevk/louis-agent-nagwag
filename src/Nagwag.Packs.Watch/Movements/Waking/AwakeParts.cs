@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Streaming;
@@ -45,6 +46,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
 
     /// <summary>Where the Eye's photos of every half second come from; none where nothing may look.</summary>
     public StreamSource? Stream { get; init; }
+
+    /// <summary>Whose packet of the stream is read next; left out, the watch has a line of its own.</summary>
+    public ReadingTurns? PacketTurns { get; init; }
 
     /// <summary>What the watch's photos go through on their way to the reader.</summary>
     public PassedPhotos Passed { get; init; } = new();

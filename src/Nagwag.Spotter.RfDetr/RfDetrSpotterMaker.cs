@@ -19,7 +19,7 @@ public static class RfDetrSpotterMaker
     /// </summary>
     /// <param name="folder">The folder with the files.</param>
     /// <param name="limits">What the spotter keeps to.</param>
-    /// <param name="hear">Hears how that first look went. One that fails costs nobody the spotter.</param>
+    /// <param name="hear">Hears how that first look went. One that fails makes no spotter.</param>
     /// <param name="cancellationToken">Calls the making off.</param>
     /// <exception cref="PinnedFileException">A file can't be had.</exception>
     public static Task<RfDetrSpotter> MakeAsync(
