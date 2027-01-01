@@ -41,11 +41,13 @@ public sealed class OpenCameraProgramTests
                 .WaitAsync(StandInStill.Patience);
             Assert.That(still.Jpeg, Is.EqualTo(ScriptedFeed.Picture));
             Assert.That(still.SensorTimeUtc, Is.GreaterThan(last).And.GreaterThan(asked));
+            Assert.That(still.IsLightUnsettled, Is.False);
             last = still.SensorTimeUtc;
         }
 
         await camera.StopAsync().WaitAsync(StandInStill.Patience);
-        Assert.That(first.IsLightUnsettled, Is.False);
+        // The opening gives its first picture as it comes, and only a picture asked for waits for the light.
+        Assert.That(first.IsLightUnsettled, Is.True);
     }
 
     /// <summary>
