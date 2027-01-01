@@ -799,6 +799,10 @@ or a car that came is read to its end, since the next photo may not show that. W
 ended already, `NextLook` has another come at once. `NewestSomebody` keeps the photo both go by, and
 `SomebodySoonerTests` holds all of this.
 
+A car gets such a look too when the newest photo of the stream shows one where the last look had none. `NewestVehicle`
+asks for it once for each place, so a car that stays and that no model describes doesn't have look after look. It
+doesn't cut short a photo that is being read. `CarsSoonerTests` holds this.
+
 When something did happen, `StepTeller` tells you at once who came or left, such as "Somebody in a red jacket is
 sitting on the left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
@@ -1793,6 +1797,10 @@ ago. Whoever was still walking when they were last seen "went to the left", and 
 which never means that they stood still. The Manager's scene has the same ways. What a model itself says of going left
 or right is taken out as its answer is read, by `WayWords`.
 
+A car may be gone again before any look shows it. Then `PassingCars` has it told by its boxes alone, once: "The car went
+to the left." One that stands still is no news. While a car's boxes move, a model's word that it is parked is left out,
+of the look and of the Manager's words. `PassingCarsTests` holds this.
+
 #### A photo every half second, from the Eye's own queue
 
 With `Awake:FastPhotos` on, the watch doesn't ask for its photos one by one. A sensor wakes it, it has its ordinary
@@ -2389,7 +2397,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Taking/Packets/` | `VisitPacketWatch`, the half-second stills and the packets; a `VisitPacket`; `PacketBurst`, one burst's two ways to end, with its `PacketEnd`, why it did, and its `PacketTally`, the counts; `BurstStills`, where a look finds the burst's next still; and in `Presence/`, `SensorPacketWatch`, which starts and ends a burst by what the detector and the sensors say, `StillObserver`, which asks the detector about one still at a time, and `DesktopPacketInput`, the detector's side, which only tests give |
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, `Newcomers`, who may be new since a look, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
-| `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays` |
+| `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays`; and the cars that no look showed, `PassingCars` |
 | `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
@@ -2474,7 +2482,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; and `NewestSomebody`, the newest photo with somebody in it |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; `NewestSomebody`, the newest photo with somebody in it; and `NewestVehicle`, the newest photo while a vehicle is in it |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |

@@ -239,13 +239,14 @@ public sealed class VisitWaysTests
         Assert.That(_visit.Tell(Car("driving", left)), isTold ? Does.Contain("driving") : Is.Empty);
     }
 
-    /// <summary>A person's way is never a car's that stands in the same place.</summary>
+    /// <summary>A person's way is never a car's that drives through the same place.</summary>
     [Test]
     public void AnotherKind_IsNotTheSameOne()
     {
         _visit.Tell(At(Man, There));
 
-        Assert.That(Ways(Way(There, 0.05) with { Kind = SpottedKind.Vehicle }), Is.Empty);
+        Assert.That(Ways(Way(There, 0.05) with { Kind = SpottedKind.Vehicle }),
+            Is.EqualTo("The vehicle went to the right."));
     }
 
     /// <summary>The Manager's scene has the way too, worked out by the program.</summary>

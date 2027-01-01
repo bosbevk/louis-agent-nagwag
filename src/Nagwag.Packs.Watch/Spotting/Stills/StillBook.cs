@@ -38,6 +38,9 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     /// <summary>The newest photo of this visit with somebody in it.</summary>
     public NewestSomebody Somebody { get; } = new();
 
+    /// <summary>The newest photo of this visit, while a vehicle is in it.</summary>
+    public NewestVehicle Vehicle { get; } = new();
+
     private int _visit;
     private bool _hasTriedAll;
 
@@ -54,6 +57,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
             _running.Clear();
             _found.Clear();
             Somebody.Clear();
+            Vehicle.Clear();
             tracker.Clear();
         }
 
@@ -196,6 +200,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
             if (answer.TakenAt is { } takenAt) _found.Add((takenAt, finds));
             if (_found.Count > MostKept) _found.RemoveAt(0);
             Somebody.Take(photo, finds);
+            Vehicle.Take(photo, finds);
             return finds;
         }
     }

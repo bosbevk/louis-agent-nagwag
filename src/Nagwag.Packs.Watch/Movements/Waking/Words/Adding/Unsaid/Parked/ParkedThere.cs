@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -30,6 +31,9 @@ internal static partial class ParkedThere
     public static string TakeOut(string words, RoomLook look)
     {
         var left = NothingDone.TakeOut(Empty.Replace(words, ""));
+        // A car whose boxes show that it drives isn't parked, whatever the AI makes of it.
+        if (look.Untold.Any(step => IsNewsOfAVehicle(step) && step.Kind is StepKind.Went))
+            return NothingDone.TakeOut(Stands.Replace(left, ""));
         if (look.Untold.Any(IsNewsOfAVehicle)) return left;
 
         left = Stands.Replace(HasMoved(look) ? left : Moves.Replace(left, ""), "");
@@ -72,7 +76,8 @@ internal static partial class ParkedThere
     /// <summary>"A white car is parked on the left", and not "a car is parked with its lights on".</summary>
     [GeneratedRegex($$"""
         {{NothingDone.Begins}}(?:
-            {{Vehicle}}\s+(?:(?:is|(?(joint)(?!)|are)){{StandsThere.Often}}\s+(?:parked|standing|stationary)|stands) |
+            {{Vehicle}}\s+(?:(?:is|remains|stays|(?(joint)(?!)|are)){{StandsThere.Often}}\s+
+               (?:parked|standing|stationary)|stands) |
             (?:i{{StandsThere.Often}}(?:\s+can)?\s+see|there\s+(?:is|are)){{StandsThere.Often}}\s+
                (?:{{Vehicle}}\s+(?:that\s+is\s+)?(?:parked|standing)|an?\s+parked\s+(?:car|truck|van|vehicle)))
         {{StandsThere.Where}}{{NothingDone.Ends}}{{NothingDone.GoesOn}}
