@@ -151,16 +151,16 @@ public class ToldTests
     }
 
     /// <summary>
-    /// An answer that is too long to read at a glance: the line says that more was seen, and the AI they ask has all of
-    /// it.
+    /// An answer of one sentence that is too long to read at a glance: the line says that more was seen, and the AI
+    /// they ask has all of it.
     /// </summary>
     [Test]
     public async Task WhatTheyDidNotRead_IsThereToAskFor()
     {
         await using var eye = await StartInAnAlertAsync();
         using var photos = new PretendPhotos();
-        var rest = string.Concat(Enumerable.Repeat(" A dog runs along the fence behind them.", 20));
-        var model = Told(said: $"{Said}{rest}");
+        var rest = string.Concat(Enumerable.Repeat(", and a dog runs along the fence", 25));
+        var model = Told(said: $"{Said.TrimEnd('.')}{rest}.");
 
         await BenchChat.RunAsync(model, Switches(), photos, async chat =>
         {
@@ -168,8 +168,9 @@ public class ToldTests
             await MoveAsync(eye);
             await UntilLinesAsync(woken, 1, "What it says");
 
-            Assert.That(woken.Lines[0], Does.EndWith("behind them. I saw more than this. Ask me. Want to see it?"));
-            Assert.That(woken.Type("what more?"), Does.Contain($"All that you saw:\n{SaidToThem}{rest}\n"));
+            Assert.That(woken.Lines[0], Does.EndWith("... I saw more than this. Ask me. Want to see it?"));
+            var inFull = $"{SaidToThem.TrimEnd('.')}{rest}.";
+            Assert.That(woken.Type("what more?"), Does.Contain($"All that you saw:\n{inFull}\n"));
         });
     }
 
