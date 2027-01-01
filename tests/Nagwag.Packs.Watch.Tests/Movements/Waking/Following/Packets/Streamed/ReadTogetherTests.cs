@@ -15,7 +15,10 @@ public sealed class ReadTogetherTests
         await rig.MoveAsync();
         await rig.TakeAsync(7);
         await rig.UntilAskedAsync(2);
-        await rig.TakeAsync(12);
+        await rig.TakeAsync(6);
+        // Were two packets waiting, the newest would go first, so the next comes only once this one was read.
+        await rig.UntilReadAsync(1);
+        await rig.TakeAsync(6);
         await rig.UntilReadAsync(2);
         late.SetResult(await Says("waves")());
         await rig.UntilReadAsync(3);
