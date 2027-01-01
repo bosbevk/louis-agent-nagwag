@@ -23,6 +23,12 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     /// <summary>How long photos may wait for whoever reads them, in all.</summary>
     private static readonly TimeSpan LongestWaiting = Pace * OpenCameraLimits.MostWaiting;
 
+    /// <summary>
+    /// How long after the newest photo a watch may end with nothing wrong: the pace under way as the camera closed,
+    /// that photo's own way here, and the wait until the loop looks again. From here on a silence is a failure.
+    /// </summary>
+    private static readonly TimeSpan LongestBeforeAnEnd = Pace * 3;
+
     private readonly Lock _gate = new();
 
     // Until when every photo that was due is kept or told as missing, on the steady clock, or none with no watch open.
@@ -86,16 +92,18 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
 
     /// <summary>
     /// The watch may not have the camera open any more. What was due until now is told as missing, and an end by the
-    /// heat or after a failure nobody was told of always as at least one, so whoever reads the photos hears of it.
+    /// heat or after a failure nobody was told of always as at least one, so whoever reads the photos hears of it. A
+    /// normal end shortly after a photo misses none.
     /// </summary>
     public void End(bool isByHeat)
     {
         lock (_gate)
         {
-            if (_toldUntil is null) return;
+            if (_toldUntil is not { } since) return;
 
             var reason = isByHeat ? GapReason.Heat : _whyNone ?? GapReason.CameraFailed;
-            if (TellMissing(reason) == 0 && (isByHeat || _hasUntoldFailure)) photos.NoteMissing(1, reason);
+            var isNormal = !isByHeat && _whyNone is null && clock.GetElapsedTime(since) < LongestBeforeAnEnd;
+            if (!isNormal && TellMissing(reason) == 0 && (isByHeat || _hasUntoldFailure)) photos.NoteMissing(1, reason);
             _toldUntil = null;
             _lastTakenAt = null;
         }
