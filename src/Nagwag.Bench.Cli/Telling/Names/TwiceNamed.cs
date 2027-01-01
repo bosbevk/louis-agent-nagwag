@@ -27,6 +27,7 @@ internal static partial class TwiceNamed
     {
         var told = PersonBefore.Replace(words, found => StartAs(found.Value, found.Groups["name"].Value));
         told = PersonTwice.Replace(told, "${first}");
+        told = PersonThen.Replace(told, found => StartAs(found.Value, found.Groups["described"].Value));
         told = Before.Replace(told, found =>
             StartAs(found.Value, found.Groups[IsSame(found, findClothes) ? "name" : "described"].Value));
         told = AndMore.Replace(told, found => IsSame(found, findClothes) ? TellMore(found) : found.Value);
@@ -82,6 +83,11 @@ internal static partial class TwiceNamed
     [GeneratedRegex(@"(?<first>\b(?:an?|another|the)\s+(?:new\s+|other\s+)?person)(?:,\s+person\s\d{1,3}\b,?|
                       \s+\(person\s\d{1,3}\))", Options)]
     private static partial Regex PersonTwice { get; }
+
+    /// <summary>"Person 2, a new person in an orange jacket,", and not "person 2, a dog and a cat".</summary>
+    [GeneratedRegex(
+        @"\bperson\s\d{1,3},\s+(?<described>an?\s+(?:new\s+)?person\b[^,.;!?]*)(?:,|(?=[.;!?]|$))", Options)]
+    private static partial Regex PersonThen { get; }
 
     /// <summary>"The white van, the van," and "the van, a white van,", and not "the van, the gate".</summary>
     [GeneratedRegex("""

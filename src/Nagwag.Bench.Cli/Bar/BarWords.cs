@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Bar;
 using Nagwag.Bench.Cli.Messages.Bar.Holes;
+using Nagwag.Bench.Cli.Messages.Bar.Holes.Looked;
 
 namespace Nagwag.Bench.Cli.Bar;
 
@@ -8,8 +9,8 @@ namespace Nagwag.Bench.Cli.Bar;
 internal static class BarWords
 {
     /// <summary>
-    /// The fullest line that fits. A narrow window loses the reason first, then the percentage, then the photos, and
-    /// never the money.
+    /// The fullest line that fits. A narrow window loses first how many weren't looked at, then the reason, the
+    /// percentage and the photos, and never the money.
     /// </summary>
     /// <param name="spent">What was spent, in words.</param>
     /// <param name="photos">How the photos fared.</param>
@@ -23,7 +24,17 @@ internal static class BarWords
     }
 
     /// <summary>What there is to say of the photos, the fullest first; nothing before the first one is taken.</summary>
-    private static IReadOnlyList<string> DescribePhotos(PhotoTally photos) => photos switch
+    private static IReadOnlyList<string> DescribePhotos(PhotoTally photos)
+    {
+        var fared = DescribeFared(photos);
+        if (photos.NotLooked == 0 || fared is not [var fullest, ..]) return fared;
+
+        var looked = new NotLookedHoles(fullest, photos.NotLooked);
+        return [MessageText.Format(BarUserText.NotLooked, looked), .. fared];
+    }
+
+    /// <summary>The words on what arrived and what was lost, the fullest first.</summary>
+    private static IReadOnlyList<string> DescribeFared(PhotoTally photos) => photos switch
     {
         { IsUnknown: true } => [MessageText.Format(BarUserText.MayBeMissing)],
         { Lost: > 0 } => DescribeLost(photos),

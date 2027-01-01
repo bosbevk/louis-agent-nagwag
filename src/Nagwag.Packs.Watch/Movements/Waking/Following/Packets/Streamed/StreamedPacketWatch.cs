@@ -47,7 +47,8 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         var readsWithin = PacketReading.LongestFor(action, story) + CatchUpWithin;
         var burst = new PacketBurst(Timeout.InfiniteTimeSpan, readsWithin, clock, offer.Quiet, ending, offer.Stills)
         {
-            QuietChanges = offer.QuietChanges
+            QuietChanges = offer.QuietChanges,
+            Tally = new PacketTally { WhenUnread = parts.Passed.Unread.Add }
         };
         // The detector has the newest photo. One it had no time for is counted and let go.
         var stills = Channel.CreateBounded<EyePhoto>(
@@ -139,14 +140,14 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         {
             // The last packet comes when the photos are over, and is counted too.
             await counting.ConfigureAwait(false);
-            while (waiting.TakeNow() is not null) burst.Tally.NoteDropped();
+            while (waiting.TakeNow() is { } unread) burst.Tally.NoteDropped(unread);
         }
 
         async Task CountDownAsync()
         {
             await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             // What an older one shows is no news any more, and its photos are kept.
-            for (var old = waiting.KeepTheNewest(); old > 0; old--) burst.Tally.NoteDropped();
+            foreach (var old in waiting.KeepTheNewest()) burst.Tally.NoteDropped(old);
             late.CancelAfter(burst.ReadsWithin);
         }
     }

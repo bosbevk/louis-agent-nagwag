@@ -112,6 +112,31 @@ public sealed class StreamedStoringTests
     }
 
     /// <summary>
+    /// A packet that waited while the model read another is let go at the end. Its photos are kept and not looked at,
+    /// but for those the packets before and after it have too.
+    /// </summary>
+    [Test]
+    public async Task PhotosOfAPacketThatIsLetGo_AreCountedAsNotLookedAt()
+    {
+        await using var rig = new StreamRig();
+        var disk = KeepIn(rig);
+        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Follow.ShowInTurn(Nobody, () => release.Task, Sits);
+        await rig.MoveAsync();
+        await rig.TakeAsync(7);
+        await rig.UntilAskedAsync(2);
+        await rig.TakeAsync(12);
+        var before = rig.Follow.Rig.Passed.Count;
+        await rig.EndBySensorsAsync();
+        release.SetResult(PacketBurstRig.Sits);
+        await rig.UntilEndsAsync(1);
+
+        var after = rig.Follow.Rig.Passed.Count;
+        Assert.That((before.NotLooked, after.NotLooked), Is.EqualTo((0L, 5L)));
+        Assert.That(after.Taken, Is.EqualTo(disk.Kept.Count));
+    }
+
+    /// <summary>
     /// What the Eye lost is told once for each reason when the movement is over, and none of the camera's opening is.
     /// </summary>
     [Test]

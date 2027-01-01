@@ -34,6 +34,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// <summary>Room landmarks from this photo, in the same order as the people it lists.</summary>
     public IReadOnlyList<string?> Landmarks { get; init; } = [];
 
+    /// <summary>What the reader answered to the AI's own questions about its photo, in the reader's words.</summary>
+    public IReadOnlyList<string> Answers { get; init; } = [];
+
     /// <summary>
     /// Whether its photo shows somebody with an unsure number, or who came while others were known. Of both the person
     /// has to hear, however many people they were told of.

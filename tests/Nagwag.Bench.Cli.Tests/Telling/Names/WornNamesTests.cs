@@ -52,6 +52,9 @@ public sealed class WornNamesTests
         "The man in the orange jacket, in a cap, is on the left.")]
     [TestCase("The person man 2 waits.", "The man in the orange jacket waits.")]
     [TestCase("There is a new person, person 6, on the right.", "There is a new person on the right.")]
+    [TestCase("Person 6, a new person in an orange jacket, is near the gate.",
+        "A new person in an orange jacket is near the gate.")]
+    [TestCase("I see person 6, a person in a cap.", "I see a person in a cap.")]
     [TestCase("Child 4 is a child in a red coat running.", "A child in a red coat is running.")]
     [TestCase("Man 2 is next to a white van, the van, on the left.",
         "The man in the orange jacket is next to a white van on the left.")]
@@ -66,6 +69,7 @@ public sealed class WornNamesTests
     [TestCase("Woman 1, a woman in a blue dress and man 2 wait.",
         "The woman in the blue dress and the man in the orange jacket wait.")]
     [TestCase("She passes the van, the gate and a white car.", "She passes the van, the gate and a white car.")]
+    [TestCase("I see person 6, a dog and a cat.", "I see person 6, a dog and a cat.")]
     [TestCase("The person near man 2 waits.", "The person near the man in the orange jacket waits.")]
     public void WhatSaysMore_Stays(string written, string read) =>
         Assert.That(WornNames.Tell(written, People), Is.EqualTo(read));

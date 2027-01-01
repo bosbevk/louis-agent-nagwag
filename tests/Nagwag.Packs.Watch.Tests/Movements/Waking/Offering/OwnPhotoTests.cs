@@ -57,7 +57,7 @@ public sealed class OwnPhotoTests
         visit.Rig.Model = async (_, stop) =>
         {
             await said.Task.WaitAsync(stop);
-            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 holds a crowbar.", stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 hums a song.", stop);
         };
         visit.Rig.Move();
         await visit.PassTheWaitAsync();
@@ -71,7 +71,7 @@ public sealed class OwnPhotoTests
         Assert.That(ListLines(visit), Is.EqualTo(((string, long?, long?)[])
         [
             (ManCame, 1, 1), ("Somebody else is sitting and reading, on the right.", 2, 2),
-            ("Man 1 holds a crowbar.", 1, 1)
+            ("Man 1 hums a song.", 1, 1)
         ]));
     }
 

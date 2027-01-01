@@ -653,7 +653,9 @@ was known to be there. A maybe that was there in the look before too doesn't wak
 empty yard never do. `ParkedWords` reads "parked" or "stands" from the reader's words, and in doubt it isn't parked:
 with a door open, its lights on or a broken window it is news. A vehicle that is there at the first look, with no
 word on what it does, is taken as standing. One that comes later without a word is news,
-and one that drove in and then parks is news once more. One that is gone or back is news too.
+and one that drove in and then parks is news once more. One that is gone or back is news too. A model may take a gate for
+a vehicle. So one it has no better name for than "vehicle", and that does nothing, is a maybe in the scene and in no line
+of the program's until it is there in two looks in a row.
 
 Each turn is paid for, and nothing here stops for what
 it costs: that limit is the provider's, and the pack only hears of it as a refusal. `IAwakeHost.BeginTurn` tells the host
@@ -911,7 +913,9 @@ loss nobody can count, as after a restart of the Eye, has the number 0 and says 
 `WatchPack.PhotoCount` reads the count of the whole chat at any moment, from any thread and without waiting: how many the
 Eye took for the watch, how many of them were lost, the last reason, and whether more may be missing that nobody could
 count. A photo on the disk isn't lost, also when no model read it. What came after quiet, what the camera didn't give
-while it was still opening, and photos you asked for are in neither number.
+while it was still opening, and photos you asked for are in neither number. `NotLooked` beside them is how many are kept
+that no look was given: those of packets that were let go and those that made way for newer ones while packets waited.
+`UnreadPhotos` counts each once, also when it is in two packets, and takes one out again when a look is given it after all.
 
 A photo the person asks for goes to the same keeper the moment the photographer has it, also when no model reads it. It
 belongs to the event that goes on, which counts until as long after its last sign as a visit does, and else to an event of
@@ -1132,6 +1136,12 @@ can't tell anything, or that somebody holds nothing, is no news. The picture goe
 somebody was seen at work on it, or when the Looking agent says it of that very thing and said nothing else of it in the
 visit. What the form has as changed is no proof, since a small model writes "gate open" there of a closed gate. So a gate
 that was open all along isn't told at once when only that says it. It stands in the event's readings.
+
+A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
+climbing stays in the AI's words only when a reading, the scene, what was read of the last photos or an answer to the
+AI's own question says it too. `WarningsSaid` gathers those, and `UnsaidWarnings` takes the rest out, with the "Get up and
+look now." that was for it, and leaves who is there and where. `NothingDone` takes out that nobody tries anything, and that
+a gate, a door or a fence can't be seen now.
 
 When a newer photo showed that everybody left while the AI still answered, its words are about somebody who is gone. They
 are kept with the event, and you don't read them in the chat. Only what you are warned of at once is told all the same,
@@ -2164,7 +2174,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
-| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; and the `PhotoScene` of its look |
+| `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |
 | `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
@@ -2172,7 +2182,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof` |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, and in `Unsaid/` the warnings that the Looking agent never gave |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |

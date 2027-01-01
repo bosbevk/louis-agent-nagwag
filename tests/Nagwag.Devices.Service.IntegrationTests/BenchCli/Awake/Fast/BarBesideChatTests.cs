@@ -24,7 +24,7 @@ public class BarBesideChatTests
 
             await UntilAsync(() => woken.Lines.Any(IsTheLoss), "The loss in the chat",
                 () => string.Join(" | ", woken.Lines));
-            await UntilAsync(() => bar.Line.EndsWith(LostOf(disk.Came)), "The loss in the bar", () => bar.Line);
+            await UntilAsync(() => bar.Line.Contains(LostOf(disk.Came)), "The loss in the bar", () => bar.Line);
 
             Assert.Multiple(() =>
             {
@@ -46,13 +46,13 @@ public class BarBesideChatTests
             await UntilAsync(() => disk.Came >= 7, "The seventh photo");
             woken.Type("quiet");
             var came = disk.Came;
-            await UntilAsync(() => bar.Line.EndsWith(LostOf(came)), "The count at quiet", () => bar.Line);
+            await UntilAsync(() => bar.Line.Contains(LostOf(came)), "The count at quiet", () => bar.Line);
             await Task.Delay(TimeSpan.FromSeconds(4));
 
             Assert.Multiple(() =>
             {
                 Assert.That(disk.Came, Is.EqualTo(came));
-                Assert.That(bar.Line, Does.EndWith(LostOf(came)));
+                Assert.That(bar.Line, Does.Contain(LostOf(came)));
                 Assert.That(woken.Lines, Has.None.Contain(" lost"));
             });
 
@@ -82,7 +82,7 @@ public class BarBesideChatTests
         {
             await using var bar = new ShownBar(chat);
             await UntilAsync(() => disk.Came >= 12 && isThinking.Task.IsCompleted, "Photos beside both that hang");
-            await UntilAsync(() => bar.Line.EndsWith(LostOf(disk.Came)), "The count beside both", () => bar.Line);
+            await UntilAsync(() => bar.Line.Contains(LostOf(disk.Came)), "The count beside both", () => bar.Line);
             var longest = bar.LongestBetweenLooks;
             disk.LetGo();
             thought.SetResult();
@@ -97,7 +97,9 @@ public class BarBesideChatTests
     private static bool IsTheLoss(string line) =>
         line.EndsWith("  3 photos were lost: the disk was full.", StringComparison.Ordinal);
 
-    /// <summary>The bar's words on the photos, of which this many came.</summary>
+    /// <summary>
+    /// The bar's words on the photos, of which this many came. How many weren't looked at may stand behind them.
+    /// </summary>
     private static string LostOf(int came)
     {
         var arrived = (came - LosingKeeper.Lost) * 100 / came;

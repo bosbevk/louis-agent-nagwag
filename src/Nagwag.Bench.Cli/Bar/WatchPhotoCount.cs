@@ -14,6 +14,9 @@ internal sealed class WatchPhotoCount(Func<PhotoCount> count) : IPhotoCount
         // A cause nobody knows is left out of the bar, where "(unknown)" would say nothing.
         var reason = photos.LastCause is { } cause and not LossCause.Unknown ? cause.Wire() : null;
         return new PhotoTally(int.CreateSaturating(photos.Taken), int.CreateSaturating(photos.Lost), reason,
-            photos.MayMissMore);
+            photos.MayMissMore)
+        {
+            NotLooked = int.CreateSaturating(photos.NotLooked)
+        };
     }
 }

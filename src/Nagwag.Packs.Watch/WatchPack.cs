@@ -197,7 +197,7 @@ public sealed class WatchPack : IAgentPack
     public IPhotoKeeper? PhotoKeeper { init => _passed.KeepWith(value, _photographer); }
 
     /// <summary>How the photos of this chat's watch fared so far. Any thread may ask at any time.</summary>
-    public PhotoCount PhotoCount => _passed.Losses.Count;
+    public PhotoCount PhotoCount => _passed.Count;
 
     /// <summary>The photos a program opens by itself when the person plainly asks for one.</summary>
     public PhotosAtHand AtHand => new(_opener, () => Notes.Photos, AwakeToolsets.Contains(Looking));

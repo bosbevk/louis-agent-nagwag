@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 using Nagwag.Packs.Watch.Reading.Doing;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
@@ -17,10 +18,14 @@ internal sealed class BorneOutWords
     /// <summary>These words as the person may read them; empty when nothing of them is left.</summary>
     /// <param name="words">The AI's words.</param>
     /// <param name="look">The look they are about.</param>
-    public string Keep(string words, RoomLook look)
+    /// <param name="answers">What the Looking agent answered to the AI's own questions; none without any.</param>
+    public string Keep(string words, RoomLook look, IReadOnlyList<string>? answers = null)
     {
+        var said = new WarningsSaid(look, _scene, _action, answers ?? []);
+        var isWarned = look.Untold.Any(step => step.IsWarning);
+        var told = NothingDone.TakeOut(UnsaidWarnings.TakeOut(ViewWords.Mend(words), said, isWarned));
         var proof = new StandingProof(look, _scene, _action);
-        return NewSentences.TakeOutNothings(StandingWords.TakeOut(ViewWords.Mend(words), proof), look);
+        return NewSentences.TakeOutNothings(StandingWords.TakeOut(told, proof), look);
     }
 
     /// <summary>Whether they speak of what the person is warned of at once, which is told however late it is.</summary>

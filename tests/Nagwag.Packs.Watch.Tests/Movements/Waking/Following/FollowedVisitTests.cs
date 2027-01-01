@@ -127,6 +127,32 @@ public sealed class FollowedVisitTests
         });
     }
 
+    /// <summary>
+    /// When the program said that it can't tell yet, or that somebody is new, the same isn't added to the AI's words.
+    /// </summary>
+    [Test]
+    public async Task ThatNobodyKnowsThemYet_IsToldOnceForAPhoto()
+    {
+        await using var visit = new FollowRig();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+        visit.End(Finding.SomethingNew, "A lamp is on by the shed.");
+        visit.Show(FollowRig.AMan(posture: "standing"));
+        await visit.LookAsync("it told the person");
+        visit.End(Finding.SomethingNew, "A radio plays by the shed.");
+        await visit.LookAsync("it told the person");
+
+        // The visit may look again by itself after these.
+        Assert.That(visit.Steps.OfType<string>().Take(3), Is.EqualTo((string[])
+        [
+            "Somebody is sitting on the left.",
+            "Somebody else is standing on the left. I can't tell yet if I've seen them before.",
+            "I haven't seen them before."
+        ]));
+        var added = visit.Rig.Told.SelectMany(news => news.Doubts?.WithOwnSentence ?? []);
+        Assert.That(added, Is.Empty);
+    }
+
     /// <summary>The program's own line speaks of a kept photo, so that one can be opened and asked about.</summary>
     [Test]
     public async Task TheProgramsOwnLine_SpeaksOfAKeptPhoto()

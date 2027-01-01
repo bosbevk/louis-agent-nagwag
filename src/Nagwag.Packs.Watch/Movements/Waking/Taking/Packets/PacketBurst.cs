@@ -59,7 +59,7 @@ internal sealed class PacketBurst : IDisposable
     public BurstStills Stills { get; }
 
     /// <summary>What it came to so far.</summary>
-    public PacketTally Tally { get; } = new();
+    public PacketTally Tally { get; init; } = new();
 
     /// <summary>Whether it got as far as taking stills.</summary>
     public bool HasBegun { get; private set; }

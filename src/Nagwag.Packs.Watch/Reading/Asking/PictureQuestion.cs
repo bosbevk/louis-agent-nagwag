@@ -31,6 +31,10 @@ public sealed record PictureQuestion
         return new OutsideText(source, _words).Framed();
     }
 
+    /// <summary>What this answer says, with the question when the answer is a "yes" that means nothing alone.</summary>
+    internal string TellWith(string answer) =>
+        answer.TrimStart().StartsWith("yes", StringComparison.OrdinalIgnoreCase) ? $"{answer}. {_words}" : answer;
+
     /// <summary>That it is a question, for a log say, and none of its words.</summary>
     public override string ToString() => nameof(PictureQuestion);
 }

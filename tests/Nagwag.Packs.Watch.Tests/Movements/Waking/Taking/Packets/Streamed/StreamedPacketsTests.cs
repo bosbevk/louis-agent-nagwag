@@ -63,7 +63,8 @@ public sealed class StreamedPacketsTests
     [Test]
     public void WhileTheReaderIsBusy_AMinuteOfPacketsWaits_AndNoPhotoIsLostUncounted()
     {
-        var leftOut = Take(Enumerable.Range(0, 241).Select(slot => slot * 0.5)).Sum(_waiting.Put);
+        var leftOut = Take(Enumerable.Range(0, 241).Select(slot => slot * 0.5))
+            .Sum(packet => _waiting.Put(packet).Count);
         var packets = TakeAll();
 
         var photos = packets.SelectMany(one => one.Earlier.Append(one.Current)).Select(one => one!.Number).Distinct();

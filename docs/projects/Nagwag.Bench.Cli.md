@@ -1100,6 +1100,10 @@ the same photos. The bar counts a photo as it comes, and the chat tells what was
 `quiet` no photo comes, so the count stands still. Before the first photo you see only the amount. In a narrow window
 the reason goes first, then the percentage, then the photos.
 
+Behind either stands how many photos are kept that no look was given, because newer ones came while a model still read:
+`Photos: 155, none lost, 48 not looked at`. Each counts once, it is left out while there are none, and a narrow window
+loses it before all else.
+
 It looks for a change once a second and is drawn again only for one. The framework takes it away while an answer comes
 in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
 pipe and a single question have no such line, and nothing else changes there.
@@ -1349,7 +1353,7 @@ you hear it again only when he clearly looks different, or when he left and some
 says he is somebody else, you read "There's a man, I can't tell yet if I've seen them before.", and the next clear one decides. If it
 says so too, you read "I haven't seen them before." `PlacingWords` writes both, also after the AI's words. Whoever has
 no better word than "person 1" is "somebody" to you, and a second one "somebody else": `SomebodyWords` puts that in every
-such line, whoever wrote it. For what may
+such line, whoever wrote it. After "I don't see" it is "them" or "the other person". For what may
 be an animal it writes "Somebody or an animal is there, I can't tell which." Of a
 crowd the program names three, and says "Some others only look like people of before." of the rest.
 

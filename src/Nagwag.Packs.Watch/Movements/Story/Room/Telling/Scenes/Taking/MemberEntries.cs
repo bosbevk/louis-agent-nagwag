@@ -71,7 +71,8 @@ internal static class MemberEntries
 
     /// <summary>A thing or a vehicle of the visit.</summary>
     public static SceneThing ThingOf(SceneId id, RoomMember member) =>
-        new(id, SceneCertainty.Sure, SeenOf(member), ScenePlace.GuessOf(member.Last.Spot))
+        new(id, member.IsMaybe ? SceneCertainty.Maybe : SceneCertainty.Sure, SeenOf(member),
+            ScenePlace.GuessOf(member.Last.Spot))
         {
             Name = member.Name.What,
             Colour = member.Other!.Colour

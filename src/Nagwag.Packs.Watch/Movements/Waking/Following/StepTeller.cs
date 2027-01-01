@@ -117,7 +117,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
         var (borneOut, told) = (look.BearOut(end.Answer), "");
-        if (borneOut.Length > 0) told = _borneOut.Keep(borneOut, look.InRoom);
+        if (borneOut.Length > 0) told = _borneOut.Keep(borneOut, look.InRoom, end.Answers);
         NoteWhatMatters();
         // Words that only say that nothing can be told weigh nothing either.
         _isWithoutAnAnswer = end.Finding is null || (borneOut.Length > 0 && told.Length == 0);
@@ -127,7 +127,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             told = "";
         }
 
-        end = end with { MissesSomebody = look.InRoom.MissesSomebody, Answer = KeepNew(told) };
+        end = end with
+        {
+            MissesSomebody = look.InRoom.MissesSomebody,
+            Answer = KeepNew(told),
+            Names = end.Names is null ? null : [.. end.Names.Select(NoteSentence)]
+        };
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0)
         {
             var before = teller.Before;
@@ -144,6 +149,18 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         // The program has told what there is, so to the rest of the waking this look found nothing more.
         var nothingMore = end with { Finding = Finding.NothingNew, Answer = "", IsFollowed = true };
         teller.TellEnd(movementAt, nothingMore, moved, refused);
+    }
+
+    /// <summary>
+    /// The same person, with no sentence of their own still to come when the program said already that they may be one
+    /// of before, or that they aren't.
+    /// </summary>
+    private SeenPerson NoteSentence(SeenPerson person)
+    {
+        var wasSaid = _told.Any(step => step is { Kind: StepKind.NotPlaced or StepKind.TurnedOutNew, Of: { } one } &&
+                                        one.Number == person.Number &&
+                                        (person.Number is not null || one.Stranger == person.Stranger));
+        return wasSaid ? person with { HasWaited = false, CameUnheard = false } : person;
     }
 
     /// <summary>

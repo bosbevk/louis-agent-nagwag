@@ -250,10 +250,12 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     {
         var member = known ?? create();
         member.IsUnsure = isUnsure;
-        if (known is null)
+        if (known is null or { IsMaybe: true })
         {
-            _members.Add(member);
-            _untold.Note(member, at, StepKind.Came, StateWords.Tell(now), member.Matters);
+            if (known is null) _members.Add(member);
+            else known.See(now, at);
+            // What only may be there comes, to the person, with the look that bears it out.
+            if (!member.IsMaybe) _untold.Note(member, at, StepKind.Came, StateWords.Tell(now), member.Matters);
         }
         else
         {
@@ -278,7 +280,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         foreach (var member in _members.Where(one => one.Presence is Presence.Here && isGone(one)))
         {
             var kind = member.Leave();
-            _untold.Note(member, at, kind, "", OthersNews.MustBeTold(member, kind));
+            if (!member.IsMaybe) _untold.Note(member, at, kind, "", OthersNews.MustBeTold(member, kind));
         }
     }
 

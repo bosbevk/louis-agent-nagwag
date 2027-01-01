@@ -20,6 +20,16 @@ public sealed class WatchPhotoCountTests
         Assert.That(BarWords.Write("Spent: R0,42", photos.Read(), 120), Is.EqualTo(words));
     }
 
+    /// <summary>The watch's photos that no look was given are in the bar too.</summary>
+    [Test]
+    public void PhotosNotLookedAt_StandInTheBar()
+    {
+        var photos = new WatchPhotoCount(() => new PhotoCount(155, 0, null, false) { NotLooked = 48 });
+
+        Assert.That(BarWords.Write("Spent: R0,42", photos.Read(), 120),
+            Is.EqualTo("Spent: R0,42 · Photos: 155, none lost, 48 not looked at"));
+    }
+
     /// <summary>It is asked anew at each look, so the bar never shows an old count.</summary>
     [Test]
     public void EachLook_ReadsTheCountAnew()

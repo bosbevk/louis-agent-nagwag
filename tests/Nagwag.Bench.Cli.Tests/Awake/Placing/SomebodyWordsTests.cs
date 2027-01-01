@@ -13,6 +13,13 @@ public sealed class SomebodyWordsTests
     [TestCase("Person 1 waves, and person 2 waits. Person 1 leaves.",
         "Somebody waves, and somebody else waits. Somebody leaves.")]
     [TestCase("It looks like person 2 again.", "It looks like somebody from before.")]
+    [TestCase("I don't see person 1 now.", "I don't see them now.")]
+    [TestCase("Person 1 was at the gate. I can't see person 1 now.", "Somebody was at the gate. I can't see them now.")]
+    [TestCase("A person walks on the right; I don't see person 1 or the orange vehicle now.",
+        "A person walks on the right; I don't see the other person or the orange vehicle now.")]
+    [TestCase("I don't see person 1 or person 2 now. Person 3 waits.",
+        "I don't see them or the other person now. Somebody else waits.")]
+    [TestCase("I see person 1 or person 2.", "I see somebody or somebody else.")]
     [TestCase("Man 1 talks to woman 2.", "Man 1 talks to woman 2.")]
     [TestCase("I see 1 person, maybe 2.", "I see 1 person, maybe 2.")]
     [TestCase("The person 1st in line, 10 persons in all.", "The person 1st in line, 10 persons in all.")]

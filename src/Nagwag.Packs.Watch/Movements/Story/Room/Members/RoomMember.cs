@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members.Parked;
 using Nagwag.Packs.Watch.People;
@@ -40,6 +41,8 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 
     /// <summary>Whether it did more than stand until the last look, such as drive in.</summary>
     private bool _didMore;
+
+    private bool _wasInTwoLooks;
 
     /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
     public bool IsDoubtWaiting { get; private set; }
@@ -110,6 +113,13 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public bool WasThereFirst { get; init; }
 
     /// <summary>
+    /// Whether it only may be there: a vehicle that was called nothing but that, did nothing, and wasn't in two looks
+    /// in a row yet. A model takes a gate for one, and no person finder looks for vehicles.
+    /// </summary>
+    public bool IsMaybe => Other is { Kind: OtherKind.Vehicle } && LastDid.Length == 0 && !_wasInTwoLooks &&
+                           Name.What.EndsWith(OtherKind.Vehicle.Wire(), StringComparison.Ordinal);
+
+    /// <summary>
     /// Whether such a step is only that a vehicle stands as it stood, which is never news. One that just drove, or that
     /// is elsewhere now, is.
     /// </summary>
@@ -123,6 +133,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public IReadOnlyList<(StepKind Kind, string Words)> See(Sighting now, DateTimeOffset at)
     {
         var stood = Stands;
+        _wasInTwoLooks |= this is { Presence: Presence.Here, Missed: 0 };
         _didMore = Presence is not Presence.Here || !stood || now.IsElsewhere(Last);
         if (now.Does.Length > 0) LastDid = now.Does;
         // "Stands with a door open" begins as "stands parked" does, and is more than that.

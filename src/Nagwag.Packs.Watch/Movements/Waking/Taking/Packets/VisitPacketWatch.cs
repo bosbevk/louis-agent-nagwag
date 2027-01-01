@@ -53,7 +53,7 @@ internal sealed class VisitPacketWatch(TimeProvider clock)
         await reading.WaitAsync(burst.ReadsWithin, clock).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await reads.CancelAsync().ConfigureAwait(false);
         await reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        while (packets.Reader.TryRead(out _)) burst.Tally.NoteDropped();
+        while (packets.Reader.TryRead(out var unread)) burst.Tally.NoteDropped(unread);
 
         burst.Stop.ThrowIfCancellationRequested();
         // A cancellation that is left here is only the stills' end or the reads', which is how a burst may end.
@@ -114,7 +114,7 @@ internal sealed class VisitPacketWatch(TimeProvider clock)
                 if (final && packet is null) return;
 
                 last = final ? packet : null;
-                if (!final && packet is not null && !packets.TryWrite(packet)) burst.Tally.NoteDropped();
+                if (!final && packet is not null && !packets.TryWrite(packet)) burst.Tally.NoteDropped(packet);
 
                 // This still also starts the next interval, but it is separate from the six in its own packet.
                 earlier = new VisitPhoto?[SamplesPerPacket];
@@ -151,7 +151,7 @@ internal sealed class VisitPacketWatch(TimeProvider clock)
         }
         catch (OperationCanceledException)
         {
-            burst.Tally.NoteDropped();
+            burst.Tally.NoteDropped(last);
             throw;
         }
     }

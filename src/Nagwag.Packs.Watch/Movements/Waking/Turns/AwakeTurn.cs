@@ -220,6 +220,10 @@ internal sealed class AwakeTurn
     public void NoteMorePeople(PeopleSeen people, CancellationToken stop) =>
         Change(turn => turn.NoteAnswered(people), stop);
 
+    /// <summary>The reader said this of the turn's photo, so the AI may tell of it.</summary>
+    public void NoteAnswer(string answer, CancellationToken stop) =>
+        Change(turn => turn with { Answers = [.. turn.Answers, answer] }, stop);
+
     /// <summary>
     /// A closer look's cut failed, with this fault. It is kept for the log alone, the first of the turn, and costs the
     /// turn nothing of what it saw.

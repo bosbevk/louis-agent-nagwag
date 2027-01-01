@@ -17,6 +17,21 @@ public sealed class BarWordsTests
     public void ThePhotos_AreToldAsTheyFared(int taken, int lost, string? reason, bool isUnknown, string words) =>
         Assert.That(BarWords.Write(Spent, new PhotoTally(taken, lost, reason, isUnknown), 120), Is.EqualTo(words));
 
+    /// <summary>
+    /// How many were kept but not looked at stands behind the rest, and is the first to go in a narrow window.
+    /// </summary>
+    [TestCase(155, 0, 48, 120, "Spent: R0,42 · Photos: 155, none lost, 48 not looked at")]
+    [TestCase(155, 0, 48, 55, "Spent: R0,42 · Photos: 155, none lost")]
+    [TestCase(155, 0, 0, 120, "Spent: R0,42 · Photos: 155, none lost")]
+    [TestCase(10, 3, 2, 120, "Spent: R0,42 · Photos lost: 3 of 10, 70% success (network), 2 not looked at")]
+    [TestCase(10, 3, 2, 70, "Spent: R0,42 · Photos lost: 3 of 10, 70% success (network)")]
+    public void PhotosNotLookedAt_StandBehindTheRest(int taken, int lost, int notLooked, int width, string words)
+    {
+        var photos = new PhotoTally(taken, lost, lost > 0 ? "network" : null, false) { NotLooked = notLooked };
+
+        Assert.That(BarWords.Write(Spent, photos, width), Is.EqualTo(words));
+    }
+
     /// <summary>The percentage is rounded down, so one lost photo never reads as all of them there.</summary>
     [TestCase(1000, 1, "99%")]
     [TestCase(3, 1, "66%")]

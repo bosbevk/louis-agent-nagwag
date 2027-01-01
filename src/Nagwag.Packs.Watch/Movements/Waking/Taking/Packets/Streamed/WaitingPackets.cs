@@ -32,12 +32,12 @@ internal sealed class WaitingPackets
     }
 
     /// <summary>
-    /// Leaves a packet for the reader. With too many, the two oldest become one, and it says how many photos were left
+    /// Leaves a packet for the reader. With too many, the two oldest become one, and it gives the photos that were left
     /// out for that.
     /// </summary>
-    public int Put(VisitPacket packet)
+    public IReadOnlyList<VisitPhoto> Put(VisitPacket packet)
     {
-        var leftOut = 0;
+        IReadOnlyList<VisitPhoto> leftOut = [];
         lock (_gate)
         {
             _waiting.Add(packet);
@@ -84,21 +84,22 @@ internal sealed class WaitingPackets
     }
 
     /// <summary>
-    /// The photos are over, so only the newest whole packet stays, and the short one that came after it. Says how many
-    /// older ones were let go.
+    /// The photos are over, so only the newest whole packet stays, and the short one that came after it. Gives the
+    /// older ones, which are let go.
     /// </summary>
-    public int KeepTheNewest()
+    public IReadOnlyList<VisitPacket> KeepTheNewest()
     {
         lock (_gate)
         {
             var old = Math.Max(0, _waiting.Count - (_waiting is [.., { IsFinalCheck: true }] ? 2 : 1));
+            VisitPacket[] letGo = [.. _waiting.Take(old)];
             _waiting.RemoveRange(0, old);
-            return old;
+            return letGo;
         }
     }
 
     /// <summary>One packet of the two, with a few of the earlier photos of both and the newest one whole.</summary>
-    private static (VisitPacket Joined, int LeftOut) Join(VisitPacket before, VisitPacket packet)
+    private static (VisitPacket Joined, IReadOnlyList<VisitPhoto> LeftOut) Join(VisitPacket before, VisitPacket packet)
     {
         // The photo that closed the one is the first of the other.
         VisitPhoto[] earlier =
@@ -107,6 +108,6 @@ internal sealed class WaitingPackets
                 .Concat(packet.Earlier.OfType<VisitPhoto>()).DistinctBy(photo => photo.Number)
         ];
         var kept = EvenPick.ByTime(earlier, PacketMaker.Places);
-        return (packet with { Earlier = kept }, earlier.Length - kept.Count);
+        return (packet with { Earlier = kept }, [.. earlier.Except(kept)]);
     }
 }

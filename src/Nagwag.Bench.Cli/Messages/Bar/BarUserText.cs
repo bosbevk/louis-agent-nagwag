@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Bar.Holes;
+using Nagwag.Bench.Cli.Messages.Bar.Holes.Looked;
 
 namespace Nagwag.Bench.Cli.Messages.Bar;
 
@@ -37,5 +38,9 @@ public enum BarUserText
     [Holes(typeof(ReasonHoles))]
     Reason,
 
-    [Description("Photos may be missing")] MayBeMissing
+    [Description("Photos may be missing")] MayBeMissing,
+
+    [Description("{Photos}, {NotLooked} not looked at")]
+    [Holes(typeof(NotLookedHoles))]
+    NotLooked
 }

@@ -50,5 +50,9 @@ public enum PlacingText
 
     [Description("somebody else")] SomebodyElse,
 
-    [Description("somebody from before")] SomebodyOfBefore
+    [Description("somebody from before")] SomebodyOfBefore,
+
+    [Description("them")] Them,
+
+    [Description("the other person")] TheOtherPerson
 }

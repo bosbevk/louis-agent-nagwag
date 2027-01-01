@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Nagwag.Packs.Watch.Movements.Keeping.Counting;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Noticing;
@@ -50,6 +51,12 @@ internal sealed class PassedPhotos
 
     /// <summary>Counts the watch's photos and what was lost of them.</summary>
     public LossBook Losses { get; }
+
+    /// <summary>Counts those of them that are kept and that no look was given.</summary>
+    public UnreadPhotos Unread { get; } = new();
+
+    /// <summary>How the photos fared so far.</summary>
+    public PhotoCount Count => Losses.Count with { NotLooked = Unread.Count };
 
     /// <summary>What keeps them; none where nobody does.</summary>
     public IPhotoKeeper? Keeper { get; set; }
@@ -177,14 +184,17 @@ internal sealed class PassedPhotos
         var during = _latest?.During;
         if (during is not null) NoteSign(during);
         return Keeper is { } keeper
-            ? NoteOutcomeAsync(keeper.KeepAsync(during ?? EventOf(photo), photo))
+            ? NoteOutcomeAsync(photo, keeper.KeepAsync(during ?? EventOf(photo), photo))
             : Task.CompletedTask;
     }
 
     /// <summary>Counts the photo as lost when it never got to the disk.</summary>
-    private async Task NoteOutcomeAsync(Task<LossCause?> keeping)
+    private async Task NoteOutcomeAsync(EyePhoto photo, Task<LossCause?> keeping)
     {
-        if (await keeping.ConfigureAwait(false) is { } cause) NoteLost(PhotoLoss.Of(cause, _clock.GetUtcNow()));
+        if (await keeping.ConfigureAwait(false) is not { } cause) return;
+
+        Unread.LeaveOut(photo);
+        NoteLost(PhotoLoss.Of(cause, _clock.GetUtcNow()));
     }
 
     /// <summary>The Looking agent gets this one, which makes it the newest it was given.</summary>
@@ -192,6 +202,7 @@ internal sealed class PassedPhotos
     {
         // Whoever has no way in of its own, such as a test's camera, still never has one read that isn't stored.
         _ = StoreOnce(photo);
+        Unread.LeaveOut(photo);
         if (_passed.TryAdd(photo, new StrongBox<int>(quietChanges))) _newest.Note(new OfferedPhoto(photo));
     }
 

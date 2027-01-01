@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Kept;
+using Nagwag.Packs.Watch.Photos;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 
@@ -63,8 +64,15 @@ internal sealed class PacketTally
     /// <summary>So many numbers are from before it, from after quiet, or from the camera's opening.</summary>
     public void NotePassedOver(long numbers) => Interlocked.Add(ref _passedOver, numbers);
 
-    /// <summary>So many photos went to no model, since newer ones came meanwhile.</summary>
-    public void NoteLeftOut(int photos) => Interlocked.Add(ref _leftOut, photos);
+    /// <summary>Hears of photos that go to no model in any packet; left out, nobody does.</summary>
+    public Action<IEnumerable<EyePhoto>>? WhenUnread { get; init; }
+
+    /// <summary>These photos go to no model, since newer ones came meanwhile.</summary>
+    public void NoteLeftOut(IReadOnlyList<VisitPhoto> photos)
+    {
+        Interlocked.Add(ref _leftOut, photos.Count);
+        WhenUnread?.Invoke(photos.Select(one => one.Photo));
+    }
 
     /// <summary>The camera gave a still.</summary>
     public void NoteStill() => Interlocked.Increment(ref _stills);
@@ -73,7 +81,11 @@ internal sealed class PacketTally
     public void NoteMissed(int checkpoints) => Interlocked.Add(ref _missed, checkpoints);
 
     /// <summary>A complete packet goes to no model.</summary>
-    public void NoteDropped() => Interlocked.Increment(ref _dropped);
+    public void NoteDropped(VisitPacket packet)
+    {
+        Interlocked.Increment(ref _dropped);
+        WhenUnread?.Invoke(packet.Earlier.OfType<VisitPhoto>().Append(packet.Current).Select(one => one.Photo));
+    }
 
     /// <summary>A model answered about a packet.</summary>
     public void NoteRead() => Interlocked.Increment(ref _read);

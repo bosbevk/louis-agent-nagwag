@@ -36,7 +36,7 @@ internal sealed class PacketReading(AwakeParts parts, StoryLook story, VisitActi
         // Nothing is booked for a packet no model can be asked about.
         if (!action.CanRead(story) || action.MakeQuestion(packet) is not { } question)
         {
-            burst.Tally.NoteDropped();
+            burst.Tally.NoteDropped(packet);
             return;
         }
 

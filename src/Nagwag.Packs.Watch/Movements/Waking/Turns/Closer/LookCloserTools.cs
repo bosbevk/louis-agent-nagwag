@@ -99,6 +99,7 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             var answer = await reader.AskAsync(picture, question, either.Token);
             // With a finder, one close look of the model's alone makes nobody sure whom the check left in doubt.
             if (!IsChecked) turn.NoteMorePeople(answer.People, stop);
+            turn.NoteAnswer(question.TellWith(answer.Answer), stop);
             var told = CloserWords.Tell(look.Called, part.Brighter, answer, Words);
             recordTestRead?.Invoke(new WatchPhotoRead(look.Photo, WatchPhotoStage.Closer, null, told));
             return TellWithLeft(told, look.Asking);

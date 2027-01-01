@@ -157,6 +157,7 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
             var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
             // With a finder, one answer of the model's alone makes nobody sure whom the check left in doubt.
             if (Check is null) turn.NoteMorePeople(answer.People, stop);
+            turn.NoteAnswer(question.TellWith(answer.Answer), stop);
             var told = Check is null
                 ? AnswerWords.Tell(answer, Words)
                 : AnswerWords.TellUnchecked(answer, Words);

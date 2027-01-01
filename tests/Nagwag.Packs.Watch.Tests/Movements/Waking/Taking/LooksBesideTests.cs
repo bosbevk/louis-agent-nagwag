@@ -57,7 +57,7 @@ public sealed class LooksBesideTests
         visit.Rig.Model = async (_, stop) =>
         {
             await said.Task.WaitAsync(stop);
-            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 holds a crowbar.", stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 hums a song.", stop);
         };
         visit.Rig.Move();
         await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
@@ -75,7 +75,7 @@ public sealed class LooksBesideTests
                 "Somebody is sitting on the left.", "Somebody else is sitting and reading, on the right."
             ]));
             Assert.That((visit.Rig.Told[2].Said, visit.Rig.Told[2].IsOlder),
-                Is.EqualTo(("Man 1 holds a crowbar.", true)));
+                Is.EqualTo(("Man 1 hums a song.", true)));
         });
     }
 
@@ -93,6 +93,8 @@ public sealed class LooksBesideTests
         visit.Rig.Model = async (_, stop) =>
         {
             await said.Task.WaitAsync(stop);
+            // Only the Looking agent's own answer makes a warning of the AI one to tell.
+            if (!isKeptAside) visit.Rig.Turn.NoteAnswer("It looks like a crowbar.", stop);
             visit.Rig.Turn.TryConclude(Finding.SomethingNew, words, stop);
         };
         visit.Rig.Move();

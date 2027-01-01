@@ -65,6 +65,36 @@ public sealed class ParkedVehicleTests
         Assert.That(NeedsWords(visit, "stands parked"), Is.True);
     }
 
+    /// <summary>
+    /// A vehicle with no name that does nothing may be a gate, so it is a maybe until it is in two looks in a row.
+    /// </summary>
+    [Test]
+    public void ANamelessVehicle_IsAMaybe_UntilTwoLooksInARowHaveIt()
+    {
+        var (visit, thing) = (new PlayedVisit(), What("vehicle orange small", ""));
+        foreach (var hasIt in new[] { true, false, true, false, false, true })
+        {
+            visit.See(hasIt ? [thing] : []);
+            Assert.That(visit.Last.Untold, Is.Empty);
+            Assert.That(visit.Scene, Does.Contain("NEW: nothing").And.Contain("C1: maybe"));
+        }
+
+        Assert.That(visit.See(thing), Does.Contain("The vehicle is there"));
+        Assert.That(visit.Scene, Does.Contain("C1: sure"));
+    }
+
+    /// <summary>One that moves, or that has a name, is there at the first look.</summary>
+    [TestCase("", "drives in")]
+    [TestCase("van", "")]
+    public void AVehicleThatIsSure_IsInTheFirstLook(string name, string does)
+    {
+        var visit = new PlayedVisit();
+        visit.See(What("vehicle orange small", name, does));
+
+        Assert.That(visit.Last.Untold, Has.Count.EqualTo(1));
+        Assert.That(visit.Scene, Does.Contain("C1: sure"));
+    }
+
     /// <summary>Whether the AI is woken after a look at one van that does this, or at nothing.</summary>
     private static bool NeedsWords(PlayedVisit visit, string? does = null)
     {

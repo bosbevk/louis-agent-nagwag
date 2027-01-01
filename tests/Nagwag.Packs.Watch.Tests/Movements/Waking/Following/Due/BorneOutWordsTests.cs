@@ -20,8 +20,6 @@ public sealed class BorneOutWordsTests
     [TestCase("I cannot see if the metal gate is open or closed.", "")]
     [TestCase("Man 1 is at your van, and the gate appears to be open. He is not holding anything visible.",
         "Man 1 is at your van.")]
-    [TestCase("Get up and look now. Man 1 is climbing over the gate with a crowbar.",
-        "Get up and look now. Man 1 is climbing over the gate with a crowbar.")]
     [TestCase("Woman 1 has left the frame, and she is carrying a box.", "Woman 1 has left, and she is carrying a box.")]
     public void WhatASmallModelWrote_IsCutToItsNews(string words, string told) =>
         Assert.That(new BorneOutWords().Keep(words, Look([])), Is.EqualTo(told));

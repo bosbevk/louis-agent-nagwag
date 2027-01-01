@@ -31,7 +31,10 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
         var at = first.TakenAt ?? clock.GetUtcNow();
         using var burst = new PacketBurst(limits.TurnTime, PacketReading.LongestFor(action, story), clock, quiet,
             ending, offer.Stills)
-        { QuietChanges = quietChanges };
+        {
+            QuietChanges = quietChanges,
+            Tally = new PacketTally { WhenUnread = parts.Passed.Unread.Add }
+        };
         var reading = new PacketReading(parts, story, action, burst) { Visit = offer.Visit };
         var watch = new SensorPacketWatch(clock, input.FreshFor);
         var guard = new PhotoAttempt(parts.Hold, () => quiet.IsCancellationRequested, pretendOnly: true);
