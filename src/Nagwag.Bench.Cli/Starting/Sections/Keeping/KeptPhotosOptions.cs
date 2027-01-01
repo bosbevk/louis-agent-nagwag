@@ -20,8 +20,8 @@ public sealed record KeptPhotosOptions
     public int Gigabytes { get; init; } = 20;
 
     /// <summary>
-    /// Whether the program writes beside each photo of an event that is over why it stays, or that nothing in it keeps
-    /// it. No photo goes for it.
+    /// Whether a photo that was checked, with no person, animal or moving vehicle on it, is put away once its event is
+    /// over, and deleted a day later.
     /// </summary>
     public bool OnlyPeopleCarsAnimals { get; init; }
 

@@ -31,4 +31,20 @@ internal sealed class FaultLines(string root, Func<ILogger> findLog)
         var where = new NotKeptHoles(root);
         say(MessageText.Format(KeepingUserText.NotKept, where));
     }
+
+    /// <summary>Does this, and says whether it went well. If not, the log and the person hear of it.</summary>
+    public bool Try(Action write)
+    {
+        try
+        {
+            write();
+            return true;
+        }
+        catch (Exception failure)
+        {
+            Log(KeepingLogMessage.NotWritten, failure);
+            TellOnce();
+            return false;
+        }
+    }
 }

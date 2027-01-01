@@ -286,6 +286,73 @@ public sealed class EventShelfTests : IDisposable
         Assert.That(Events(), Is.Empty);
     }
 
+    /// <summary>
+    /// A photo put away as empty goes a day later, and its folders with the last one. The event it came from, older
+    /// than that, and what a person put beside it stay.
+    /// </summary>
+    [Test]
+    public void AnEmptyPhoto_GoesADayAfterItWasPutAway()
+    {
+        Plant("2026-12-29", "08-00-00");
+        PlantEmpty("2026-12-29/08-00-00/photo-2.jpg", hoursAgo: 25);
+        PlantEmpty("2026-12-29/08-00-00/strip-2.jpg", hoursAgo: 25);
+        PlantEmpty("2026-12-30/21-00-00/photo-1.jpg", hoursAgo: 23);
+        PlantEmpty("2026-12-30/21-00-00/mine.jpg", hoursAgo: 99);
+
+        Shelf().Clean(open: null);
+
+        Assert.That(FilesLeft(), Is.EqualTo(new[]
+        {
+            "2026-12-29/08-00-00/photo-1.jpg", "2026-12-29/08-00-00/what-it-saw.json",
+            "empty-photos/2026-12-30/21-00-00/mine.jpg", "empty-photos/2026-12-30/21-00-00/photo-1.jpg"
+        }));
+        Assert.That(Directory.Exists(Path.Combine(_root, "empty-photos", "2026-12-29")), Is.False);
+    }
+
+    /// <summary>
+    /// Empty photos count in the room, and go before any event does, the one put away longest ago first.
+    /// </summary>
+    [Test]
+    public void WhenTheRoomIsTooSmall_EmptyPhotosGoBeforeAnyEvent()
+    {
+        Plant("2026-12-30", "08-00-00");
+        PlantEmpty("2026-12-31/10-00-00/photo-1.jpg", hoursAgo: 1);
+        PlantEmpty("2026-12-31/10-00-00/photo-2.jpg", hoursAgo: 2);
+
+        var hasRoom = Shelf(room: 3 * OnePhoto).TryMakeRoom(OnePhoto / 2, open: null);
+
+        Assert.That((hasRoom, Events().Length), Is.EqualTo((true, 1)));
+        Assert.That(FilesLeft().Where(file => file.StartsWith("empty", StringComparison.Ordinal)),
+            Is.EqualTo(new[] { "empty-photos/2026-12-31/10-00-00/photo-1.jpg" }));
+    }
+
+    /// <summary>An empty photo goes before the strip of an event, and the strip before the event's own photo.</summary>
+    [TestCase(3.4, 0, 2)]
+    [TestCase(2.4, 0, 1)]
+    [TestCase(1.4, 0, 0)]
+    public void AnEmptyPhoto_GoesBeforeACopy(double photosOfRoom, int empties, int copies)
+    {
+        PlantNew("2026-12-30", "08-00-00", copy: OnePhoto);
+        PlantEmpty("2026-12-31/10-00-00/photo-1.jpg", hoursAgo: 1);
+
+        Shelf(room: (long)(photosOfRoom * OnePhoto)).Clean(open: null);
+
+        Assert.That((Count("empty-photos/"), Count("/with-boxes/") + Count("/strips/strip-1.jpg")),
+            Is.EqualTo((empties, copies)));
+        Assert.That(Count("/photos/"), Is.EqualTo(1), "the event's own photo stays");
+
+        int Count(string part) => FilesLeft().Count(path => path.Contains(part, StringComparison.Ordinal));
+    }
+
+    /// <summary>A file among the empty photos, put away so long ago.</summary>
+    private void PlantEmpty(string path, int hoursAgo)
+    {
+        var file = Path.Combine(_root, "empty-photos", path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllBytes(file, new byte[OnePhoto]);
+        File.SetLastWriteTimeUtc(file, Now.UtcDateTime.AddHours(-hoursAgo));
+    }
+
     private EventShelf Shelf(long room = 100 * OnePhoto) =>
         new(_root, TimeSpan.FromDays(7), room, new TwoHoursAhead(Now));
 

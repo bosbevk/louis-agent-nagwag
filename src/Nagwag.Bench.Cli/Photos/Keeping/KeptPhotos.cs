@@ -12,6 +12,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Keeping.Late;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
+using Nagwag.Bench.Cli.Photos.Keeping.Sorting;
 using Nagwag.Bench.Cli.Photos.Keeping.Writing;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
@@ -81,10 +82,12 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         (_options, _clock) = (options, clock);
         _root = options.FindFolder(personsFolder);
         _shelf = new EventShelf(_root, TimeSpan.FromDays(options.Days), options.Gigabytes * Gigabyte, clock);
-        (_faults, _judged) = (new FaultLines(_root, () => FindLog()),
-            new JudgedEvents(options.OnlyPeopleCarsAnimals, clock, () => FindLog()));
+        _faults = new FaultLines(_root, () => FindLog());
+        var putAway = new PutAwayPhotos(_shelf, new EmptyPhotos(_root), clock,
+            failure => _faults.Log(KeepingLogMessage.NotPutAway, failure));
+        _judged = new JudgedEvents(options.OnlyPeopleCarsAnimals, putAway, clock, () => FindLog());
         _copies = new EventCopies(_shelf, failure => _faults.Log(KeepingLogMessage.NotBeside, failure));
-        _open = new OpenEvent(_root, _shelf, _copies, models, clock);
+        _open = new OpenEvent(_root, _shelf, _copies, models, clock) { KeepsOnlyFinds = options.OnlyPeopleCarsAnimals };
         _working = Task.Run(WorkAsync);
         _cleaning = clock.CreateTimer(_ => _waiting.Writer.TryWrite(Clean), null, TimeSpan.Zero, CleanEvery);
         _judging = clock.CreateTimer(_ => _waiting.Writer.TryWrite(() => JudgeOver(isTheEnd: false)), null,
@@ -136,12 +139,13 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <inheritdoc />
     public void NoteRead(WatchPhotoRead read)
     {
-        // The photo itself isn't held on to while this waits.
-        var (still, strip, found) = (read.Photo with { Jpeg = default }, read.Action?.Collage, read.Found);
+        // The photos themselves aren't held on to while this waits.
+        var set = read.ListPhotos().Select(photo => photo with { Jpeg = default }).ToList();
+        var (still, strip, found) = (set[^1], read.Action?.Collage, read.Found);
         var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
         // Each photo of a set hears of it in its own event.
         if (LookerSays.Of(read) is { } says)
-            foreach (var photo in (read.Action?.Prior ?? []).Select(frame => frame.Photo).Append(read.Photo))
+            foreach (var photo in set)
                 _files.Add(photo, new LateNote(Found: null, says));
         Queue(() =>
         {
@@ -150,7 +154,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
             if (strip is { } sent && file is not null)
             {
                 _copies.KeepStrip(file, sent);
-                reading = reading! with { StripFile = EventPaths.NameOfStrip(file.Number) };
+                reading = reading!.WithStrip(EventPaths.NameOfStrip(file.Number), _files.FindNumbers(file.Folder, set));
             }
 
             _open.Note(still.CaptureSequence, file, reading, found);
@@ -215,32 +219,16 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         await foreach (var work in _waiting.Reader.ReadAllAsync())
         {
-            Try(work);
+            _faults.Try(work);
             foreach (var notes in _files.TakeReady())
             {
                 _judged.NoteChange(notes.Key);
-                if (!Try(() => _open.NoteLater(notes.Key, notes))) _files.PutBack(notes);
+                if (!_faults.Try(() => _open.NoteLater(notes.Key, notes))) _files.PutBack(notes);
             }
         }
 
         // Nothing comes any more, so every event is over.
         JudgeOver(isTheEnd: true);
-    }
-
-    /// <summary>Does this, and says whether it went well.</summary>
-    private bool Try(Action work)
-    {
-        try
-        {
-            work();
-            return true;
-        }
-        catch (Exception failure)
-        {
-            _faults.Log(KeepingLogMessage.NotWritten, failure);
-            _faults.TellOnce();
-            return false;
-        }
     }
 
     /// <summary>Writes this photo, and answers whoever waits for it either way.</summary>
@@ -261,11 +249,15 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
     }
 
-    /// <summary>Clears the oldest away. One that can't be now is tried again in an hour.</summary>
+    /// <summary>
+    /// Finishes what an earlier start left, and clears the oldest away. What can't be done now is tried again in an
+    /// hour.
+    /// </summary>
     private void Clean()
     {
         try
         {
+            _judged.FinishEarlier(_root, _open.Folder?.Path, TryChange);
             _shelf.Clean(_open.Folder?.Path);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
@@ -276,6 +268,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     }
 
     /// <summary>Has the events that are over judged, each in its own folder.</summary>
-    private void JudgeOver(bool isTheEnd) =>
-        _judged.JudgeOver(isTheEnd, (folder, judge) => Try(() => _open.Change(folder, judge)));
+    private void JudgeOver(bool isTheEnd) => _judged.JudgeOver(isTheEnd, TryChange);
+
+    private bool TryChange(string folder, Func<KeptEvent, KeptEvent?> change) =>
+        _faults.Try(() => _open.Change(folder, change));
 }

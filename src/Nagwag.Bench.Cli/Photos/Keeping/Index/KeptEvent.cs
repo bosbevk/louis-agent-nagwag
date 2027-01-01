@@ -40,6 +40,12 @@ internal sealed record KeptEvent(
     public IReadOnlyList<KeptLine>? Told { get; init; }
 
     /// <summary>
+    /// Whether the person wanted only people, cars and animals kept as it began. Without that no photo of it is ever
+    /// put away.
+    /// </summary>
+    public bool KeepsOnlyFinds { get; init; }
+
+    /// <summary>
     /// Windows won't replace a file that somebody reads, however they opened it. So a look at an event and the photo
     /// that comes in meanwhile take turns.
     /// </summary>
@@ -86,6 +92,21 @@ internal sealed record KeptEvent(
         KeptPhoto[] photos = [.. Photos];
         photos[number - 1] = photos[number - 1].With(reading, found);
         return this with { Photos = photos };
+    }
+
+    /// <summary>
+    /// When the last photo on the strip of this photo was put away as empty; none when one of them stays, or nobody
+    /// knows which photos are on it.
+    /// </summary>
+    /// <param name="newest">The number of the strip's newest photo, from 1.</param>
+    public DateTimeOffset? FindStripPutAway(int newest)
+    {
+        // A later strip of the same photo took the place of the one before.
+        var strip = Photos[newest - 1].Readings.LastOrDefault(reading => reading.StripFile is not null);
+        var photos = (strip?.StripPhotos ?? []).Select(number => Photos.ElementAtOrDefault(number - 1)).ToList();
+        return photos.All(photo => photo is not null && photo.IsEmpty() && photo.PutAwayAt is not null)
+            ? photos.Max(photo => photo?.PutAwayAt)
+            : null;
     }
 
     /// <summary>Writes it into this folder.</summary>

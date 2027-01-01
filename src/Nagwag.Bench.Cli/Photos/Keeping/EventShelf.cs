@@ -1,11 +1,12 @@
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
+using Nagwag.Bench.Cli.Photos.Keeping.Sorting;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
 /// <summary>
-/// All events kept under one folder, held to their days and their room, where the oldest go first and a photo last. The
-/// folder may hold a person's own files too, so only what the program put there is ever counted or deleted.
+/// All events kept under one folder, held to their days and their room: the empty photos go first, then the copies and
+/// strips, then whole events, the oldest first. Only what the program put there is ever counted or deleted.
 /// </summary>
 /// <param name="root">The folder that holds a folder for each day.</param>
 /// <param name="stay">How long an event stays.</param>
@@ -13,6 +14,8 @@ namespace Nagwag.Bench.Cli.Photos.Keeping;
 /// <param name="clock">The time now, and the person's zone, which the folders are named in.</param>
 internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProvider clock)
 {
+    private readonly EmptyPhotos _empties = new(root);
+
     /// <summary>What all of them took when they were last counted, and what was added since.</summary>
     private long? _taken;
 
@@ -40,6 +43,12 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
         Interlocked.Add(ref _beside, new FileInfo(path).Length);
     }
 
+    /// <summary>Does this while no file gets its place beside a photo.</summary>
+    public void Hold(Action move)
+    {
+        lock (_gate) move();
+    }
+
     /// <summary>
     /// Makes room for this many bytes more, and says whether there is. It never touches the event that is open.
     /// </summary>
@@ -61,8 +70,9 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
     {
         // What comes in while they are counted may count twice, until the next time.
         Interlocked.Exchange(ref _beside, 0);
-        var events = List();
-        var taken = events.Sum(one => one.Bytes);
+        var (events, empties) = (List(), _empties.List());
+        var taken = events.Sum(one => one.Bytes) + empties.Sum(file => file.Length);
+        taken -= DeleteEmpty(empties, taken + wanted - room);
         var oldest = clock.GetLocalNow().DateTime - stay;
         var others = events.Where(one => one.Paths.Folder != open).ToLookup(one => one.Name.Began < oldest);
         foreach (var one in others[true])
@@ -118,6 +128,26 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
         {
             return 0;
         }
+    }
+
+    /// <summary>Deletes the empty photos whose day is over, and more while there is too much.</summary>
+    /// <param name="empties">All of them, the one put away longest ago first.</param>
+    /// <param name="tooMuch">How many bytes have to go.</param>
+    /// <returns>How many bytes went.</returns>
+    private long DeleteEmpty(IReadOnlyList<FileInfo> empties, long tooMuch)
+    {
+        var gone = 0L;
+        var oldest = clock.GetUtcNow().UtcDateTime - EmptyPhotos.Stay;
+        foreach (var file in empties)
+        {
+            if (file.LastWriteTimeUtc > oldest && gone >= tooMuch) break;
+
+            // Asked first, since a deleted file has no length.
+            var bytes = file.Length;
+            if (EmptyPhotos.TryDelete(file)) gone += bytes;
+        }
+
+        return gone;
     }
 
     /// <summary>Every event of ours, the oldest first. What can't be looked into now waits for a later time.</summary>

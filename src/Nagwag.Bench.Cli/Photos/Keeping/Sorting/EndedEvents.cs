@@ -1,4 +1,4 @@
-namespace Nagwag.Bench.Cli.Photos.Keeping.Saving;
+namespace Nagwag.Bench.Cli.Photos.Keeping.Sorting;
 
 /// <summary>
 /// Knows which events are over: those to which nothing was added for a while, not by a late look either. One to which

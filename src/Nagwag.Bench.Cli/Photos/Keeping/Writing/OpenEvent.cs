@@ -21,6 +21,9 @@ internal sealed class OpenEvent(string root, EventShelf shelf, EventCopies copie
     /// <summary>The event before it, which knows the scenes it has, so a late one joins them.</summary>
     private EventFolder? _before;
 
+    /// <summary>Whether the person wants only people, cars and animals kept, which each event says of itself.</summary>
+    public bool KeepsOnlyFinds { get; init; }
+
     /// <summary>Its folder; none before the first photo.</summary>
     public EventFolder? Folder { get; private set; }
 
@@ -39,7 +42,11 @@ internal sealed class OpenEvent(string root, EventShelf shelf, EventCopies copie
             if (!shelf.TryMakeRoom(photo.Jpeg.Length, open: null)) throw DiskFault.MakeFull();
         }
 
-        var about = new KeptEvent(during.At, during.By, models.Looking, models.Manager, []) { Told = [] };
+        var about = new KeptEvent(during.At, during.By, models.Looking, models.Manager, [])
+        {
+            Told = [],
+            KeepsOnlyFinds = KeepsOnlyFinds
+        };
         Folder ??= EventFolder.Create(root, about, clock);
         At = during.At;
         return new PhotoFile(Folder.Path, Folder.Add(photo, during));

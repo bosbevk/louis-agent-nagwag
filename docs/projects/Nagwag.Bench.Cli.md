@@ -881,12 +881,30 @@ it: `lookerWasUnsure` when the agent once answered that it couldn't tell, `looke
 With `KeptPhotos:OnlyPeopleCarsAnimals` at `true`, the program also works out why each photo stays. It does so once
 nothing was added to the event for a minute, and for every event when it ends. Under `stays` you then read `person`,
 `maybePerson`, `animal`, `movingVehicle`, `askedFor` or `notChecked`. `nothing` means that both RF-DETR and the Looking
-agent looked, and nothing in the photo keeps it. The log counts those for each event. No photo is moved or deleted for
-it. When something more becomes known of a photo later, its event is judged again.
+agent looked, and nothing in the photo keeps it. The log counts those for each event. When something more becomes known
+of a photo later, its event is judged again.
 
-`KeepRule` decides, and in doubt a photo stays. People are weighed as the watch weighs them, by `PersonJudge`, but any
-box round a person counts, however low its score. So does what RF-DETR found too faint for a box, which the index has
-under `foundFaintPerson`. RF-DETR gives nothing below the lower of its two thresholds, so that is the weakest sign of
+The photos that nothing keeps are then put away. `PutAwayPhotos` first writes `putAwayAt` beside each of them in the
+index, and only then moves the files to `empty-photos\2026-12-31\20-15-03`, in the folder of all events and closed to
+other people like the rest. So when the program stops halfway, the index already says where each photo belongs, and doing
+it again finishes the move. The line stays in the index and no photo gets another number, so the story, the boxes and
+the search still fit. The search leaves a photo with `putAwayAt` out, and never calls it unreadable. An event with no
+photo left keeps its index. The copy with boxes of an empty photo is deleted, since it shows the same picture. A strip
+goes along once all its photos have gone. The reading says under `stripPhotos` which those are, and when one of them lies
+in another event or nowhere, the strip stays. A photo that turns out to have something on it after all comes back, as
+long as it is there.
+
+Each event says under `keepsOnlyFinds` whether the setting was on when it began, and without that none of its photos ever
+go. At the start of the program and each hour, `JudgedEvents` goes through the earlier events that have it. One that was
+never judged, since the program was stopped, is judged then, and a move that broke off is finished. It leaves an event
+alone until its last photo is ten minutes old, since another window of the program may still be writing it.
+
+`KeepRule` decides, and in doubt a photo stays. To count as checked, RF-DETR has to have gone through six places of it,
+the whole view and five pieces, as it does on the graphics card. The index has that number under `placesLooked`. On the
+processor it goes through three, so there a photo with nothing on it is `notChecked` and stays.
+
+People are weighed as the watch weighs them, by `PersonJudge`, but any box round a person counts, however low its score.
+So does what RF-DETR found too faint for a box, which the index has under `foundFaintPerson`. RF-DETR gives nothing below the lower of its two thresholds, so that is the weakest sign of
 somebody the program knows of. An animal counts from a score of 0.3, or when the Looking agent saw one. One that is part
 of the view, such as a tree that looks like a giraffe, isn't among RF-DETR's finds in the first place. A vehicle counts
 from 0.2, and only when it moves: `VehicleWays` holds its box against the photo before and the one after, and all others
@@ -1045,6 +1063,10 @@ with names of ours: the index, the story, the scenes, and the photos, copies and
 Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event
 alone when one of its folders is a link. A day or an event it can't look into is left for a later time, while it goes on
 with the rest. Nothing is cleared while the program is closed.
+
+The empty photos go before any event, and before its copies and strips. Each is deleted 24 hours after it was put away,
+which its file's own time says, and when room is short they go earlier, the one put away longest ago first. In
+`empty-photos` too only files named as our photos and strips are, in folders named as ours are, count or go.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
 for ever either: once it is past its days, every file in it with a name of ours goes, half written ones too. In an event
@@ -1701,7 +1723,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips and the copies with boxes |
 | `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
-| `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `EndedEvents.cs`, `JudgedEvents.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, `VehicleWays`, which tells a car that drives from a parked one, `EndedEvents`, which events are over, and `JudgedEvents`, which has it written and counted; and the reasons |
+| `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, and `VehicleWays`, which tells a car that drives from a parked one; and the reasons |
+| `Photos/Keeping/Sorting/` | What happens to an event that is over: `EndedEvents`, which events are, `JudgedEvents`, which has each photo's reason written and counted, `PutAwayPhotos`, which moves the empty ones out and back, and `EmptyPhotos`, the folder they lie in for a day |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
@@ -2051,9 +2074,10 @@ and each whole answer stands with its photo however late it comes, `KeptPhotosTe
 looks like, who can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed
 write leaves nothing behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests`
 what is cleared away and what never is. In `Passing/` there, `PassesTests` and `PassWordsTests` hold how passes are
-counted and told. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an
-event of before, and `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
-is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
+counted and told. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
+`StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why. In `Sorting/`, `JudgedEventsTests`
+holds when that is written, and `PutAwayPhotosTests` what goes and what comes back, and that the next start finishes a
+move that broke off. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
 it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
 from the chat, and that a hundred of them hold up no photo and no strip. In
 `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,

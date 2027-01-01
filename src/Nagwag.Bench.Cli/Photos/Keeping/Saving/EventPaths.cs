@@ -82,6 +82,10 @@ internal sealed record EventPaths(string Folder, bool IsOfBefore)
     /// <summary>What that strip is called.</summary>
     public static string NameOfStrip(int number) => NameOf("strip", number);
 
+    /// <summary>Whether a file is named exactly as a whole photo or strip of ours is.</summary>
+    public static bool IsPhotoOrStrip(string name) =>
+        ReadNumber(name) is { } number && (name == NameOf("photo", number) || name == NameOfStrip(number));
+
     /// <summary>Where this file of the event is written first, so none has its name before it is whole.</summary>
     public string SavingOf(string file)
     {

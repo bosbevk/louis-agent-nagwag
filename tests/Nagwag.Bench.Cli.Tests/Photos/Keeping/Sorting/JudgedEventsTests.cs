@@ -17,17 +17,22 @@ using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 
-namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Saving;
+namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Sorting;
 
 /// <summary>
-/// With only people, cars and animals kept, an event that is over says of each photo why it stays. No photo goes.
+/// With only people, cars and animals kept, an event that is over says of each photo why it stays, and the empty ones
+/// are put away.
 /// </summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class JudgedEventsTests : IDisposable
 {
     private static readonly DateTimeOffset Began = new(2026, 12, 31, 18, 15, 3, TimeSpan.Zero);
 
-    private static readonly FoundInPhoto Nothing = new([], [], []) { HasFaintPerson = false };
+    private static readonly FoundInPhoto Nothing = new([], [], [])
+    {
+        HasFaintPerson = false,
+        PlacesLooked = 6
+    };
 
     private static readonly FoundInPhoto Somebody = Nothing with
     {
@@ -42,11 +47,11 @@ public sealed class JudgedEventsTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     /// <summary>
-    /// At the program's end every event is over: each photo says why it stays, the log counts those nothing keeps, and
-    /// every file is still there.
+    /// At the program's end every event is over: each photo says why it stays, and the one nothing keeps lies among the
+    /// empty photos, where its line says since when.
     /// </summary>
     [Test]
-    public async Task EachPhoto_SaysWhyItStays_AndNoneGoes()
+    public async Task EachPhoto_SaysWhyItStays_AndTheEmptyOneIsPutAway()
     {
         EyePhoto[] photos = [Photo(1), Photo(2), Photo(3)];
         await using (var kept = Open(isOn: true))
@@ -59,11 +64,16 @@ public sealed class JudgedEventsTests : IDisposable
 
         Assert.That(Read(), Is.EqualTo(new KeepReason?[]
             { KeepReason.MaybePerson, KeepReason.Nothing, KeepReason.NotChecked }));
-        var folder = Directory.GetDirectories(_root, "photos", SearchOption.AllDirectories).Single();
-        Assert.That(Directory.GetFiles(folder, "photo-*.jpg"), Has.Length.EqualTo(3));
+        Assert.That(ListPhotos(), Is.EqualTo(new[]
+        {
+            "2026-12-31/18-15-03/photos/photo-1.jpg", "2026-12-31/18-15-03/photos/photo-3.jpg",
+            "2026-12-31/18-15-03/with-boxes/photo-1.jpg", "empty-photos/2026-12-31/18-15-03/photo-2.jpg"
+        }));
+        Assert.That(ReadPhotos().Select(photo => photo.PutAwayAt), Is.EqualTo(new DateTimeOffset?[]
+            { null, Began, null }));
         Assert.That(_log.Lines, Is.EqualTo(new[]
         {
-            "The event of 2026-12-31T18:15:03.000Z is over. Nothing keeps 1 of its 3 photos. None was moved."
+            "The event of 2026-12-31T18:15:03.000Z is over. 1 of its 3 photos are empty, and go after a day."
         }));
     }
 
@@ -80,6 +90,7 @@ public sealed class JudgedEventsTests : IDisposable
         }
 
         Assert.That((Read().Single(), _log.Lines.Count), Is.EqualTo(((KeepReason?)null, 0)));
+        Assert.That(ListPhotos(), Is.EqualTo(new[] { "2026-12-31/18-15-03/photos/photo-1.jpg" }));
     }
 
     /// <summary>
@@ -132,11 +143,19 @@ public sealed class JudgedEventsTests : IDisposable
         Assert.That(isSo(), Is.True);
     }
 
-    private KeepReason?[] Read()
+    private KeepReason?[] Read() => [.. ReadPhotos().Select(photo => photo.Stays)];
+
+    private IReadOnlyList<KeptPhoto> ReadPhotos()
     {
-        var folder = Directory.GetDirectories(_root).SelectMany(Directory.GetDirectories).Single();
-        return [.. KeptEvent.Read(EventPaths.Find(folder)!.Agents)!.Photos.Select(photo => photo.Stays)];
+        var folder = Path.Combine(_root, "2026-12-31", "18-15-03");
+        return KeptEvent.Read(EventPaths.Find(folder)!.Agents)!.Photos;
     }
+
+    private string[] ListPhotos() =>
+    [
+        .. Directory.GetFiles(_root, "photo-*.jpg", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(_root, file).Replace('\\', '/')).Order(StringComparer.Ordinal)
+    ];
 
     /// <summary>A reading of these photos together that saw nobody.</summary>
     private static WatchPhotoRead SawNobody(IReadOnlyList<EyePhoto> photos)
