@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Plainer;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
 using Nagwag.Packs.Watch.Reading.Story;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
@@ -100,6 +101,12 @@ internal static partial class NewSentences
                    new ToldLook(toldOfIt, look).Lacks(part, who: null);
         });
     }
+
+    /// <summary>
+    /// These words without the sentences about a vehicle alone. A warning stays, and so does that one isn't seen now.
+    /// </summary>
+    public static string TakeOutVehicles(string words) => KeepThose(words, part =>
+        !ParkedThere.TellsOfOne(part) || IsOfSomebody.IsMatch(part) || BorneOutWords.Warns(part));
 
     private static bool IsNamedIn(string words, StoryOther animal) =>
         ComparedWords.StemsOf(animal.Name).LastOrDefault() is { } name && ComparedWords.StemsOf(words).Contains(name);

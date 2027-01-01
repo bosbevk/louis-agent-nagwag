@@ -256,7 +256,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         if (reading.MayBeMore || reading.WritingToYou || reading.Count is null) return;
 
         foreach (var missed in known.Where(one => one.Presence is Presence.Here && !seen.Contains(one))) missed.Miss();
-        Leaving.Take(at, one => one.Missed >= MissedWhenGone);
+        Leaving.Take(at, one => one.Missed >= MissedWhenGone || OthersNews.HasDrivenOn(one, reading));
 
         MemberName NameNew(StoryOther other, RoomMember? own) =>
             MemberName.NameOf(other, _members.Where(one => one != own).Select(one => one.Name));

@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
@@ -39,6 +40,14 @@ internal static class OthersNews
         var standsThere = member.Last.Area is { } then && now.Area is { } here && Overlap.AreAlike(then, here);
         return !standsThere && DoingWords.IsOnTheMove(now.Does);
     }
+
+    /// <summary>
+    /// Whether a vehicle that was on the move isn't in this photo for the reader and for the person finder. Two who
+    /// miss it are enough, so it is told as gone without another look.
+    /// </summary>
+    public static bool HasDrivenOn(RoomMember member, StoryReading now) =>
+        member is { Other.Kind: OtherKind.Vehicle, Missed: > 0 } && now.FinderHasNoVehicle &&
+        DoingWords.IsOnTheMove(member.LastDid);
 
     /// <summary>Whether the person knows that it went, since they read that or that it was going away.</summary>
     private static bool WasToldAsGone(RoomMember member) =>

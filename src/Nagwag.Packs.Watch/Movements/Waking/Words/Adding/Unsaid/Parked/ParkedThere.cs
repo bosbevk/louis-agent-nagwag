@@ -45,6 +45,9 @@ internal static partial class ParkedThere
     public static string TakeOutRead(string words, string read) =>
         Told.IsMatch(read) ? NothingDone.TakeOut(Stands.Replace(words, "")) : words;
 
+    /// <summary>Whether these words tell of a vehicle more than that it isn't seen now.</summary>
+    internal static bool TellsOfOne(string words) => Told.IsMatch(NotSeen.Replace(words, ""));
+
     /// <summary>
     /// Whether one is on the move, or stands where none stood a look ago by the places themselves. In which part of the
     /// photo a model puts one is no proof, since it says another part of the same car now and then.
