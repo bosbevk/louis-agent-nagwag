@@ -82,7 +82,7 @@ public sealed class AnotherTopTests
         ];
 
         Assert.That(visit.Last.People.Single().Number, Is.EqualTo(2));
-        Assert.That(told[0], Does.StartWith("Somebody else is standing"));
+        Assert.That(told[0], Does.StartWith("Somebody else, in a red jacket, is standing"));
         Assert.That(string.Concat(told[1..]), Does.Not.Contain("omebody else"));
     }
 
@@ -101,6 +101,47 @@ public sealed class AnotherTopTests
 
         Assert.That(first, Does.Contain("red jacket").And.Contain("somebody else"));
         Assert.That(second, Is.Empty);
+    }
+
+    /// <summary>
+    /// Alone in two photos in a row, in one garment whose red turns orange, she is the same one, whatever the reader
+    /// says of it. Nothing is told and nothing is in doubt.
+    /// </summary>
+    [TestCase("else", "1")]
+    [TestCase("else", "else")]
+    [TestCase("?", "2")]
+    public void AloneInTheSameJacket_SheIsNobodyElse(string like, string after)
+    {
+        var visit = AfterHer();
+        visit.Tell(Who("woman jacket red none ? 1".Replace("?", "cannot_tell"), "cannot_tell", "stands by fence"));
+
+        var told = visit.Tell(Who($"person jacket orange none shoes {like}", "standing", "stands near fence"));
+        var named = visit.Last.People.Single();
+        var next = visit.Tell(Who($"person jacket red none shoes {after}", "standing", "stands near fence"));
+
+        Assert.That((named.Number, told, next), Is.EqualTo(((int?)2, "", "")));
+        Assert.That(visit.Last.People.Single().Number, Is.EqualTo(2));
+    }
+
+    /// <summary>
+    /// Another person beside her, a photo without her, another garment, or a colour that is plainly another leaves
+    /// open who it is, when the reader says that it is somebody else.
+    /// </summary>
+    [TestCase("person jacket orange none shoes else", true, false)]
+    [TestCase("person jacket orange none shoes else", false, true)]
+    [TestCase("person coat orange none shoes else", false, false)]
+    [TestCase("person jacket green none shoes else", false, false)]
+    [TestCase("person jacket cannot_tell beanie shoes else", false, false)]
+    public void WhereItMayBeAnother_TheDoubtStays(string looks, bool hasCompany, bool wasMissed)
+    {
+        object[] beside = hasCompany ? [Who("man hoodie black none boots 2", "standing", spot: "right")] : [];
+        var visit = new PlayedVisit();
+        visit.See([Who("woman jacket red none shoes ?", "standing"), .. beside]);
+        if (wasMissed) visit.See();
+
+        visit.See([Who(looks, "standing"), .. beside]);
+
+        Assert.That(visit.Last.People[0].Number, Is.Null);
     }
 
     /// <summary>

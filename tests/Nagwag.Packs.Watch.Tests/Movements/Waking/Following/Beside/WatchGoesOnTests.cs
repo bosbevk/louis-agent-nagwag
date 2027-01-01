@@ -40,7 +40,7 @@ public sealed class WatchGoesOnTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rig.Follow.Steps[1], Does.StartWith("Somebody else is sitting and reading"));
+            Assert.That(rig.Follow.Steps[1], Does.StartWith("Somebody else, in a black dress, is sitting and reading"));
             Assert.That(rig.Finder.Asked, Has.Count.EqualTo(2), "the person finder looked at the second photo too");
             Assert.That(rig.Follow.Rig.Calls, Has.Count.EqualTo(1), "the Manager is still in its one turn");
         });

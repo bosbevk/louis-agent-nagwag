@@ -1376,7 +1376,8 @@ Code holds it back, not the model. While the sensors notice something it looks a
 one turn at a time. Only after three looks by itself in a row that show nobody and nothing new does it pause, for 2
 seconds, then 5, then `Awake:LongestPause`, and whatever moves is looked at at once all the same. It takes
 one photo a turn and has four looks at it, questions and closer looks counted together. A turn that calls too many tools
-or takes too long is broken off. You still read who came or left, as "Somebody is sitting on the left. Want to see it?"
+or takes too long is broken off. You still read who came or left, as "Somebody in a red jacket is sitting on the left. Want
+to see it?"
 
 So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
 of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you

@@ -85,7 +85,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
     }
 
     /// <summary>The knife is in the warning alone, also beside somebody who may be there.</summary>
-    [TestCase(false, "Somebody is sitting on the left.")]
+    [TestCase(false, "Somebody in a black hoodie is sitting on the left.")]
     [TestCase(true, "I see 1 person, maybe 2. One is sitting on the left.")]
     public async Task AKnife_IsToldOnce(bool hasMaybe, string told)
     {

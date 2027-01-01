@@ -779,8 +779,8 @@ A look that misses somebody is followed by another at once, however long `WakeLi
 small one that shows less while a sensor notices something. With no sensor noticing anything, that is one look and never
 two in a row.
 
-When something did happen, `StepTeller` tells you at once who came or left, such as "Somebody is sitting on the
-left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
+When something did happen, `StepTeller` tells you at once who came or left, such as "Somebody in a red jacket is
+sitting on the left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
 that one where somebody came or more people are counted, or `TurnedOutNew` says that somebody you were told of as unknown
 is new. `VisitBook` remembers that it asked, and `AwakeNews.Asks` carries it to whoever writes the line.
@@ -1121,6 +1121,11 @@ are new, and you read "I haven't seen them before." When it names man 1, or can'
 man 1. A poor photo in between changes nothing, and once a clear photo doesn't show them they count as gone, with no
 number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
 
+In the watch's own photos, seconds apart, the reader isn't believed when it says that of one who was alone in the
+photo before and is alone in this one, in the same garment and a colour that light may make of theirs. They stay who they
+are, with no line and no doubt. Somebody beside them, a photo without them, another garment or a plainly other colour
+leaves it open. Whoever takes their place within those seconds in a top like theirs is then taken for them.
+
 The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
 reader wrote.
@@ -1132,18 +1137,18 @@ For somebody of an earlier visit the looks have to speak for it. In the new pict
 something, at least one of them has to be the same as before, and no more may differ than are the same. No hat, nothing in
 the hands and "other" say nothing, since they fit almost anybody, and a hat that is gone isn't a difference.
 
-A kept number is sure when the reader gave it and the word is the same as before, or they were only a person and turn out
-a man, a woman or a child, who is still called "person 1". A man who is still there may also be read as only a person from
-one photo to the next, and that says nothing against him. When one person alone was there and one alone still is, with
-nobody more counted by RF-DETR, the number is sure without the reader's. Only what you were never told of as a doubt stays
-one. And when the reader says outright that it is somebody else, that is a doubt as ever. The picture of before also has to have said two things or
-more, and the looks have to speak for it with every difference counted. Three easier rules let somebody keep a number
-unsurely, since a reading wavers. A hoodie, a
-shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark one is read as
-another and the form has no shade. Near is no difference, and it is never the same. A man, a woman or a child of before
-who is now only a person may keep the number, while a man never turns into a woman. And one look that says something is
-enough to be remembered by, though knowing somebody again in another visit still takes two. With none you get a number,
-which holds while you stay, and you aren't on the list.
+A kept number is sure when the reader gave it and the word is the same as before, or they were only a person and turn
+out a man, a woman or a child, who is still called "person 1". A man who is still there may also be read as only a
+person from one photo to the next, and that says nothing against him. When one person alone was there and one alone
+still is, with nobody more counted by RF-DETR, the number is sure without the reader's. Only what you were never told of
+as a doubt stays one. And when the reader says outright that it is somebody else, that is a doubt, but for the one alone
+in the same top above. The picture of before also has to have said two things or more, and the looks have to speak for
+it with every difference counted. Three easier rules let somebody keep a number unsurely, since a reading wavers. A
+hoodie, a shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark one is
+read as another and the form has no shade. Near is no difference, and it is never the same. A man, a woman or a child of
+before who is now only a person may keep the number, while a man never turns into a woman. And one look that says
+something is enough to be remembered by, though knowing somebody again in another visit still takes two. With none you
+get a number, which holds while you stay, and you aren't on the list.
 
 What somebody is remembered by is their first look that said something, and stays that. Past 20 people the one who wasn't
 seen for longest is forgotten. Those looks are in memory alone, never in a log, and gone when the chat ends.
@@ -1351,16 +1356,17 @@ clear photo decides, all they did meanwhile goes to whoever they are, and you he
 from before.", or "I haven't seen them before." So nobody is in the story twice.
 If they go first, you hear that they are no longer seen.
 
-`TellStory` puts it in words for an AI: who is there and since when, what each did with the times, who went, and what you
-were told. `StepWords.Tell` puts single steps in the words an AI reads, such as "Man 1 is sitting now.", since it needs
-the numbers. You read the same facts from `StoryVoice`, in `Telling/Plain/`, which says "somebody" and then "they".
-`DoingWords` there makes a model's "walk along road" into "walking along the road". It knows a fixed list of words, and
-what isn't on it is left out and never guessed. A vehicle that only stands there is no news by itself, so you hear of it
-only beside other news of the photo it was first seen in, as `RoomStep.GoesAlong` says. After that `OthersNews` tells more
-of it only when it moves, since a reader forgets it in one photo and has it again in the next. The story and the steps hold
-words of the reader's, so the story goes to an AI only in a frame. Of a picture with writing meant for the reader the
-memory keeps no word of the reader's and no mere thing, since the writing may have given it those, and they would go
-along with every later look.
+`TellStory` puts it in words for an AI: who is there and since when, what each did with the times, who went, and what
+you were told. `StepWords.Tell` puts single steps in the words an AI reads, such as "Man 1 is sitting now.", since it
+needs the numbers. You read the same facts from `StoryVoice`, in `Telling/Plain/`, which says "somebody" and then
+"they". Whoever comes is told of with their clothes, as far as the photo shows those: "Somebody in a red jacket is" or
+"Somebody else, in a red jacket, is". Two who come at once are told of without. `DoingWords` there makes a model's "walk
+along road" into "walking along the road". It knows a fixed list of words, and what isn't on it is left out and never
+guessed. A vehicle that only stands there is no news by itself, so you hear of it only beside other news of the photo it
+was first seen in, as `RoomStep.GoesAlong` says. After that `OthersNews` tells more of it only when it moves, since a
+reader forgets it in one photo and has it again in the next. The story and the steps hold words of the reader's, so the
+story goes to an AI only in a frame. Of a picture with writing meant for the reader the memory keeps no word of the
+reader's and no mere thing, since the writing may have given it those, and they would go along with every later look.
 
 All of it is in memory alone and is gone with the chat. `RoomLimits` keep it from growing: 30 people, animals and things,
 12 steps of each, 40 steps that wait to be told, the last 5 things you were told, and a story of 1,600 letters. When the

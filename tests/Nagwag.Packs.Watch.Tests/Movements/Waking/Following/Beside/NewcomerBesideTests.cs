@@ -16,7 +16,8 @@ public sealed class NewcomerBesideTests
 
     /// <summary>
     /// A woman in a blue jacket walks by, one photo shows nobody, and then one in a red jacket stands at the other
-    /// side. She is told of at once as somebody else, and only once, though her red is read as orange after that.
+    /// side. She is told of at once as somebody else, in one line, though the reader then calls her orange and nobody
+    /// on its list.
     /// </summary>
     [Test]
     public async Task RedAfterBlue_IsToldOf_WhileTheManagerHangs()
@@ -39,15 +40,16 @@ public sealed class NewcomerBesideTests
         var before = follow.Steps.Count;
         await LookAsync(FollowRig.InAJacket("red", by, "standing", "right", shoes: "boots"), 0.86);
         await follow.Rig.UntilToldAsync(before + 1);
-        await LookAsync(FollowRig.InAJacket("orange", by, "standing", "middle", shoes: "boots"), 0.63);
+        await LookAsync(FollowRig.InAJacket("orange", by, "standing", "middle", null, shoes: "boots"), 0.63);
         await LookAsync(FollowRig.InAJacket("orange", by, "standing", "middle", shoes: "boots"), 0.47);
         await LookAsync(FollowRig.InAJacket("red", by, "standing", "middle", 1, "cannot_tell", "cannot_tell"), 0.47);
 
         var told = follow.Steps.Skip(before).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(told[0], Does.StartWith("Somebody else is standing").And.Contain("on the right"));
-            Assert.That(told.Count(line => line!.Contains("omebody else")), Is.EqualTo(1));
+            Assert.That(told[0],
+                Does.StartWith("Somebody else, in a red jacket, is standing").And.Contain("on the right"));
+            Assert.That(told, Has.Count.EqualTo(1));
             Assert.That(follow.Rig.Calls, Has.Count.EqualTo(1), "the Manager is still in its one turn");
         });
 

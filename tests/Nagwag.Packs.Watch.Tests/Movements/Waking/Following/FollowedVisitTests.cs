@@ -15,7 +15,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 /// </summary>
 public sealed class FollowedVisitTests
 {
-    private const string ManOneCame = "Somebody is sitting on the left.";
+    private const string ManOneCame = "Somebody in a black hoodie is sitting on the left.";
 
     /// <summary>The same as the AI reads it.</summary>
     private const string PersonOneCame = "P1 is there: on the left, sitting, types.";
@@ -137,7 +137,7 @@ public sealed class FollowedVisitTests
         visit.Show(FollowRig.AMan());
         await visit.LookAsync();
         visit.End(Finding.SomethingNew, "A lamp is on by the shed.");
-        visit.Show(FollowRig.AMan(posture: "standing"));
+        visit.Show(FollowRig.AMan(posture: "standing", clothing: "coat"));
         await visit.LookAsync("it told the person");
         visit.End(Finding.SomethingNew, "A radio plays by the shed.");
         await visit.LookAsync("it told the person");
@@ -145,8 +145,8 @@ public sealed class FollowedVisitTests
         // The visit may look again by itself after these.
         Assert.That(visit.Steps.OfType<string>().Take(3), Is.EqualTo((string[])
         [
-            "Somebody is sitting on the left.",
-            "Somebody else is standing on the left. I can't tell yet if I've seen them before.",
+            "Somebody in a black hoodie is sitting on the left.",
+            "Somebody else, in a black coat, is standing on the left. I can't tell yet if I've seen them before.",
             "I haven't seen them before."
         ]));
         var added = visit.Rig.Told.SelectMany(news => news.Doubts?.WithOwnSentence ?? []);

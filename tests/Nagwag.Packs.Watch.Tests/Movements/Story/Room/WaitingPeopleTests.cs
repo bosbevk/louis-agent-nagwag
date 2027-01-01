@@ -10,7 +10,7 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room;
 public sealed class WaitingPeopleTests
 {
     private const string Man = "man hoodie black none boots 1";
-    private const string SomebodyElse = "man hoodie black none boots else";
+    private const string SomebodyElse = "man coat black none boots else";
     private const string Came = "Man 1 is there: in the middle, standing.";
     private const string NotPlaced = "A man is there: in the middle, sitting. I can't tell yet if it's man 1.";
     private const string LostSight = "is no longer seen, and wasn't seen leaving.";

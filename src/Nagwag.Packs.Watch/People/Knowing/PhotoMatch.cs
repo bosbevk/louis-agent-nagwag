@@ -18,11 +18,19 @@ namespace Nagwag.Packs.Watch.People.Knowing;
 /// <param name="known">Everybody who is remembered, those seen last at the end.</param>
 /// <param name="sent">The numbers on the list that went along with that very picture.</param>
 /// <param name="mayBeMore">Whether anybody else counted more people in it than the reader did.</param>
+/// <param name="followsTheLast">Whether it was taken by itself, a moment after the picture before.</param>
 internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> known, IReadOnlySet<int> sent,
-    bool mayBeMore = false)
+    bool mayBeMore = false, bool followsTheLast = false)
 {
     private readonly KnownPerson?[] _kept = new KnownPerson?[look.Persons.Count];
     private readonly bool[] _isNamed = new bool[look.Persons.Count];
+
+    /// <summary>Whether one person is in this picture and the same one alone was in the picture before.</summary>
+    private readonly bool _staysAlone = followsTheLast && !mayBeMore &&
+        look.Reading is { People: PeopleSeen.One, WritingToYou: false } &&
+        look.Persons is [{ IsUnclear: false } only] &&
+        known.Where(one => one.Whereabouts is Whereabouts.Here).ToList() is [var before] &&
+        before.StaysInTheirTop(only);
 
     /// <summary>
     /// Whom each person is, from left to right: none for somebody who keeps no number, and whether it is news that it
@@ -46,8 +54,11 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// </summary>
     public bool IsClear(int at) => !look.Reading.WritingToYou && !KnownPerson.IsPoor(look.Persons[at]);
 
-    /// <summary>Whether the reader clearly saw that this person is nobody on its list.</summary>
-    public bool IsSomebodyElse(int at) => look.Persons[at].IsSomebodyElse && IsClear(at);
+    /// <summary>
+    /// Whether the reader clearly saw that this person is nobody on its list. It isn't believed of one who was alone in
+    /// the watch's photo just before and is alone now, in the same top.
+    /// </summary>
+    public bool IsSomebodyElse(int at) => look.Persons[at].IsSomebodyElse && IsClear(at) && !_staysAlone;
 
     /// <summary>Where this person is in the picture; none when the reader gave no place that can be used.</summary>
     public static ViewArea? AreaOf(LookReading look, int at) =>
@@ -136,7 +147,7 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// Whether the person has to hear that it may be this one: always when the reader said it is somebody else and
     /// couldn't know.
     /// </summary>
-    private bool IsUnsure(DescribedPerson person, int at) => _kept[at] is { } before &&
+    private bool IsUnsure(DescribedPerson person, int at) => !_staysAlone && _kept[at] is { } before &&
         (person.IsSomebodyElse ||
          !(before.IsNoNews(person, _isNamed[at] || IsNobodyElseThere) || IsMisnamed(person, before)));
 
