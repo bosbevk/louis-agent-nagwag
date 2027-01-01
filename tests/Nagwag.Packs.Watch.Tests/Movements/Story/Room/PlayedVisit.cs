@@ -24,6 +24,7 @@ internal sealed class PlayedVisit
     private readonly PeopleInThisChat _people = new(PeopleLimits.Default);
     private readonly VisitRoom _room;
     private int _looks;
+    private TimeSpan _waited;
 
     /// <summary>A visit that just began.</summary>
     public PlayedVisit(RoomLimits? limits = null) => _room = new VisitRoom(_people, limits ?? RoomLimits.Default);
@@ -46,6 +47,9 @@ internal sealed class PlayedVisit
     /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
     public bool MissesSomebody => _room.MissesSomebody;
 
+    /// <summary>Nobody looks for this long.</summary>
+    public void Wait(TimeSpan time) => _waited += time;
+
     /// <summary>How many animals and things go along with the next look.</summary>
     public int CountListed() => _room.ListOthers().Count;
 
@@ -58,7 +62,7 @@ internal sealed class PlayedVisit
     /// <param name="isTold">Whether the telling works.</param>
     public string See(StoryReading reading, bool isTold = true)
     {
-        var at = Start.AddSeconds(3 * _looks++);
+        var at = Start.AddSeconds(3 * _looks++) + _waited;
         Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
         var said = StepWords.Tell(Last.Untold);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);

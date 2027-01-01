@@ -35,6 +35,19 @@ public sealed class EventSearchTests
     public void AnotherWayToWriteATime_IsRefused(string day, string from, string to) =>
         Assert.That(EventSearch.TryParse(day, from, to, [], PeopleWanted.Any, out _), Is.False);
 
+    /// <summary>A colour finds clothes, and never somebody by their skin or origin.</summary>
+    [TestCase("black man", false)]
+    [TestCase("dark skin", false)]
+    [TestCase("african woman, black man", false)]
+    [TestCase("black man, man in black", true)]
+    [TestCase("black jacket", true)]
+    public void WordsOfSkinOrOrigin_FindNobody(string words, bool fits)
+    {
+        EventSearch.TryParse("", "", "", words.Split(','), PeopleWanted.Any, out var search);
+
+        Assert.That(search.Words.Count > 0 && search.Fits("man in black jacket dark skin"), Is.EqualTo(fits));
+    }
+
     /// <summary>One of the entries is enough, with all of its words, whole ones, in any order.</summary>
     [TestCase("a man, blue SHIRT, bag", true)]
     [TestCase("shirt of dark blue", true)]

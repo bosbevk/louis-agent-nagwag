@@ -136,6 +136,15 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     SeemsToClimb,
 
+    [Description("has what looks like a weapon or a break-in tool")]
+    JustLooksLikeAWeapon,
+
+    [Description("seems to try a gate, door or car")]
+    JustSeemsToTry,
+
+    [Description("seems to climb a wall or fence")]
+    JustSeemsToClimb,
+
     [Description("seems to have a covered face")]
     SeemsToHideTheirFace,
 

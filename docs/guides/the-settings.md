@@ -284,7 +284,7 @@ what looks like a weapon or a break-in tool, `WarnAtOnce:GettingIn` for somebody
 `WarnAtOnce:Climbing` for somebody who climbs a wall or a fence, `WarnAtOnce:CoveredFaceAtNight` for a covered face at
 night, and `WarnAtOnce:StayingLong` for somebody who stays longer than `WarnAtOnce:StaysLongAfter`. Set one to `false` and
 that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
-the door gives a warning too.
+the door gives a warning too. The same warning about one person comes once in a visit.
 
 ### What looking may cost
 

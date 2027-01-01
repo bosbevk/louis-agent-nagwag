@@ -51,6 +51,7 @@ internal sealed class SceneTaker
         var scene = new Scene(now, background)
         {
             HasLooked = last is not null,
+            IsCounted = last is null or { Reading: { Count: not null, MayBeMore: false } },
             People =
             [
                 .. members.Where(one => one.Other is null).Select(one => MemberEntries.PersonOf(_known[one], one)),

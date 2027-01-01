@@ -38,7 +38,7 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// </summary>
     public StoryReading WithoutWords() => this with
     {
-        Persons = [.. Persons.Select(person => person with { Does = "", Holds = null })],
+        Persons = [.. Persons.Select(WithoutWords)],
         Others =
         [
             .. from other in Others
@@ -61,6 +61,13 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// <summary>How many entries there are, for a log say, and nothing the model said.</summary>
     public override string ToString() =>
         $"{nameof(StoryReading)}, {Persons.Count} people and {Others.Count} others";
+
+    private static StoryPerson WithoutWords(StoryPerson person) => person with
+    {
+        Does = "",
+        Holds = null,
+        HoldsAtFirst = ""
+    };
 
     /// <summary>
     /// The count as a look has it. A look knows no number above one, so when the list is another length than such a

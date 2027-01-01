@@ -960,7 +960,11 @@ of them is in it with all of its words, about one person, thing or line. The nea
 "blue shirt", come from the AI. The second reads one event, or the simple drawing of its scene. Both only read. The host's
 `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
 in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
-means nobody was there, and it counts the events it couldn't read and those in which nobody was counted.
+means nobody was there. It counts the events it couldn't read, and those of which it isn't known whether somebody was
+there: a photo was lost, not read, or nobody could be counted on it.
+
+Nobody is looked for by skin or origin. `OriginWords` knows the common words, and an entry with one in it, such as "black
+man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all that
 fit some words, twelve at most. The host finds them through `IKeptPictures`. One opens as a told photo does, with its
@@ -1156,8 +1160,14 @@ seconds, and none turns them off. It needs a place for the person, so a model th
 
 The answer says whether the hands can't be seen, hold something or are empty, what the thing is and what bag there is.
 Only this question may say that hands are empty: while it is on, an empty answer from the whole photo counts as not seen.
+What the whole photo showed them hold stays unless the close-up names a thing or clearly sees empty hands, and a bag is
+added to it. A weapon the whole photo showed is warned of whatever the close-up says.
+
 The question has no tools and room for 90 tokens. It gets five seconds, and an answer that is late, broken or missing
-costs the look nothing else. It isn't asked of a picture with writing meant for the reader.
+costs the look nothing else. It isn't asked of a picture with writing meant for the reader. A warning never waits for it:
+when the whole photo has a new one, you read that first and the next look asks about the hands. That look comes once even
+when the sensors are quiet by then. Right before the close-up goes out `PassedPhotos.CheckStill` asks whether you wanted
+quiet meanwhile, and then none goes out.
 
 #### The room it remembers
 
@@ -1181,7 +1191,8 @@ yet. It can also be more people than were listed, something that stands open, or
 thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you hear of it
 rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling that fails
 loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
-gone or unsure, more people, and writing meant for the reader.
+gone or unsure, more people, what may be a person, and writing meant for the reader. That a look couldn't count the
+people is left to the AI, and the program tells it when the AI's turn fails.
 
 Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
 wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
@@ -1191,9 +1202,17 @@ Five things are a warning, a step you read at once even while the program waits 
 weapon or a break-in tool, somebody who tries a gate, a door or a car, somebody who climbs a wall or a fence, a covered
 face at night, and somebody who is there for more than two minutes. The program decides that, not the model. `WarningWords`
 holds the words it looks for in what the model said they hold and do, `AtOnceList` says by the clock when it is night, and
-the room counts the minutes from when they came. In doubt it warns, so a hammer or a family member who opens the door gives
-a warning too. Each comes once of a person while they stay, and `AtOnceList` can turn each off. The minutes are looked at
-when a look ends, so somebody whom no sensor notices any more is told of at the next look.
+the room counts the minutes from when they came. Those begin again when no look showed them for more than a minute, since
+nobody can say then that they stayed. In doubt it warns, so a hammer or a family member who opens the door gives
+a warning too. A pram that is pushed past the gate, or a glue gun, gives none. `AtOnceList` can turn each off. The minutes
+are looked at when a look ends, so somebody whom no sensor notices any more is told of at the next look.
+
+`ToldWarnings` keeps the same warning from coming over and over. It remembers what each was for, so after a screwdriver
+you still hear of a knife. Of one person the same thing is told once in a visit, also when they go and come back. Somebody
+else with the same thing may be that same person under another number, so that waits five minutes. Two who are there
+together are never taken for one, and you hear of both. Writing held up to the camera switches no warning off. You read
+it in the program's own words alone then, such as "Man 1 has what looks like a weapon or a break-in tool.", since the
+writing may have given the model its words.
 
 One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
@@ -1243,7 +1262,8 @@ Before a photo was read, it says so, and never that nobody is there.
 
 `SceneFit` puts it in words, a `SceneSheet`, and makes it fit. `SceneText`, `SceneJson` and `SceneSvg` each write that
 sheet as it stands, so the three can't differ. Every field stands in all of them, and one that wasn't seen says so. Of
-hands it says "hands can't be seen, so not known". What only a model said stands behind "seems", "looks like" or its
+hands it says "hands can't be seen, so not known". When the newest look couldn't count the people it says "Not known how
+many people are there", and never "0 people seen". What only a model said stands behind "seems", "looks like" or its
 source. In the JSON `said_by` names who says each field. `SceneForms` writes one, two or all three of them, one under
 the other.
 
@@ -1825,6 +1845,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Failures/ReadingFailure.cs`, `ModelRefusal.cs` | Why pictures weren't read, seven codes; and why a provider turned a request down |
 | `Reading/Failures/ReadingFailedException.cs`, `FormFault.cs` | Pictures that weren't read: `Why`, the form's `Fault`, and nothing the model said; and what can be wrong with a form, eight words for the log |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
+| `Outside/OriginWords.cs` | Takes the common words for skin or origin out of a model's words and out of a search: `TakeOut(words)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |
 | `Movements/Hearing/HeardEvents.cs`, `IEventHearer.cs` | The one place all that happens beside a chat goes through, one thing at a time; and whoever hears it, each caught alone |
 | `Movements/EventPhotos.cs` | Takes the photos nobody asked for, one after the other: `Hear(notice)`, which never waits |
@@ -1854,7 +1875,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
-| `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`; and `Warnings`, which finds what is new of it |
+| `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
 | `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
 | `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
 | `Movements/Story/Room/Members/Parked/`, `Doubts/` | Whether a vehicle only stands there, `ParkedWords`; and whether somebody may be there who wasn't pointed out, `MaybeSomebody` |
@@ -2140,9 +2161,10 @@ it, holds that somebody without a number is told of at once, and that their stor
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
 `FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
-`WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't, once each. `VisitHandsTests`,
+`WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't. `WarningWordsTests`,
+beside it, has both lists of words in one table, and `WarnedOnceTests` holds that the same isn't told over and over and that nothing else is hidden by that. `VisitHandsTests`,
 in `Movements/Waking/Following/Hands/`, holds who is asked about and when, that the close-up shows them alone, what each
-answer says they hold, and that a warning waits for nobody's words.
+answer says they hold, that a warning waits neither for it nor for anybody's words, and that quiet stops it.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no

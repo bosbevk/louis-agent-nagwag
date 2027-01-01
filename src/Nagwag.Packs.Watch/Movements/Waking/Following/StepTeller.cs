@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
@@ -40,6 +41,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
 
     /// <summary>Whether the visit heard of what matters in this look, which it does once.</summary>
     private bool _isWeighed;
+
+    /// <summary>Whether the AI's turn ended with no finding, so nobody weighed what the look left open.</summary>
+    private bool _isWithoutAnAnswer;
 
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
@@ -98,6 +102,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     {
         end = end with { MissesSomebody = look.InRoom.MissesSomebody };
         NoteWhatMatters();
+        _isWithoutAnAnswer = end.Finding is null;
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && AddsTo(end.Answer))
         {
             var before = teller.Before;
@@ -136,9 +141,16 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var first = FirstWas.FindTold(look, parts.Turn);
         return
         [
-            .. look.InRoom.Untold.Where(step => step.MustBeTold && !_told.Contains(step) && !first.Contains(step))
+            .. look.InRoom.Untold.Where(step => MustTell(step) && !_told.Contains(step) && !first.Contains(step))
         ];
     }
+
+    /// <summary>
+    /// Whether the person has to hear of it. That this look couldn't count the people is theirs to weigh when the AI
+    /// didn't.
+    /// </summary>
+    private bool MustTell(RoomStep step) => step.MustBeTold ||
+        (_isWithoutAnAnswer && step.Kind is StepKind.MayBeSomebody && step.At == look.InRoom.At);
 
     /// <summary>
     /// Whoever came is known to the person by the first word alone, so no later look tells of their coming again. The

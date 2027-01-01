@@ -46,6 +46,14 @@ internal sealed record KeptReading(
                              (Story?.Persons ?? []).All(person => person is not null) &&
                              (Story?.Others ?? []).All(other => other is not null);
 
-    /// <summary>The most people it saw; none when it says nothing of that.</summary>
-    public int? CountPeople() => Story is { } story ? Math.Max(People ?? 0, story.Persons.Count) : People;
+    /// <summary>
+    /// The most people it saw. Nobody seen is only a count when it could count and nothing may have been missed; else
+    /// there is none.
+    /// </summary>
+    public int? CountPeople() => Math.Max(People ?? 0, Story?.Persons.Count ?? 0) switch
+    {
+        > 0 and var seen => seen,
+        _ when Story is { MayBeMore: true } => null,
+        _ => People
+    };
 }

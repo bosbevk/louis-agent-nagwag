@@ -31,6 +31,13 @@ public enum SceneMessage
     ItSeems,
 
     [Description("0 people seen")] NobodySeen,
+
+    [Description("Not known how many people are there")]
+    NotCounted,
+
+    [Description("not known if there are more")]
+    NotKnownIfMore,
+
     [Description("1 person")] OnePerson,
 
     [Description("{Number} people")]

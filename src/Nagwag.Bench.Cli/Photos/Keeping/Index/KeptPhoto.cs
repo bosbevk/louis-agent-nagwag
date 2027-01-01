@@ -29,6 +29,16 @@ internal sealed record KeptPhoto(
     public bool IsReadInFull() => Readings.Any(reading =>
         reading.Story is not null || reading is { Stage: WatchPhotoStage.Story, Failed: false, Said: not null });
 
+    /// <summary>The most people on it; none when it is not known whether somebody was there.</summary>
+    public int? CountPeople()
+    {
+        var counts = Readings.Where(reading => reading is { Stage: WatchPhotoStage.Story, Failed: false })
+            .Select(reading => reading.CountPeople()).ToList();
+        var most = Readings.Max(reading => reading.CountPeople());
+        // A quick look may see nobody where the whole answer then couldn't tell.
+        return most > 0 || (IsReadInFull() && counts.All(count => count is not null)) ? most : null;
+    }
+
     /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
     public bool IsWhole() => (Found ?? []).All(find => find is not null) &&
                              Readings.All(reading => reading is not null && reading.IsWhole());

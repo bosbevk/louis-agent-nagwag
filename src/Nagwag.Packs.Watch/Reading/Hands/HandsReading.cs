@@ -12,28 +12,37 @@ namespace Nagwag.Packs.Watch.Reading.Hands;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record HandsReading(HandsSeen Hands, string Thing, string Bag)
 {
-    /// <summary>The same person, holding and carrying what the close-up shows.</summary>
+    /// <summary>
+    /// The same person, with what the close-up shows in their hands and on their back. It takes the place of what the
+    /// whole photo showed only when it names a thing, or clearly sees empty hands.
+    /// </summary>
     public StoryPerson Correct(StoryPerson person)
     {
-        var holds = TellHolds();
+        var holds = AddBag(Hands switch
+        {
+            HandsSeen.Empty => "",
+            HandsSeen.HoldsSomething when Thing.Length > 0 => Thing,
+            HandsSeen.HoldsSomething when string.IsNullOrEmpty(person.Holds) =>
+                MessageText.Format(HandsMessage.Unclear),
+            _ => person.Holds
+        });
         var looks = person.Seen.Looks with { Carries = StoryParser.CarriedOf(holds) };
         return person with
         {
             Holds = holds,
+            HoldsAtFirst = person.Holds ?? "",
             Seen = person.Seen with { Looks = looks }
         };
     }
 
-    /// <summary>What they hold or carry; empty for nothing, and none when it can't be told.</summary>
-    private string? TellHolds() => Hands switch
+    /// <summary>What they hold and the bag, which the whole photo may have shown already.</summary>
+    private string? AddBag(string? holds) => holds switch
     {
-        HandsSeen.CanNotSee => Bag.Length > 0 ? Bag : null,
-        HandsSeen.Empty => Bag,
-        _ when Bag.Length == 0 => TellThing(),
-        _ => $"{TellThing()}, {Bag}"
+        _ when Bag.Length == 0 => holds,
+        null or "" => Bag,
+        _ when holds.Contains(Bag, StringComparison.OrdinalIgnoreCase) => holds,
+        _ => $"{holds}, {Bag}"
     };
-
-    private string TellThing() => Thing.Length > 0 ? Thing : MessageText.Format(HandsMessage.Unclear);
 
     /// <summary>That it is about hands, for a log say, and nothing the model said.</summary>
     public override string ToString() => nameof(HandsReading);

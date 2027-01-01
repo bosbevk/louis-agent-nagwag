@@ -27,20 +27,27 @@ public sealed class VisitHandsTests
 
     private readonly FakeTimeProvider _clock = new();
 
-    /// <summary>Hands nobody can see are never empty, and a thing nobody can name is still something.</summary>
-    [TestCase("can not see", "not clear", "not seen", null, "cannot_tell")]
-    [TestCase("can not see", "not clear", "backpack", "backpack", "backpack")]
-    [TestCase("empty", "not clear", "not seen", "", "nothing")]
-    [TestCase("empty", "", "bag", "bag", "bag")]
-    [TestCase("holds something", "crowbar", "not seen", "crowbar", "other")]
-    [TestCase("holds something", "crowbar", "backpack", "crowbar, backpack", "backpack")]
-    [TestCase("holds something", "not clear", "not seen", "something that isn't clear", "other")]
-    public async Task TheCloseUp_SaysWhatTheyHold(string hands, string thing, string bag, string? holds,
+    /// <summary>
+    /// Only a thing with a name or hands that are clearly empty take the place of what the first look saw. Else its
+    /// words stay, and a bag comes beside them.
+    /// </summary>
+    [TestCase("umbrella", "can not see", "not clear", "not seen", "umbrella", "other")]
+    [TestCase("umbrella", "can not see", "not clear", "backpack", "umbrella, backpack", "backpack")]
+    [TestCase("backpack", "can not see", "not clear", "backpack", "backpack", "backpack")]
+    [TestCase("", "can not see", "not clear", "not seen", null, "cannot_tell")]
+    [TestCase("", "can not see", "not clear", "backpack", "backpack", "backpack")]
+    [TestCase("umbrella", "empty", "not clear", "not seen", "", "nothing")]
+    [TestCase("umbrella", "empty", "", "bag", "bag", "bag")]
+    [TestCase("umbrella", "holds something", "crowbar", "not seen", "crowbar", "other")]
+    [TestCase("umbrella", "holds something", "crowbar", "backpack", "crowbar, backpack", "backpack")]
+    [TestCase("umbrella", "holds something", "not clear", "not seen", "umbrella", "other")]
+    [TestCase("", "holds something", "not clear", "not seen", "something that isn't clear", "other")]
+    public async Task TheCloseUp_SaysWhatTheyHold(string first, string hands, string thing, string bag, string? holds,
         string carries)
     {
         var model = PretendModel.Saying($$"""{"hands":"{{hands}}","thing":"{{thing}}","bag":"{{bag}}"}""");
 
-        var person = (await AskAsync(Make(model), Somebody("?", "umbrella"))).Persons.Single();
+        var person = (await AskAsync(Make(model), Somebody("?", first))).Persons.Single();
 
         Assert.That(person.Holds, Is.EqualTo(holds));
         Assert.That(person.Seen.Looks.Carries.Wire(), Is.EqualTo(carries));
@@ -111,7 +118,7 @@ public sealed class VisitHandsTests
         var person = hasPlace ? Somebody("?", "") : Somebody("?", "") with { Area = null };
         var first = new StoryReading(1, isWriting, [person], [], "", "");
 
-        var read = await Make(model, TimeSpan.FromSeconds(every)).LookCloserAsync(Photo(), first, Off(),
+        var read = await Make(model, TimeSpan.FromSeconds(every)).LookCloserAsync(Photo(), first, Off(), () => { },
             CancellationToken.None);
 
         Assert.That(model.Asks, Is.Empty);
@@ -134,6 +141,50 @@ public sealed class VisitHandsTests
         Assert.That(visit.Steps[0], Does.Contain("has what looks like a weapon or a break-in tool: knife"));
     }
 
+    /// <summary>
+    /// A knife that the first look saw is told before any close-up, and whatever that says later. The close-up is
+    /// asked in the look that follows by itself.
+    /// </summary>
+    [TestCase("can not see", "not clear")]
+    [TestCase("empty", "not clear")]
+    [TestCase("holds something", "phone")]
+    public async Task AKnifeOfTheFirstLook_IsToldBeforeTheCloseUp(string hands, string thing)
+    {
+        await using var visit = new FollowRig(givesPlaces: true, most: WakeLimits.Default);
+        var closeUp = new TaskCompletionSource<string>();
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.AMan(holds: "knife")),
+            () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)), () => closeUp.Task,
+            () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)));
+
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Steps.Count > 0, "The warning");
+        var asked = visit.Reader.Asks.Count;
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The close-up");
+        closeUp.SetResult($$"""{"hands":"{{hands}}","thing":"{{thing}}","bag":"not seen"}""");
+        await visit.Rig.UntilAsync(() => visit.CountEnds("nothing new") >= 2, "The end of its look");
+
+        Assert.That(asked, Is.LessThan(3), "the warning came before the close-up");
+        Assert.That(visit.Steps.Count(line => line?.Contains("break-in tool: knife", StringComparison.Ordinal) is true),
+            Is.EqualTo(1));
+    }
+
+    /// <summary>Quiet that begins while the photo is read stops the close-up, also before any stop comes.</summary>
+    [Test]
+    public async Task InQuiet_TheCloseUpNeverGoesOut()
+    {
+        await using var visit = new FollowRig(givesPlaces: true, most: WakeLimits.Default);
+        visit.ShowInTurn(() =>
+        {
+            visit.Rig.Passed.Quiet.Set(true);
+            return Task.FromResult(FollowRig.AMan());
+        }, () => Task.FromResult(Knife));
+
+        Assert.ThrowsAsync<OperationCanceledException>(() =>
+            visit.Story.ReadAsync(Photo(), () => { }, CancellationToken.None));
+
+        Assert.That(visit.Reader.Asks, Has.Count.EqualTo(1));
+    }
+
     private static StoryPerson Somebody(string like, string? holds = "") =>
         Who($"man hoodie black none boots {like}", holds: holds) with { Area = new ViewArea(0.4, 0.3, 0.1, 0.4) };
 
@@ -147,6 +198,6 @@ public sealed class VisitHandsTests
         new(new PictureReader(model, ReadingLimits.Default, TimeProvider.System), every ?? Every, _clock);
 
     private static Task<StoryReading> AskAsync(VisitHands hands, params StoryPerson[] persons) =>
-        hands.LookCloserAsync(Photo(), new StoryReading(persons.Length, false, persons, [], "", ""), Off(),
+        hands.LookCloserAsync(Photo(), new StoryReading(persons.Length, false, persons, [], "", ""), Off(), () => { },
             CancellationToken.None);
 }

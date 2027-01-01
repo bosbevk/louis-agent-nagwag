@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Doubts;
@@ -8,6 +9,13 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Doubts;
 /// <summary>Somebody who may be there always wakes the AI, once for as long as nothing changes.</summary>
 public sealed class MaybeSomebodyTests
 {
+    private const string Figure =
+        """
+        {"people":0,"writing_to_you":false,"persons":[],"others":[{"kind":"thing","name":"dark figure",
+         "match":"somebody_else","like":null,"spot":"left","box":[],"does":"stands by the hedge","colour":"black",
+         "size":"large"}],"changed":"","cannot_see":""}
+        """;
+
     /// <summary>
     /// A shape called a person, a car with somebody in it, words on what can't be seen and a count beyond the list are
     /// each a maybe that wakes, and stays one.
@@ -48,6 +56,34 @@ public sealed class MaybeSomebodyTests
 
         visit.See(open);
         Assert.That(new FollowedLook(visit.Last, new TurnEnd()).NeedsWords, Is.False);
+        Assert.That(visit.Scene, Does.Contain("Not known how many people are there").And.Not.Contain("0 people seen"),
+            "it stays not known");
+
+        visit.See();
+        Assert.That(visit.Scene, Does.Contain("0 people seen"));
+    }
+
+    /// <summary>
+    /// The person hears of a figure whatever the Manager makes of it, and that nobody could be counted when its turn
+    /// failed. Each is told once.
+    /// </summary>
+    [TestCase(Figure, false, "Maybe a person: dark figure stands by the hedge.")]
+    [TestCase(Figure, true, "Maybe a person: dark figure stands by the hedge.")]
+    [TestCase(FollowRig.TooDark, false, null)]
+    [TestCase(FollowRig.TooDark, true, "I couldn't tell how many people there are.")]
+    public async Task AMaybe_IsToldWithoutTheManager(string reading, bool fails, string? told)
+    {
+        await using var visit = new FollowRig();
+        visit.Show(reading);
+        var end = fails ? "was lost to a fault" : "nothing new";
+        if (fails) visit.Rig.Model = (_, _) => Task.FromException(new InvalidOperationException());
+
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Log.Lines.Count > 0 && visit.CountEnds(end) > 0, "The first look");
+        visit.End(Finding.NothingNew, "");
+        await visit.LookAsync();
+
+        Assert.That(visit.Steps.Where(line => line is not null), Is.EqualTo(told is null ? [] : new[] { told }));
     }
 
     /// <summary>What can't be seen of a man who was pointed out is no second one.</summary>

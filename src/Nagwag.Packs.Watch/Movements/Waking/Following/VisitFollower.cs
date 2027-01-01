@@ -111,8 +111,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     public Task FinishAsync() => _turn is { } turn ? _beside.FinishAsync(turn) : Task.CompletedTask;
 
     /// <summary>
-    /// Whether another look has to follow at once, since the last one left somebody missed or in doubt, or the AI has
-    /// yet to hear of something. When no sensor notices anything that is one look, and never one after the other.
+    /// Whether another look has to follow at once, since the last one left something open, or the AI has yet to hear of
+    /// something. When no sensor notices anything that is one look, and never one after the other.
     /// </summary>
     /// <param name="looked">Whether there was a look just now.</param>
     /// <param name="sensorsNotice">Whether a sensor notices something, so looks go on anyhow.</param>
@@ -127,7 +127,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         if (!looked || _steps is null) return false;
         if (sensorsNotice) return story.WantsAnother || _beside.OwesWords;
 
-        return _isExtra = !wasExtra && (story.Room.MissesSomebody || _beside.OwesWords);
+        return _isExtra = !wasExtra && (story.OwesALook || _beside.OwesWords);
     }
 
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>

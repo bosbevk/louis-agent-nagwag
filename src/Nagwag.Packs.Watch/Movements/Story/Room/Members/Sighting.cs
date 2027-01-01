@@ -26,6 +26,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>Their hair, what is on their face and how old they look.</summary>
     public PersonDetails Details { get; init; } = PersonDetails.NotSeen;
 
+    /// <summary>What the whole photo showed them hold, where a close-up of them says otherwise; else empty.</summary>
+    public string HoldsAtFirst { get; init; } = "";
+
     /// <summary>Whether what they hold is as an earlier look had it, since this one can't tell.</summary>
     public bool HoldsAsBefore { get; init; }
 
@@ -34,7 +37,8 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
         new(person.Spot, person.Area, person.Posture, person.Does, person.Holds)
         {
             Looks = person.Seen.Looks,
-            Details = person.Details
+            Details = person.Details,
+            HoldsAtFirst = person.HoldsAtFirst
         };
 
     /// <summary>How an animal or a thing was.</summary>

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
+namespace Nagwag.Packs.Watch.Outside;
 
 /// <summary>
 /// Takes out what a model says of somebody's skin or origin. The forms ask for neither, but free words can hold them,

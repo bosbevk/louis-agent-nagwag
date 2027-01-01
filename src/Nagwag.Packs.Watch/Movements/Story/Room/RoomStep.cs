@@ -18,7 +18,7 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
 
     /// <summary>
     /// Whether the person has to hear of it whatever an AI makes of it: a person, an animal or a vehicle new, gone or
-    /// unsure, more people, a warning, and writing meant for the reader.
+    /// unsure, more people, what may be a person, a warning, and writing meant for the reader.
     /// </summary>
     public bool MustBeTold { get; init; }
 

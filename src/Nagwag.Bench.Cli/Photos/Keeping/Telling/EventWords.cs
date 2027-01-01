@@ -19,14 +19,26 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
     /// <summary>When its last photo was taken, in the person's own time.</summary>
     public DateTime Until => ToLocal(kept.Photos.Select(photo => photo.TakenAt).Append(kept.StartedAt).Max());
 
-    /// <summary>The most people on one photo; none when nobody was counted on any.</summary>
-    public int? CountPeople() => kept.Photos.SelectMany(photo => photo.Readings).Max(reading => reading.CountPeople());
+    /// <summary>
+    /// The most people on one photo. Nobody is only said when no photo was lost and each was read and counted; else
+    /// there is none.
+    /// </summary>
+    public int? CountPeople()
+    {
+        var counts = kept.Photos.Select(photo => photo.CountPeople()).ToList();
+        return counts.Max() is { } most && (most > 0 || (kept.Lost.Count == 0 && !counts.Contains(null)))
+            ? most
+            : null;
+    }
 
     /// <summary>The event in one line, which starts with this name.</summary>
     public string TellShortly(string name)
     {
         var read = kept.Photos.Count(photo => photo.Readings.Any(reading => !reading.Failed));
-        var shortly = new ShortlyHoles(name, TellTime(Until), kept.Photos.Count, read, TellCount(CountPeople()));
+        // A loss of none is one whose number nobody knows.
+        long? lost = kept.Lost.Any(loss => loss.Photos == 0) ? null : kept.Lost.Sum(loss => loss.Photos);
+        var shortly = new ShortlyHoles(name, TellTime(Until), kept.Photos.Count, read, TellCount(lost),
+            TellCount(CountPeople()));
         return MessageText.Format(EventWordsText.Shortly, shortly);
     }
 
@@ -101,8 +113,8 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
     });
 
     /// <summary>A count, or that nobody counted.</summary>
-    internal static string TellCount(int? people) =>
-        people is { } count ? $"{count}" : MessageText.Format(EventWordsText.NotCounted);
+    internal static string TellCount(long? number) =>
+        number is { } count ? $"{count}" : MessageText.Format(EventWordsText.NotCounted);
 
     private DateTime ToLocal(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).DateTime;
 

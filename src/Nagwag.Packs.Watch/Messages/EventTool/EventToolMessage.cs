@@ -28,7 +28,14 @@ No kept event fits. That never means that nobody was there: old events are clear
     SomeUnreadable,
 
     [Description("""
-Events that aren't listed because nobody was counted in them, so whether somebody was there isn't known: {Count}.
+Nobody is looked for by origin or skin, so the entries with such words were left out.
+Say that this goes by clothes only.
+""")]
+    ByClothesOnly,
+
+    [Description("""
+Events that aren't listed because not every photo of them was kept, read and counted, so whether somebody was there
+isn't known: {Count}.
 """)]
     [Holes(typeof(HowManyHoles))]
     NobodyCounted,

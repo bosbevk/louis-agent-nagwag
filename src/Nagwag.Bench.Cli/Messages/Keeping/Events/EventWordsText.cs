@@ -9,7 +9,9 @@ namespace Nagwag.Bench.Cli.Messages.Keeping.Events;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum EventWordsText
 {
-    [Description("{Name}: until {Until}, photos {Photos}, read {Read}, most people on one photo {People}.")]
+    [Description("""
+{Name}: until {Until}, photos {Photos}, read {Read}, lost {Lost}, most people on one photo {People}.
+""")]
     [Holes(typeof(ShortlyHoles))]
     Shortly,
 

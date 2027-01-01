@@ -66,11 +66,12 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
         if (findEvents() is not { } events) return MessageText.Format(EventToolMessage.NothingKept);
         if (!EventSearch.TryParse(day, from, to, words ?? [], people, out var search))
             return MessageText.Format(EventToolMessage.NoSuchTime);
+        if (search.IsOnlyOfOrigin) return MessageText.Format(EventToolMessage.ByClothesOnly);
 
         // On a thread of its own, since a slow disk would hold up the chat.
         var found = await Task.Run(() => events.Find(search, cancellationToken), cancellationToken);
         return found.How is EventLookUp.Read
-            ? string.Join('\n', TellFound(found, page))
+            ? LeftOutWords.AddTo(string.Join('\n', TellFound(found, page)), search)
             : MessageText.Format(EventToolMessage.CantBeRead);
     }
 

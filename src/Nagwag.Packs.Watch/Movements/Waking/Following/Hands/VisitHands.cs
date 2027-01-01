@@ -35,7 +35,23 @@ internal sealed class VisitHands(PictureReader reader, TimeSpan every, TimeProvi
         {
             _asked.Clear();
             _last = null;
+            IsOwed = false;
         }
+    }
+
+    /// <summary>Whether a close-up was due and made way for a warning, so the next look has to ask it.</summary>
+    public bool IsOwed { get; private set; }
+
+    /// <summary>
+    /// The same reading without a close-up, since something in it has to be told first. Nobody's hands are said to be
+    /// empty.
+    /// </summary>
+    public StoryReading PutOff(StoryReading first)
+    {
+        if (every <= TimeSpan.Zero || first.WritingToYou) return first;
+
+        lock (_gate) IsOwed = IsDue && first.Persons.Any(person => person.Area is not null);
+        return first with { Persons = [.. first.Persons.Select(WithoutEmptyHands)] };
     }
 
     /// <summary>
@@ -45,18 +61,22 @@ internal sealed class VisitHands(PictureReader reader, TimeSpan every, TimeProvi
     /// <param name="photo">The photo.</param>
     /// <param name="first">What was read in the whole of it.</param>
     /// <param name="thinking">How hard the reader may think.</param>
+    /// <param name="goesOut">Is called right before each request, and throws when none may go out any more.</param>
     /// <param name="stop">The stop of the look.</param>
     public async Task<StoryReading> LookCloserAsync(EyePhoto photo, StoryReading first, LeastThinking thinking,
-        CancellationToken stop)
+        Action goesOut, CancellationToken stop)
     {
         if (every <= TimeSpan.Zero || first.WritingToYou) return first;
 
         var persons = first.Persons.Select(WithoutEmptyHands).ToArray();
         if (Pick(first.Persons) is { } index && persons[index].Area is { } area &&
-            await FindAsync(photo, area, thinking, stop) is { } hands)
+            await FindAsync(photo, area, thinking, goesOut, stop) is { } hands)
             persons[index] = hands.Correct(persons[index]);
         return first with { Persons = persons };
     }
+
+    /// <summary>Whether the last question is long enough ago.</summary>
+    private bool IsDue => _last is not { } last || clock.GetElapsedTime(last) >= every;
 
     /// <summary>Only a close-up shows clearly enough that hands are empty, so a whole photo leaves it open.</summary>
     private static StoryPerson WithoutEmptyHands(StoryPerson person) =>
@@ -64,12 +84,16 @@ internal sealed class VisitHands(PictureReader reader, TimeSpan every, TimeProvi
 
     /// <summary>What the close-up shows; none when it can't be cut or read, which costs the look nothing.</summary>
     private async Task<HandsReading?> FindAsync(EyePhoto photo, ViewArea area, LeastThinking thinking,
-        CancellationToken stop)
+        Action goesOut, CancellationToken stop)
     {
         try
         {
             var closeUp = await Task.Run(() => HandsCloseUp.Cut(photo, area), stop).WaitAsync(LongestCut, clock, stop);
-            return await thinking.ReadAsync(hard => reader.ReadHandsAsync(closeUp, hard, stop));
+            return await thinking.ReadAsync(hard =>
+            {
+                goesOut();
+                return reader.ReadHandsAsync(closeUp, hard, stop);
+            });
         }
         catch (Exception failure) when (failure is ReadingFailedException or PictureRefusedException
                                             or TimeoutException)
@@ -83,7 +107,8 @@ internal sealed class VisitHands(PictureReader reader, TimeSpan every, TimeProvi
     {
         lock (_gate)
         {
-            if (_last is { } last && clock.GetElapsedTime(last) < every) return null;
+            IsOwed = false;
+            if (!IsDue) return null;
 
             var placed = Enumerable.Range(0, persons.Count).Where(index => persons[index].Area is not null).ToArray();
             if (placed.Length == 0) return null;

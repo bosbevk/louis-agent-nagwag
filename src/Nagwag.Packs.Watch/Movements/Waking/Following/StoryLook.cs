@@ -84,10 +84,13 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public ToldStory? Newest => _newest is var (room, at) ? new ToldStory(at, room.TellStory(TellTime)) : null;
 
     /// <summary>
-    /// Whether the last look left something open that the next one may settle: somebody wasn't in it, or it was at a
-    /// smaller size and showed less than it might have.
+    /// Whether the last look left something open that the next one may settle: somebody wasn't in it, a close-up made
+    /// way for a warning, or it was at a smaller size and showed less than it might have.
     /// </summary>
-    public bool WantsAnother => Room.MissesSomebody || (reader.HasSmallerLooks && _sizes.IsInDoubt);
+    public bool WantsAnother => OwesALook || (reader.HasSmallerLooks && _sizes.IsInDoubt);
+
+    /// <summary>Whether one more look is due even when no sensor notices anything.</summary>
+    public bool OwesALook => Room.MissesSomebody || _hands.IsOwed;
 
     /// <summary>
     /// A new visit begins, of which nothing is known. Gives how many photos of the one before no model ever read.
@@ -196,7 +199,10 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
-        var closer = await _hands.LookCloserAsync(photo, reading, _thinking, stop);
+        // A warning is told before a close-up, which the next look then asks.
+        var closer = Room.HasNewWarning(reading, at)
+            ? _hands.PutOff(reading)
+            : await _hands.LookCloserAsync(photo, reading, _thinking, () => Passed.CheckStill(photo, stop), stop);
         stop.ThrowIfCancellationRequested();
         return new AskedPhoto(photo, at, listed, others, closer, skipped);
     }

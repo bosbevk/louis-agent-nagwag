@@ -784,6 +784,10 @@ alone. A photo goes by its number, and neither a file's name nor a path is given
 folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
 written or removed through it.
 
+Each event comes in one line: how many photos were kept, read and lost, and the most people on one of them. That nobody
+was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
+known", and a search for events without people counts that event apart. Somebody who was seen always counts.
+
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
 with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
 match. `PhotoPick` then takes the newest twelve at most, and one or two for each half minute of an event. What it leaves
@@ -1635,8 +1639,8 @@ the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` hold
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
 behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
-and `KeptEventsPrivacyTests` that no photo, path or street behind the drawing goes with the words, that nothing outside
-the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
+and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
+the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
 again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptPicturesTests` holds which kept
 photos open for which words, and that no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and
 `ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,

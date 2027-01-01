@@ -25,14 +25,19 @@ internal static class CountLine
             _ => false
         });
 
+        var (ofSure, ofMaybe) = (new SceneCountHoles(sure), new SceneCountHoles(maybe));
         var count = sure switch
         {
-            0 => MessageText.Format(SceneMessage.NobodySeen),
+            0 => MessageText.Format(scene.IsCounted ? SceneMessage.NobodySeen : SceneMessage.NotCounted),
             1 => MessageText.Format(SceneMessage.OnePerson),
-            _ => MessageText.Format(SceneMessage.SomePeople, new SceneCountHoles(sure))
+            _ => MessageText.Format(SceneMessage.SomePeople, ofSure)
         };
-        return maybe == 0
-            ? count
-            : $"{count}, {MessageText.Format(SceneMessage.MaybeMore, new SceneCountHoles(maybe))}";
+        string[] parts =
+        [
+            count,
+            .. maybe > 0 ? [MessageText.Format(SceneMessage.MaybeMore, ofMaybe)] : Array.Empty<string>(),
+            .. sure > 0 && !scene.IsCounted ? [MessageText.Format(SceneMessage.NotKnownIfMore)] : Array.Empty<string>()
+        ];
+        return string.Join(", ", parts);
     }
 }
