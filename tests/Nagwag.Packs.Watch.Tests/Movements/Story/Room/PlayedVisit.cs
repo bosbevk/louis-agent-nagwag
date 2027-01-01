@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Doing;
@@ -87,6 +88,20 @@ internal sealed class PlayedVisit
         var said = StepWords.Tell(Last.Untold);
         InTheChat = _room.TellPlainly([.. Last.Untold.Where(step => step.MustBeTold)]);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);
+        return said;
+    }
+
+    /// <summary>When the last look was.</summary>
+    public DateTimeOffset Now => Last.At;
+
+    /// <summary>What the chat says once the person finder's boxes gave these ways; empty for nothing.</summary>
+    public string TellWays(DateTimeOffset from, params SeenWay[] ways)
+    {
+        if (_room.Ways.Take(ways, from) is not { } untold) return "";
+
+        Last = Last with { Untold = untold };
+        var said = _room.TellPlainly([.. untold.Where(step => step.MustBeTold)]);
+        _room.NoteTold(Last, said, Last.At);
         return said;
     }
 

@@ -22,6 +22,7 @@ internal static class OtherWords
                 TellAfter(state)),
             StepKind.Left or StepKind.LostSight => Fill(PlainMessage.IsGone, name),
             StepKind.Unsure => Fill(PlainMessage.CannotTellIfStill, member.Name.Tell()),
+            StepKind.Went => Fill(PlainMessage.Now, member.Name.Tell(), step.Words),
             StepKind.Does => Fill(PlainMessage.Now, name,
                 DoingWords.IsParked(how.Does) ? Fill(PlainMessage.ByNow, state) : state),
             _ => StepWords.Tell([step])

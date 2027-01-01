@@ -1,0 +1,157 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Legs;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Spotting.Boxes;
+using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Ways;
+
+/// <summary>Which way somebody went is told by the boxes alone, once for each walk, and never as a guess.</summary>
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+public sealed class VisitWaysTests
+{
+    private const string Man = "man hoodie black none boots ?";
+    private const string Woman = "woman dress red none shoes ?";
+    private const double There = 0.45;
+
+    private readonly PlayedVisit _visit = new();
+
+    /// <summary>A walk is told in the one's own words, either way.</summary>
+    [TestCase(0.05, "They went to the right.")]
+    [TestCase(-0.05, "They went to the left.")]
+    public void AWalk_IsTold(double step, string told)
+    {
+        _visit.Tell(At(Man, There));
+
+        Assert.That(Ways(Way(There, step)), Is.EqualTo(told));
+    }
+
+    /// <summary>Nearer and further are told too, by themselves and behind the way across.</summary>
+    [TestCase(0, 1.2, "They came nearer.")]
+    [TestCase(0, 0.8, "They went further away.")]
+    [TestCase(0.05, 1.2, "They went to the right and came nearer.")]
+    [TestCase(0.05, 0.8, "They went to the right and went further away.")]
+    [TestCase(-0.05, 1.2, "They went to the left and came nearer.")]
+    [TestCase(-0.05, 0.8, "They went to the left and went further away.")]
+    public void NearerAndFurther_AreTold(double step, double growth, string told)
+    {
+        _visit.Tell(At(Man, There));
+
+        Assert.That(Ways(WayOf([.. Enumerable.Range(0, 4).Select(at => Grown(at, step, Math.Pow(growth, at)))])),
+            Is.EqualTo(told));
+    }
+
+    /// <summary>Whoever sways, or whom the boxes can't follow, isn't told of, and neither as standing still.</summary>
+    [Test]
+    public void WhoeverSways_IsNotToldOf()
+    {
+        _visit.Tell(At(Man, There));
+
+        Assert.That(Ways(Way(There, 0.002)), Is.Empty);
+        Assert.That(Ways(Way(There, 0.05) with { Legs = [] }), Is.Empty);
+    }
+
+    /// <summary>One walk over several packets is told once, and turning back is news.</summary>
+    [Test]
+    public void OneWalk_IsToldOnce()
+    {
+        _visit.Tell(At(Man, There));
+
+        string[] told = [Ways(Way(There, 0.05, 4)), Ways(Way(There, 0.05, 8)), Ways(Way(There, 0.05, 6, back: 4))];
+
+        Assert.That(told, Is.EqualTo(new[] { "They went to the right.", "", "They went to the left." }));
+    }
+
+    /// <summary>A walk that ended too long ago is told to nobody.</summary>
+    [Test]
+    public void AnOldWalk_IsNotTold()
+    {
+        _visit.Tell(At(Man, There));
+
+        Assert.That(_visit.TellWays(_visit.Now.AddSeconds(60), Way(There, 0.05)), Is.Empty);
+    }
+
+    /// <summary>With several people each is told of by what tells them apart.</summary>
+    [Test]
+    public void OfSeveral_EachHasTheirOwnWay()
+    {
+        _visit.Tell(At(Man, 0.2), At(Woman, 0.7));
+
+        Assert.That(Ways(Way(0.2, 0.05), Way(0.7, -0.05)),
+            Is.EqualTo("The one in the black hoodie went to the right. The one in the red dress went to the left."));
+    }
+
+    /// <summary>A box that is nobody's, or that two stand in, says nothing.</summary>
+    [Test]
+    public void ABoxOfNobodyOrOfTwo_IsLeftAlone()
+    {
+        _visit.Tell(At(Man, 0.2), At(Woman, 0.21));
+
+        Assert.That(Ways(Way(0.7, -0.05), Way(0.2, 0.05)), Is.Empty);
+    }
+
+    /// <summary>A car is told of as moving only when its box moved, whatever the model said of it.</summary>
+    [TestCase(0.0, "")]
+    [TestCase(0.06, "The car went to the right.")]
+    public void ACar_MovesOnlyWithItsBox(double step, string told)
+    {
+        _visit.Tell(What("vehicle grey large", "car", "parked") with { Area = Box(There) });
+
+        Assert.That(Ways(Way(There, step) with { Kind = SpottedKind.Vehicle }), Is.EqualTo(told));
+    }
+
+    /// <summary>A person's way is never a car's that stands in the same place.</summary>
+    [Test]
+    public void AnotherKind_IsNotTheSameOne()
+    {
+        _visit.Tell(At(Man, There));
+
+        Assert.That(Ways(Way(There, 0.05) with { Kind = SpottedKind.Vehicle }), Is.Empty);
+    }
+
+    /// <summary>The Manager's scene has the way too, worked out by the program.</summary>
+    [Test]
+    public void TheScene_HasTheWay()
+    {
+        _visit.Tell(At(Man, There));
+        Ways(Way(There, 0.05));
+
+        Assert.That(_visit.Scene, Does.Contain("went to the right, from 50% to"));
+    }
+
+    /// <summary>Once two crossed, the way that was known of one is taken back, for it may be the other's.</summary>
+    [Test]
+    public void AWayThatCannotBeToldAnyMore_LeavesTheScene()
+    {
+        _visit.Tell(At(Man, There));
+        Ways(Way(There, 0.05));
+        Ways(Way(There, 0.05) with { Legs = [] });
+
+        Assert.That(_visit.Scene, Does.Not.Contain("went to the right, from"));
+    }
+
+    private string Ways(params SeenWay[] ways) => _visit.TellWays(_visit.Now.AddSeconds(-6), ways);
+
+    private static object At(string looks, double left) => Who(looks) with { Area = Box(left), IsInABox = true };
+
+    private static ViewArea Box(double left) => new(left, 0.3, 0.1, 0.5);
+
+    /// <summary>A box whose middle moves this far each second, and whose size and feet go with the growth.</summary>
+    private static ViewArea Grown(int second, double step, double size)
+    {
+        var (width, height) = (0.1 * size, 0.3 * size);
+        return new ViewArea(There + 0.05 + (step * second) - (width / 2), 0.4 - (height / 3), width, height);
+    }
+
+    /// <summary>A box that starts where the last look had it, and moves this far each second.</summary>
+    private SeenWay Way(double left, double step, int photos = 4, int back = 0) =>
+        WayOf([.. Enumerable.Range(0, photos + back)
+            .Select(at => Box(left + (step * (at < photos ? at : (2 * photos) - at - 2))))]);
+
+    private SeenWay WayOf(IReadOnlyList<ViewArea> areas)
+    {
+        List<BoxPoint> points = [.. areas.Select((area, at) => new BoxPoint(_visit.Now.AddSeconds(at), area))];
+        var newest = new SpottedBox(SpottedKind.Person, areas[^1], 0.9);
+        return new SeenWay(SpottedKind.Person, newest, points[^1].At, points, MoveLegs.FindLegs(points));
+    }
+}

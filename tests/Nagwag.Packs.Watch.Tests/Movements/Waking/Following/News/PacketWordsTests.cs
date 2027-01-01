@@ -28,11 +28,27 @@ public sealed class PacketWordsTests
     [TestCase("The person stands still facing away.", "")]
     [TestCase("The person stays still near the fence.", "")]
     [TestCase("The person remains still looking towards the camera.", "")]
+    [TestCase("The person opens the gate and walks to the left.", "opens the gate")]
+    [TestCase("The person walks to the left and opens the gate.", "opens the gate")]
+    [TestCase("The person stands with a box and a bag.", "")]
+    [TestCase("The person moves a box from left to right.", "")]
     [TestCase("A person is visible.", "")]
     [TestCase("Nothing changed.", "")]
     [TestCase("", "")]
     public void WhatGoesOnNow_IsToldWithoutWho(string now, string told) =>
         Assert.That(PacketWords.TellDoes(Answer(now)), Is.EqualTo(told));
+
+    /// <summary>Whoever writes of it reads nothing of walking either, and who does what stays clear.</summary>
+    [TestCase("A person stands still on the wooden bridge.", null)]
+    [TestCase("The person stands still facing away.", null)]
+    [TestCase("A man walks to the left, a woman opens the gate.", "a woman opens the gate.")]
+    [TestCase("The woman opens the gate.", "The woman opens the gate.")]
+    public void WhoeverWritesOfIt_ReadsNothingOfWalking(string now, string? left)
+    {
+        var answer = Answer(now) with { Steps = [new DoingStep(DoingWho.Only, DoingKind.StaysStill, 1, 6, "")] };
+
+        Assert.That(PacketWords.LeaveOutMoving(answer)?.Now, Is.EqualTo(left));
+    }
 
     /// <summary>With no answer there is nothing to tell.</summary>
     [Test]

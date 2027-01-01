@@ -129,7 +129,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
             if (packetAt is { } at && said.Count is 1 && !stop.IsCancellationRequested)
                 LeaveNews(new PacketNews(current, at, PacketWords.TellDoes(whole), judged.Place, verdict)
                 { Visit = visit ?? story.Judge?.Visit, QuietChanges = quietChanges });
-            return OneObservation(whole);
+            return OneObservation(PacketWords.LeaveOutMoving(whole));
         }
         catch (ReadingFailedException failure)
         {

@@ -43,6 +43,9 @@ public enum StepKind
     /// <summary>One does something they weren't told of doing.</summary>
     Does,
 
+    /// <summary>One went another way than they were told of, by the person finder's boxes alone.</summary>
+    Went,
+
     /// <summary>The look counts more people than it could point out, and than the person was told of.</summary>
     MorePeople,
 

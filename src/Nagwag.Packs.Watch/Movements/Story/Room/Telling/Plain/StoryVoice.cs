@@ -193,6 +193,8 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             StepKind.TurnedOutKnown => !IsAlone(who, _known) && CallByClothes(who, _known) is { } dressed
                 ? Fill(PlainMessage.LikeOne, dressed)
                 : Text(PlainMessage.LikeBefore),
+            StepKind.Went => Fill(PlainMessage.Now,
+                IsAlone(who, _around) ? Text(PlainMessage.They) : Call(who, _around), step.Words),
             _ when step.IsWarning => WarnedWords.Tell(step, IsAlone(who, _around) ? null : Call(who, _around),
                 WarnedParts.TellDetail(step, untold)),
             _ => StepWords.Tell([step])

@@ -1,0 +1,124 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Devices.Contract.Kept;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Pretend;
+using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Tracks;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
+
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.News;
+
+/// <summary>
+/// Which way somebody went comes from the person finder's boxes alone, all the way from the Eye's photos to the chat,
+/// whatever the model says of them walking or standing still.
+/// </summary>
+public sealed class WaysToldTests
+{
+    private const string StandsStill = "A person stands still on the wooden bridge.";
+    private const string FacesAway = "The person stands still facing away.";
+
+    /// <summary>The boxes win from a model that says they stand still, and the walk is told once.</summary>
+    [TestCase(StandsStill, 0.1, 0.04, "They went to the right.")]
+    [TestCase(FacesAway, 0.1, 0.04, "They went to the right.")]
+    [TestCase(StandsStill, 0.7, -0.04, "They went to the left.")]
+    public async Task AWalk_IsToldOnce_ByTheBoxes(string now, double left, double step, string told)
+    {
+        await using var rig = await WatchAsync(now, left);
+
+        await WalkAsync(rig, left, step, photos: 14);
+
+        Assert.That(NewsOf(rig), Is.EqualTo(new[] { told }));
+    }
+
+    /// <summary>With boxes that stay or sway nothing is told, and neither are the model's words.</summary>
+    [TestCase(StandsStill)]
+    [TestCase(FacesAway)]
+    [TestCase("The person walks to the left.")]
+    public async Task WithoutAWalk_NothingIsTold(string now)
+    {
+        await using var rig = await WatchAsync(now, 0.1);
+
+        await WalkAsync(rig, 0.1, 0.001, photos: 14);
+
+        Assert.That(NewsOf(rig), Is.Empty);
+        Assert.That(rig.Rig.Follow.Story.TellStory(), Does.Not.Contain("walk").And.Not.Contain("stands still"));
+    }
+
+    /// <summary>
+    /// Too few boxes say nothing, and they are kept until the photos after them tell the way, also when the Eye lost
+    /// some in between.
+    /// </summary>
+    [TestCase(0)]
+    [TestCase(4)]
+    public async Task WithTooFewPhotos_TheNextOnesTellIt(int missing)
+    {
+        await using var rig = await WatchAsync(StandsStill, 0.1);
+
+        await WalkAsync(rig, 0.1, 0.04, photos: 3);
+        var early = NewsOf(rig);
+        if (missing > 0) await rig.Rig.PassAsync(() => rig.Rig.Queue.Miss(missing, GapReason.Heat));
+        await WalkAsync(rig, 0.22, 0.04, photos: 8);
+
+        Assert.That(early, Is.Empty);
+        Assert.That(NewsOf(rig), Is.EqualTo(new[] { "They went to the right." }));
+    }
+
+    /// <summary>Of two who cross nobody can say who is who, so no way is told of either.</summary>
+    [Test]
+    public async Task TwoWhoCross_AreNotToldOf()
+    {
+        await using var rig = await WatchAsync(StandsStill, 0.3);
+
+        await WalkAsync(rig, photo => [At(0.3 + (0.04 * photo)), At(0.45 - (0.04 * photo))], photos: 10);
+
+        Assert.That(NewsOf(rig).Where(line => line!.Contains("went", StringComparison.Ordinal)), Is.Empty);
+    }
+
+    private static List<string?> NewsOf(Walk walk) => [.. walk.Rig.Follow.Steps.Skip(walk.Told)];
+
+    /// <summary>The Eye's photos come with a box that moves this far from one to the next.</summary>
+    private static Task WalkAsync(Walk walk, double left, double step, int photos) =>
+        WalkAsync(walk, photo => [At(left + (step * photo))], photos);
+
+    private static async Task WalkAsync(Walk walk, Func<int, SpottedBox[]> boxes, int photos)
+    {
+        for (var photo = 1; photo <= photos; photo++)
+        {
+            walk.Finder.Boxes = boxes(photo);
+            await walk.Rig.TakeAsync(1);
+            // The finder looks beside the stream, so it gets the time to see this very place.
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+    }
+
+    /// <summary>A man was told of in this place, and each packet is then read as these words.</summary>
+    private static async Task<Walk> WatchAsync(string now, double left)
+    {
+        PretendSpotter finder = null!;
+        var rig = new StreamRig(judge: awake =>
+        {
+            finder = new PretendSpotter(awake.Clock) { Boxes = [At(left)] };
+            var book = new StillBook(finder, new LocalTracker(new TrackLimits(), awake.Clock));
+            return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(awake.Log), awake.Clock);
+        });
+        rig.Follow.Show(FollowRig.AMan());
+        await rig.MoveAsync();
+        rig.Follow.Show($$"""{"people":1,"steps":[],"now":"{{now}}","seen":"clear"}""");
+        return new Walk(rig, finder, rig.Follow.Steps.Count);
+    }
+
+    private static SpottedBox At(double left) => JudgeRig.Person with { Area = new ViewArea(left, 0.3, 0.2, 0.6) };
+
+    /// <summary>A watch, its finder, and how many lines were told before the walk.</summary>
+    private sealed record Walk(StreamRig Rig, PretendSpotter Finder, int Told) : IAsyncDisposable
+    {
+        /// <summary>Lets the watch go.</summary>
+        public ValueTask DisposeAsync() => Rig.DisposeAsync();
+    }
+}
