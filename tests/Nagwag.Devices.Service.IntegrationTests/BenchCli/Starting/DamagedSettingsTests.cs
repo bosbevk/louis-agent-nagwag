@@ -134,7 +134,7 @@ public class DamagedSettingsTests
         // .NET reads user secrets only in Development.
         start.Environment["DOTNET_ENVIRONMENT"] = Environments.Development;
 
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         program.StandardInput.Close();
         var errors = program.StandardError.ReadToEndAsync();
         var output = program.StandardOutput.ReadToEndAsync();

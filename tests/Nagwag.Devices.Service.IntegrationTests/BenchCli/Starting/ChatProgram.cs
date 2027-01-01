@@ -29,13 +29,15 @@ internal sealed class ChatProgram : IDisposable
     /// <summary>What the chat writes each time it waits for a question.</summary>
     public const string Prompt = "You: ";
 
-    /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
+    /// <summary>
+    /// The settings a machine may hold for a real run, by how their variables start. Those of kept photos are not
+    /// here: the start already has them point at the test's folder, and without that they go to the person's own.
+    /// </summary>
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
         "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__",
-        "EyeLine__", "ModelPictures__", "ModelWarmth__", "ModelServers__", "Agents__", "KeptPhotos__",
-        "ModelScenes__", "Scenes__"
+        "EyeLine__", "ModelPictures__", "ModelWarmth__", "ModelServers__", "Agents__", "ModelScenes__", "Scenes__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -49,7 +51,22 @@ internal sealed class ChatProgram : IDisposable
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
 
     /// <summary>The folder goes, with any logs in it.</summary>
-    public void Dispose() => Directory.Delete(Folder, recursive: true);
+    public void Dispose()
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                Directory.Delete(Folder, recursive: true);
+                return;
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException && tries < 20)
+            {
+                // Windows may hold a copied program's files for a moment after that program has ended.
+                Thread.Sleep(TimeSpan.FromMilliseconds(250));
+            }
+        }
+    }
 
     /// <summary>All that is in the program's log by now, which it may still have open.</summary>
     public string ReadLog()
@@ -162,7 +179,7 @@ internal sealed class ChatProgram : IDisposable
     public static async Task<string> RunToItsEndAsync(ProcessStartInfo start, int exitCode,
         Func<TextWriter, Task>? onceItAsks = null)
     {
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         var errors = program.StandardError.ReadToEndAsync();
         var output = "";
 

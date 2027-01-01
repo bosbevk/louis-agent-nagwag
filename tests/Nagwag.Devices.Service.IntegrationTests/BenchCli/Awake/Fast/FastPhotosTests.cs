@@ -74,8 +74,9 @@ public class FastPhotosTests
         {
             const string why = "This Eye doesn't take a photo every half second, or that is switched off on it. I go " +
                                "on with single photos.";
-            await UntilAsync(() => woken.Lines.Contains(why), "The word about single photos",
-                () => string.Join(" | ", woken.Lines));
+            // It stands behind the time it was told at, as a lost photo does.
+            await UntilAsync(() => woken.Lines.Any(line => line.EndsWith($"  {why}", StringComparison.Ordinal)),
+                "The word about single photos", () => string.Join(" | ", woken.Lines));
 
             Assert.That((eye.Calls.CountOf(Watch), eye.Calls.CountOf(DeviceTool.CameraCaptureFrame.Wire())),
                 Is.EqualTo((0, 1)));

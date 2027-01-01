@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Judging.Trial.Files;
+using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Evals.Files;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals.Stops;
@@ -449,7 +450,7 @@ public class ChecksStartTests
             start.ArgumentList.Add(word);
         StopMoment.Prepare(start);
 
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         var errors = program.StandardError.ReadToEndAsync();
         var output = program.StandardOutput.ReadToEndAsync();
 

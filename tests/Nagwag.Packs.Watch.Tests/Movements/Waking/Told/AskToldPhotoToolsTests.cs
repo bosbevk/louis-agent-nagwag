@@ -256,7 +256,8 @@ public sealed class AskToldPhotoToolsTests
     }
 
     private AskToldPhotoTools Tools(Func<bool> tryTake) => new(_notes,
-        new PictureReader(_model, ReadingLimits.Default, TimeProvider.System), tryTake) { Opener = _opener };
+        new PictureReader(_model, ReadingLimits.Default, TimeProvider.System), tryTake)
+    { Opener = _opener };
 
     private Task<string> Ask(int number = 0) => Tools(() => MayRead).AskToldPhoto(Question, number);
 

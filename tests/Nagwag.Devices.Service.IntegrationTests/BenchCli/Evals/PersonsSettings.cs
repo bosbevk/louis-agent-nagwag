@@ -57,8 +57,7 @@ internal sealed class PersonsSettings : IDisposable
             ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
             ["Agent:RatesUrl"] = "",
             ["Agent:RatesFile"] = rates,
-            ["Agent:LogDirectory"] = Logs,
-            ["KeptPhotos:Folder"] = Path.Combine(Root, "events")
+            ["Agent:LogDirectory"] = Logs
         };
         foreach (var (name, value) in settings)
             secrets[name] = value;
@@ -70,6 +69,8 @@ internal sealed class PersonsSettings : IDisposable
             Set(name, null);
         Set(SecretsRoot, Root);
         Set(PhotosRoot, Root);
+        // A variable, which a program started from here is checked for, and which wins over any settings file.
+        Set("KeptPhotos__Folder", Path.Combine(Root, "events"));
     }
 
     /// <summary>The folder all of it is in.</summary>
@@ -113,7 +114,8 @@ internal sealed class PersonsSettings : IDisposable
     /// <summary>Sets a variable of this process, and remembers what it was.</summary>
     private void Set(string name, string? value)
     {
-        _before[name] = Environment.GetEnvironmentVariable(name);
+        // What it was at first, also for one that is cleared and then set.
+        _before.TryAdd(name, Environment.GetEnvironmentVariable(name));
         Environment.SetEnvironmentVariable(name, value);
     }
 }

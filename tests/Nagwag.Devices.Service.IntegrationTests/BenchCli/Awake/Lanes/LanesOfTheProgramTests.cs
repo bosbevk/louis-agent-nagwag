@@ -19,6 +19,7 @@ public class LanesOfTheProgramTests
     /// <summary>Somebody who comes while a typed question's answer is on its way is looked at and told of.</summary>
     [TestCase("haiku-gemma.json")]
     [TestCase("gemma-gemma.json")]
+    [TestCase("gemma-haiku.json")]
     public async Task WhileATypedAnswerRuns_TheWatchWakesTheManager(string icon)
     {
         await using var eye = await StartInAnAlertAsync();
@@ -39,7 +40,7 @@ public class LanesOfTheProgramTests
                 woke.SetResult();
             });
 
-        Assert.That(written, Does.Contain("Man 1 is there"));
+        Assert.That(written, Does.Contain(ManOneIsThere));
     }
 
     /// <summary>

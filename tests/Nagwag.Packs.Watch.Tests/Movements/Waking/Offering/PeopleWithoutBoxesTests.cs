@@ -71,7 +71,8 @@ public sealed class PeopleWithoutBoxesTests
         var between = TimeSpan.FromSeconds(14);
         await using var rig = new AwakeRig(WakeLimits.Default with
         {
-            NextLookAfter = between, StillLookingEvery = TimeSpan.FromSeconds(10)
+            NextLookAfter = between,
+            StillLookingEvery = TimeSpan.FromSeconds(10)
         });
         var watchman = Watch(rig);
         watchman.Expect(Read("more_than_one", ""), "", Finding.NothingNew);

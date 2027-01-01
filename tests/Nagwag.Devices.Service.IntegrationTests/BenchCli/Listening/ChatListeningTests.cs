@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Presence;
@@ -122,7 +123,7 @@ public class ChatListeningTests
         // Nobody reads its screen here, and it is ended before it says anything.
         start.RedirectStandardOutput = start.RedirectStandardError = false;
 
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         try
         {
             await model.Asked.WaitAsync(Patience);

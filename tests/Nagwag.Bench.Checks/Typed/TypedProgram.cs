@@ -44,6 +44,7 @@ public sealed class TypedProgram : IAsyncDisposable
         _program = new Process { StartInfo = Prepare(eye, _data) };
         // Read as it comes, or the program would wait for ever once this pipe is full.
         _program.ErrorDataReceived += (_, written) => Keep(written.Data);
+        RefuseStrayPhotos(_program.StartInfo);
         _program.Start();
         _program.BeginErrorReadLine();
         Screen = new ScreenReader(_program.StandardOutput);

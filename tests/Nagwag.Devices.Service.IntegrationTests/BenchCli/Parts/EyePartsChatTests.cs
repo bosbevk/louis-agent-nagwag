@@ -6,6 +6,7 @@ using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
@@ -154,7 +155,7 @@ public class EyePartsChatTests
             (EyeParts.SettingOf(EyePart.Speaker), "false"), (EyeParts.SettingOf(EyePart.HeatCamera), "false"));
 
         // The framework refuses such a list. The person reads one sentence, and the log has the refusal whole.
-        using var running = Process.Start(start)!;
+        using var running = BenchProgram.Start(start);
         running.StandardInput.Close();
         var errors = running.StandardError.ReadToEndAsync();
         var shown = running.StandardOutput.ReadToEndAsync();
