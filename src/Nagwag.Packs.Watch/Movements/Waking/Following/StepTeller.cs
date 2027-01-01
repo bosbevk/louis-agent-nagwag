@@ -14,6 +14,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Before;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -238,7 +239,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     private string KeepNew(string words)
     {
         var kept = NewSentences.TakeOutToldAnimals(CrowdWords.TakeOutEach(words, look.InRoom), look.InRoom);
-        kept = last.TakeOut(GoneAlready.TakeOutRead(kept, _read), look.InRoom);
+        kept = last.TakeOut(GoneAlready.TakeOutRead(ParkedThere.TakeOutRead(kept, _read), _read), look.InRoom);
         return _said.Length == 0 ? kept : NewSentences.Keep(kept, $"{_said} {_read}", look.InRoom);
     }
 

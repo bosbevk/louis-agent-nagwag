@@ -22,7 +22,8 @@ internal static partial class NothingDone
 
     /// <summary>"; it may be hidden", behind that it can't be seen.</summary>
     internal const string ItMayBeHidden = """
-        (?:\s*[,;.]\s+(?:and\s+|but\s+)?(?:it|they)\s+(?:may|might|could|is|are|must|seems?\s+to)\s+(?:just\s+)?
+        (?:(?:\s*[,;.]\s+(?:and\s+|but\s+)?(?:it|they)|\s*,?\s+(?:and|but)(?:\s+(?:it|they))?)
+           \s+(?:may|might|could|is|are|must|seems?\s+to)\s+(?:just\s+)?
            (?:be\s+)?(?:hidden|blocked|covered|out\s+of\s+(?:view|sight))[^,.;!?]*)?
         """;
 

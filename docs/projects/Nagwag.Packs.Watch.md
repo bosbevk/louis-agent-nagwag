@@ -1189,9 +1189,10 @@ seen at work on it, or when it was read the other way round before in the visit.
 every photo, so a gate that was open all along isn't told, and stands in the event's readings. That one is broken or
 moved also counts when the Looking agent says it of that very thing and said nothing else of it in the visit. That a
 fence, a street light or another fixed thing stands or can be seen somewhere is never news, so `StandsThere` takes it
-out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. What
-is said of a car stays while the program tells of one that came or went. `LikeItself` takes out that something "looks
-like" what it was just called.
+out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
+car "moved" only when it is read as driving or its boxes in two photos lie apart. What is said of a car stays while the
+program tells of one that came or went, but for that it stands parked when the program said so of the same look.
+`LikeItself` takes out that something "looks like" what it was just called, or is called so twice.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
 climbing stays in the AI's words only when a reading, the scene, what was read of the last photos or an answer to the
