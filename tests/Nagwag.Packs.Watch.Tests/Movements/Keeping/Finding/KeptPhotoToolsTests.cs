@@ -66,10 +66,24 @@ public sealed class KeptPhotoToolsTests
     {
         _keeper.Has(1);
 
-        Assert.That(await Tools().ShowKeptPhotos(day: "yesterday"), Does.StartWith("Nothing was looked up."));
+        Assert.That(await Tools().ShowKeptPhotos(day: "someday"), Does.StartWith("Nothing was looked up."));
         Assert.That(await Tools().ShowKeptPhotos(number: 1), Does.StartWith("No kept photo has that event"));
         Assert.That(await new KeptPhotoTools(() => null, _opener, () => null).ShowKeptPhotos(),
             Does.StartWith("No events are kept here"));
+        Assert.That(_screen.Handed, Is.Empty);
+    }
+
+    /// <summary>
+    /// Somebody else in those clothes isn't who they asked for, so the AI hears of them and nothing opens by itself.
+    /// </summary>
+    [Test]
+    public async Task SomebodyElseInThoseClothes_IsToldOfAndNotOpened()
+    {
+        _keeper.Has(1);
+
+        var near = await Tools().ShowKeptPhotos(["lady in a blue dress"]);
+
+        Assert.That(near, Does.StartWith("No kept photo fits all that they asked for").And.Contain("man blue shirt"));
         Assert.That(_screen.Handed, Is.Empty);
     }
 
@@ -170,6 +184,7 @@ public sealed class KeptPhotoToolsTests
         [
             .. from number in _numbers
             where search.Number == 0 || search.Number == number
+            where search.What.Words.Count == 0 || search.What.Fits("man blue shirt")
             let taken = new DateTimeOffset(2026, 12, 31, 20, 15, number, TimeSpan.Zero)
             select new FoundPhoto("one", number, $"2026-12-31 20:15:0{number}", "man blue shirt",
                 new EyePhoto(new[] { (byte)number }, "") { TakenAt = taken, IsKept = true },

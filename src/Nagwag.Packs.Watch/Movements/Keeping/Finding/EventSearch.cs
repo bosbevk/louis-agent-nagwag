@@ -1,4 +1,4 @@
-using System.Globalization;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Asking;
 using Nagwag.Packs.Watch.Outside;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding;
@@ -23,24 +23,30 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
     public bool IsOnlyOfOrigin => LeftOutOrigin && Words.Count == 0;
 
     /// <summary>
-    /// Reads a day as 2026-12-31 and times as 18:05, each left out when it is blank. False when one is anything else.
-    /// An entry with somebody's skin or origin in it is left out whole.
+    /// Reads the day, the times and the words as a person or a model says them, each left out when it is blank. False
+    /// when a day or a time is anything else. An entry with somebody's skin or origin in it is left out whole.
     /// </summary>
-    public static bool TryParse(string day, string from, string to, IReadOnlyList<string> words, PeopleWanted people,
-        out EventSearch search)
+    /// <param name="when">The day, and the times it starts from and ends with.</param>
+    /// <param name="words">What was read or told.</param>
+    /// <param name="people">Whether somebody has to be in them.</param>
+    /// <param name="now">The time now, as the person's clock has it.</param>
+    /// <param name="search">What is looked for then.</param>
+    public static bool TryParse((string Day, string From, string To) when, IReadOnlyList<string> words,
+        PeopleWanted people, DateTime now, out EventSearch search)
     {
-        DateOnly? onDay = DateOnly.TryParseExact(day.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var date) ? date : null;
-        var (starts, ends) = (ReadTime(from), ReadTime(to));
+        var asked = AskedTime.Read(when.Day, when.From, when.To, now);
         // Without them "black man" would be any man, and with them it finds a man in black clothes.
         List<string> given = [.. words.Where(word => SplitWords(word).Count > 0)];
-        search = new EventSearch(onDay, starts, ends, [.. given.Where(word => !SaysOrigin(word))], people)
+        var looked = AskedWords.Read(given.Where(word => !SaysOrigin(word)).Select(SplitWords));
+        search = new EventSearch(asked?.Day, asked?.From, asked?.To, looked, people)
         {
             LeftOutOrigin = given.Exists(SaysOrigin)
         };
-        return IsGiven(day) == onDay is not null && IsGiven(from) == starts is not null &&
-               IsGiven(to) == ends is not null;
+        return asked is not null;
     }
+
+    /// <summary>The same time with looser words, the nearest first; none when there is none.</summary>
+    public IEnumerable<EventSearch> Loosen() => AskedWords.Loosen(Words).Select(words => this with { Words = words });
 
     /// <summary>Whether something that went on between these two moments falls in the time looked for.</summary>
     public bool Covers(DateTime start, DateTime end)
@@ -73,11 +79,6 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
         var words = SplitWords(entry);
         return OriginWords.TakeOut(words).Count < words.Count;
     }
-
-    private static TimeOnly? ReadTime(string text) => TimeOnly.TryParseExact(text.Trim(), "HH:mm",
-        CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
-
-    private static bool IsGiven(string text) => !string.IsNullOrWhiteSpace(text);
 
     /// <summary>The words of a text, without what stands between them.</summary>
     private static List<string> SplitWords(string text)

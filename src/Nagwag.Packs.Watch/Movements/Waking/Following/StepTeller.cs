@@ -9,6 +9,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.Warned;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -112,11 +113,11 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         end = end with
         {
             MissesSomebody = look.InRoom.MissesSomebody,
-            Answer = look.BearOut(end.Answer)
+            Answer = KeepNew(look.BearOut(end.Answer))
         };
         NoteWhatMatters();
         _isWithoutAnAnswer = end.Finding is null;
-        if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0 && AddsTo(end.Answer))
+        if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0)
         {
             var before = teller.Before;
             teller.TellEnd(movementAt, end, moved, refused);
@@ -181,8 +182,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         room.NoteTold(look.InRoom with { Untold = first }, CountWords.Tell(first.Count), clock.GetUtcNow());
     }
 
-    /// <summary>Whether these words hold anything that the program didn't tell.</summary>
-    private bool AddsTo(string words) => _said.Length == 0 || ComparedWords.SayMore(words, $"{_said} {_read}");
+    /// <summary>These words without what the program told already; all of them while it told nothing.</summary>
+    private string KeepNew(string words) =>
+        _said.Length == 0 ? words : NewSentences.Keep(words, $"{_said} {_read}", look.InRoom);
 
     /// <summary>
     /// When everybody in the photo just came and more may be there, one line tells of them all, and nothing more is

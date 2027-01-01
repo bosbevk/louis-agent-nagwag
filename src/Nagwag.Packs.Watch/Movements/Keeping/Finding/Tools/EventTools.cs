@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using System.Globalization;
 using LouisAgent.Abstractions.Guardrails.Frames;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Abstractions.Packs;
 using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.EventTool;
 using Nagwag.Packs.Watch.Messages.EventTool.Holes;
+using Nagwag.Packs.Watch.Messages.EventTool.Holes.Finding;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
@@ -17,22 +19,27 @@ namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EventTools(Func<IKeptEvents?> findEvents)
 {
+    /// <summary>The time, and the person's own day, for "today" and "last night".</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>The toolset with both, and the one that opens kept photos, under this name.</summary>
     /// <param name="name">Its name.</param>
     /// <param name="findKeeper">Gives what keeps the photos; none until it does.</param>
     /// <param name="opener">What opens a photo for the person.</param>
     /// <param name="findMessage">Which message of theirs is being answered; none when nobody says.</param>
     /// <param name="keepForQuestion">Whether they may ask about a photo they opened.</param>
+    /// <param name="clock">The time, and the person's own day.</param>
     internal static PackToolset MakeSet(string name, Func<IPhotoKeeper?> findKeeper, PhotoOpener opener,
-        Func<string?>? findMessage, bool keepForQuestion) =>
+        Func<string?>? findMessage, bool keepForQuestion, TimeProvider clock) =>
         new(name, "Finds and reads the events kept on this computer, and opens their photos for the person",
             Skill: null, MissingSettings: _ => [],
             CreateTools: _ =>
             [
-                new EventTools(() => findKeeper()?.Events),
+                new EventTools(() => findKeeper()?.Events) { Clock = clock },
                 new KeptPhotoTools(() => findKeeper()?.Pictures, opener, findMessage ?? (() => null))
                 {
-                    KeepForQuestion = keepForQuestion
+                    KeepForQuestion = keepForQuestion,
+                    Clock = clock
                 }
             ],
             ToolTypes: [typeof(EventTools), typeof(KeptPhotoTools)]);
@@ -41,13 +48,13 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
 
     /// <summary>Finds kept events by when they were and by what was read or told.</summary>
     [Description("""
-        Finds kept events, also from before this chat, the newest first: when, how many photos and people, and what was
-        told. Call it for anything earlier that this chat doesn't hold. Leave out what they didn't say. Take the day
-        from the date of today, never guess it.
+        Your record of earlier events, today's and those from before this chat, the newest first: when, how many photos
+        and people, and what was told. Call it for "what happened today?" or "was anybody here last night?", before you
+        say that you don't know. Leave out what they didn't say.
         """)]
     [ToolEffect(ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     public async Task<string> FindEvents(
-        [Description("The day, as 2026-12-31. Leave it out for every day that is kept.")]
+        [Description("today, yesterday, last night or a date as 2026-12-31. Leave it out for every day that is kept.")]
         string day = "",
         [Description("The time of day to start from, as 18:05.")]
         string from = "",
@@ -64,15 +71,20 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
         int page = 1, CancellationToken cancellationToken = default)
     {
         if (findEvents() is not { } events) return MessageText.Format(EventToolMessage.NothingKept);
-        if (!EventSearch.TryParse(day, from, to, words ?? [], people, out var search))
+        if (!EventSearch.TryParse((day, from, to), words ?? [], people, Clock.GetLocalNow().DateTime, out var search))
             return MessageText.Format(EventToolMessage.NoSuchTime);
         if (search.IsOnlyOfOrigin) return MessageText.Format(EventToolMessage.ByClothesOnly);
 
         // On a thread of its own, since a slow disk would hold up the chat.
         var found = await Task.Run(() => events.Find(search, cancellationToken), cancellationToken);
-        return found.How is EventLookUp.Read
-            ? LeftOutWords.AddTo(string.Join('\n', TellFound(found, page)), search)
-            : MessageText.Format(EventToolMessage.CantBeRead);
+        if (found.How is not EventLookUp.Read) return MessageText.Format(EventToolMessage.CantBeRead);
+
+        var near = found.Lines.Count == 0 ? await Task.Run(FindNear, cancellationToken) : null;
+        return LeftOutWords.AddTo(string.Join('\n', TellFound(found, near, page)), search);
+
+        // What fits in part, the nearest there is.
+        EventLines? FindNear() => search.Loosen().Select(looser => events.Find(looser, cancellationToken))
+            .FirstOrDefault(some => some.Lines.Count > 0);
     }
 
     /// <summary>Reads all that was kept of one event, or the drawing of its scene.</summary>
@@ -111,13 +123,24 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
     }
 
     /// <summary>The events that were found, and how many more there may be.</summary>
-    private static IEnumerable<string> TellFound(EventLines found, int page)
+    /// <param name="found">Those that fit.</param>
+    /// <param name="near">Those that fit in part, when none fits whole; none when there is nothing like it.</param>
+    /// <param name="page">Which page of them.</param>
+    private IEnumerable<string> TellFound(EventLines found, EventLines? near, int page)
     {
-        var cut = EventPages.Cut(found.Lines, page);
-        var fits = new FoundHoles(found.Lines.Count, cut.Page, cut.Pages, Frame(nameof(FindEvents), cut.Text));
-        yield return found.Lines.Count == 0
-            ? MessageText.Format(EventToolMessage.NoneFound)
-            : MessageText.Format(EventToolMessage.Found, fits);
+        var lines = near?.Lines ?? found.Lines;
+        var cut = EventPages.Cut(lines, page);
+        var framed = Frame(nameof(FindEvents), cut.Text);
+        var now = Clock.GetLocalNow().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        var fits = new FoundHoles(lines.Count, cut.Page, cut.Pages, now, framed);
+        var inPart = new NearHoles(framed);
+        var none = new NoneFoundHoles(now);
+        yield return (lines.Count, near) switch
+        {
+            (0, _) => MessageText.Format(EventToolMessage.NoneFound, none),
+            (_, null) => MessageText.Format(EventToolMessage.Found, fits),
+            _ => MessageText.Format(EventToolMessage.Near, inPart)
+        };
 
         var unreadable = new HowManyHoles(found.Unreadable);
         if (found.Unreadable > 0) yield return MessageText.Format(EventToolMessage.SomeUnreadable, unreadable);

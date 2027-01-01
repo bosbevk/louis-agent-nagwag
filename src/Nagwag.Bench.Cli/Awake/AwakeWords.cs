@@ -6,6 +6,7 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
+using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
@@ -31,8 +32,14 @@ internal sealed class AwakeWords(TimeProvider clock)
     public (string Sentence, string? InFull, string Line) Read(AwakeNews news)
     {
         var (sentence, inFull, line) = ReadWithNames(news);
-        return (SomebodyWords.Tell(sentence), inFull is null ? null : SomebodyWords.Tell(inFull),
-            SomebodyWords.Tell(line));
+        SeenPerson[] people =
+        [
+            .. news.People, .. news.Names ?? [], .. news.Doubts?.OnlyLooksLike ?? [], .. news.Doubts?.AlsoSees ?? [],
+            .. news.Doubts?.WithOwnSentence ?? []
+        ];
+        return (WithoutNumbers(sentence), inFull is null ? null : WithoutNumbers(inFull), WithoutNumbers(line));
+
+        string WithoutNumbers(string words) => SomebodyWords.Tell(WornNames.Tell(words, people));
     }
 
     private (string Sentence, string? InFull, string Line) ReadWithNames(AwakeNews news)

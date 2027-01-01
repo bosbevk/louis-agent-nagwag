@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Awake.Signs;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Telling.Drawing;
+using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -47,7 +48,7 @@ internal sealed class AwakeHost(AwakeAgent agent, SayLine say, Action<string> sa
     {
         if (_signs.Write(sign, _wasSomebodyThere) is not { } sentence) return;
 
-        var line = sentence with { Words = SomebodyWords.Tell(sentence.Words) };
+        var line = sentence with { Words = SomebodyWords.Tell(WornNames.Tell(sentence.Words, [])) };
         if (sign.Kind is SignKind.SensorsQuiet) _wasSomebodyThere = false;
         // Whoever is still there, and that nobody came back, is told once, so nothing may take its place.
         if (sign.Kind is SignKind.StillThere or SignKind.QuietAgain) say(line, offer: null);

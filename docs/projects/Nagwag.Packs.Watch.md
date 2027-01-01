@@ -877,7 +877,7 @@ people, no more of them than you were told of, and no writing meant for it, and 
 number or came without you hearing of it, as told further down. Neither its list of them nor an answer may have seen more
 than that. So whoever sits there, and whom the reader counts, is told of once. Somebody only the list or an answer
 counted may be told of again at a later look, since what counts as told goes by the reader's own count of the photo. People you weren't told of get the
-program's own sentence, such as "I see man 1. Want to see it?", or "I see somebody." when they have no name. In every
+program's own sentence, such as "I see the man in the black coat. Want to see it?", or "I see somebody." when they have no name. In every
 other case the held line is shown: one line with the time of the movement, or with the times of the first and the last
 and how many there were if there were more.
 
@@ -982,7 +982,10 @@ there only where the watchman may be woken, and the woken AI has none of it.
 For what happened earlier there is the set `events`, with `FindEvents` and `ReadEvent`. The first finds kept events by day,
 time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when any one
 of them is in it with all of its words, about one person, thing or line. The near words, such as "blue jacket" beside
-"blue shirt", come from the AI. The second reads one event, or the simple drawing of its scene. Both only read. The host's
+"blue shirt", come from the AI. `AskedTime` reads the day and the times as a person says them, "today", "last night" or "thursday", and a date
+in the usual ways, and `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once
+more, more loosely: the clothes whoever wore them, and then their colour alone. The answer then says that nobody fits
+all of it, and who was found. Each answer has the time now, since a model may guess the day. The second reads one event, or the simple drawing of its scene. Both only read. The host's
 `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
 in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
 means nobody was there. It counts the events it couldn't read, and those of which it isn't known whether somebody was
@@ -1079,13 +1082,11 @@ wrong place of one photo. You then read that they look like man 1. That the prog
 A reader also calls man 1 somebody else now and then, so once isn't enough. Nor is once enough for somebody whom one photo
 shows too poorly to say more than that they fit nobody: they wait too, and are new when a second photo says the same.
 While somebody of the visit isn't in the photo and may be the one it means, `SecondPhoto` lets that person wait without
-a number. You hear of them at once: "There's a man on the left, I can't tell yet if it's man 1." Where they are is only
+a number. You hear of them at once: "There's a man on the left, I can't tell yet if I've seen them before." Where they are is only
 in it when the reader gave a place. The next clear photo of them decides. When the reader says somebody else again they
-are new, and you read "It isn't man 1. He's man 3 now." When it names man 1, or can't tell, you read that they look like
+are new, and you read "I haven't seen them before." When it names man 1, or can't tell, you read that they look like
 man 1. A poor photo in between changes nothing, and once a clear photo doesn't show them they count as gone, with no
-number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. But then you
-read "There's a woman, I can't tell yet if I've seen them before.", and maybe later "I haven't seen them before. She's
-woman 3 now." On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
+number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
 
 The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
@@ -1116,10 +1117,15 @@ unsure one it hears that it "may be man 1, or somebody else who looks like him",
 either as if it's sure, the program adds "Looks like man 1 again." after it, so what can't wait stays first. When its
 sentence leaves an unsure one out, the program adds "I also see somebody who looks like man 1.", one sentence for all of
 them. It names three people at most in each of these ways, and says "Some others only look like people of before." when
-there are more. The AI's own note of what it told you has all of that too.
+there are more. The AI's own note of what it told you has all of that too. The numbers are for the AI and the program. On
+your screen the host writes what somebody wears in a number's place, such as "the man in the black coat".
 
-A sure number you never read, say because it was given while you had asked for quiet, is plain "man 1" the first time you
-do. An unsure one is "looks like man 1" to you either way.
+When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each whole
+sentence that only says it again, with the clothes or the things round it, or that says what couldn't be seen. With
+nothing left there is no line.
+
+A sure number you never read, say because it was given while you had asked for quiet, is told plainly the first time you
+do. An unsure one only looks like somebody of before to you either way.
 
 An unsure number is never passed over either. When the AI finds nothing new over such a photo, however many people you
 were told of, the program says so in the words of [the room](#the-room-it-remembers), and offers the photo, or says it
@@ -2145,14 +2151,14 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; and the `PhotoScene` of its look |
-| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
+| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |

@@ -211,6 +211,12 @@ Times are your own. The program writes an Eye's UTC time as your local one in ev
 reads it, so it names that one. The chat's history and the Eye's own answers stay in UTC. The folder `ModelView/` holds
 the one client that does this, between the chat and the model.
 
+That client also helps a small model with its calls. It may write one word where a tool takes a list, a list where one
+word goes, a choice in other letters, a number in quotes, or null. `MeantArguments` reads each by the tool's own schema,
+before you are asked for a yes, and leaves alone what could mean two things. When a tool of ours still breaks down,
+`BrokenCalls` gives the model one plain sentence, since it passes on what it reads, and the log has the fault. What the
+Eye says of its own faults stays as it is.
+
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
@@ -786,13 +792,17 @@ alone. A photo goes by its number, and neither a file's name nor a path is given
 folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
 written or removed through it.
 
+Ask "what happened today?" and the agent looks before it answers: its prompt says that it keeps such a record, and that
+the chat holds only a part of it. In the answer nobody has a number, since "man 1" of one evening isn't "man 1" of another.
+
 Each event comes in one line: how many photos were kept, read and lost, and the most people on one of them. That nobody
 was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
 known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
 with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
-match. `PhotoPick` then takes the newest twelve at most, and one or two for each half minute of an event. What it leaves
+match. When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells
+you who it did find and when, and asks if you want to see that. `PhotoPick` then takes the newest twelve at most, and one or two for each half minute of an event. What it leaves
 out is counted, and so are the photos never read in full and those that were lost, since neither can be found by words.
 One photo opens as any other does, with its marks. Several open together on one page in your browser, oldest first, each
 under its own day and time. `PhotoPage` writes that page with the pictures inside it. Its own rules let it load nothing,
@@ -1106,8 +1116,8 @@ the first word instead, for as long as you set there. It thinks as hard as the f
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
 first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  Man 1 sits at the desk, hands behind his head. Want to see it?" People get a word
-and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
+example, "14:02  The man in the black shirt sits at the desk, hands behind his head. Want to see it?" People get a word
+and a number as they are first seen. You never read that number in a line: `WornNames` writes what they wear in its place. Somebody who seems to be back is told of as "Looks like the man in the black shirt again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
 only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-long-it-looks) decides that in code. When somebody tries a
@@ -1327,11 +1337,11 @@ which of the two it is in their answer. Ollama's cloud says a plan's limit with 
 client drops the words, so that one is told as a look that failed.
 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
-"Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
-him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
+"They're back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
+him out, the program adds "I also see somebody who looks like the man in the black coat." after them. Once you read that,
 you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
-says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
-says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. Whoever has
+says he is somebody else, you read "There's a man, I can't tell yet if I've seen them before.", and the next clear one decides. If it
+says so too, you read "I haven't seen them before." `PlacingWords` writes both, also after the AI's words. Whoever has
 no better word than "person 1" is "somebody" to you, and a second one "somebody else": `SomebodyWords` puts that in every
 such line, whoever wrote it. For what may
 be an animal it writes "Somebody or an animal is there, I can't tell which." Of a
@@ -1423,6 +1433,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Versioning/VersionLine.cs` | The line that says which version runs, for the card and for the log |
 | `Messages/VersionUserText.cs` | The words of that line, with their holes in `Holes/Versioning/` |
 | `Messages/Servers/ServerUserText.cs` | What you read when a model on this computer isn't running, runs another one or doesn't say |
+| `Telling/Names/` | `WornNames`, which writes "the woman in the blue dress" in place of "woman 1" |
 | `Awake/Placing/` | Who a line speaks of when that is unsure, `PlacingWords`, and "somebody" in place of "person 1", `SomebodyWords` |
 | `Messages/ModelLogMessage.cs` | What the log says when a model on your own server spent its answer on thinking |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |

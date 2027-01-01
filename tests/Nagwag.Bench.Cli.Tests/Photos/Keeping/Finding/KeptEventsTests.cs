@@ -36,7 +36,7 @@ public sealed class KeptEventsTests : IDisposable
         [
             "Began at 2026-12-31 20:15:03, noticed by the radar. Photos kept: 2. Read by looker, told by manager.",
             "Photos lost: 2, because of: network, the last at 2026-12-31 20:15:08.",
-            "The person was told (photo 1): At 2026-12-31 20:15:12: I see man 1.", "I see man 1 with a lamp.",
+            "The person was told (photo 1): At 2026-12-31 20:15:12: I see the man.", "I see the man with a lamp.",
             """RF-DETR found: {"kind":"person","sure":0.91,"box":{"left":0.1,"top":0.2,"width":0.3,"height":0.4}}""",
             "\"name\":\"man 1\"", "\"colour\":\"blue\"", "\"clothing\":\"shirt\"", "\"holds\":\"a lamp\"",
             "\"spot\":\"left\"", "\"name\":\"van\"", "Open or changed: the gate is open",
@@ -63,6 +63,24 @@ public sealed class KeptEventsTests : IDisposable
             .And.Contain("Only those words were kept").And.Contain("What RF-DETR found on the photos wasn't kept."));
     }
 
+    /// <summary>"Man 1" of another evening is another man, so nobody in the record has a number.</summary>
+    [Test]
+    public void WhatWasToldEarlier_HasNoNumbers()
+    {
+        const string told = """
+            [{"at":"2026-12-30T18:00:03Z","said":"Man 1 is at the gate.","photo":1,
+            "inFull":"Man 1 is there with woman 2."}]
+            """;
+        _written.Plant("2026-12-30", "20-00-00", Older.Replace("\"photos\": [", $"\"told\": {told}, \"photos\": ["));
+        EventSearch.TryParse(("", "", ""), [], PeopleWanted.Any, default, out var search);
+
+        var words = _written.Read("2026-12-30 20-00-00") +
+                    string.Join('\n', _written.Events.Find(search, CancellationToken.None).Lines);
+
+        Assert.That(words, Does.Contain("The man is at the gate.").And.Contain("The man is there with the woman.")
+            .And.Not.Contain("an 1").And.Not.Contain("an 2"));
+    }
+
     /// <summary>Events are found by day, by any of a few near words, and by whether somebody was seen.</summary>
     [TestCase("", "", PeopleWanted.Any, "2026-12-31 20-15-03,2026-12-30 20-00-00")]
     [TestCase("2026-12-30", "", PeopleWanted.Any, "2026-12-30 20-00-00")]
@@ -80,7 +98,8 @@ public sealed class KeptEventsTests : IDisposable
         await _written.WriteAsync();
         _written.Plant("2026-12-30", "20-00-00", Older);
         _written.Plant("2026-12-29", "20-00-00", "not an index");
-        EventSearch.TryParse(day, "", "", words.Split(','), people, out var search);
+        EventSearch.TryParse((day, "", ""), words.Split(','), people, new DateTime(2026, 12, 31, 21, 0, 0),
+            out var search);
 
         var found = _written.Events.Find(search, CancellationToken.None);
 
@@ -106,7 +125,7 @@ public sealed class KeptEventsTests : IDisposable
         var index = Older.Replace("\"people\": 0", $"\"people\": {people}")
             .Replace("\"photos\": [", $"\"lost\": {lost}, \"photos\": [");
         _written.Plant("2026-12-30", "20-00-00", index);
-        EventSearch.TryParse("", "", "", [], wanted, out var search);
+        EventSearch.TryParse(("", "", ""), [], wanted, default, out var search);
 
         var found = _written.Events.Find(search, CancellationToken.None);
 

@@ -29,12 +29,16 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
     /// <summary>Whether this chat allows a question about a photo once it is opened.</summary>
     internal bool KeepForQuestion { get; init; }
 
+    /// <summary>The time, and the person's own day, for "today" and "last night".</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
     /// <summary>Opens the kept photos that fit, or says why there are none.</summary>
     [Description("""
-        Opens kept photos on the person's screen, also from before this chat, and tells you which. Call it for "show me
-        all photos of the one with the blue shirt", or for one photo by its event and number. No new picture is taken.
+        Opens kept photos on the person's screen, also from before this chat, and tells you which. Call it at once for
+        "show me all pictures of the one with the blue shirt", or for one photo by its event and number. It needs no day
+        or time. No new picture is taken.
         """)]
     [ToolEffect(ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     public async Task<string> ShowKeptPhotos(
@@ -54,7 +58,8 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         int number = 0, CancellationToken cancellationToken = default)
     {
         if (findPictures() is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
-        if (!EventSearch.TryParse(day, from, to, words ?? [], PeopleWanted.Any, out var what))
+        var now = Clock.GetLocalNow().DateTime;
+        if (!EventSearch.TryParse((day, from, to), words ?? [], PeopleWanted.Any, now, out var what))
             return MessageText.Format(EventToolMessage.NoSuchTime);
         // A number says nothing without its event.
         if (number != 0 && string.IsNullOrWhiteSpace(eventName))
@@ -75,7 +80,13 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         {
             // On a thread of its own, since a slow disk would hold up the chat.
             var found = await Task.Run(() => pictures.Find(search, stop), stop);
-            if (found.Photos.Count == 0) return KeptPhotoWords.TellNone(found, isForOne: search.Number != 0);
+            if (found.Photos.Count == 0)
+            {
+                var near = await Task.Run(FindNear, stop);
+                return near is null
+                    ? KeptPhotoWords.TellNone(found, isForOne: search.Number != 0)
+                    : KeptPhotoWords.Tell(KeptPhotoMessage.Near, near);
+            }
 
             var which = string.Join('\n', found.Photos.Select(photo => photo.TellWhich()));
             if (_opened.Has(which)) return KeptPhotoWords.Tell(KeptPhotoMessage.OpenAlready, found);
@@ -94,6 +105,11 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         {
             _opening.Release();
         }
+
+        // What fits in part, the nearest there is. None of it opens, since they asked for something else.
+        FoundPhotos? FindNear() => search.What.Loosen()
+            .Select(looser => pictures.Find(search with { What = looser }, stop))
+            .FirstOrDefault(some => some.Photos.Count > 0);
     }
 
     /// <summary>One photo opens as any other does, with its boxes, and more of them together on one page.</summary>

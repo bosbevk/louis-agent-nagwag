@@ -4,13 +4,12 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
-using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Bench.Cli.Awake.Placing;
 
 /// <summary>
 /// The program's own sentences of whoever has no number yet, since the watchman can't tell if they are one of before,
-/// and of whoever got a new one after that.
+/// and of whoever turned out to be somebody new. The person reads no number, so neither sentence has one.
 /// </summary>
 internal static class PlacingWords
 {
@@ -26,27 +25,15 @@ internal static class PlacingWords
     {
         if (person.MayBeAnimal) return TellMayBeAnimal(person.Where);
 
-        if (person.HasWaited)
-        {
-            var nobody = TellThem(person.IsNot, PlacingText.ItIsNotThem, PlacingText.NotSeenBefore);
-            var known = new NowKnownHoles(nobody, person.TellName());
-            return person.Word switch
-            {
-                PersonWord.Man => MessageText.Format(PlacingText.HeIsNew, known),
-                PersonWord.Woman => MessageText.Format(PlacingText.SheIsNew, known),
-                // Whoever is only "somebody" to the reader got no name to tell.
-                _ => nobody
-            };
-        }
+        if (person.HasWaited) return MessageText.Format(PlacingText.NotSeenBefore);
 
-        var doubt = TellThem(person.MayBe, PlacingText.ItIsThem, PlacingText.SeenBefore);
         if (person.Where is not { } where)
         {
-            var somebody = new NotPlacedHoles(person.Word.Wire(), doubt);
+            var somebody = new NotPlacedHoles(person.Word.Wire());
             return MessageText.Format(PlacingText.NotPlaced, somebody);
         }
 
-        var there = new NotPlacedThereHoles(person.Word.Wire(), WhereIs(where), doubt);
+        var there = new NotPlacedThereHoles(person.Word.Wire(), WhereIs(where));
         return MessageText.Format(PlacingText.NotPlacedThere, there);
     }
 
@@ -57,15 +44,6 @@ internal static class PlacingWords
 
         var there = new ThereHoles(WhereIs(place));
         return MessageText.Format(PlacingText.MayBeAnimalThere, there);
-    }
-
-    /// <summary>The words about those of before: with their names, or without when there are none to tell.</summary>
-    private static string TellThem(string? names, PlacingText named, PlacingText nameless)
-    {
-        if (names is null) return MessageText.Format(nameless);
-
-        var them = new TheirNamesHoles(names);
-        return MessageText.Format(named, them);
     }
 
     /// <summary>A place in the photo in words.</summary>

@@ -15,8 +15,9 @@ public class VoiceToolsTests
 {
     /// <summary>
     /// Every name written as a tool's is one the model is really offered, on either kind of Eye: the one that shows a
-    /// photo, the one that has a picture read and the one that says how warm the Eye is. The raw picture tool is
-    /// offered only to a camera that turns, so the voice says when to use it without naming it.
+    /// photo, the one that has a picture read, the two that look up earlier events and photos, and the one that says
+    /// how warm the Eye is. The raw picture tool is offered only to a camera that turns, so the voice says when to
+    /// use it without naming it.
     /// </summary>
     [Test]
     public async Task EveryToolTheVoiceNames_IsOneTheModelIsOffered([Values] bool hasNoMotors)
@@ -31,7 +32,7 @@ public class VoiceToolsTests
             .Split("# The night watchman of the louis-agent Eye");
         Assert.That(prompt, Has.Length.EqualTo(2), "the voice's own heading");
         var named = FindNames(prompt[1]);
-        var expected = new[] { "ShowPhoto", "DescribeView", "ReadEyeHealth" };
+        var expected = new[] { "ShowPhoto", "DescribeView", "FindEvents", "ShowKeptPhotos", "ReadEyeHealth" };
         Assert.Multiple(() =>
         {
             Assert.That(named, Is.EquivalentTo(expected));

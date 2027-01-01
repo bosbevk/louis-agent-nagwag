@@ -73,14 +73,16 @@ public sealed class AwakeWordsTests
     }
 
     /// <summary>
-    /// People who have a name are told of by it, and one of before only as somebody who looks like them. When not all
-    /// who were seen have one, or there are more than fit a line, the sentence says how many it sees, as ever.
+    /// People who have a name are told of by what they wear, and one of before only as somebody who looks like them.
+    /// When not all who were seen have one, or there are more than fit a line, the line says how many it sees, as ever.
     /// </summary>
-    [TestCase(PeopleSeen.One, "1", "I see man 1.")]
-    [TestCase(PeopleSeen.One, "1 again", "I see somebody who looks like man 1.")]
-    [TestCase(PeopleSeen.One, "1 unsure", "I see somebody who looks like man 1.")]
-    [TestCase(PeopleSeen.MoreThanOne, "1,2 again", "I see man 1 and somebody who looks like man 2.")]
-    [TestCase(PeopleSeen.MoreThanOne, "1,2,3", "I see man 1, man 2 and man 3.")]
+    [TestCase(PeopleSeen.One, "1", "I see the man in the black coat.")]
+    [TestCase(PeopleSeen.One, "1 again", "I see somebody who looks like the man in the black coat.")]
+    [TestCase(PeopleSeen.One, "1 unsure", "I see somebody who looks like the man in the black coat.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1,2 again",
+        "I see the man in the black coat and somebody who looks like another man in the black coat.")]
+    [TestCase(PeopleSeen.MoreThanOne, "1,2,3",
+        "I see the man in the black coat, another man in the black coat and another man in the black coat.")]
     [TestCase(PeopleSeen.MoreThanOne, "1,2,3,4", "I see more than one person.")]
     [TestCase(PeopleSeen.MoreThanOne, "1", "I see more than one person.")]
     [TestCase(PeopleSeen.One, "", "I see somebody.")]
@@ -103,12 +105,12 @@ public sealed class AwakeWordsTests
     /// Whoever has no number yet, or just got one after that, has a sentence of their own: beside the others' names,
     /// after a mere count, and after the AI's words.
     /// </summary>
-    [TestCase(null, 2, "I see man 1. There's a man on the left, I can't tell yet if it's man 2 or man 3. " +
-                       "It isn't man 2. She's woman 4 now.")]
-    [TestCase(null, 1, "I see more than one person. There's a man on the left, I can't tell yet if it's man 2 or " +
-                       "man 3. It isn't man 2. She's woman 4 now.")]
-    [TestCase("A man waits", 1, "A man waits. There's a man on the left, I can't tell yet if it's man 2 or man 3. " +
-                                "It isn't man 2. She's woman 4 now.")]
+    [TestCase(null, 2, "I see the man in the black coat. There's a man on the left, I can't tell yet if I've " +
+                       "seen them before. I haven't seen them before.")]
+    [TestCase(null, 1, "I see more than one person. There's a man on the left, I can't tell yet if I've seen " +
+                       "them before. I haven't seen them before.")]
+    [TestCase("A man waits", 1, "A man waits. There's a man on the left, I can't tell yet if I've seen them " +
+                                "before. I haven't seen them before.")]
     public void WhoeverHasNoNumberYet_HasASentence(string? said, int others, string line)
     {
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
@@ -127,7 +129,7 @@ public sealed class AwakeWordsTests
     /// <summary>With nobody to name, as for a woman where only man 1 is missing, the sentences name nobody.</summary>
     [TestCase(null, null, "There's a woman, I can't tell yet if I've seen them before.")]
     [TestCase(null, FirstPlace.Right, "There's a woman on the right, I can't tell yet if I've seen them before.")]
-    [TestCase(3, null, "I haven't seen them before. She's woman 3 now.")]
+    [TestCase(3, null, "I haven't seen them before.")]
     public void WithNobodyToName_TheSentenceNamesNobody(int? number, FirstPlace? where, string line)
     {
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.None, ShoeKind.Boots,
@@ -166,8 +168,9 @@ public sealed class AwakeWordsTests
     /// that what can't wait stays first.
     /// </summary>
     [TestCase("Man 1 tries the door. Get up and look now.", "1",
-        "Man 1 tries the door. Get up and look now. Looks like man 1 again.")]
-    [TestCase("Man 1 and man 2 wait", "1,2", "Man 1 and man 2 wait. Looks like man 1 again. Looks like man 2 again.")]
+        "The man in the black coat tries the door. Get up and look now. Looks like somebody from before.")]
+    [TestCase("Man 1 and man 2 wait", "1,2", "The man in the black coat and another man in the black coat " +
+        "wait. Looks like somebody from before. Looks like somebody from before.")]
     public void SomebodyOfBefore_IsSaidToLookLikeThem(string said, string numbers, string told)
     {
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.Cap, ShoeKind.Boots,
@@ -198,14 +201,22 @@ public sealed class AwakeWordsTests
         var call = new WakeCall([new Moved(At, NoticingSensors.Radar)], NoticingSensors.None, IsNewVisit: false,
             CanLook: true, new ToldBefore(At, "Get up now", doubts), LastFailed: false);
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  Get up now. {added} Want to see it?"));
+        // The person reads what each wears where its own note has the number.
+        var read = added.Replace("man 1", "the man in the black coat").Replace("man 2", "the man in the red coat")
+            .Replace("man 3", "the man in the blue coat");
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  Get up now. {read} Want to see it?"));
         Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain($"you told the person \"Get up now. {added}\""));
 
         static SeenPerson[] Named(string numbers) =>
         [
             .. numbers.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(number => new SeenPerson(
-                int.Parse(number), PersonWord.Man, new PersonLooks(ClothingKind.Coat, ClothingColour.Black,
-                    HatKind.Cap, ShoeKind.Boots, CarriedThing.Bag), IsAgain: false, IsUnsure: true))
+                int.Parse(number), PersonWord.Man, new PersonLooks(ClothingKind.Coat,
+                    number switch
+                    {
+                        "1" => ClothingColour.Black,
+                        "2" => ClothingColour.Red,
+                        _ => ClothingColour.Blue
+                    }, HatKind.Cap, ShoeKind.Boots, CarriedThing.Bag), IsAgain: false, IsUnsure: true))
         ];
     }
 
@@ -213,8 +224,10 @@ public sealed class AwakeWordsTests
     /// When the person reads only a part, the program says so in words of its own, after all else of it and before the
     /// offer. What goes with it for the AI is all of it, with the same doubt about somebody of before.
     /// </summary>
-    [TestCase("Man 1 waits.", "Man 1 waits. Looks like man 1 again. I saw more than this. Ask me.")]
-    [TestCase("Man 1 waits at...", "Man 1 waits at... Looks like man 1 again. I saw more than this. Ask me.")]
+    [TestCase("Man 1 waits.",
+        "The man in the black coat waits. Looks like somebody from before. I saw more than this. Ask me.")]
+    [TestCase("Man 1 waits at...", "The man in the black coat waits at... Looks like somebody from before. I saw " +
+                                  "more than this. Ask me.")]
     public void APartOfIt_SaysThatMoreWasSeen(string said, string told)
     {
         var looks = new PersonLooks(ClothingKind.Coat, ClothingColour.Black, HatKind.Cap, ShoeKind.Boots,
@@ -227,9 +240,10 @@ public sealed class AwakeWordsTests
         };
 
         Assert.That(new AwakeWords(Clock).Read(news), Is.EqualTo((told,
-            "Man 1 waits at the gate. A dog barks. Looks like man 1 again.", $"22:00  {told} Want to see it?")));
+            "The man in the black coat waits at the gate. A dog barks. Looks like somebody from before.",
+            $"22:00  {told} Want to see it?")));
         Assert.That(new AwakeWords(Clock).Write(news with { Doubts = null, HasPhoto = false }),
-            Is.EqualTo($"22:00  {said} I saw more than this. Ask me."));
+            Is.EqualTo($"22:00  {said.Replace("Man 1", "The man")} I saw more than this. Ask me."));
     }
 
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
@@ -339,7 +353,7 @@ public sealed class AwakeWordsTests
             Asks = true
         };
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  Man 1 has left. Want to see it?"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  The man has left. Want to see it?"));
     }
 
     /// <summary>A clock whose person lives two hours ahead of UTC.</summary>

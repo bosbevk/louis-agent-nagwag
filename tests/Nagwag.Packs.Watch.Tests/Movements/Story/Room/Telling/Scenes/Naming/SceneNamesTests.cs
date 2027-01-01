@@ -18,6 +18,8 @@ public sealed class SceneNamesTests
     [TestCase("P1's hands hold B1, and P12 waits.", "Man 1's hands hold the backpack, and man 12 waits.")]
     [TestCase("The B1 stands by man P1.", "The backpack stands by man 1.")]
     [TestCase("Maybe P3 is there, and maybe P3 isn't.", "Maybe a person is there, and maybe a person isn't.")]
+    [TestCase("He stands by the blue van C1, and the van C1 is shut.",
+        "He stands by the blue van, and the van is shut.")]
     [TestCase("P2 and p1 walk.", "A woman and man 1 walk.")]
     [TestCase("P7 holds B9, and C4 is gone.", "Somebody holds something, and something is gone.")]
     [TestCase("Man 1 types. [B] The plate is P1234.", "Man 1 types. [B] The plate is P1234.")]

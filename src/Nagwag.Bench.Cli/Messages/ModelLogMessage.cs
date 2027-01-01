@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Holes.ModelView;
 
 namespace Nagwag.Bench.Cli.Messages;
 
@@ -6,5 +8,9 @@ namespace Nagwag.Bench.Cli.Messages;
 public enum ModelLogMessage
 {
     [Description("the model spent its answer on thinking; start it with --reasoning off")]
-    SpentOnThinking
+    SpentOnThinking,
+
+    [Description("a call of {Tool} broke down with {Fault}, and the person read none of it")]
+    [Holes(typeof(BrokenCallHoles))]
+    CallBroke
 }

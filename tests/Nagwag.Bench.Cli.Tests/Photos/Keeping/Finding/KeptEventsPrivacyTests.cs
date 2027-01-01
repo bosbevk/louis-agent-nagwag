@@ -260,7 +260,7 @@ public sealed class KeptEventsPrivacyTests : IDisposable
 
     private EventLines FindAll()
     {
-        EventSearch.TryParse("", "", "", [], PeopleWanted.Any, out var search);
+        EventSearch.TryParse(("", "", ""), [], PeopleWanted.Any, default, out var search);
         return _written.Events.Find(search, CancellationToken.None);
     }
 
