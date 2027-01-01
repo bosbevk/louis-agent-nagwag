@@ -52,11 +52,15 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     /// <summary>Whether somebody may be there whom nobody is sure of.</summary>
     private Func<bool> MayHoldMore { get; init; } = () => false;
 
+    /// <summary>Is told when it is quiet again, which ends the kept event. It may not wait.</summary>
+    private Action WhenQuietAgain { get; init; } = () => { };
+
     /// <summary>The one for a waking with these parts.</summary>
     public static SignOfLifeWatch Of(AwakeParts parts, WakeLimits limits, TimeProvider clock, Func<bool> isQuiet) =>
         new(parts.Host, parts.Log, limits, clock, isQuiet)
         {
             FindRoom = () => parts.Story?.Room,
+            WhenQuietAgain = parts.Passed.EndEvent,
             MayHoldMore = () => parts.Story?.Judge?.Maybes.HasOpen is true
         };
 
@@ -222,6 +226,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         if (!QuietAgain.IsDue || _isLooking || _sensors is not SensorsNow.Nothing) return;
 
         QuietAgain.End();
+        WhenQuietAgain();
         var now = clock.GetUtcNow();
         if (!isQuiet()) Show(SignKind.QuietAgain, new Sight(now, clock.GetTimestamp(), PeopleSeen.None, []), now);
     }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
+using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes.Coming;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes.Reading;
 
 namespace Nagwag.Bench.Cli.Messages.Keeping.Events;
@@ -14,6 +15,14 @@ public enum EventWordsText
 """)]
     [Holes(typeof(ShortlyHoles))]
     Shortly,
+
+    [Description("Everybody who came, {Count} by what was read: {People}.")]
+    [Holes(typeof(EverybodyHoles))]
+    Everybody,
+
+    [Description("{Who}, seen from {From} to {To}")]
+    [Holes(typeof(CameHoles))]
+    Came,
 
     [Description("At {At}: {Words}")]
     [Holes(typeof(AtThatTimeHoles))]

@@ -1,0 +1,122 @@
+using Microsoft.Extensions.AI;
+
+namespace Nagwag.Bench.Cli.Tests.ModelView.Claims;
+
+/// <summary>An answer about now, about the Eye or about earlier rests on a tool of this turn.</summary>
+public sealed class ClaimGuardClientTests
+{
+    private const string MadeUp = "Hello. The radar notices movement 2 metres away. Do you want a photo?";
+    private const string Pics = "show me all pics with the guy with the blue shirt";
+
+    /// <summary>A reading nobody took never reaches the person: the sensors are read, and that is told.</summary>
+    [Test]
+    public async Task AMadeUpReading_IsHeldBack_AndTheSensorsAreRead([Values] bool isStreamed)
+    {
+        using var chat = new GuardedChat(MadeUp, "Neither sensor notices anything right now.") { Line = "hello" };
+
+        var read = await chat.AskAsync(isStreamed);
+
+        Assert.That(read, Is.EqualTo("Hello. Neither sensor notices anything right now."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { GuardedChat.Presence }));
+    }
+
+    /// <summary>
+    /// Where the line asks for what only a tool can tell, that tool is called by the person's own words, whatever the
+    /// model said without it, also that it will look.
+    /// </summary>
+    [TestCase("anybody there now?", "I will check the sensors for you.", GuardedChat.Presence)]
+    [TestCase("how are you", "All good. The camera works, it's 40 degrees in there, and I'm watching.", "health")]
+    [TestCase("what happened today", "Nothing much.", "events today")]
+    [TestCase(Pics, "I have no record of a guy with a blue shirt.", "photos guy blue shirt")]
+    [TestCase("any photos of a red car yesterday?", "No.", "photos red car yesterday")]
+    public async Task AQuestionForATool_GetsThatTool(string line, string madeUp, string call)
+    {
+        using var chat = new GuardedChat(madeUp, "So it is.") { Line = line };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("So it is."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { call }));
+    }
+
+    /// <summary>What Gemma denies of its own accord is looked up too, and how the Eye is in any answer.</summary>
+    [TestCase("what was she holding?", "I did not see what she was holding.", "events")]
+    [TestCase("thanks", "You're welcome. It's 40 degrees in there.", "health")]
+    public async Task AClaimInAnyAnswer_GetsItsTool(string line, string madeUp, string call)
+    {
+        using var chat = new GuardedChat(madeUp, "So it is.") { Line = line };
+
+        Assert.That(await chat.AskAsync(), Does.EndWith("So it is.").And.Not.Contain("40"));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { call }));
+    }
+
+    /// <summary>An answer of anything else goes on as it came, with no request or call more.</summary>
+    [TestCase("There were two events today. Do you want the photos?")]
+    [TestCase("It is 2.5 kg, e.g. a box.\n\n- One\n- Two ")]
+    public async Task AnyOtherAnswer_IsLeftAlone(string answer)
+    {
+        using var chat = new GuardedChat(answer) { Line = "tell me more" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(answer));
+        Assert.That((chat.Calls.Count, chat.Requests), Is.EqualTo((0, 1)));
+    }
+
+    /// <summary>A model that calls the sensors behind such words has them read once.</summary>
+    [Test]
+    public async Task ItsOwnCall_IsEnough()
+    {
+        using var chat = new GuardedChat("Nobody is there now. CALL", "The radar notices movement.");
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("The radar notices movement."));
+        Assert.That(chat.Calls, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>A read for an earlier message is no read for this one.</summary>
+    [Test]
+    public async Task AnEarlierRead_IsNotOfNow()
+    {
+        using var chat = new GuardedChat("Both notice nothing.", "The radar notices movement.")
+        {
+            Before =
+            [
+                new ChatMessage(ChatRole.User, "anybody there?"),
+                new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("old", GuardedChat.Presence)]),
+                new ChatMessage(ChatRole.Tool, [new FunctionResultContent("old", "nothing")])
+            ]
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("The radar notices movement."));
+        Assert.That(chat.Calls, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>With no sensor to read it says so, and never what the model made up.</summary>
+    [Test]
+    public async Task WithNoSensors_ItSaysSo()
+    {
+        using var chat = new GuardedChat(MadeUp) { HasSensors = false };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(
+            "I can't read the sensors now, so I can't say if anybody is there."));
+    }
+
+    /// <summary>The watch's own turn has its look in its message and none of the chat's tools.</summary>
+    [Test]
+    public async Task TheWatch_IsLeftAlone()
+    {
+        using var chat = new GuardedChat(MadeUp) { IsChat = false };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(MadeUp));
+    }
+
+    /// <summary>
+    /// The sensors never know if it is anybody, so yes, no and who is there are taken out. When nothing is left, the
+    /// program says what they notice.
+    /// </summary>
+    [TestCase("Yes, the radar notices movement. Somebody is there.", "The radar notices movement. ")]
+    [TestCase("The radar notices movement 4 metres away.", "The radar notices movement 4 metres away.")]
+    [TestCase("Yes, somebody is there.", "The radar notices movement 4 metres away.")]
+    public async Task AfterTheSensors_NobodyIsSaidToBeThere(string answer, string read)
+    {
+        using var chat = new GuardedChat("CALL", answer);
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(read));
+    }
+}

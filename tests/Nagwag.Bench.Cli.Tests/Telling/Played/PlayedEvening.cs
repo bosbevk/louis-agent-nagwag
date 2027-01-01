@@ -9,6 +9,7 @@ using Nagwag.Devices.Contract.Health.Reporting.Switches;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -54,19 +55,31 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
     private DateTimeOffset _movedAt;
 
     /// <summary>One that begins at this time of the evening, with these photos to come.</summary>
-    public PlayedEvening(string begins, params PlayedPhoto[] photos)
+    public PlayedEvening(string begins, params PlayedPhoto[] photos) : this(begins, _ => null, photos)
+    {
+    }
+
+    /// <summary>The same, with what keeps its photos.</summary>
+    public PlayedEvening(string begins, Func<TimeProvider, IPhotoKeeper?> makeKeeper, params PlayedPhoto[] photos)
     {
         var day = new DateTimeOffset(2027, 1, 10, 0, 0, 0, TimeSpan.Zero);
         _clock = new DeadlineClock(day + TimeSpan.Parse(begins));
         _eye = new PlayedEye(photos, day, _clock);
         _marks = [.. photos.SelectMany(one => (string[])[one.Taken, one.Counted, one.Read]).Select(_eye.At).Order()];
+        Keeper = makeKeeper(_clock);
         _chat = new ToldLinesRig(clock: _clock, awaitsPhotos: true);
         _host = new AwakeHost(null!, _chat.Told.Say, _chat.Told.SayBeside, _chat.Told.SayPassing, _clock,
-            new WatchNotes(_clock));
+            new WatchNotes(_clock) { Keeper = Keeper });
         _lines = new MovementLines(_chat.Told.Tell, _clock, _chat.Told.Withdraw);
         _news = new NewsSource(Both, _clock);
         _watch = new AwakeWatch(FitParts(), WakeLimits.Default, Both, _clock);
     }
+
+    /// <summary>The evening's time.</summary>
+    public TimeProvider Clock => _clock;
+
+    /// <summary>What keeps its photos; none keeps none.</summary>
+    private IPhotoKeeper? Keeper { get; }
 
     /// <summary>What the person reads.</summary>
     public PretendScreen Screen => _chat.Screen;
@@ -151,18 +164,23 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         var offered = new OfferedPhotos(limits, new NoScreen());
         var people = new PeopleInThisChat(limits.People);
         var photographer = new EyePhotographer(_ => Task.FromResult<IPhotoLine>(_eye), PhotoLimits.Default, _clock);
+        var passed = new PassedPhotos(clock: _clock) { OverAfter = limits.VisitOverAfter };
+        passed.KeepWith(Keeper, photographer);
         var reader = new PictureReader(_eye, ReadingLimits.Default, _clock, PictureSight.Yes);
         var book = new StillBook(_eye.Finder, new LocalTracker(new TrackLimits(), _clock));
         var judge = new PhotoJudge(book, SpotLimits.Default, log, _clock);
         var story = new StoryLook(_turn, photographer, reader, limits, people, _clock, offered.Has)
         {
             Judge = judge,
-            Found = TellFinding
+            Found = TellFinding,
+            RecordTestRead = passed.NoteRead,
+            Passed = passed
         };
         return new AwakeParts(this, _turn, new PhotoLock(health, () => Task.FromResult(health), opensByItself: false),
             offered, CanLook: true, log, _lines, people, Story: story)
         {
-            Judge = judge
+            Judge = judge,
+            Passed = passed
         };
     }
 

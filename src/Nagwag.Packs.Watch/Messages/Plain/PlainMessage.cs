@@ -83,6 +83,18 @@ internal enum PlainMessage
     [Holes(typeof(WordsHoles))]
     MoreAre,
 
+    [Description("I last saw {Before} at {Words}.")]
+    [Holes(typeof(WithHoles))]
+    LastSaw,
+
+    [Description("{Words} people")]
+    [Holes(typeof(WordsHoles))]
+    People,
+
+    [Description("the {Before} {Words}")]
+    [Holes(typeof(WithHoles))]
+    TheDressed,
+
     [Description("the one {Words}")]
     [Holes(typeof(WordsHoles))]
     TheOne,

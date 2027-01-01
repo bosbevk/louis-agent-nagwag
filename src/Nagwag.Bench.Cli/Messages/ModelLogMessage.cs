@@ -14,6 +14,6 @@ public enum ModelLogMessage
     [Holes(typeof(BrokenCallHoles))]
     CallBroke,
 
-    [Description("an answer said how it is at the Eye now with nothing read for it, so it was held back")]
+    [Description("an answer said what no tool had told it, so it was held back and the tool was called")]
     NothingReadYet
 }

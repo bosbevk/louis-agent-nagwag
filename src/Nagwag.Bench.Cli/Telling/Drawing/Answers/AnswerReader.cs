@@ -2,6 +2,7 @@ namespace Nagwag.Bench.Cli.Telling.Drawing.Answers;
 
 /// <summary>
 /// Reads what the framework writes of an answer for its own screen, codes and all, and has the words set in our rows.
+/// What it tells of a tool is left out, since that is for the log and not for the person.
 /// </summary>
 /// <param name="screen">Where a question of the chat goes as it is.</param>
 /// <param name="rows">The rows of the answer.</param>
@@ -11,11 +12,14 @@ internal sealed class AnswerReader(TextWriter screen, AnswerRows rows, Action on
     /// <summary>How the framework begins what it tells of a tool.</summary>
     private const string ToolIndent = "  ";
 
-    /// <summary>How it goes on with that in the next row.</summary>
+    /// <summary>How it goes on with that in the next row, which doesn't end it.</summary>
     private const string FurtherRow = "\n      ";
 
     /// <summary>How it begins and ends the line about what a turn cost.</summary>
     private const string CostStart = "turn: ", CostEnd = "\n\n";
+
+    /// <summary>Whether what comes is the rest of a line about a tool.</summary>
+    private bool _isOfTool;
 
     /// <summary>Takes in this piece.</summary>
     public void Write(string text)
@@ -71,12 +75,21 @@ internal sealed class AnswerReader(TextWriter screen, AnswerRows rows, Action on
         if (rows.Ink is ChatColours.Quiet && piece.StartsWith(CostStart, StringComparison.Ordinal) &&
             piece.EndsWith(CostEnd, StringComparison.Ordinal)) return;
 
-        // A tool's line comes broken for a window we don't use whole, so its rows are put together again.
-        if (rows.IsOfTool && piece.StartsWith(FurtherRow, StringComparison.Ordinal)) piece = piece[FurtherRow.Length..];
-        if (rows is { Ink: not ChatColours.Said, IsAtRowStart: true } &&
-            piece.StartsWith(ToolIndent, StringComparison.Ordinal))
-            (rows.IsOfTool, piece) = (true, piece[ToolIndent.Length..]);
-        foreach (var letter in piece) rows.Put(letter);
+        foreach (var letter in LeaveOutTool(piece)) rows.Put(letter);
+    }
+
+    /// <summary>What is left of this piece without a line about a tool, which may come in several.</summary>
+    private string LeaveOutTool(string piece)
+    {
+        _isOfTool |= rows is { Ink: not ChatColours.Said, IsAtRowStart: true } &&
+                     piece.StartsWith(ToolIndent, StringComparison.Ordinal);
+        if (!_isOfTool) return piece;
+
+        var end = piece.Replace(FurtherRow, new string(' ', FurtherRow.Length), StringComparison.Ordinal).IndexOf('\n');
+        if (end < 0) return "";
+
+        _isOfTool = false;
+        return LeaveOutTool(piece[(end + 1)..]);
     }
 
     /// <summary>Takes the turning sign, or one of the names the framework puts over thinking and answer.</summary>

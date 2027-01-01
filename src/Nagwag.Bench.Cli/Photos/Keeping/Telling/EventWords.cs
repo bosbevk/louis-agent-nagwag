@@ -43,6 +43,9 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
         return MessageText.Format(EventWordsText.Shortly, shortly);
     }
 
+    /// <summary>Everybody who came, in one line; none when no reading shows anybody.</summary>
+    public string? TellEverybody() => EverybodyWords.Tell(kept.Photos, TellTime);
+
     /// <summary>What was told and read, a piece for each line, person and thing, to look for words in.</summary>
     public IEnumerable<SeenPiece> ListPieces()
     {

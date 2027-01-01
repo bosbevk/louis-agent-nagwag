@@ -44,9 +44,9 @@ public sealed class AnswerTests
         Assert.That(chat.Raw, Does.Contain("\e[1;38;2;146;130;255mOrbi: \e[0m\e[38;2;255;255;255mA\e[0m"));
     }
 
-    /// <summary>What the AI does is dim and further in, also where the window cuts it.</summary>
+    /// <summary>What a tool is called, was given and answered is for the log, also where the window cuts it.</summary>
     [Test]
-    public void ALineAboutATool_IsDimUnderOrbi()
+    public void ALineAboutATool_IsLeftOut()
     {
         using var chat = new WrittenChat(width: 30);
         chat.Ask();
@@ -55,15 +55,24 @@ public sealed class AnswerTests
         chat.TellTool("    done", ": Shown.", "\e[36m");
         chat.Answer("Here he is.\n");
 
-        Assert.That(chat.Rows.TrimEnd(), Is.EqualTo(
-            """
-            You: show the man
-            Orbi: > ShowPhoto which=the
-                  newest one
-                    done: Shown.
-                  Here he is.
-            """.ReplaceLineEndings("\n")));
-        Assert.That(chat.Raw, Does.Contain("\e[38;2;143;137;184mdone\e[0m"));
+        Assert.That(chat.Rows.TrimEnd(), Is.EqualTo("You: show the man\nOrbi: Here he is."));
+    }
+
+    /// <summary>A look-up between two sentences leaves the words alone, and its JSON never shows.</summary>
+    [Test]
+    public void ALookUpBetweenSentences_LeavesTheWords()
+    {
+        using var chat = new WrittenChat();
+        chat.Ask();
+        chat.Type("who was here?");
+        chat.Answer("Let me look.\n");
+        chat.TellTool("  > FindEvents", " {\"day\":\"today\"}");
+        chat.Wait();
+        chat.TellTool("    failed", ": {\"fault\":1}", "\e[33m");
+        chat.Answer("  - A man at 07:29.\n");
+
+        Assert.That(chat.Rows, Does.Contain("Let me look.").And.Contain("- A man at 07:29.")
+            .And.Not.Contain("FindEvents").And.Not.Contain("fault").And.Not.Contain("today"));
     }
 
     /// <summary>The names over thinking and answer are left out, since the colours tell the two apart.</summary>

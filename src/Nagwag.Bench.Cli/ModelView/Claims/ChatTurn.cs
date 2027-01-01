@@ -1,0 +1,130 @@
+using LouisAgent.Choices;
+using LouisAgent.Core.Mcp;
+using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.ModelView.Claims.Finding;
+using Nagwag.Devices.Contract.Tools;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
+using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Showing;
+
+namespace Nagwag.Bench.Cli.ModelView.Claims;
+
+/// <summary>
+/// What one turn of the person's chat rests on: their line, and the tools that answered since. It says which sentence
+/// claims more than those told, and which call would tell it. Where the line asks for what only a tool can tell, no
+/// sentence at all goes before that tool.
+/// </summary>
+internal sealed class ChatTurn
+{
+    /// <summary>The tool that reads the sensors.</summary>
+    private static readonly string Sensors = NameOf(DeviceTool.MotionGetPresence);
+
+    /// <summary>The tools that take a new photo, which then is the one that was asked for.</summary>
+    private static readonly string[] Taking = [nameof(PhotoTools.ShowPhoto), nameof(ViewTools.DescribeView)];
+
+    /// <summary>The tools that tell how it is now.</summary>
+    private static readonly string[] Seeing =
+    [
+        Sensors, NameOf(DeviceTool.ThermalGetHotspots), NameOf(DeviceTool.CameraCaptureFrame),
+        nameof(ViewTools.DescribeView)
+    ];
+
+    /// <summary>The tools that open a photo of before, or take one.</summary>
+    private static readonly string[] Opening =
+        [nameof(KeptPhotoTools.ShowKeptPhotos), nameof(ToldPhotoTools.ShowToldPhoto), .. Taking];
+
+    /// <summary>The tools that tell what was earlier.</summary>
+    private static readonly string[] LookingUp =
+    [
+        nameof(EventTools.FindEvents), nameof(EventTools.ReadEvent), nameof(AskToldPhotoTools.AskToldPhoto), .. Opening
+    ];
+
+    private readonly AskedLine _asked;
+    private readonly HashSet<string> _offered;
+    private readonly ILookup<string, FunctionResultContent> _answers;
+
+    /// <summary>The turn these messages end in.</summary>
+    public ChatTurn(IReadOnlyList<ChatMessage> sent, ChatOptions? options)
+    {
+        _offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
+        // A yes to a call is a message of the person's too, and has no words.
+        var line = sent.Index().LastOrDefault(one => one.Item.Role == ChatRole.User && one.Item.Text.Length > 0);
+        _asked = AskedLine.In(line.Item?.Text ?? "");
+        var turn = sent.Skip(line.Item is null ? 0 : line.Index + 1).SelectMany(message => message.Contents).ToList();
+        var names = turn.OfType<FunctionCallContent>().ToLookup(call => call.CallId, call => call.Name);
+        _answers = turn.OfType<FunctionResultContent>().ToLookup(answer => names[answer.CallId].FirstOrDefault(""));
+    }
+
+    /// <summary>Whether it is the person's own chat. The watch's turns and the readers lack its tools.</summary>
+    public bool IsChat => _offered.Contains(nameof(PhotoTools.ShowPhoto));
+
+    /// <summary>What this sentence claims that no tool told in this turn; none when it may go on.</summary>
+    public ClaimKind? FindClaim(string sentence)
+    {
+        // First, since "I don't see anybody" is of earlier when they asked of that.
+        if (Lacks(ClaimKind.Record) && RecordClaims.IsIn(sentence, _asked)) return ClaimKind.Record;
+        if (Lacks(ClaimKind.Health) && HealthClaims.IsIn(sentence)) return ClaimKind.Health;
+        if (Lacks(ClaimKind.Now) && NowClaims.IsIn(sentence, hasLookedUp: _answers.Count > 0)) return ClaimKind.Now;
+
+        return _asked.Wants is { } wanted && Lacks(wanted) ? wanted : null;
+    }
+
+    /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
+    public FunctionCallContent? FindCall(ClaimKind claim)
+    {
+        var (tool, given) = claim switch
+        {
+            ClaimKind.Now => (Sensors, []),
+            ClaimKind.Health => (nameof(HealthTools.ReadEyeHealth), []),
+            _ => LookUp()
+        };
+        return _offered.Contains(tool) ? new FunctionCallContent($"call_{Guid.NewGuid():N}", tool, given) : null;
+    }
+
+    /// <summary>The words this tool answered with in this turn; empty when it didn't.</summary>
+    public string AnswerOf(string tool) =>
+        string.Join('\n', _answers[tool].Select(answer => answer.Result?.ToString() ?? ""));
+
+    /// <summary>What the sensors answered in this turn; empty when they weren't read.</summary>
+    public string SensorAnswer => AnswerOf(Sensors);
+
+    /// <summary>Whether the sensors were read in this turn.</summary>
+    public bool HasReadSensors => HasAnswered(Sensors);
+
+    /// <summary>Whether the sensors alone told of this turn, which never know if it is anybody.</summary>
+    public bool KnowsSensorsAlone => HasReadSensors && _answers.Count == 1;
+
+    /// <summary>Whether kept photos were looked for in this turn.</summary>
+    public bool HasShownKept => HasAnswered(nameof(KeptPhotoTools.ShowKeptPhotos));
+
+    /// <summary>
+    /// Whether nothing told this in this turn. What the chat has no tool for is let be, except who is there now.
+    /// </summary>
+    private bool Lacks(ClaimKind kind) => kind switch
+    {
+        ClaimKind.Now => !HasAnswered(Seeing),
+        ClaimKind.Health => IsOffered(nameof(HealthTools.ReadEyeHealth)),
+        _ => IsOffered(nameof(EventTools.FindEvents)) && !HasAnswered(_asked.WantsPhotos ? Opening : LookingUp)
+    };
+
+    /// <summary>Whether the chat has this tool and it didn't answer yet.</summary>
+    private bool IsOffered(string tool) => _offered.Contains(tool) && !HasAnswered(tool);
+
+    private bool HasAnswered(params string[] tools) => tools.Any(_answers.Contains);
+
+    /// <summary>The look-up by the person's own words.</summary>
+    private (string Tool, Dictionary<string, object?> Given) LookUp()
+    {
+        var given = new Dictionary<string, object?>();
+        if (_asked.Day.Length > 0) given["day"] = _asked.Day;
+        if (!_asked.WantsPhotos) return (nameof(EventTools.FindEvents), given);
+
+        if (_asked.Words.Length > 0) given["words"] = new[] { _asked.Words };
+        return (nameof(KeptPhotoTools.ShowKeptPhotos), given);
+    }
+
+    private static string NameOf(DeviceTool tool) => ServerToolName.Of(BenchComposition.Eye, tool.Wire());
+}

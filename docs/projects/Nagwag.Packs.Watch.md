@@ -918,10 +918,11 @@ that no look was given: those of packets that were let go and those that made wa
 `UnreadPhotos` counts each once, also when it is in two packets, and takes one out again when a look is given it after all.
 
 A photo the person asks for goes to the same keeper the moment the photographer has it, also when no model reads it. It
-belongs to the event that goes on, which counts until as long after its last sign as a visit does, and else to an event of
-its own. Either way its `PhotoEvent` is marked `IsAskedFor`. Each photo is handed over once, also when it is opened or
-read again. An action question whose photos are together too big for one request is refused before any of them is handed
-over.
+belongs to the event that goes on, and else to an event of its own. An event goes on until the person is told that it is
+quiet again, and at the longest until as long after its last sign as a visit does. The visit itself may outlast it, so
+the watch still knows who was there, while whoever comes next is kept as a new event. Either way its `PhotoEvent` is
+marked `IsAskedFor`. Each photo is handed over once, also when it is opened or read again. An action question
+whose photos are together too big for one request is refused before any of them is handed over.
 
 `PassedPhotos` also notes the newest photo, which `WatchPack.AtHand`, a `PhotosAtHand`, opens for a person who plainly
 asks, with no model asked. A photo that opened by itself counts there too. It finds the newest they were told of with
@@ -999,10 +1000,11 @@ Nobody is looked for by skin or origin. `OriginWords` knows the common words, an
 man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all that
-fit some words, twelve at most. The host finds them through `IKeptPictures`. One opens as a told photo does, with its
-marks, and several go to the screen together through `TryShowSeveralAsync`. The AI gets the list inside the frame for
-outside words: each photo's time, event and words, and how many more there are. It gets no picture. The same photos open
-once for one message of the person's. The woken AI has none of the three tools.
+fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
+`IKeptPictures`. One opens as a told photo does, with its marks, and several go to the screen together through
+`TryShowSeveralAsync`. The AI gets the list inside the frame for outside words: each photo's time, event and
+words, and how many more there are. It gets no picture. The same photos open once for one message of the person's. The
+woken AI has none of the three tools.
 
 The set `told` has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
 takes your question and, if you named one, the number; with none it takes the photo you opened last, and else the newest
@@ -2164,7 +2166,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Story/Room/Members/Parked/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
-| `Movements/Story/Room/Telling/UntoldSteps.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; and what a look says of nobody in particular, such as something that stands open |
+| `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; and what a look says of nobody in particular, such as something that stands open |
 | `Movements/Waking/Signs/Ending/LastLook.cs` | Whether a look in the quiet has shown who is still there |
 | `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
 | `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |

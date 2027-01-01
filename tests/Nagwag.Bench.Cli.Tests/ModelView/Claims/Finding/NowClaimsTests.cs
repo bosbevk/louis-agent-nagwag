@@ -1,6 +1,6 @@
-using Nagwag.Bench.Cli.ModelView.Now;
+using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 
-namespace Nagwag.Bench.Cli.Tests.ModelView.Now;
+namespace Nagwag.Bench.Cli.Tests.ModelView.Claims.Finding;
 
 /// <summary>What counts as saying how it is at the Eye now. Real Gemma wrote most of these.</summary>
 public sealed class NowClaimsTests
