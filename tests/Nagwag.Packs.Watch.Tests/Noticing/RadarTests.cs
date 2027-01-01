@@ -6,6 +6,12 @@ namespace Nagwag.Packs.Watch.Tests.Noticing;
 [TestFixture]
 public sealed class RadarTests
 {
+    /// <summary>What a radar tells that says yes in its very first reading.</summary>
+    private static readonly Notice.Movement AtTheStart = new(ListeningRig.At(0), NoticingSensors.Radar)
+    {
+        IsFromTheStart = true
+    };
+
     /// <summary>A movement only the radar notices has the radar's name.</summary>
     [Test]
     public async Task TheRadarAlone_IsNamed()
@@ -25,7 +31,7 @@ public sealed class RadarTests
 
         rig.Pass(60);
 
-        Assert.That(rig.Told, Is.EqualTo(new[] { new Notice.Movement(ListeningRig.At(0), NoticingSensors.Radar) }));
+        Assert.That(rig.Told, Is.EqualTo(new[] { AtTheStart }));
     }
 
     /// <summary>Ten seconds after its last yes the radar's next one is a movement of its own, and not before.</summary>
@@ -44,8 +50,8 @@ public sealed class RadarTests
 
         rig.Pass(12);
 
-        var first = new Notice.Movement(ListeningRig.At(0), NoticingSensors.Radar);
-        Notice[] told = isNew ? [first, first with { At = ListeningRig.At(comes) }] : [first];
+        var later = new Notice.Movement(ListeningRig.At(comes), NoticingSensors.Radar);
+        Notice[] told = isNew ? [AtTheStart, later] : [AtTheStart];
         Assert.That(rig.Told, Is.EqualTo(told));
     }
 
@@ -62,7 +68,7 @@ public sealed class RadarTests
 
         Notice[] all =
         [
-            new Notice.Movement(ListeningRig.At(0), NoticingSensors.Radar),
+            AtTheStart,
             new Notice.Movement(ListeningRig.At(10), NoticingSensors.MotionSensor),
             new Notice.Movement(ListeningRig.At(20), NoticingSensors.MotionSensor),
             new Notice.Movement(ListeningRig.At(30), NoticingSensors.MotionSensor),
@@ -303,8 +309,8 @@ public sealed class RadarTests
 
         rig.Pass(9);
 
-        var first = new Notice.Movement(ListeningRig.At(0), NoticingSensors.Radar);
-        Notice[] movements = isNew ? [first, first with { At = ListeningRig.At(comes) }] : [first];
+        var later = new Notice.Movement(ListeningRig.At(comes), NoticingSensors.Radar);
+        Notice[] movements = isNew ? [AtTheStart, later] : [AtTheStart];
         Assert.That(rig.Told.OfType<Notice.Movement>(), Is.EqualTo(movements));
     }
 

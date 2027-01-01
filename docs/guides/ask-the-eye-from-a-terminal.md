@@ -265,7 +265,8 @@ on below it. A sentence that was half written moves down with it. Only while Orb
 everything wait, so answer that first.
 
 When both see nobody, the sensor's line ends "nobody, both agree". You read that once in ten minutes, unless
-somebody came in between. When nobody came for five minutes after somebody left, you read once "It is quiet
+somebody came in between. A sensor that says yes right at the start is looked at too, and you read nothing of it when
+nobody is there. When nobody came for five minutes after somebody left, you read once "It is quiet
 again. Nobody came back." White words are sure, and yellow ones aren't, or say that something is wrong. When only one of
 them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
 means that one is sure.

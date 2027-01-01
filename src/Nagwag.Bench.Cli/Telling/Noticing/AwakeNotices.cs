@@ -62,7 +62,8 @@ internal sealed class AwakeNotices(ShowLine show, TimeProvider clock)
     {
         if (_event is not { Movement: { } movement } told || news.Movement != movement) return false;
 
-        if (told.Kind != news.Kind) _last.TryReplace(TextOf(told with { Kind = BothNoticed }));
+        var both = told with { Kind = BothNoticed, IsFromTheStart = told.IsFromTheStart && news.IsFromTheStart };
+        if (told.Kind != news.Kind) _last.TryReplace(TextOf(both));
         return true;
     }
 
@@ -78,6 +79,11 @@ internal sealed class AwakeNotices(ShowLine show, TimeProvider clock)
         var words = news.Kind is BothNoticed
             ? MessageText.Format(Movement.BothNoticed, new AtHoles(at))
             : MessageText.Format(Movement.Noticed, new SensorAtHoles(at, NewsWords.Sensor(news.Kind)));
-        return new ChatText(words) { Voice = ChatVoice.Sensor, NoticedAt = news.LastAt ?? news.When };
+        return new ChatText(words)
+        {
+            Voice = ChatVoice.Sensor,
+            NoticedAt = news.LastAt ?? news.When,
+            IsFromTheStart = news.IsFromTheStart
+        };
     }
 }

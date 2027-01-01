@@ -187,7 +187,13 @@ internal sealed class MovementLines(Action<News> show, TimeProvider clock,
         try
         {
             var kind = isOneKind ? news[0].Kind : BothNoticed;
-            show(news[0] with { Kind = kind, Times = times.Count, LastAt = times.Max() });
+            show(news[0] with
+            {
+                Kind = kind,
+                Times = times.Count,
+                LastAt = times.Max(),
+                IsFromTheStart = news.All(one => one.IsFromTheStart)
+            });
         }
         catch (Exception)
         {

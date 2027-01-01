@@ -1989,6 +1989,8 @@ noticed.
 One movement keeps the motion sensor at yes for about 2.4 seconds, so each one is met at least twice, and yes after yes is
 still one movement. It gets the time of the first yes. After a no, the next yes is a new one. The radar can say no
 for some seconds to what is still there, so its yes after a no is new only when its last yes is at least ten seconds old.
+A yes in a sensor's very first reading is a movement too, since somebody may already be there. It says so, with
+`IsFromTheStart`, and the chat then tells of it only when its photo shows somebody or something.
 
 Often both sensors notice the same thing. Both in one answer are one movement that names both. When the second one comes
 up to three seconds after the movement began, it joins that movement and has its time. Later than that it is a movement of

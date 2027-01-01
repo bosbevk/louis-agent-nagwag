@@ -84,12 +84,13 @@ internal sealed class NoticeWatch
 
         var motionSensor = _motionSensor.Read(Heed(NoticingSensors.MotionSensor, answer.MotionSensor), now);
         var radar = _radar.Read(Heed(NoticingSensors.Radar, answer.Radar), now);
+        var fromTheStart = motionSensor.FromTheStartBy | radar.FromTheStartBy;
         return
         [
             .. first,
             .. Share(motionSensor.Gap, radar.Gap),
             .. Share(motionSensor.HeardAgain, radar.HeardAgain),
-            .. PlaceYes(motionSensor.NewYesBy | radar.NewYesBy, now),
+            .. PlaceYes(motionSensor.NewYesBy | radar.NewYesBy, fromTheStart, now),
             .. Look()
         ];
     }
@@ -153,21 +154,25 @@ internal sealed class NoticeWatch
     private bool? Heed(NoticingSensors sensor, bool? half) => IsListened(sensor) ? half : null;
 
     /// <summary>What a new yes is worth, by one sensor or both: a movement, or a name for the one before.</summary>
-    private IReadOnlyList<Notice> PlaceYes(NoticingSensors by, SensorWatch.Moment now)
+    /// <param name="by">The sensors with a new yes.</param>
+    /// <param name="fromTheStart">Those of them that said it in their very first reading.</param>
+    /// <param name="now">This moment.</param>
+    private IReadOnlyList<Notice> PlaceYes(NoticingSensors by, NoticingSensors fromTheStart, SensorWatch.Moment now)
     {
         if (by is NoticingSensors.None) return [];
 
+        var isFromTheStart = by == fromTheStart;
         // Only the sensor that isn't in the movement yet can join it. The same one once more saw something new.
         var isTheOther = _movementBy is not NoticingSensors.None && (_movementBy & by) is NoticingSensors.None;
         if (isTheOther && now.TimeSince(_movementBegan) <= _limits.Together)
         {
             _movementBy |= by;
-            return [new Notice.Joined(_movementBegan.Time, by)];
+            return [new Notice.Joined(_movementBegan.Time, by) { IsFromTheStart = isFromTheStart }];
         }
 
         _movementBegan = now;
         _movementBy = by;
-        return [new Notice.Movement(now.Time, by)];
+        return [new Notice.Movement(now.Time, by) { IsFromTheStart = isFromTheStart }];
     }
 
     /// <summary>What the two sensors have to tell. It is one notice when only the name differs.</summary>

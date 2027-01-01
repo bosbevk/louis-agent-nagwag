@@ -1341,6 +1341,12 @@ tells that they are gone. A photo that is too dark is never called empty, and on
 once. The finder takes a bush for an animal now and then, so an animal it alone sees counts as nobody here, and only the
 log keeps it. When the Looking agent names an animal too, you read both rows.
 
+A sensor may say yes in its very first reading, when the chat has just begun to listen. Somebody may already be there,
+so the watch wakes and looks as always. But when that photo shows nobody, the line isn't said at all, and only the log
+keeps it. Somebody in it is told with the sensor's line as ever, and a car or an animal in the program's own words
+behind the photo's time. When nobody could look, the sensor's line comes alone. A yes after a first no is told like any
+other.
+
 `ChatRows` alone decides where a row begins, where it breaks and what colour it has, by the width the window has just
 then. The framework would put a star before each line and cut it in the middle of a word. So `ChatPainter` stands in the
 console's output, hands the framework a short slip in place of the text, and draws our rows where that slip comes by.

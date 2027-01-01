@@ -35,6 +35,18 @@ public sealed class NewsSourceTests
         Assert.That(new[] { first.Movement, second.Movement, third.Movement }, Is.Unique);
     }
 
+    /// <summary>A movement and its second sensor say on whether they were there from the start.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void WhatWasThereFromTheStart_SaysSo(bool isFromTheStart)
+    {
+        var source = ListeningTo();
+        var first = source.Hear(new Notice.Movement(At(0), MotionSensor) { IsFromTheStart = isFromTheStart }).Single();
+        var second = source.Hear(new Notice.Joined(At(0), Radar) { IsFromTheStart = isFromTheStart }).Single();
+
+        Assert.That((first.IsFromTheStart, second.IsFromTheStart), Is.EqualTo((isFromTheStart, isFromTheStart)));
+    }
+
     /// <summary>The two sensors and the later photo all tell of the same movement.</summary>
     [Test]
     public void AJoinedAndItsPhoto_ShareOneWalk()
