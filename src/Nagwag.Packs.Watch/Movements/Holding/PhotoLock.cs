@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Events;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 
 namespace Nagwag.Packs.Watch.Movements.Holding;
@@ -14,9 +15,19 @@ namespace Nagwag.Packs.Watch.Movements.Holding;
 /// Whether the photo opens on the person's screen by itself. Such a one needs an event of the Eye that had none yet and
 /// a pretend camera, where the AI that is woken has its own limits and looks through any.
 /// </param>
+/// <param name="clock">The time it waits by; left out, the computer's own.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
-internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readHealth, bool opensByItself = true)
+internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readHealth, bool opensByItself = true,
+    TimeProvider? clock = null)
 {
+    /// <summary>How long an ask waits at most for an Eye that is about to wake.</summary>
+    private static readonly TimeSpan WakesWithin = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>The pause before each next look at such an Eye.</summary>
+    private static readonly TimeSpan LooksAgainAfter = TimeSpan.FromSeconds(0.1);
+
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     /// <summary>
     /// The last event the camera was asked for, or the one that was there when the chat opened. The Eye shows its
     /// newest alone, and an id never comes back, so one is enough to remember.
@@ -35,7 +46,37 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
         if (opening.Health is null) return new Look(PhotoHold.OpeningUnread, Newest: null);
 
         var now = await readHealth().WaitAsync(ending);
-        return new Look(FindHold(now, pretendOnly), now.Health?.NewestEvent?.EventId);
+        return new Look(FindHold(now, pretendOnly), now.Health?.NewestEvent?.EventId,
+            now.Health?.State is OperatingState.Watching);
+    }
+
+    /// <summary>
+    /// What the Eye says once a sensor woke it, or after half a second when it still only watches. An Eye drops the
+    /// photo it takes as it wakes, so an ask made just before that comes to nothing.
+    /// </summary>
+    public async Task<Look> LookOnceAwakeAsync(CancellationToken ending, bool pretendOnly = false)
+    {
+        var look = await LookAsync(ending, pretendOnly);
+        using var time = new CancellationTokenSource(WakesWithin, _clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ending, time.Token);
+        try
+        {
+            while (look is { Hold: null, IsWatching: true })
+            {
+                await Task.Delay(LooksAgainAfter, _clock, either.Token);
+                var next = await LookAsync(either.Token, pretendOnly);
+                // The look before it let the photo through, so one that fails here doesn't cost it.
+                if (next.Hold is PhotoHold.HealthUnread) return look;
+
+                look = next;
+            }
+        }
+        catch (OperationCanceledException) when (!ending.IsCancellationRequested)
+        {
+            // It didn't wake in that time, and is asked as it is.
+        }
+
+        return look;
     }
 
     /// <summary>The camera is asked for this event, so no other photo is. None leaves the last one as it is.</summary>
@@ -57,5 +98,6 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// <summary>One look at the Eye.</summary>
     /// <param name="Hold">Why its camera may not be asked, or none when it may.</param>
     /// <param name="Newest">The newest event it opened; none when it has opened none, or didn't say.</param>
-    internal sealed record Look(PhotoHold? Hold, DeviceEventId? Newest);
+    /// <param name="IsWatching">Whether it only watches, so no movement has woken it yet.</param>
+    internal sealed record Look(PhotoHold? Hold, DeviceEventId? Newest, bool IsWatching = false);
 }
