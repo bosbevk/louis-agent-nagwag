@@ -69,7 +69,8 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         var yes = turn.YesAtOnce;
         if (yes.Length > 0) yield return new ChatResponseUpdate(ChatRole.Assistant, yes);
 
-        var updates = base.GetStreamingResponseAsync(sent, options, cancellationToken);
+        var updates = base.GetStreamingResponseAsync(turn.IsChat ? ThoughtsFirst.Put(sent) : sent, options,
+            cancellationToken);
         if (!turn.IsChat)
         {
             await foreach (var update in updates) yield return update;

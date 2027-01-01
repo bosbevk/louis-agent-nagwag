@@ -224,6 +224,9 @@ program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`,
 the day from your own line. The agent then answers from that. Where the sensors can't be read you get one sentence that
 says so.
 
+Claude signs each thought with all that stood before it, and refuses a request in which that is not the same any more. A
+yes the program said before the model thought is therefore sent back behind that thought, by `ThoughtsFirst`.
+
 "Look closer at their hands", "look again" and "what is in their hands?" go the same way: nothing is said before
 `AskToldPhoto` had the photo read for that question, or a new one was taken. So does "what was the man in the blue shirt
 holding yesterday?": `EarlierQuestion` knows a question about what somebody held, wore or did on an earlier day, and the
@@ -316,7 +319,8 @@ answers. The chat still shows a line for each tool call.
 When the model can't be reached, you read "I couldn't reach my AI, so I can't answer now." and, while the watch is on,
 "The watch goes on." A program started with a single question then ends with exit code 1, so a script can tell; a chat
 goes on. The framework would write the failure's own words there and has no setting for that, so
-`PlainFailureClient` ends such an answer with the sentence, and the log has the kinds of fault. A busy moment is asked
+`PlainFailureClient` ends such an answer with the sentence, and the log has the kinds of fault. When Claude turned the
+request down, the log has its reason too, by `RefusalReason`, without what it quotes or a key. A busy moment is asked
 again first. An answer of which nothing at all came in 60 seconds ends the same way, by `SilentModelClient`. One that has
 begun to come in is never cut off, and a thought you don't see counts as a beginning. Two failures still come in the
 framework's own words: a limit of your account with the provider, and a line that broke after the model had called a
@@ -1508,7 +1512,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `LineByRoleClient`, in `Queueing/`, which gives the looking and the Manager agent a line of their own at such a server, `OneAtATimeClient`, which asks it no more at once than that line has places and stops a reading's time while it waits, and `QuestionLine`, which lets a movement's first look go first, until it is done, and the others in the order they came; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `LineByRoleClient`, in `Queueing/`, which gives the looking and the Manager agent a line of their own at such a server, `OneAtATimeClient`, which asks it no more at once than that line has places and stops a reading's time while it waits, and `QuestionLine`, which lets a movement's first look go first, until it is done, and the others in the order they came; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence, with `RefusalReason`, Claude's own reason for a refusal without what it quotes; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |

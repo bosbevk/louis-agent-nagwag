@@ -142,7 +142,10 @@ internal sealed class ChatTurn
         : "";
 
     /// <summary>Whether the program says the yes by itself, so that the model needn't.</summary>
-    public bool IsYesSaid => _asked is { Wants: ClaimKind.Now, SeenNow.Length: > 0 };
+    public bool IsYesSaid => HasYesAtOnce(_asked);
+
+    /// <summary>Whether the program itself says yes to this line.</summary>
+    public static bool HasYesAtOnce(AskedLine asked) => asked is { Wants: ClaimKind.Now, SeenNow.Length: > 0 };
 
     /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
     public FunctionCallContent? FindCall(ClaimKind claim)

@@ -83,6 +83,8 @@ internal sealed class PlainFailureClient(IChatClient inner, IChatClient patient,
         var fault = new NoAnswerHoles(string.Join(", ", faults));
         // No warning, since the chat shows those.
         findLog().Log(LogLevel.Information, ModelLogMessage.NoAnswer, fault);
+        if (RefusalReason.Of(failure) is { Length: > 0 } reason)
+            findLog().Log(LogLevel.Information, ModelLogMessage.Refused, new RefusedHoles(reason));
         whenUnreached();
 
         var told = (ModelRefusals.Of(failure), isWatching()) switch

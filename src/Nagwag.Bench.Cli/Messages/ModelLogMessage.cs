@@ -19,5 +19,9 @@ public enum ModelLogMessage
 
     [Description("the chat got no answer from the AI ({Faults}), and the person was told plainly")]
     [Holes(typeof(NoAnswerHoles))]
-    NoAnswer
+    NoAnswer,
+
+    [Description("the AI's provider turned the chat's request down, and said why: {Reason}")]
+    [Holes(typeof(RefusedHoles))]
+    Refused
 }
