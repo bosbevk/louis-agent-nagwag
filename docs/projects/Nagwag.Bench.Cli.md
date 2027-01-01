@@ -880,7 +880,11 @@ folder and comparing names, so a name the agent gives never becomes a path, and 
 written or removed through it.
 
 Ask "what happened today?" and the agent looks before it answers: its prompt says that it keeps such a record, and that
-the chat holds only a part of it. In the answer nobody has a number, since "man 1" of one evening isn't "man 1" of another.
+the chat holds only a part of it. When your line asks for the whole day and nothing more, the program answers it without
+the agent, so the order never depends on a model: `ChatTurn` has the day looked up, and gives you the short line that
+`BriefWords` made. That has the events in the order they happened, each with its time and who and what came, in fewer
+than 50 words. The newest is always in it, and when not all fit it says how many came before, and how many couldn't be
+read. In the answer nobody has a number, since "man 1" of one evening isn't "man 1" of another.
 
 An event ends once you were told that it is quiet again, and whoever comes after that is in an event of their own. Each
 event comes in one line: how many photos were kept, read and lost, and the most people on one of them. After that stands

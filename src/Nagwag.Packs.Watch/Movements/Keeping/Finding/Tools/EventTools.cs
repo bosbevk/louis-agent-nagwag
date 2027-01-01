@@ -138,7 +138,8 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
     {
         var lines = near?.Lines ?? found.Lines;
         var cut = EventPages.Cut(lines, page);
-        var framed = Frame(nameof(FindEvents), cut.Text);
+        var isFirst = found.Brief is not null && cut.Page == 1;
+        var framed = Frame(nameof(FindEvents), isFirst ? $"{InShort.Write(found.Brief!)}\n{cut.Text}" : cut.Text);
         var now = Clock.GetLocalNow().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         var fits = new FoundHoles(lines.Count, cut.Page, cut.Pages, now, framed);
         var inPart = new NearHoles(framed);

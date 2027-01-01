@@ -1,9 +1,11 @@
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Messages.Keeping.Events;
+using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes.Coming;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Telling;
@@ -35,6 +37,26 @@ internal static class EverybodyWords
         var all = new EverybodyHoles(people.Count, string.Join("; ", people.Select(one => TellOne(one.Who,
             tellTime(one.From), tellTime(one.To)))));
         return MessageText.Format(EventWordsText.Everybody, all);
+    }
+
+    /// <summary>Everybody by what they are and wear alone, such as "a man in a red jacket", the first first.</summary>
+    public static IEnumerable<string> NameAll(IReadOnlyList<KeptPhoto> photos) =>
+        photos.OrderBy(photo => photo.TakenAt).SelectMany(ListOn).GroupBy(NameOf).Select(one => NameShortly([.. one]))
+            .Distinct();
+
+    private static string NameShortly(IReadOnlyList<KeptPerson> seen)
+    {
+        // A man on one photo and only a person on the next is a man.
+        var kind = seen.Select(person => person.Kind).FirstOrDefault(kind => kind != PersonWord.Person.Wire());
+        var who = BriefWords.AddArticle(kind ?? PersonWord.Person.Wire());
+        var clothes = string.Join(' ', seen.Select(ListClothes).MaxBy(words => words.Count) ?? []);
+        // A colour alone takes no article: "in blue".
+        var hasGarment = seen.Any(person => person.Clothing.Length > 0 &&
+                                            clothes.EndsWith(person.Clothing, StringComparison.Ordinal));
+        var clothed = new ClothedHoles(who, hasGarment ? BriefWords.AddArticle(clothes) : clothes);
+        if (clothes.Length > 0) who = MessageText.Format(EventWordsText.Clothed, clothed);
+        var maybe = new JustWordsHoles(who);
+        return seen.All(person => person.MayBeAnimal) ? MessageText.Format(EventWordsText.MaybeOne, maybe) : who;
     }
 
     private static string TellOne(string who, string from, string to)

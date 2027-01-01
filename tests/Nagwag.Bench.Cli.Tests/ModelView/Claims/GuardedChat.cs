@@ -46,6 +46,9 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     /// <summary>What a look for kept photos gives.</summary>
     public string Photos { get; init; } = "No kept photo fits.";
 
+    /// <summary>What a look for kept events gives.</summary>
+    public string Events { get; init; } = "one event";
+
     /// <summary>What the model that looks says of the photo.</summary>
     public string Looked { get; init; } = "The right hand hangs empty.";
 
@@ -80,7 +83,7 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
                 AIFunctionFactory.Create(() => Note("health", Health), nameof(HealthTools.ReadEyeHealth)),
                 AIFunctionFactory.Create((string question, string day = "") => Note($"ask {question} {day}", Looked),
                     nameof(AskToldPhotoTools.AskToldPhoto)),
-                AIFunctionFactory.Create((string day = "") => Note($"events {day}", "one event"),
+                AIFunctionFactory.Create((string day = "") => Note($"events {day}", Events),
                     nameof(EventTools.FindEvents)),
                 AIFunctionFactory.Create((string[]? words = null, string day = "") =>
                         Note($"photos {string.Join(',', words ?? [])} {day}", Photos),

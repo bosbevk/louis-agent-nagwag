@@ -12,6 +12,12 @@ public sealed record EventLines(EventLookUp How, IReadOnlyList<string> Lines)
     /// <summary>How many fit but for the people in them, since it is not known whether somebody was there.</summary>
     public int NobodyCounted { get; init; }
 
+    /// <summary>
+    /// All of them in a few words, in the order they happened and with the newest always there; none when something
+    /// particular was looked for.
+    /// </summary>
+    public string? Brief { get; init; }
+
     /// <summary>An answer with nothing but how it went.</summary>
     public static EventLines Of(EventLookUp how) => new(how, []);
 }

@@ -36,6 +36,9 @@ internal static class FoundThings
         .. List(photo, SpottedKind.Animal.Wire(), Animals, photo.Found)
     ];
 
+    /// <summary>The finder's word alone for each of them, such as "car".</summary>
+    public static IEnumerable<string> NameOn(KeptPhoto photo) => ListOn(photo).Select(words => words.Split(' ')[0]);
+
     /// <summary>
     /// The model's words of each vehicle on a photo in which the finder looked for vehicles and has none for sure.
     /// </summary>

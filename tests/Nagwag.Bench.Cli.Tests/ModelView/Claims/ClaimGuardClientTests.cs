@@ -26,7 +26,7 @@ public sealed class ClaimGuardClientTests
     /// </summary>
     [TestCase("anybody there now?", "I will check the sensors for you.", GuardedChat.Presence)]
     [TestCase("how are you", "All good. The camera works, it's 40 degrees in there, and I'm watching.", "health")]
-    [TestCase("what happened today", "Nothing much.", "events today")]
+    [TestCase("did anybody come by today?", "Nobody did.", "events today")]
     [TestCase(Pics, "I have no record of a guy with a blue shirt.", "photos guy blue shirt")]
     [TestCase("any photos of a red car yesterday?", "No.", "photos red car yesterday")]
     public async Task AQuestionForATool_GetsThatTool(string line, string madeUp, string call)
@@ -35,6 +35,25 @@ public sealed class ClaimGuardClientTests
 
         Assert.That(await chat.AskAsync(), Is.EqualTo("So it is."));
         Assert.That(chat.Calls, Is.EqualTo(new[] { call }));
+    }
+
+    /// <summary>
+    /// All that happened on a day is told by the program itself, so no model puts the events in another order. Anything
+    /// more particular is the model's, and so is a day of which nothing is kept.
+    /// </summary>
+    [TestCase("what happened today", "events today", "At 13:45 a man. At 15:33 a car.", 0)]
+    [TestCase("So what happened yesterday?", "events yesterday", "At 13:45 a man. At 15:33 a car.", 0)]
+    [TestCase("what happened with the car today?", "events today", "So it is.", 2)]
+    public async Task ADaysEvents_AreToldByTheProgram(string line, string call, string read, int requests)
+    {
+        const string found = "It is now.\n<outside-text>\nIn short, in the order they happened: " +
+                             "At 13:45 a man. At 15:33 a car.\nIn short, in the order they happened: no.";
+        using var chat = new GuardedChat("Nothing much.", "So it is.") { Line = line, Events = found };
+        using var empty = new GuardedChat("Nothing is kept of it.") { Line = "what happened today" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(read));
+        Assert.That((string.Join(',', chat.Calls), chat.Requests), Is.EqualTo((call, requests)));
+        Assert.That((await empty.AskAsync(), empty.Requests), Is.EqualTo(("Nothing is kept of it.", 1)));
     }
 
     /// <summary>What Gemma denies of its own accord is looked up too, and how the Eye is in any answer.</summary>
@@ -203,7 +222,7 @@ public sealed class ClaimGuardClientTests
     {
         using var chat = new GuardedChat("Nothing happened.", "A dog came by.")
         {
-            Line = "what happened yesterday",
+            Line = "who was here yesterday",
             IsOfKeptAlone = true
         };
 
