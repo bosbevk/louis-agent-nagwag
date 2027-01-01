@@ -131,7 +131,7 @@ public sealed class MaybePeopleTests
         Assert.That(_people.IsAny, Is.False);
     }
 
-    /// <summary>That one is gone has the time of the photo that shows it, since something may have moved after that.</summary>
+    /// <summary>That one is gone has the time of the photo that shows it, as something may move after that.</summary>
     [Test]
     public void ThatAMaybeIsGone_HasItsPhotosTime()
     {
