@@ -88,14 +88,73 @@ public sealed class WatchLoopTests
             [.. KeptScene.GapsIn(rig.Kept.Pictures.ReadAfter(null, 4))];
     }
 
-    /// <summary>The loop over this rig's camera, with this lease and the time as this clock has it.</summary>
-    private static WatchLoop LoopOver(WatchedRig rig, WatchLease lease, TimeProvider clock)
+    /// <summary>
+    /// A whole watch over a camera that works: it opens, gives its photos, and closes by itself once nobody asks any
+    /// more. Nothing after the first photo is told as missing.
+    /// </summary>
+    [Test]
+    public async Task AWatchThatClosesAsItShould_LosesNothing()
+    {
+        using var rig = new WatchedRig();
+        var lease = new WatchLease(rig.Clock);
+        using var loop = LoopOver(rig, lease, rig.Clock, rig.Held);
+        rig.Signal.Open();
+        await loop.StartAsync(CancellationToken.None);
+        await ControllerRig.UntilAsync(() =>
+        {
+            Ask(lease);
+            rig.Pass(0.5);
+            return rig.Camera.Openings == 1 && rig.Watched.WhyNone is null;
+        }, "the open camera");
+
+        var photos = 0;
+        KeptNumber? readUpTo = null;
+        List<GapReason> missing = [];
+        while (rig.Camera.Closings == 0)
+        {
+            rig.Pass(0.5);
+            await ControllerRig.UntilAsync(() => rig.Camera.Closings == 1 || HasANewPhoto(), "the next photo");
+        }
+
+        await rig.UntilNoneBecauseAsync(GapReason.CameraClosed);
+        for (var look = 0; look < 4; look++)
+        {
+            rig.Pass(0.5);
+            await Task.Delay(20);
+        }
+
+        await loop.StopAsync(CancellationToken.None);
+
+        while (HasANewPhoto())
+        {
+            // The last ones, which nobody has read yet.
+        }
+
+        Assert.That(photos, Is.GreaterThan(10));
+        Assert.That(missing, Is.All.EqualTo(GapReason.CameraOpening));
+
+        bool HasANewPhoto()
+        {
+            rig.Kept.DrawNext();
+            var group = rig.Kept.Pictures.ReadAfter(readUpTo, 1);
+            readUpTo = group.ReadUpTo;
+            photos += group.Pictures.Count;
+            missing.AddRange(group.Gaps.Select(gap => gap.Reason));
+            return group.Pictures.Count > 0;
+        }
+    }
+
+    /// <summary>
+    /// The loop over this rig's camera, with this lease and the time as this clock has it. Without the rig's own picker
+    /// of photos it has one that never gets any.
+    /// </summary>
+    private static WatchLoop LoopOver(WatchedRig rig, WatchLease lease, TimeProvider clock, HeldPhotos? held = null)
     {
         var register = new HealthRegister(DeviceProfile.Camera, [], NullLogger<HealthRegister>.Instance);
         var conditions = new EyeConditions(new ShownWarmth(WarmthStage.Normal), register, rig.States,
             CallPermissions.Camera);
         var photos = new WatchPhotos(rig.Kept.Pictures, new WatchSenses(lease), conditions, rig.Worker);
-        return new WatchLoop(lease, conditions, rig.States, rig.Watched, new HeldPhotos(photos, clock),
+        return new WatchLoop(lease, conditions, rig.States, rig.Watched, held ?? new HeldPhotos(photos, clock),
             new SlowedPhotos(null!, photos, clock), rig.Signal, rig.Clock, new BrokenLogger());
     }
 

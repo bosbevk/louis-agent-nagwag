@@ -93,6 +93,40 @@ public sealed class HeldPhotosTests
         AssertKept([], (1, missing, told));
     }
 
+    /// <summary>
+    /// The watch ends as it should, a little after the newest photo. Whether another would have come nobody can tell,
+    /// so none is told as missing.
+    /// </summary>
+    [TestCase(0.5)]
+    [TestCase(1.4)]
+    public void ANormalEndAfterPhotos_MissesNone(double seconds)
+    {
+        Take();
+        _rig.Pass(seconds);
+
+        _rig.Held.End(isByHeat: false);
+
+        AssertKept([1]);
+    }
+
+    /// <summary>
+    /// After its photos the camera fell silent for longer than an end explains, or failed just before it. Both are told
+    /// as a failure.
+    /// </summary>
+    [TestCase(null, 1.5, 3)]
+    [TestCase(GapReason.CameraFailed, 0.1, 1)]
+    [TestCase(GapReason.CameraFailed, 0.5, 1)]
+    public void ACameraThatBrokeBeforeTheEnd_IsStillTold(GapReason? noted, double seconds, int missing)
+    {
+        Take();
+        _rig.Pass(seconds);
+        if (noted is { } why) _rig.Held.NoteNone(why);
+
+        _rig.Held.End(isByHeat: false);
+
+        AssertKept([1], (2, 1 + missing, GapReason.CameraFailed));
+    }
+
     /// <summary>A failure that was told already isn't told once more at the end.</summary>
     [Test]
     public void AFailureThatWasTold_IsNotToldAgainAtTheEnd()
