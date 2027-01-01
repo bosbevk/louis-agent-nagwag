@@ -22,6 +22,9 @@ internal sealed class WaitingPhoto(EyePhoto photo, int visit, FinderCount count)
     /// <summary>How often it was tried in vain.</summary>
     public int Tries { get; set; }
 
+    /// <summary>How often the finder was too slow for it, which puts it behind the others.</summary>
+    public int TimesTooSlow { get; set; }
+
     /// <summary>Whether its picture is in memory.</summary>
     public bool IsInMemory => _file is null;
 

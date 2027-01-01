@@ -8,7 +8,10 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
+using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping;
 
@@ -94,6 +97,18 @@ internal sealed class PassedPhotos
         Keeper = keeper;
         photographer.WhenAskedFor = KeepAskedFor;
         photographer.FindStore = () => new SinglePhoto(this, Quiet.Changes);
+    }
+
+    /// <summary>
+    /// Has this spotter look at each photo where no watch does, so one that opens by itself or is asked for is looked
+    /// at too.
+    /// </summary>
+    public void FindWith(FittedSpotter? spotter)
+    {
+        if (Finder is not null || spotter is null) return;
+
+        var book = new StillBook(spotter.Spotter, new LocalTracker(spotter.Limits.Tracks, _clock));
+        Finder = new PhotosForTheFinder(book, _clock);
     }
 
     /// <summary>

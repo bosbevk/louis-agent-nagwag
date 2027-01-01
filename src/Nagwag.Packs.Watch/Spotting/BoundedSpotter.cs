@@ -15,6 +15,12 @@ public sealed class BoundedSpotter(ISpotter inner, TimeSpan longest, TimeProvide
     /// <summary>How many times its time a look has run when it counts as stuck.</summary>
     public const int StuckAfterTimes = 10;
 
+    /// <summary>How many times its time a look may take that nobody waits for.</summary>
+    public const int LongerTimes = 4;
+
+    /// <summary>How long a look that gives way has to end, so the next one doesn't find it still there.</summary>
+    private static readonly TimeSpan EndsWithin = TimeSpan.FromSeconds(0.5);
+
     /// <summary>The longest that letting go waits for the look that runs.</summary>
     private static readonly TimeSpan LongestLetGo = TimeSpan.FromSeconds(2);
 
@@ -37,19 +43,38 @@ public sealed class BoundedSpotter(ISpotter inner, TimeSpan longest, TimeProvide
         var wait = (Task)look.Task.WaitAsync(_longest, clock, cancellationToken);
         await wait.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
+        var wasStopped = photo.GivesWay is { } way && !await WaitLongerAsync(look, way, cancellationToken);
+
         // Read once: a look may end between two reads, and one that is still running must not be called failed.
         var ended = look.Task.IsCompleted;
         if (cancellationToken.IsCancellationRequested || !ended)
             look.AskToStop();
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (!ended)
-            return NotSpottedFor(photo, SpotterFailure.TooSlow);
         if (look.Task.IsCompletedSuccessfully)
             return await look.Task;
+        if (!ended || wasStopped)
+            return NotSpottedFor(photo, SpotterFailure.TooSlow);
 
         var cause = look.Task.Exception?.InnerException ?? new TaskCanceledException(look.Task);
         return NotSpottedFor(photo, SpotterFailure.Failed, cause);
+    }
+
+    /// <summary>
+    /// Waits on for a look nobody waits for, until it ends, somebody waits for another or that longer time is up. One
+    /// that didn't end by itself is stopped, which it says, and has a moment for it.
+    /// </summary>
+    private async Task<bool> WaitLongerAsync(RunningLook look, CancellationToken way, CancellationToken stop)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(way, stop);
+        var wait = (Task)look.Task.WaitAsync(_longest * (LongerTimes - 1), clock, either.Token);
+        await wait.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (look.Task.IsCompleted) return true;
+
+        look.AskToStop();
+        var end = (Task)look.Task.WaitAsync(EndsWithin, clock, stop);
+        await end.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return false;
     }
 
     /// <inheritdoc />

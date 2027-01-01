@@ -5,7 +5,7 @@ namespace Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 /// <summary>
 /// Has the person finder look at every photo that comes in, whoever else wants it or doesn't. The newest goes first,
-/// and the ones it had no time for wait until it has, also after their movement.
+/// and the ones it had no time for wait until it has, also after their movement. One it was too slow for goes last.
 /// </summary>
 /// <remarks>
 /// Producer and consumer, over a row that lets none go. One photo of the row at a time is with the finder, so a look
@@ -21,7 +21,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// <summary>The most where no disk has them, ten minutes. Beyond that the oldest is never looked at.</summary>
     public const int MostWithNoFile = 1200;
 
-    /// <summary>How often a photo is tried that the finder breaks on or takes too long for.</summary>
+    /// <summary>How often a photo is tried that the finder breaks on.</summary>
     private const int MostTries = 3;
 
     /// <summary>How long the finder is left alone when it can't look at anything.</summary>
@@ -32,7 +32,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// <summary>Those that wait, in the order they came.</summary>
     private readonly List<WaitingPhoto> _waiting = [];
 
-    private FinderCount _count = new();
+    private FinderCount _count = new(clock);
     private bool _isWorking;
 
     /// <summary>The file that has this photo by now; none where nobody keeps it.</summary>
@@ -66,7 +66,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
         lock (_gate)
         {
             var count = _count;
-            _count = new FinderCount();
+            _count = new FinderCount(clock);
             count.End();
             return count;
         }
@@ -105,6 +105,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
                 continue;
             }
 
+            if (answer is NotSpotted { Why: SpotterFailure.TooSlow }) next.TimesTooSlow++;
             PutBack(next);
             await Task.Delay(Pause, clock).ConfigureAwait(false);
         }
@@ -133,7 +134,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     {
         NotSpotted { Cause: ObjectDisposedException } => false,
         // This very photo may be what it breaks on, and then the others have their turn.
-        NotSpotted { Why: SpotterFailure.Failed or SpotterFailure.TooSlow } => ++photo.Tries < MostTries,
+        NotSpotted { Why: SpotterFailure.Failed } => ++photo.Tries < MostTries,
         NotSpotted => true,
         _ => false
     };
@@ -147,7 +148,8 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     {
         lock (_gate)
         {
-            var next = _waiting.MaxBy(one => one.Photo.CaptureSequence);
+            var next = _waiting.OrderBy(one => one.TimesTooSlow)
+                .ThenByDescending(one => one.Photo.CaptureSequence).FirstOrDefault();
             if (next is null) _isWorking = false;
             else _waiting.Remove(next);
             return next;

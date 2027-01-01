@@ -67,9 +67,18 @@ public enum AwakeLogMessage
     PacketBurst,
 
     [Description("With the burst after the photo of {PhotoAtUtc}, photos that came in: {Came}, looked at by the " +
-                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited at once: {Longest}.")]
+                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited for it at once: " +
+                 "{Longest}. Seconds from the last photo until none waited: {EmptyAfter}.")]
     [Holes(typeof(FinderCountHoles))]
     FinderCount,
+
+    [Description("At the end, photos that came in after the last burst or with none: {Came}, looked at by the " +
+                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited for it at once: " +
+                 "{Longest}. Seconds from the last photo until none waited: {EmptyAfter}.")]
+    [Holes(typeof(FinderRestHoles))]
+    FinderRest,
+
+    [Description("some still wait")] StillWaiting,
 
     [Description("The set of photos up to {PhotoAtUtc} went to the Looking agent as {Way}. {Outcome} in " +
                  "{Milliseconds} ms.")]

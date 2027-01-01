@@ -1,3 +1,4 @@
+using System.Globalization;
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
@@ -10,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 
@@ -26,7 +28,7 @@ internal sealed class BurstLog(ILogger log)
         if (tally.Finder is { } finder)
         {
             var looked = new FinderCountHoles(burst.PhotoAtUtc, finder.Came, finder.Looked, burst.NotLooked,
-                finder.LongestRow);
+                finder.LongestRow, TellEmptyAfter(finder));
             AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FinderCount, looked));
         }
 
@@ -41,6 +43,24 @@ internal sealed class BurstLog(ILogger log)
         var lost = new PhotosLostHoles(burst.PhotoAtUtc, tally.Missing, gone, tally.LeftOut);
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotosLost, lost));
     }
+
+    /// <summary>
+    /// Writes what became of the photos that came after the last burst, or in a chat with none. The finder looks at no
+    /// more of them.
+    /// </summary>
+    public void WriteRest(FinderCount? rest)
+    {
+        if (rest is not { Came: > 0 }) return;
+
+        var looked = rest.Looked;
+        var holes = new FinderRestHoles(rest.Came, looked, rest.Came - looked, rest.LongestRow, TellEmptyAfter(rest));
+        AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FinderRest, holes));
+    }
+
+    /// <summary>How many seconds after the last photo none waited any more, to a tenth.</summary>
+    private static string TellEmptyAfter(FinderCount finder) => finder.EmptyAfter is { } after
+        ? after.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)
+        : MessageText.Template(AwakeLogMessage.StillWaiting);
 
     /// <summary>Writes how many photos of an event were lost, each reason once.</summary>
     public void WriteLost(DateTimeOffset eventAt, IReadOnlyList<PhotoLoss> losses)

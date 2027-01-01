@@ -46,6 +46,9 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
 
     private int _visit;
 
+    /// <summary>Tells the latest look of the row that somebody waits for another one.</summary>
+    private CancellationTokenSource _way = new();
+
     /// <summary>Hears each time a photo was looked at, from whichever thread that was on. It never waits.</summary>
     public Action? Looked { get; set; }
 
@@ -83,8 +86,8 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     }
 
     /// <summary>
-    /// The same for a photo that waited, which says nothing of any visit but its own. One the spotter couldn't look at
-    /// before is looked at anew.
+    /// The same for a photo that waited, which says nothing of any visit but its own. It may take longer, and is looked
+    /// at anew when the spotter couldn't before.
     /// </summary>
     public Task<StillFinds> LookForTheRowAsync(EyePhoto photo, int visit)
     {
@@ -148,26 +151,33 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     {
         lock (_gate)
         {
-            if (_looks.TryGetValue(photo.Identity, out var known) && !known.IsCanceled) return known;
+            var isKnown = _looks.TryGetValue(photo.Identity, out var known) && !known.IsCanceled;
+            // Somebody waits for this one, and a look of the row may be before it or be the same.
+            if (itsVisit is null && known is not { IsCompleted: true }) _ = _way.CancelAsync();
+            if (isKnown) return known!;
 
             var visit = itsVisit ?? _visit;
+            if (itsVisit is not null) _way = new CancellationTokenSource();
+            CancellationToken? way = itsVisit is null ? null : _way.Token;
             // It joins the row here. The pool may start two looks the other way round, and then the later photo would
             // go first.
             var turn = _turn.WaitAsync(stop);
-            var started = Task.Run(() => SpotAsync(photo, visit, turn, stop), CancellationToken.None);
+            var started = Task.Run(() => SpotAsync(photo, visit, way, turn, stop), CancellationToken.None);
             _looks.AddOrUpdate(photo.Identity, started);
             return started;
         }
     }
 
     /// <summary>Waits for its turn, and has the spotter look unless it was called off by then.</summary>
-    private async Task<StillFinds> SpotAsync(EyePhoto photo, int visit, Task turn, CancellationToken stop)
+    private async Task<StillFinds> SpotAsync(EyePhoto photo, int visit, CancellationToken? way, Task turn,
+        CancellationToken stop)
     {
         await turn;
         try
         {
             stop.ThrowIfCancellationRequested();
-            var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt);
+            var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt)
+            { GivesWay = way };
             var finds = Note(await AskAsync(asked, stop), photo, visit);
             Looked?.Invoke();
             return finds;

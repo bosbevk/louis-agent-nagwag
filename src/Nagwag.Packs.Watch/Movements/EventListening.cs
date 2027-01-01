@@ -16,6 +16,7 @@ public sealed class EventListening : IAsyncDisposable
     private readonly EventPhotos? _photos;
     private readonly AwakeWatch? _awake;
     private readonly IHeldLines? _lines;
+    private readonly Action? _whenOver;
 
     /// <summary>The end of the listening, which must happen only once whoever asks for it first.</summary>
     private readonly Lazy<Task> _listeningEnd;
@@ -28,13 +29,15 @@ public sealed class EventListening : IAsyncDisposable
     /// <param name="lines">
     /// The sensors' lines, to tell of quiet here when nothing wakes the AI and so tells them; none otherwise.
     /// </param>
+    /// <param name="whenOver">What is left to write down once all of it has ended.</param>
     internal EventListening(LoggedListening listening, EventPhotos? photos, Action hearAnotherEye,
-        AwakeWatch? awake = null, IHeldLines? lines = null)
+        AwakeWatch? awake = null, IHeldLines? lines = null, Action? whenOver = null)
     {
         _listening = listening;
         _photos = photos;
         _awake = awake;
         _lines = lines;
+        _whenOver = whenOver;
         _listeningEnd = new Lazy<Task>(() => _listening.DisposeAsync().AsTask());
         if (photos is not null) _ = EndWithAnotherEyeAsync(photos.AnotherEye, hearAnotherEye);
         if (awake is not null) _ = EndWithAnotherEyeAsync(awake.AnotherEye, hearAnotherEye);
@@ -66,6 +69,7 @@ public sealed class EventListening : IAsyncDisposable
         var photosEnd = _photos is null ? Task.CompletedTask : _photos.DisposeAsync().AsTask();
         var awakeEnd = _awake is null ? Task.CompletedTask : _awake.DisposeAsync().AsTask();
         await Task.WhenAll(photosEnd, awakeEnd, _listeningEnd.Value);
+        _whenOver?.Invoke();
     }
 
     /// <summary>Ends the listening when another Eye answers, since its movements aren't this chat's.</summary>

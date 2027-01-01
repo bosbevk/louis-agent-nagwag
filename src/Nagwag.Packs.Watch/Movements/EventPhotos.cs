@@ -27,6 +27,7 @@ internal sealed class EventPhotos : IAsyncDisposable
     private readonly EventPhotoLimits _limits;
     private readonly TimeProvider _clock;
     private readonly NewestPhoto? _newest;
+    private readonly Action<EyePhoto>? _came;
 
     /// <summary>The movement whose photo comes next. One that comes while another waits gets no photo.</summary>
     private readonly Channel<Due> _due = Channel.CreateBounded<Due>(
@@ -53,9 +54,10 @@ internal sealed class EventPhotos : IAsyncDisposable
 
     /// <summary>One that waits for movements already.</summary>
     private EventPhotos(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen, PhotoLock hold,
-        Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock, NewestPhoto? newest)
+        Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock, NewestPhoto? newest,
+        Action<EyePhoto>? came)
     {
-        _newest = newest;
+        (_newest, _came) = (newest, came);
         _take = take;
         _screen = screen;
         _hold = hold;
@@ -85,10 +87,11 @@ internal sealed class EventPhotos : IAsyncDisposable
     /// <param name="limits">How often one may open, how long to look for its event, and how long the end waits.</param>
     /// <param name="clock">The time, for the minute, the looking and what is told.</param>
     /// <param name="newest">Where a photo that opened is noted, for a person who asks to see it again.</param>
+    /// <param name="came">Gets each photo that came in before quiet, for the person finder. It never waits.</param>
     public static EventPhotos Start(Func<IAskGuard, CancellationToken, Task<EyePhoto?>> take, IPhotoScreen screen,
         PhotoLock hold, Action<PhotoUse> tell, PhotoLog log, EventPhotoLimits limits, TimeProvider clock,
-        NewestPhoto? newest = null) =>
-        new(take, screen, hold, tell, log, limits, clock, newest);
+        NewestPhoto? newest = null, Action<EyePhoto>? came = null) =>
+        new(take, screen, hold, tell, log, limits, clock, newest, came);
 
     /// <summary>Hears a notice, and never waits: a photo for it is taken beside whoever tells it.</summary>
     public void Hear(Notice notice)
@@ -204,6 +207,7 @@ internal sealed class EventPhotos : IAsyncDisposable
             if (await _take(attempt, stop) is not { } photo) return attempt.Hold;
             if (WasHushed(due)) return PhotoHold.Quiet;
 
+            _came?.Invoke(photo);
             end = await ShowAsync(photo, stop);
         }
         catch (PhotoFailedException failed)

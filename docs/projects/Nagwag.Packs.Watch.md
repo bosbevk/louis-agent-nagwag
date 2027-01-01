@@ -1809,14 +1809,15 @@ goes under the number the AI's next turn will have. When the provider turns a pa
 bursts stop, and you hear nothing yet. The next ordinary look goes ahead with no rest, and what the provider says to that
 one decides whether you read that he can't look any more. No burst begins until an ordinary look had an answer again.
 
-Each burst leaves one line in the log: why it ended, how many stills it took, how many packets were read, failed, dropped
-and missed, and how many stills the detector didn't judge. It holds no word of the model and nothing of a photo. A burst
-of the stream waits with its line until the person finder is done with its photos, which holds up nothing else. A second
-line then says how many photos came in since the burst before, how many the finder looked at, how many it didn't, and the
-most that waited for it at once. When the chat closes first, those that still wait count as not looked at.
-`PhotoSetLog` writes one line for each set of photos that was read: the time of its newest photo, whether it went as
-"one strip, 2 rows of 3" or as "6 pictures (the person finder saw nobody)", and how long the reading took, with the wait
-for its turn.
+Each burst leaves one line in the log: why it ended, how many stills it took, how many packets were read, failed,
+dropped and missed, and how many stills the detector didn't judge. It holds no word of the model and nothing of a photo.
+A burst of the stream waits with its line until the person finder is done with its photos, which holds up nothing else.
+A second line then says how many photos came in since the burst before, how many the finder looked at, how many it
+didn't, and the most that waited for it at once, with how many seconds after the last photo none waited any more. When
+the chat closes first, those that still wait count as not looked at. Photos that came after the last burst, or in a chat
+where the AI is never woken, have such a line at the end of the chat. `PhotoSetLog` writes one line for each set of
+photos that was read: the time of its newest photo, whether it went as "one strip, 2 rows of 3" or as "6 pictures (the
+person finder saw nobody)", and how long the reading took, with the wait for its turn.
 
 What a packet saw is held against the visit as a look at one photo is, by the same road: the visit alone says what is
 new, a warning is told at once, and the AI hears of the rest in its next turn. It is the last look once more, with what
@@ -2179,12 +2180,12 @@ refused.
 
 A spotter can be slow or hang, so `BoundedSpotter` goes round one. It lets one look run at a time. A second photo hears
 `Busy` at once, so nothing queues up. Each look gets a time, which whoever makes it gives. When that is up the answer is
-`TooSlow` and the look is told to stop. Some code can't be stopped halfway, so the place stays taken until the look really
-ends. Once it has run ten times its time the answer is `Stuck`, which a caller can tell from a busy moment. A look that
-throws is `Failed`, and the answer keeps what was thrown. A caller who leaves hears a cancel, which is no failure. A time
-of nothing or less, without end or over an hour is refused, since it would limit nothing. Letting the wrapper go takes no
-new look, asks the one that runs to stop and waits at most 2 seconds for it. It leaves the spotter inside to whoever made
-it.
+`TooSlow` and the look is told to stop. A look that gives way has four times as long while nobody waits. Some code can't
+be stopped halfway, so the place stays taken until the look really ends. Once it has run ten times its time the answer
+is `Stuck`, which a caller can tell from a busy moment. A look that throws is `Failed`, and the answer keeps what was
+thrown. A caller who leaves hears a cancel, which is no failure. A time of nothing or less, without end or over an hour
+is refused, since it would limit nothing. Letting the wrapper go takes no new look, asks the one that runs to stop and
+waits at most 2 seconds for it. It leaves the spotter inside to whoever made it.
 
 A look that hangs in somebody else's library never ends, and then the watch would be blind until the program starts again.
 `RecoveringSpotter` is for that, with the wrapper above inside it. You give it a spotter, a way to make another, and
@@ -2218,12 +2219,17 @@ of the packet that nobody is there. When one takes longer than half a second the
 then it says that it hasn't looked. Every look goes through all of the photo.
 
 No photo is left out. `PassedPhotos` gives each one that comes in to `PhotosForTheFinder`, also one that no model reads,
-one that still waits when you ask for quiet, and one you ask for yourself, which begins no news. What the spotter has no
-time for waits, the newest first, also once its movement or its visit is over. An older visit's photo says nothing of who
-is there now. A spotter that is busy, hung or not there yet is asked again until it
-looks. A photo that it breaks on or takes too long for is tried three times, and then counts as not looked at, never as
-empty. At most 120 pictures wait in memory. Of older ones only the file's name is kept, and they are read from the disk
-again. Where photos aren't kept on the disk at most 1200 wait, and beyond that the oldest is counted as not looked at.
+one that still waits when you ask for quiet, one you ask for yourself and one that opens by itself. Those last two begin
+no news. Where the AI isn't woken `FindWith` gives them a finder all the same. What the spotter has no time for waits,
+the newest first, also once its movement or its visit is over. An older visit's photo says nothing of who is there now.
+A spotter that is busy, hung or not there yet is asked again until it looks. A photo that took too long goes behind the
+others and is tried until it is looked at or the chat ends, so a busy computer makes it later and never missed. One that
+the spotter breaks on is tried three times, and then counts as not looked at, never as empty.
+
+Nobody waits for a look of this row, so it may take four times as long as another, which `PhotoToSpot.GivesWay` says.
+Once the watch or your question wants a look meanwhile, it has the ordinary time and no more. At most 120 pictures wait
+in memory. Of older ones only the file's name is kept, and they are read from the disk again. Where photos aren't kept
+on the disk at most 1200 wait, and beyond that the oldest is counted as not looked at.
 
 A photo is kept first, by `PassedPhotos`, as soon as it comes in. Then the spotter looks, and only after that wait does
 the photo or the packet go to the model. So a slow spotter holds the model back for that wait at most, and one that is
