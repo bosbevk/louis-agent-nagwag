@@ -13,6 +13,7 @@ using Nagwag.Bench.Checks.Messages.Holes;
 using Nagwag.Bench.Checks.Scenes;
 using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Scenes.Telling;
+using Nagwag.Bench.Checks.Timing;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Checks.Unpacking;
@@ -20,13 +21,15 @@ using Nagwag.Bench.Checks.Visits;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Stops;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Spotter.RfDetr;
 
 // Usage: dotnet run --project tests/Nagwag.Bench.Checks -- evals <id>, -- evals all, -- typed, -- judge trial,
 // -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
 // -- scenes count, -- scenes count gemma, each of the scenes also with two forms after it, such as json+svg, or one
-// form and an effort, such as json off, -- visits <folder> <count> <way> <numbers> <results>, -- replay <id>, or
-// -- runtime <wheel>, from the repository's root. Each but "scenes", its count, Gemma and the last three asks a model
-// that costs money, and nothing is asked until all of that is typed.
+// form and an effort, such as json off, -- visits <folder> <count> <way> <numbers> <results>, -- replay <id>,
+// -- runtime <wheel>, or -- timing <photos> <finder> <threads>, from the repository's root. Each but "scenes", its
+// count, Gemma and the last four asks a model that costs money, and nothing is asked until all of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -46,6 +49,7 @@ try
             Task.FromResult(ShowScenes(plan)),
         ChecksCommand.Replay => ReplayAsync(words),
         ChecksCommand.Runtime => UnpackAsync(words),
+        ChecksCommand.Timing => TimeAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
     });
@@ -162,6 +166,23 @@ static async Task<int> UnpackAsync(string[] words)
     using var stop = new PersonsStop();
     var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     return await RuntimeCommand.RunAsync(words, localData, Console.Out, stop.Token);
+}
+
+// It asks no model but the person finder, on this computer.
+static async Task<int> TimeAsync(string[] words)
+{
+    var asked = AskedTiming.From(words);
+    if (asked.WhyNone is { } why) return Stop(why);
+
+    using var stop = new PersonsStop();
+    return (int)await new TimingRun(Console.Out, MakeAsync, RunningEye.IsThere, TimeProvider.System)
+        .RunAsync(asked, stop.Token);
+
+    async Task<ISpotter> MakeAsync(int threads, CancellationToken stopping)
+    {
+        var limits = new RfDetrLimits(threads);
+        return await RfDetrSpotterMaker.MakeAsync(asked.Model, limits, _ => { }, stopping);
+    }
 }
 
 // Tells the person why nothing was done, and gives the exit code of a run that proved nothing.
