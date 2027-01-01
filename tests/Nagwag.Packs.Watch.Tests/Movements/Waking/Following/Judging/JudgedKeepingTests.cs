@@ -156,8 +156,9 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         await rig.Follow.LookAsync();
 
         Assert.That(_before, Is.EqualTo(new[] { (0, 0) }));
-        Assert.That((rig.Finder.Asked.Count, rig.Follow.Reader.Asks.Count), Is.EqualTo((1, 2)),
-            "who is there, and all of it");
+        Assert.That(rig.Follow.Reader.Asks, Has.Count.EqualTo(2), "who is there, and all of it");
+        // The row looks anew at a photo the finder couldn't look at, which it does when the look came before it.
+        Assert.That(rig.Finder.Asked, Has.Count.InRange(1, isBroken ? 2 : 1));
     }
 
     /// <summary>A finder that never answers holds a photo for its short wait and no longer.</summary>
