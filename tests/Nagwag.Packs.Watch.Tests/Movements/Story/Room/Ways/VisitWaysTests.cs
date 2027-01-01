@@ -95,9 +95,19 @@ public sealed class VisitWaysTests
     [TestCase(0.06, "The car went to the right.")]
     public void ACar_MovesOnlyWithItsBox(double step, string told)
     {
-        _visit.Tell(What("vehicle grey large", "car", "parked") with { Area = Box(There) });
+        _visit.Tell(Car("parked", There));
 
         Assert.That(Ways(Way(There, step) with { Kind = SpottedKind.Vehicle }), Is.EqualTo(told));
+    }
+
+    /// <summary>A model that says that a parked car drives isn't believed while it stands where it stood.</summary>
+    [TestCase(There, false)]
+    [TestCase(0.1, true)]
+    public void AParkedCar_DrivesOnlyFromItsPlace(double left, bool isTold)
+    {
+        _visit.Tell(Car("parked", There));
+
+        Assert.That(_visit.Tell(Car("driving", left)), isTold ? Does.Contain("driving") : Is.Empty);
     }
 
     /// <summary>A person's way is never a car's that stands in the same place.</summary>
@@ -131,6 +141,9 @@ public sealed class VisitWaysTests
     }
 
     private string Ways(params SeenWay[] ways) => _visit.TellWays(_visit.Now.AddSeconds(-6), ways);
+
+    private static object Car(string does, double left) =>
+        What("vehicle grey large", "car", does) with { Area = Box(left) };
 
     private static object At(string looks, double left) => Who(looks) with { Area = Box(left), IsInABox = true };
 
