@@ -1735,6 +1735,9 @@ same command when the key is missing.
 | `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
 | `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |
 | `Spotter:CloseUps` | `2` | The most close-ups the AI gets with one question, 1 to 4 |
+| `Spotter:AnimalStaysFor`, `:AnimalPhotos` | `00:01:00`, `3` | How long an animal is found at one place, 1 to 10 minutes, and on how many photos, 3 to 20, before it is part of the view |
+| `Spotter:AnimalOverlap` | `0.4` | The share two boxes have in common when they are at one place, 0.3 to 0.9 |
+| `Spotter:AnimalForgottenAfter` | `00:10:00` | How long after the last find there the place is forgotten, 1 minute to 1 hour |
 | `MaybePerson:SettledAfter` | `00:00:12` | How long what may be a person stands still, with nobody seen in it, before it is muted, 12 seconds to a minute |
 | `MaybePerson:RecheckEvery` | `00:01:00` | How often a muted one is looked at closely again, 15 seconds to a minute |
 | `MaybePerson:ToldAgainAfter` | `00:10:00` | How long after it was told one that is still there is told again, 1 to 10 minutes |

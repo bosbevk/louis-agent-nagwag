@@ -86,7 +86,7 @@ public sealed class RowLookTests : ISpotter
         Assert.That(look.Took.TotalSeconds, Is.EqualTo(0.4).Within(0.11));
     }
 
-    /// <summary>The line in the log has the photo's time and the three numbers, and says when it was in vain.</summary>
+    /// <summary>The line in the log has the photo's time and the four numbers, and says when it was in vain.</summary>
     [TestCase(1, true, "looked at")]
     [TestCase(0, false, "not looked at")]
     public void TheLine_SaysItAll(int stopped, bool wasLookedAt, string outcome)
@@ -94,12 +94,13 @@ public sealed class RowLookTests : ISpotter
         var log = new KeptLog<BurstLog>();
 
         new BurstLog(log).WriteLook(new RowLook(Photo(1), TimeSpan.FromSeconds(12.346), TimeSpan.FromSeconds(0.58),
-            stopped, wasLookedAt));
+            stopped, wasLookedAt, PartOfView: 2));
 
         var line = log.Lines.Single().Text;
         Assert.That(line, Does.StartWith("The person finder and the photo of ").And.Contain("12:00:00"));
         Assert.That(line, Does.EndWith(
-            $": waited 12.35 s, took 0.58 s, {outcome}. Stopped and done again: {stopped}."));
+            $": waited 12.35 s, took 0.58 s, {outcome}. Stopped and done again: {stopped}. " +
+            "Animals that are part of the view: 2."));
     }
 
     /// <inheritdoc />

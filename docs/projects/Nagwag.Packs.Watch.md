@@ -2244,6 +2244,15 @@ A spotter that is busy, hung or not there yet is asked again until it looks. A p
 others and is tried until it is looked at or the chat ends, so a busy computer makes it later and never missed. One that
 the spotter breaks on is tried three times, and then counts as not looked at, never as empty.
 
+An animal found at the same place for a minute is part of the view and doesn't count until it moves, such as a tree that
+looks like a giraffe. `FixedAnimals` goes by place and time alone, however sure the spotter is: the same animal, with
+boxes that have 0.4 or more in common, on three photos over a minute or longer. Each box round the tree has a place of
+its own. The place holds from visit to visit, and is forgotten after ten minutes with nothing found there or once the
+camera faces elsewhere. `Spotter:AnimalStaysFor` and the three settings after it change that. Such an animal goes from
+`Spotted.Boxes` to `Spotted.PartOfView`, so it gets no close-up and no mark, keeps no photo, and a photo with nothing
+else is empty. The log's line of each photo counts them. One that arrives or moves counts, and a person is never held
+against any place. A photo you ask for yourself is described on its own, so there each animal counts.
+
 Each photo of the row gets a line in the log once its last look is over: when it was taken, how many seconds it waited
 since it came in, how long that look took, and how many looks at it were stopped before and done again. The wait behind
 somebody else's look counts as waiting. Without the watch there is no such line.
@@ -2576,7 +2585,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one, with its `LookTime`; `NewestSomebody`, the newest photo with somebody in it; `NewestVehicle`, the newest photo while a vehicle is in it; and `ShownPhotos`, the last photos with anything in them; and in `Waiting/`, `PhotosForTheFinder`, the row of photos the finder still has to look at, with its `WaitingPhoto` and its `FinderCount` |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one, with its `LookTime`; `NewestSomebody`, the newest photo with somebody in it; `NewestVehicle`, the newest photo while a vehicle is in it; and `ShownPhotos`, the last photos with anything in them; and in `Waiting/`, `PhotosForTheFinder`, the row of photos the finder still has to look at, with its `WaitingPhoto` and its `FinderCount`; and in `Fixed/`, `FixedAnimals`, which takes out the animals that are part of the view, with its `FixedPlace` and its `FixedAnimalLimits` |
+| `Photos/Facing/CameraAim.cs` | Whether the camera faced elsewhere between two photos, by the Eye's own sentence |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
@@ -3051,6 +3061,7 @@ once when it ends, that it stops at the cap and says so, and that nothing goes u
 
 What the two are made of is held in `Spotting/Verdicts/`: the whole table, and that no answer is ever nobody.
 `StillBookTests` holds one look for each photo, that a hanging one is left, and that an answer stays with its photo.
+`FixedAnimalsTests` holds which animals are part of the view, with the boxes of a tree that was found as giraffes.
 `PhotosForTheFinderTests` and `EveryPhotoLookedAtTests` hold that no photo is left out and that each miss is counted.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in

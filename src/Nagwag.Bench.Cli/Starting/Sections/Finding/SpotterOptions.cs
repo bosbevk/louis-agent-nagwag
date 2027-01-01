@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Spotter.RfDetr;
 
 namespace Nagwag.Bench.Cli.Starting.Sections.Finding;
@@ -36,6 +37,18 @@ public sealed record SpotterOptions
     /// <summary>The most close-ups a model gets with one question.</summary>
     public int CloseUps { get; init; } = SpotLimits.Default.CloseUps;
 
+    /// <summary>How long an animal has to be found at one place to be part of the view.</summary>
+    public TimeSpan AnimalStaysFor { get; init; } = FixedAnimalLimits.Default.StaysFor;
+
+    /// <summary>On how many photos it has to be found there.</summary>
+    public int AnimalPhotos { get; init; } = FixedAnimalLimits.Default.Photos;
+
+    /// <summary>The share two boxes have in common when they are at one place.</summary>
+    public double AnimalOverlap { get; init; } = FixedAnimalLimits.Default.Overlap;
+
+    /// <summary>How long after an animal was last found at a place the place is forgotten.</summary>
+    public TimeSpan AnimalForgottenAfter { get; init; } = FixedAnimalLimits.Default.ForgottenAfter;
+
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<SpotterOptions>> Rules =>
     [
@@ -45,7 +58,15 @@ public sealed record SpotterOptions
         SettingRule<SpotterOptions>.For(nameof(LongestLook), options => options.LongestLook,
             SpotterRanges.LongestLook),
         SettingRule<SpotterOptions>.For(nameof(LookWaits), options => options.LookWaits, SpotLimits.LookWaitsRange),
-        SettingRule<SpotterOptions>.For(nameof(CloseUps), options => options.CloseUps, SpotLimits.CloseUpsRange)
+        SettingRule<SpotterOptions>.For(nameof(CloseUps), options => options.CloseUps, SpotLimits.CloseUpsRange),
+        SettingRule<SpotterOptions>.For(nameof(AnimalStaysFor), options => options.AnimalStaysFor,
+            FixedAnimalLimits.StaysForRange),
+        SettingRule<SpotterOptions>.For(nameof(AnimalPhotos), options => options.AnimalPhotos,
+            FixedAnimalLimits.PhotosRange),
+        SettingRule<SpotterOptions>.For(nameof(AnimalOverlap), options => options.AnimalOverlap,
+            FixedAnimalLimits.OverlapRange),
+        SettingRule<SpotterOptions>.For(nameof(AnimalForgottenAfter), options => options.AnimalForgottenAfter,
+            FixedAnimalLimits.ForgottenAfterRange)
     ];
 
     /// <summary>The settings, at their defaults where nobody set one.</summary>
@@ -68,5 +89,16 @@ public sealed record SpotterOptions
     public RfDetrLimits ToFinderLimits() => new(Threads, BoxScore);
 
     /// <summary>What the watch keeps to with it.</summary>
-    public SpotLimits ToWatchLimits() => SpotLimits.Default with { LookWaits = LookWaits, CloseUps = CloseUps };
+    public SpotLimits ToWatchLimits() => SpotLimits.Default with
+    {
+        LookWaits = LookWaits,
+        CloseUps = CloseUps,
+        FixedAnimals = FixedAnimalLimits.Default with
+        {
+            StaysFor = AnimalStaysFor,
+            Photos = AnimalPhotos,
+            Overlap = AnimalOverlap,
+            ForgottenAfter = AnimalForgottenAfter
+        }
+    };
 }

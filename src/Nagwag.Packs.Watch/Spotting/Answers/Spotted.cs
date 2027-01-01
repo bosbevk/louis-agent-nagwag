@@ -36,6 +36,12 @@ public sealed record Spotted(
     /// </summary>
     public IReadOnlyList<SpottedThing> Things { get; init; } = [];
 
+    /// <summary>
+    /// The animals it found that are part of the view, such as a tree that looks like one. They are no boxes, so none
+    /// counts as somebody or calls for a look.
+    /// </summary>
+    public IReadOnlyList<SpottedBox> PartOfView { get; init; } = [];
+
     /// <summary>Those of them that are no vehicle, such as a bag, since a vehicle has a box of its own.</summary>
     public IReadOnlyList<SpottedThing> ListLooseThings() => [.. Things.Where(thing => !thing.Kind.IsVehicle())];
 

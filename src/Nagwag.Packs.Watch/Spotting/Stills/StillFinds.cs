@@ -18,6 +18,9 @@ internal sealed record StillFinds(SpotterAnswer Answer, TrackedStill? Tracks)
     /// <summary>The boxes on it.</summary>
     public IReadOnlyList<SpottedBox> Boxes => Answer is Spotted spotted ? spotted.Boxes : [];
 
+    /// <summary>The animals on it that are part of the view, and so are in none of the boxes.</summary>
+    public IReadOnlyList<SpottedBox> PartOfView => Answer is Spotted spotted ? spotted.PartOfView : [];
+
     /// <summary>The tracker's number for whoever is in this box; none when it isn't followed.</summary>
     public long? FindTrack(SpottedBox box) =>
         Tracks?.Tracks.FirstOrDefault(track => track.IsSeen && track.Kind == box.Kind && track.Area == box.Area)?.Id;

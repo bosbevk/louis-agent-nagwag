@@ -8,4 +8,6 @@ namespace Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 /// <param name="Took">How long that look took.</param>
 /// <param name="Stopped">How many looks before it were stopped, and so done again.</param>
 /// <param name="WasLookedAt">Whether the finder looked at it in the end.</param>
-internal sealed record RowLook(EyePhoto Photo, TimeSpan Waited, TimeSpan Took, int Stopped, bool WasLookedAt);
+/// <param name="PartOfView">How many animals it found there that are part of the view.</param>
+internal sealed record RowLook(EyePhoto Photo, TimeSpan Waited, TimeSpan Took, int Stopped, bool WasLookedAt,
+    int PartOfView);

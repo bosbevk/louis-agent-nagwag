@@ -61,7 +61,7 @@ internal sealed class BurstLog(ILogger log)
 
     /// <summary>
     /// Writes how long one photo waited for the person finder and how long its look took, to a hundredth of a second,
-    /// and how often a look at it was stopped and done again.
+    /// how often a look at it was stopped and done again, and how many animals on it are part of the view.
     /// </summary>
     public void WriteLook(RowLook look)
     {
@@ -69,7 +69,7 @@ internal sealed class BurstLog(ILogger log)
             : MessageText.Template(AwakeLogMessage.NoTime);
         var outcome = look.WasLookedAt ? AwakeLogMessage.LookedAt : AwakeLogMessage.NotLookedAt;
         var holes = new RowLookHoles(photoAt, Tell(look.Waited), Tell(look.Took), MessageText.Template(outcome),
-            look.Stopped);
+            look.Stopped, look.PartOfView);
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.RowLook, holes));
 
         static string Tell(TimeSpan time) => time.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);

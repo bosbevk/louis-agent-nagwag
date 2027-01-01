@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Answers;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Spotting.Stills;
@@ -54,6 +55,11 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
 
     /// <summary>Hears each time a photo was looked at, from whichever thread that was on. It never waits.</summary>
     public Action? Looked { get; set; }
+
+    /// <summary>
+    /// What knows the animals that are part of the view, from visit to visit; none where each one counts.
+    /// </summary>
+    public FixedAnimals? FixedAnimals { get; init; }
 
     /// <summary>A new visit begins, and nobody of the one before is followed into it.</summary>
     public void BeginVisit()
@@ -182,7 +188,8 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
             var began = _clock.GetTimestamp();
             var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt)
             { GivesWay = way, Begins = () => began = _clock.GetTimestamp() };
-            var answer = await AskAsync(asked, stop);
+            var all = await AskAsync(asked, stop);
+            var answer = FixedAnimals?.TakeOut(all, photo) ?? all;
             var time = new LookTime(began, _clock.GetElapsedTime(began));
             var finds = Note(answer, photo, visit) with { Time = time };
             Looked?.Invoke();

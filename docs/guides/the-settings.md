@@ -250,6 +250,10 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
 | `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
 | `Spotter:CloseUps` | The most close-ups of what it found that the AI gets with one photo. Each makes the look dearer and slower | `2` | `1` to `4` |
+| `Spotter:AnimalStaysFor` | How long an animal has to be found at the same place before it is part of the view and doesn't count until it moves. A tree that looks like one is left out this way. A person always counts | `00:01:00`, one minute | `00:01:00` to `00:10:00` |
+| `Spotter:AnimalPhotos` | On how many photos it has to be found there too | `3` | `3` to `20` |
+| `Spotter:AnimalOverlap` | How much two finds have to cover each other to be at the same place, from 0 to 1. A lower one takes in more round the place | `0.4` | `0.3` to `0.9` |
+| `Spotter:AnimalForgottenAfter` | How long after the last find at a place the place is forgotten | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `MaybePerson:SettledAfter` | How long something that may be a person has to stand still, with the AI seeing nobody in it, before the chat stops telling of it | `00:00:12`, 12 seconds | `00:00:12` to `00:01:00` |
 | `MaybePerson:RecheckEvery` | How often such a thing gets a close look again | `00:01:00`, one minute | `00:00:15` to `00:01:00` |
 | `MaybePerson:ToldAgainAfter` | How long after you read of it one that is still there is told again | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |

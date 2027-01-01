@@ -105,7 +105,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
             var answer = finds?.Answer;
             if (!MayStillBeLookedAt(answer, next))
             {
-                if (finds?.Time is { } time) Tell(next, time, answer is Spotted);
+                if (finds?.Time is { } time) Tell(next, time, finds);
                 End(next, answer is Spotted);
                 continue;
             }
@@ -136,11 +136,11 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     }
 
     /// <summary>Tells how this photo fared. One whose look somebody else began sooner hasn't waited.</summary>
-    private void Tell(WaitingPhoto one, LookTime time, bool wasLookedAt)
+    private void Tell(WaitingPhoto one, LookTime time, StillFinds finds)
     {
         var waited = clock.GetElapsedTime(one.CameAt, time.BeganAt);
         var look = new RowLook(one.Photo, waited > TimeSpan.Zero ? waited : TimeSpan.Zero, time.Took,
-            one.TimesTooSlow, wasLookedAt);
+            one.TimesTooSlow, finds.HasLooked, finds.PartOfView.Count);
         try
         {
             Ended?.Invoke(look);

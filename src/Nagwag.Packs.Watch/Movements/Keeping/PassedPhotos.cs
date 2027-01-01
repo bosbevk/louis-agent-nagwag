@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 
@@ -107,7 +108,8 @@ internal sealed class PassedPhotos
     {
         if (Finder is not null || spotter is null) return;
 
-        var book = new StillBook(spotter.Spotter, new LocalTracker(spotter.Limits.Tracks, _clock), _clock);
+        var book = new StillBook(spotter.Spotter, new LocalTracker(spotter.Limits.Tracks, _clock), _clock)
+        { FixedAnimals = new FixedAnimals(spotter.Limits.FixedAnimals) };
         Finder = new PhotosForTheFinder(book, _clock);
     }
 

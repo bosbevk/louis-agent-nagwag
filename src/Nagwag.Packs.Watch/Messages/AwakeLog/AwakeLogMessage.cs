@@ -81,7 +81,7 @@ public enum AwakeLogMessage
     [Description("some still wait")] StillWaiting,
 
     [Description("The person finder and the photo of {PhotoAtUtc}: waited {Waited} s, took {Took} s, {Outcome}. " +
-                 "Stopped and done again: {Stopped}.")]
+                 "Stopped and done again: {Stopped}. Animals that are part of the view: {PartOfView}.")]
     [Holes(typeof(RowLookHoles))]
     RowLook,
 
