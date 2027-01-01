@@ -15,6 +15,15 @@ internal sealed class ReadingTurns(int atOnce)
     /// <summary>How many turns nobody has.</summary>
     private int _free = atOnce;
 
+    /// <summary>How many wait for a turn, those counted that left and weren't passed over yet.</summary>
+    public int InLine
+    {
+        get
+        {
+            lock (_gate) return _waiting.Count;
+        }
+    }
+
     /// <summary>Has a reading in a turn of its own, which is over as soon as that is, however it ended.</summary>
     /// <param name="movement">Which movement it is for, a newer one with a higher number.</param>
     /// <param name="read">The reading.</param>

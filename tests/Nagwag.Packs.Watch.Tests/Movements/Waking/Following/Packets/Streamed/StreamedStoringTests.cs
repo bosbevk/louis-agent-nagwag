@@ -31,8 +31,10 @@ public sealed class StreamedStoringTests
         var (stored, before) = (disk.Kept.Count, looks);
         disk.Write = () => written.Task;
 
-        rig.Queue.Take();
+        // The photo comes in that pause. With one in the queue's first read, the pause would come only once the watch
+        // no longer waits for the slow disk, and the finder may look by then.
         await rig.Follow.Rig.UntilAsync(() => clock.Runs(TimeSpan.FromMilliseconds(500)), "The queue's pause");
+        rig.Queue.Take();
         clock.Advance(TimeSpan.FromMilliseconds(500));
         await rig.Follow.Rig.UntilAsync(() => disk.Kept.Count > stored, "The write");
         await Task.Delay(50);

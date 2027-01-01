@@ -32,7 +32,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
 
     private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, clock);
     private readonly SinglePhotosInstead _instead = new(parts, clock);
-    private readonly ReadingTurns _turns = new(limits.PacketsAtOnce);
+    private readonly ReadingTurns _turns = parts.PacketTurns ?? new ReadingTurns(limits.PacketsAtOnce);
     private int _movements;
 
     /// <summary>What looks at each photo as it comes; none where the host has no detector.</summary>

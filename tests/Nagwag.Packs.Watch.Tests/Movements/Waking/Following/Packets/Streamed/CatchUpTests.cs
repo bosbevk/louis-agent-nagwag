@@ -72,6 +72,8 @@ public sealed class CatchUpTests
         await rig.Follow.Rig.UntilAsync(() => rig.Follow.Story.Pace.Burst is not null, "The next stream");
         await rig.TakeAsync(7);
         await rig.UntilAskedAsync(3);
+        // The older one has the turn itself, so who waits is the new one.
+        await rig.UntilInLineAsync();
         first.SetResult(PacketBurstRig.Sits);
         await rig.UntilReadAsync(3);
 
