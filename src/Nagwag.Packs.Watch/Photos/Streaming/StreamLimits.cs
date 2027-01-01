@@ -12,6 +12,11 @@ internal sealed record StreamLimits
     /// </summary>
     public TimeSpan RenewEvery { get; init; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// How long the Eye's camera stays open after an ask, a little less than the Eye's own ten seconds.
+    /// </summary>
+    public TimeSpan HoldsFor { get; init; } = TimeSpan.FromSeconds(9.5);
+
     /// <summary>How often the queue is looked at, as often as the Eye takes a photo.</summary>
     public TimeSpan ReadEvery { get; init; } = TimeSpan.FromMilliseconds(500);
 

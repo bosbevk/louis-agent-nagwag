@@ -18,11 +18,23 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Following;
 /// <param name="clock">The steady time.</param>
 internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, TimeProvider clock)
 {
+    private readonly OpenWatch _open = new(source, limits, clock);
+
     /// <summary>The start of the Eye that was read last, and the last number handed on, kept between runs.</summary>
     private (StartName? Start, KeptNumber? Last) _cursor;
 
     /// <summary>The run that broke off before the queue was empty, and when it began; none after a whole one.</summary>
     private (long Since, int QuietChanges)? _brokenOff;
+
+    /// <summary>
+    /// Something moves, though no run may have begun for it yet. A camera that is still open from the last one goes on,
+    /// and the next run has its photos from now on. It never throws and opens no closed camera.
+    /// </summary>
+    /// <param name="mayAsk">Whether the Eye may be asked now.</param>
+    /// <param name="quietChanges">How often quiet was asked for or lifted by now.</param>
+    /// <param name="stops">What ends it at once.</param>
+    public Task GoOnAsync(Func<CancellationToken, Task<bool>> mayAsk, int quietChanges,
+        params CancellationToken[] stops) => _open.GoOnAsync(mayAsk, quietChanges, stops);
 
     /// <summary>
     /// Hands on each photo and each gap until no more are wanted or the Eye doesn't give them, and then what the queue
@@ -36,6 +48,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
         // One that the Eye or a fault broke off left photos behind that belong to the same watch.
         var isGoingOn = _brokenOff is { } before && before.QuietChanges == run.QuietChanges;
         var since = isGoingOn ? Math.Min(_brokenOff!.Value.Since, run.Since) : run.Since;
+        if (_open.TakeSince(run.QuietChanges) is { } wentOnSince) since = Math.Min(since, wentOnSince);
         _brokenOff = (since, run.QuietChanges);
         var now = clock.GetTimestamp();
         var progress = new Progress { Since = since, IsPastTheOld = isGoingOn, WasOpen = isGoingOn, HeardAt = now };
@@ -99,7 +112,12 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
                 if (trouble is StreamTrouble.AnotherEye) return trouble;
 
                 var mayWait = trouble is null;
-                trouble ??= await InTimeAsync(line.AskAsync, stop).ConfigureAwait(false);
+                if (mayWait)
+                {
+                    trouble = await InTimeAsync(line.AskAsync, stop).ConfigureAwait(false);
+                    _open.NoteAnswer(askedAt, isAllowed: trouble is null);
+                }
+
                 var wasAllowed = isAllowed;
                 isAllowed = trouble is null;
                 progress.WasOpen |= isAllowed;
