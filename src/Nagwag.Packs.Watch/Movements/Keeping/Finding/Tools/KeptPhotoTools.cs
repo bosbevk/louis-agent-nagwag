@@ -31,6 +31,9 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
     /// <summary>The time, and the person's own day, for "today" and "last night".</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>What looks at a photo that the person finder gave no answer for; none where no finder is.</summary>
+    internal LateLook? Late { get; init; }
+
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
 
     /// <summary>Opens the kept photos that fit, or says why there are none.</summary>
@@ -91,7 +94,8 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
             var which = string.Join('\n', found.Photos.Select(photo => photo.TellWhich()));
             if (_opened.Has(which)) return KeptPhotoWords.Tell(KeptPhotoMessage.OpenAlready, found);
 
-            var shown = await OpenAsync(found.Photos, stop);
+            var photos = Late is null ? found.Photos : await Late.LookAsync(found.Photos, pictures, stop);
+            var shown = await OpenAsync(photos, stop);
             // Those that didn't open may be asked for again.
             if (shown is ShownPhoto.NotShown) return KeptPhotoWords.Tell(KeptPhotoMessage.NotOpened, found);
 

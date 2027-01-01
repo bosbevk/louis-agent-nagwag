@@ -138,14 +138,17 @@ internal sealed class EventFolder
         if (!_places.TryGetValue(capture, out var place)) return;
 
         var photos = _index.Photos.ToArray();
-        photos[place] = photos[place] with
+        photos[place] = photos[place].With(found) with
         {
-            Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading],
-            Found = KeptFind.AllOf(found?.Boxes) ?? photos[place].Found,
-            FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? photos[place].FoundVehicles,
-            FoundThings = KeptFind.AllOf(found?.Things) ?? photos[place].FoundThings
+            Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading]
         };
         Write(_index with { Photos = photos });
+    }
+
+    /// <summary>Writes what was found on a photo only as the person opened it, by its number here.</summary>
+    public void NoteFoundLater(int number, FoundInPhoto found)
+    {
+        if (_index.WithFound(number, found) is { } next) Write(next);
     }
 
     /// <summary>

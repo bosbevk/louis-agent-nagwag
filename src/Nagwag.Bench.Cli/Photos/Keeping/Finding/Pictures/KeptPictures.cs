@@ -2,14 +2,15 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Telling;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 
 /// <summary>
-/// Finds photos in the events on the disk by what was read on them, those of an earlier start too. It only ever reads,
-/// and only files with our own names in folders with our own names.
+/// Finds photos in the events on the disk by what was read on them, those of an earlier start too. It reads only
+/// files with our own names in folders with our own names, and writes none itself.
 /// </summary>
 /// <param name="root">The folder of all events.</param>
 /// <param name="clock">The person's zone, which every time is told in.</param>
@@ -21,6 +22,20 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
 
     /// <summary>The largest file that is read, which is the largest photo a camera's settings allow.</summary>
     private const long MostBytes = 8 * 1024 * 1024;
+
+    /// <summary>Gets what was found on a photo of this event after it was kept, to write it there.</summary>
+    public Action<EventPlace, int, FoundInPhoto>? KeepFound { get; init; }
+
+    /// <inheritdoc />
+    public FoundPhoto NoteFound(FoundPhoto photo, FoundInPhoto found)
+    {
+        var place = EventPlace.Try(() => EventPlace.ListIn(root))?.FirstOrDefault(one =>
+            one.Name.Tell() == photo.Event);
+        if (place?.ReadIndex()?.WithFound(photo.Number, found) is not { } kept) return photo;
+
+        KeepFound?.Invoke(place, photo.Number, found);
+        return photo with { Sight = KeptSights.Of(kept.Photos[photo.Number - 1]) };
+    }
 
     /// <inheritdoc />
     public FoundPhotos Find(PhotoSearch search, CancellationToken cancellationToken)

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nagwag.Devices.Contract.Time;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -51,6 +52,21 @@ internal sealed record KeptEvent(
         RespectRequiredConstructorParameters = true,
         WriteIndented = true
     };
+
+    /// <summary>
+    /// This event with what was found on a photo after it was kept; none when no photo waits for that, since one
+    /// without this number isn't here and the others have their answer.
+    /// </summary>
+    /// <param name="number">The photo's number, from 1.</param>
+    /// <param name="found">What was found.</param>
+    public KeptEvent? WithFound(int number, FoundInPhoto found)
+    {
+        if (Photos.ElementAtOrDefault(number - 1) is not { Found: null } photo) return null;
+
+        var photos = Photos.ToArray();
+        photos[number - 1] = photo.With(found);
+        return this with { Photos = photos };
+    }
 
     /// <summary>Writes it into this folder.</summary>
     /// <param name="folder">The event's folder.</param>

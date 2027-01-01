@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -120,13 +121,25 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public IKeptEvents Events => new KeptEvents(_root, _clock);
 
     /// <inheritdoc />
-    public IKeptPictures Pictures => new KeptPictures(_root, _clock);
+    public IKeptPictures Pictures => new KeptPictures(_root, _clock)
+    {
+        KeepFound = (place, number, found) => Queue(() => NoteFoundLater(place, number, found))
+    };
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
     public string Describe()
     {
         var kept = new KeptInHoles(_root, _options.Days == 1 ? "1 day" : $"{_options.Days} days", _options.Gigabytes);
         return MessageText.Format(KeepingUserText.KeptIn, kept);
+    }
+
+    /// <summary>Writes this into an earlier event, or into the one that goes on, whose folder writes its own index.
+    /// </summary>
+    private void NoteFoundLater(EventPlace place, int number, FoundInPhoto found)
+    {
+        if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(place.Path))
+            open.Folder.NoteFoundLater(number, found);
+        else place.ReadIndex()?.WithFound(number, found)?.Write(place.Path, isFirst: false);
     }
 
     /// <summary>Writes what still waits, for a few seconds at most.</summary>
