@@ -44,6 +44,9 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// <summary>Keeps what was found on a photo, also nothing, as its look ends. It never waits.</summary>
     public Action<EyePhoto, Spotted>? Keep { get; set; }
 
+    /// <summary>Hears of each photo of the watch as it comes, before its look can end. It never waits.</summary>
+    public Action<EyePhoto>? Came { get; init; }
+
     /// <summary>Hears of each look of the row that ended, after that is kept. It never waits.</summary>
     public Action<EyePhoto, StillFinds>? Looked { get; init; }
 
@@ -53,6 +56,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     public void Add(EyePhoto photo, bool isNews)
     {
         var visit = isNews ? book.Expect(photo) : StillBook.NoVisit;
+        if (isNews) Came?.Invoke(photo);
         WaitingPhoto? letGo;
         lock (_gate)
         {

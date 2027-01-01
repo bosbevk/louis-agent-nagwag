@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe.Late;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
@@ -18,10 +19,13 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
     /// <summary>When the last line that may wait was told, whichever visit it was of; none before the first.</summary>
     private long? _lineAt;
 
+    /// <summary>When the person's quiet was last seen here; none before.</summary>
+    private long? _quietAt;
+
     /// <summary>How long until something is due; none while nothing waits.</summary>
     public TimeSpan? UntilDue() => parts.Story?.Judge switch
     {
-        { Maybes.HasSure: true } => TimeSpan.Zero,
+        { Maybes.HasSure: true } or { Late.IsAny: true } => TimeSpan.Zero,
         { Maybes.HasWaiting: true, LinesEvery: var every } => LeftOf(every),
         _ => null
     };
@@ -34,10 +38,13 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
         if (isQuiet())
         {
             judge.Maybes.Hush();
+            judge.Late.Hush();
+            _quietAt = clock.GetTimestamp();
             return;
         }
 
         Tell(judge.Maybes.TakeSure(), isUnsure: false);
+        while (judge.Late.TakeNext() is { } late) TellLate(late);
         if (judge.Maybes.HasWaiting && LeftOf(judge.LinesEvery) <= TimeSpan.Zero) TellWaiting(judge.Maybes);
     }
 
@@ -46,6 +53,17 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
     {
         TellDue();
         if (parts.Story?.Judge is { Maybes: { HasWaiting: true } maybes }) TellWaiting(maybes);
+    }
+
+    /// <summary>
+    /// Tells of somebody found late and asks whether the person wants to see them, unless their photo is from before
+    /// the person's quiet.
+    /// </summary>
+    private void TellLate(LatePerson late)
+    {
+        if (_quietAt is { } quiet && late.Photo.CameAt < quiet) return;
+
+        Tell(new MaybeLine(LateWords.Tell(late, clock), late.Photo), isUnsure: true, asks: true);
     }
 
     private TimeSpan LeftOf(TimeSpan every) =>
@@ -58,7 +76,7 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
     }
 
     /// <summary>One line, which offers the photo it is about.</summary>
-    private void Tell(MaybeLine? line, bool isUnsure)
+    private void Tell(MaybeLine? line, bool isUnsure, bool asks = false)
     {
         if (line is null) return;
 
@@ -68,7 +86,8 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
         var news = new AwakeNews(at, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: line.Photo?.TakenAt)
         {
             Steps = line.Words,
-            IsUnsure = isUnsure
+            IsUnsure = isUnsure,
+            Asks = asks && hasPhoto
         };
         tell(news, hasPhoto ? offered : null);
     }

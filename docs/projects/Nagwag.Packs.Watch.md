@@ -2254,6 +2254,14 @@ the spotter breaks on is tried three times, and then counts as not looked at, ne
 
 What the row finds goes to the keeper as each look ends, also that it found nothing, and then stands with its photo.
 
+Somebody the row is sure of is never dropped for being late. When nobody was seen in the set their photo was in, the
+set's verdict is raised with that photo, once. They are told of with it too, also when a newer look saw nobody or another
+visit has begun: "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see it?" Nobody can
+say whether two photos show the same person, so a visit goes by how many people it knows of, and only a photo with more
+of them than that is told. Of two people in it the line tells of the one the spotter is surest of. While the visit goes
+on and no look is newer, its next look tells of them as of anybody. After you asked for quiet, no photo from before it is
+told of.
+
 An animal found at the same place for a minute is part of the view and doesn't count until it moves, such as a tree that
 looks like a giraffe. `FixedAnimals` goes by place and time alone, however sure the spotter is: the same animal, with
 boxes that have 0.4 or more in common, on three photos over a minute or longer. Each box round the tree has a place of
@@ -2305,8 +2313,8 @@ visit isn't asked for, since this question takes its place. Without a spotter no
 When the model's look failed it is never "nobody". Two things that don't fit are, for example, a count of nobody beside
 a close-up called a person. A label alone never undoes a counted person, since labels can't be trusted that far. Somebody
 both saw earlier in the visit stays a person when the spotter misses them later. An answer of the spotter's that comes
-while the model still reads counts at once. One that comes only after the verdict can raise it, never lower it, and one
-that comes after the turn itself has ended is lost. The line in the log also says on how many photos the spotter saw
+while the model still reads counts at once. One that comes only after the verdict can raise it, never lower it, also
+after the turn itself has ended. The line in the log also says on how many photos the spotter saw
 something too faint or too cut off for a box, which changes no verdict.
 
 Answers don't always come in the order of their photos, since a packet can be read after a newer look. So each verdict is
@@ -2604,6 +2612,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along; in `Looks/Placing/`, `FoundVehicles`, whether the finder bears a vehicle out, and `VehiclesBefore`, whether it came |
 | `Movements/Waking/Following/Judging/Newest/` | `FoundNow`, who the person finder has in the newest photo, for "is anybody there now?" |
+| `Movements/Waking/Following/Judging/Late/` | `LatePeople`, whoever was found too late for the look their photo was in, and `JudgedSet`, the photos of a question with nobody that it then raises |
+| `Movements/Story/Room/Maybe/Late/` | `LatePerson`, whom it has in which photo, and `LateWords`, the one place for the line about them |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |
@@ -3074,6 +3084,7 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `FixedAnimalsTests` holds which animals are part of the view, with the boxes of a tree that was found as giraffes.
 `PhotosForTheFinderTests` and `EveryPhotoLookedAtTests` hold that no photo is left out and that each miss is counted.
 `RowFindsTests` holds that each find of the row is kept, and that the log has whom it alone found.
+`LatePeopleTests` and `LateLineTests` hold that whoever it finds late is told of once, with their photo.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
 `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only

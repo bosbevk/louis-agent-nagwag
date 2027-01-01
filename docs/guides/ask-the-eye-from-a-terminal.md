@@ -277,6 +277,10 @@ again. Nobody came back." White words are sure, and yellow ones aren't, or say t
 them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
 means that one is sure.
 
+On a busy computer a photo may be looked at a while after it was taken. When somebody turns out to be on one, and you
+weren't told of them, you read "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see
+it?" The time is the photo's, so they may be gone by now.
+
 With more than three people you read one number for them all, such as "I see about 11 people, most of them in the
 middle." You read it again once there are at least three more. Only somebody you have to be warned of, such as one with a
 weapon, still gets a line.

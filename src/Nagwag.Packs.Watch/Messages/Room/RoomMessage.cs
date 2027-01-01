@@ -255,5 +255,9 @@ public enum RoomMessage
 
     [Description("Maybe somebody else{Words}, not sure.")]
     [Holes(typeof(WordsHoles))]
-    MaybeElseInStory
+    MaybeElseInStory,
+
+    [Description("I found somebody on an earlier photo, from {Time}: a person, {Words}.")]
+    [Holes(typeof(AtHoles))]
+    FoundLate
 }

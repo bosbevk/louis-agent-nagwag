@@ -33,6 +33,11 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     /// <summary>The time of the newest look's photo; none before the first.</summary>
     private DateTimeOffset? _lookedAt;
 
+    /// <summary>The most people any photo showed that somebody is told of.</summary>
+    private int _known;
+
+    private bool _isOver;
+
     /// <summary>Those who may be there.</summary>
     public MaybePeople Maybes { get; } = new(limits, clock);
 
@@ -52,6 +57,7 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
             // A look that nobody could say anything of takes no other photo's place.
             if (judged.Look.Verdict is not null) _newest = (finds.Photo.AskedAt, finds.Photo.TakenAt);
             TakeMaybes(judged.Look);
+            NoteKnown(judged.Look);
             return judged;
         }
     }
@@ -77,7 +83,34 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (!IsOlder(finds.Photo)) TakeMaybes(look);
+            if (_isOver || IsOlder(finds.Photo)) return;
+
+            TakeMaybes(look);
+            NoteKnown(look);
+        }
+    }
+
+    /// <summary>Another visit begins, so nobody tells of this one's people by themselves any more.</summary>
+    public void End()
+    {
+        lock (_gate) _isOver = true;
+    }
+
+    /// <summary>Whether this photo says nothing of who is there now: the visit is over, or a look was newer.</summary>
+    public bool IsPast(EyePhoto photo)
+    {
+        lock (_gate) return _isOver || IsOlder(photo);
+    }
+
+    /// <summary>Whether so many people are more than anybody is told of by now. From then on they are known.</summary>
+    public bool TryKnow(int people)
+    {
+        lock (_gate)
+        {
+            if (people <= _known) return false;
+
+            _known = people;
+            return true;
         }
     }
 
@@ -88,6 +121,13 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
         {
             if (!IsOlder(finds.Photo) && !IsACrowd(look)) Maybes.NoteMore(look, counted);
         }
+    }
+
+    /// <summary>Whoever a look came to is told of by the visit itself, unless that is over.</summary>
+    private void NoteKnown(WeighedLook look)
+    {
+        if (!_isOver && look.Verdict is PersonVerdict.Person or PersonVerdict.Maybe)
+            _known = Math.Max(_known, Math.Max(1, look.About));
     }
 
     private void NoteNobody(DateTimeOffset at)
