@@ -21,7 +21,6 @@ internal static class FastStage
     /// <summary>How the log's line on a finished watch starts.</summary>
     public const string BurstLine = "The burst of stills after the photo of ";
 
-    private const string Setting = "Awake:FastPhotos";
     private const string Sits = """{"steps":[],"now":"sits","seen":"clear"}""";
 
     /// <summary>
@@ -41,7 +40,7 @@ internal static class FastStage
         var written = Directory.CreateTempSubdirectory("fast-photos-");
         var logs = Path.Combine(written.FullName, "logs");
         var settings = Switches();
-        settings[Setting] = "true";
+        settings[HalfSecondPhotos] = "true";
         settings["McpServers:Servers:eye:Address"] = eye.Address.ToString();
         settings["Agent:LogDirectory"] = logs;
         var model = new ScriptedModel

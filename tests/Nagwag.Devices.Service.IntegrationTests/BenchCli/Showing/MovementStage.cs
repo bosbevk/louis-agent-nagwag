@@ -36,11 +36,12 @@ internal static class MovementStage
 
     /// <summary>
     /// An Eye that senses nobody and lets a photo be asked for, in the one state that lasts whatever its sensors say.
-    /// Its camera gives the small picture, or this one.
+    /// Its camera gives the small picture, or this one. With a photo every half second it has its own pictures.
     /// </summary>
-    public static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false, byte[]? picture = null)
+    public static async Task<PretendEye> StartInAnAlertAsync(bool hasNoMotors = false, byte[]? picture = null,
+        bool hasFastPhotos = false)
     {
-        var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors);
+        var eye = await PretendEye.StartAsync(hasNoMotors: hasNoMotors, fastPhotos: hasFastPhotos);
         try
         {
             eye.Camera.Show(picture ?? Picture);

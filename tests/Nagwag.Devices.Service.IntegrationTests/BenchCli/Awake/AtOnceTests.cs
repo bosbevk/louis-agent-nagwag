@@ -23,7 +23,8 @@ public class AtOnceTests
     [Test]
     public Task SomebodyWhoStays_IsFollowedOverSeveralLooks() => WatchAsync(new Looks(), async stage =>
     {
-        await UntilAsync(() => stage.Woken.Lines.Count >= 3, "What three looks say");
+        await UntilAsync(() => stage.Woken.Lines.Count >= 3, "What three looks say",
+            () => string.Join(" | ", stage.Woken.Lines));
 
         // Read once, since the looks go on and each adds a line.
         var lines = stage.Woken.Lines;
@@ -233,7 +234,9 @@ public class AtOnceTests
         private async Task<AIContent> FinishAsync(CancellationToken stop)
         {
             await WordsAfter.WaitAsync(stop);
-            return End("SomethingNew", $"Man 1 is at post {Interlocked.Increment(ref _ends)}.");
+            // Each look tells of another deed, since a sentence that only has another number in it is no news.
+            var end = Interlocked.Increment(ref _ends);
+            return End("SomethingNew", $"Man 1 is at post {end} and {Doings[(end - 1) % Doings.Length]}.");
         }
 
         /// <summary>The reader's answer, held back for the look the test holds.</summary>
