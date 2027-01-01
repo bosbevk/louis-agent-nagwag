@@ -14,6 +14,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Noticing;
@@ -91,6 +92,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         {
             PacketInput = packetInput,
             Stream = stream?.Invoke(this),
+            PacketTurns = PacketTurns = new ReadingTurns(Limits.PacketsAtOnce),
             Passed = Passed
         };
         Watch = new AwakeWatch(parts, Limits, fitted, Clock);
@@ -120,6 +122,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The turn the script works in.</summary>
     public AwakeTurn Turn { get; } = new();
+
+    /// <summary>Who waits to have a packet of the stream read.</summary>
+    public ReadingTurns PacketTurns { get; }
 
     /// <summary>Who was given a number; nobody, until a test has a look name them.</summary>
     public PeopleInThisChat People { get; } = new(PeopleLimits.Default);
@@ -276,7 +281,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <summary>
-    /// A turn that takes its photo,has it read and says this. The reader sees one person until a test says otherwise.
+    /// A turn that takes its photo, has it read and says this. The reader sees one person until a test says otherwise.
     /// </summary>
     public async Task SayAsync(string words, Finding finding = Finding.SomethingNew,
         PeopleSeen people = PeopleSeen.One, bool writing = false)
