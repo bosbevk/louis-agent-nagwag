@@ -38,13 +38,19 @@ public sealed class WakingEyeTests
         Assert.That(await mayAsk.WaitAsync(Patience), Is.True);
     }
 
-    /// <summary>An Eye nobody woke is only looked at again, and one that was asked already had its moment.</summary>
-    [TestCase(false, false)]
-    [TestCase(true, true)]
-    public async Task AnyOtherAsk_IsMadeAtOnce(bool hasMoved, bool wasAsked)
+    /// <summary>
+    /// An Eye nobody woke is only looked at again, and one that was asked already had its moment. So had one whose
+    /// movement is over a second old: a photo that waited long for the camera must not run out of time here.
+    /// </summary>
+    [TestCase(false, false, 0)]
+    [TestCase(true, true, 0)]
+    [TestCase(true, false, 2)]
+    public async Task AnyOtherAsk_IsMadeAtOnce(bool hasMoved, bool wasAsked, int secondsLater)
     {
-        var photo = AttemptWith(Clock(), () => _watching, hasMoved);
+        var clock = Clock();
+        var photo = AttemptWith(clock, () => _watching, hasMoved);
         if (wasAsked) photo.NoteAsked();
+        clock.Advance(TimeSpan.FromSeconds(secondsLater));
 
         Assert.That(await photo.MayAskAsync(CancellationToken.None).WaitAsync(Patience), Is.True);
     }

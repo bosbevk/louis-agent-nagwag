@@ -185,8 +185,8 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
             RecordTestRead = passed.NoteRead,
             Passed = passed
         };
-        return new AwakeParts(this, _turn, new PhotoLock(health, () => Task.FromResult(health), opensByItself: false),
-            offered, CanLook: true, log, _lines, people, Story: story)
+        var hold = new PhotoLock(health, () => Task.FromResult(health), opensByItself: false, _clock);
+        return new AwakeParts(this, _turn, hold, offered, CanLook: true, log, _lines, people, Story: story)
         {
             Judge = judge,
             Passed = passed

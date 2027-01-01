@@ -1898,7 +1898,8 @@ single photo is here, just as it would have done, so no photo is lost by it.
 The Eye also drops the photo it is taking at the moment a sensor wakes it. A sensor's news can reach the watch just before
 the Eye has woken, and a photo asked for then comes to nothing. So when the Eye's health still says `Watching`,
 `PhotoLock` looks again every tenth of a second, and asks for the photo once the Eye is awake, or after half a second at
-the latest. Only a movement's first ask waits like this.
+the latest. Only a movement's first ask waits like this, and only within a second of the movement. An Eye that hasn't
+woken by then isn't about to, and a photo that waited long for the camera has no time to lose.
 
 Each time the Eye holds no camera open, the log has a line with the Eye's own `state` and `reason`, or with the code of a
 refusal by its gate. The chat says less: each reason once, in plain words.

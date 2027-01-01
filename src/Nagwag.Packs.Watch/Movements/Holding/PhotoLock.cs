@@ -23,6 +23,12 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// <summary>How long an ask waits at most for an Eye that is about to wake.</summary>
     private static readonly TimeSpan WakesWithin = TimeSpan.FromSeconds(0.5);
 
+    /// <summary>
+    /// How old the movement may be for that. An Eye reads its sensors every half second, so one that still watches
+    /// after this isn't about to wake, and a photo that waited long for the camera has no time to lose.
+    /// </summary>
+    private static readonly TimeSpan MayWakeFor = TimeSpan.FromSeconds(1);
+
     /// <summary>The pause before each next look at such an Eye.</summary>
     private static readonly TimeSpan LooksAgainAfter = TimeSpan.FromSeconds(0.1);
 
@@ -54,9 +60,15 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// What the Eye says once a sensor woke it, or after half a second when it still only watches. An Eye drops the
     /// photo it takes as it wakes, so an ask made just before that comes to nothing.
     /// </summary>
-    public async Task<Look> LookOnceAwakeAsync(CancellationToken ending, bool pretendOnly = false)
+    /// <param name="movedAt">When the sensor noticed it. An Eye that had time to wake since isn't waited for.</param>
+    /// <param name="ending">Gives it up.</param>
+    /// <param name="pretendOnly">Whether the camera has to be a pretend one.</param>
+    public async Task<Look> LookOnceAwakeAsync(DateTimeOffset movedAt, CancellationToken ending,
+        bool pretendOnly = false)
     {
         var look = await LookAsync(ending, pretendOnly);
+        if (_clock.GetUtcNow() - movedAt > MayWakeFor) return look;
+
         using var time = new CancellationTokenSource(WakesWithin, _clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(ending, time.Token);
         try
