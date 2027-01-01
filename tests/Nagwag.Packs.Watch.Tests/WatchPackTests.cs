@@ -108,7 +108,7 @@ public sealed class WatchPackTests
 
         Assert.That(recorded.Single().Verdict, Is.Not.Null);
         Assert.That(keeper.Kept, Is.EqualTo(new[] { photo }));
-        Assert.That(keeper.Reads.Single() is { HasNoReading: true, Found.Count: 0 }, Is.True);
+        Assert.That(keeper.Reads.Single() is { HasNoReading: true, Found.Boxes.Count: 0 }, Is.True);
     }
 
     /// <summary>The tools of the pack's view set, with this for its model.</summary>

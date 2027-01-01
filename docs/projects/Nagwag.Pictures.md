@@ -106,12 +106,15 @@ takes the two old ones nearest its middle each way, and weighs them by how near 
 passes over, and it reads none outside the place, so one place is pressed as if nothing lay beside it. The arithmetic is
 our own and not the drawing library's, so it comes out the same to the number.
 
+`BlankPicture.Make` gives an even grey JPEG, for whoever wants to try that whole way before there is a photo.
+
 ## Structure
 
 | File | What to look for |
 |---|---|
 | `Pressing/PicturePresser.cs` | `Press(jpeg, stripHeight, side, places)`, a square of numbers for each place |
 | `Pressing/Bilinear.cs` | The pressing of one box of pixels |
+| `Pressing/BlankPicture.cs` | `Make(width, height)`, a grey JPEG with nothing on it |
 | `Opening/PictureSize.cs` | Width and height in pixels, and `TryRead(jpeg)`, which finds them without decoding a pixel, or none |
 | `Opening/OpeningLimits.cs` | Size limits and JPEG quality |
 | `Opening/OpenedPicture.cs` | Reading the JPEG, with its strip or without |

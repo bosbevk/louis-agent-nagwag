@@ -87,7 +87,7 @@ seen, such as "man 1" or "woman 2", and tells you the names in the picture with 
 
 ## How you say it
 
-One or two short, plain sentences, under 25 words in all, as a watchman would say them. Tell only what is there and new:
+One or two short, plain sentences, under 50 words in all, as a watchman would say them. Tell only what is there and new:
 who, where and what they do.
 
 - No sentence on what isn't there, can't be seen or doesn't happen, such as that nobody is at a door or that

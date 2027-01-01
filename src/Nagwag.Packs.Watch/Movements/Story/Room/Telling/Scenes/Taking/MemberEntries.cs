@@ -84,6 +84,7 @@ internal static class MemberEntries
         {
             { Presence: Presence.Here, Missed: 0 } => ScenePresence.Here,
             { Presence: Presence.SeenLeaving } => ScenePresence.SeenLeaving,
+            { IsToldAsGone: true } => ScenePresence.Gone,
             _ => ScenePresence.MayBeHidden
         };
         return new SceneSeen(member.Since, member.LastSeenAt, presence);

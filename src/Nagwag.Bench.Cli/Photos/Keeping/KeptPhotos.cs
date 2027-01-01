@@ -99,8 +99,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         // The photo itself isn't held on to while this waits.
         var capture = read.Photo.CaptureSequence;
         var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
-        KeptFind[]? found = read.Found is { } finds ? [.. finds.Select(KeptFind.Of)] : null;
-        Queue(() => _open?.Folder.Note(capture, reading, found));
+        Queue(() => _open?.Folder.Note(capture, reading, read.Found));
     }
 
     /// <inheritdoc />

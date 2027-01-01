@@ -100,7 +100,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             // Words that such writing gave would go along with every later look.
             var kept = reading.WritingToYou ? reading.WithoutWords() : reading;
             var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, _counted);
-            var seen = people.Name(look, sentPeople, keepsMissed: true);
+            var seen = people.Name(look, sentPeople, keepsMissed: true, mayBeMore: counted is { Maybes: > 0 });
             var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone);
             // Writing in the picture switches no warning off, so these go by all that was read.
             foreach (var (member, warning) in _warned.TakeNew(reading, at, here, limits.AtOnce))

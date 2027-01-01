@@ -101,9 +101,9 @@ as high as it is, each half a piece further on. Somebody small is larger in a pi
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
 use sixteen of them: a person, ten animals, and a bicycle, car, motorcycle, bus and truck. The vehicles come out of the
 same run and are kept apart: they get no box in the chat and call for no look, and only
-[bear out what a model calls a vehicle](Nagwag.Packs.Watch.md). For that a faint one is enough. A box in a piece is set
-back into the whole view at once. An output of another shape, or with one number that isn't finite, is a fault, so it
-can't pass for an empty photo. One box that lies wholly outside the view is no reason to lose the whole photo. That row
+[bear out what a model calls a vehicle](Nagwag.Packs.Watch.md). For that a faint one is enough. Each has the model's own
+word as its `Name`, such as "car", a `ThingKind`. A box in a piece is set back into the whole view at once. An output of
+another shape, or with one number that isn't finite, is a fault, so it can't pass for an empty photo. One box that lies wholly outside the view is no reason to lose the whole photo. That row
 is left out, and the look asks for a closer one.
 
 `FoundSplit` holds the two thresholds. A person whose score reaches the higher one is a box, whatever else scores higher in
@@ -137,8 +137,11 @@ spotter's `Forget`, and everything still there asks once more.
 ### 7. The spotter itself
 
 `RfDetrSpotterMaker.MakeAsync` takes the folder and the limits. It loads the runtime from the folder's `runtime`
-folder, reads the model, compiles it and runs it once on an empty picture, so that the first photo isn't slow. The runtime
-is loaded once in a program, however many spotters you make, and the folder it first came from is the one that stays.
+folder, reads the model, compiles it and runs it once to see that it runs. Then the new spotter looks at an empty grey
+picture the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and all five pieces.
+What it finds there is thrown away and forgotten. That look gets five seconds. `hear` is told how long it took and, when
+it failed or ran out of its time, why, and you get the spotter either way. On a quiet PC the first photo is no slower
+than the next one even without it, so what it saves there is about 0.05 seconds. The runtime is loaded once in a program, however many spotters you make, and the folder it first came from is the one that stays.
 
 `RfDetrSpotter` is what you get, and it is an `ISpotter` like the pretend one. One look runs at a time. A look presses
 the places it needs out of the photo, runs the model on each, joins what they found and splits it into boxes and the one
@@ -224,6 +227,7 @@ its length and its SHA-256.
 | `Faint/` | The two thresholds, and the still spots |
 | `Licences/` | The texts that go along with the runtime and the model |
 | `RfDetrSpotterMaker.cs`, `RuntimeOnce.cs` | A spotter made from its folder, the runtime loaded once |
+| `Warming/` | The first look, at an empty picture, and how it ended |
 | `RfDetrSpotter.cs` | One look, and the letting go |
 | `RfDetrLimits.cs`, `RfDetrRanges.cs` | What a person may set, with `JoinLimits` in `Pieces/` and `StillLimits` in `Faint/`, and how far each number may go |
 

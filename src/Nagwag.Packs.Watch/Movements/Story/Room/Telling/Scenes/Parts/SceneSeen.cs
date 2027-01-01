@@ -16,6 +16,7 @@ internal sealed record SceneSeen(DateTimeOffset Since, DateTimeOffset LastSeen, 
         {
             ScenePresence.Here => SceneMessage.HereSince,
             ScenePresence.SeenLeaving => SceneMessage.SeenLeaving,
+            ScenePresence.Gone => SceneMessage.Gone,
             _ => SceneMessage.MayBeHidden
         };
         var times = new SeenHoles(tellTime(Since), tellTime(LastSeen));

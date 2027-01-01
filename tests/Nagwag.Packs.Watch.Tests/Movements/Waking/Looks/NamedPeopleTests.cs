@@ -166,7 +166,7 @@ public sealed class NamedPeopleTests
     /// Whoever may only look like man 1 may as well be another man. Finding nothing new, or never ending the turn,
     /// keeps nothing quiet then, in one visit and with no more people than before: the program says so, with the photo.
     /// </summary>
-    [TestCase("person", ACoat, "Man 1 stands at the gate.", Finding.NothingNew)]
+    [TestCase("person", AShirt, "Man 1 stands at the gate.", Finding.NothingNew)]
     [TestCase("man", AShirt, "Man 1 stands at the gate.", Finding.NothingNew)]
     [TestCase("man", AShirt, "A man stands at the gate.", Finding.NothingNew)]
     [TestCase("man", AShirt, "Man 1 stands at the gate.", null)]

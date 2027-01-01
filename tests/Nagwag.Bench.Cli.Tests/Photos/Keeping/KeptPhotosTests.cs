@@ -81,12 +81,16 @@ public sealed class KeptPhotosTests : IDisposable
     public async Task WhatTheFinderFound_StandsWithItsPhoto()
     {
         var box = new SpottedBox(SpottedKind.Person, new ViewArea(0.1, 0.3, 0.2, 0.6), 0.87);
+        var truck = new SpottedBox(SpottedKind.Vehicle, new ViewArea(0.4, 0.5, 0.3, 0.2), 0.17)
+        {
+            Name = "truck"
+        };
         await using (var kept = Open())
         {
             _ = kept.KeepAsync(Event(Began), Photo(1));
             kept.NoteRead(new WatchPhotoRead(Photo(1), WatchPhotoStage.Story, null, null)
             {
-                Found = [PhotoFind.Of(box)]
+                Found = new FoundInPhoto([PhotoFind.Of(box)], [PhotoFind.Of(truck)])
             });
         }
 
@@ -95,6 +99,9 @@ public sealed class KeptPhotosTests : IDisposable
         var photo = index.RootElement.GetProperty("photos")[0];
         Assert.That(photo.GetProperty("readings").GetArrayLength(), Is.Zero);
         Assert.That(photo.GetProperty("found")[0].GetRawText(), Does.Contain("\"person\"").And.Contain("0.87"));
+        Assert.That(photo.GetProperty("found").GetArrayLength(), Is.EqualTo(1), "a vehicle is nobody");
+        Assert.That(photo.GetProperty("foundVehicles")[0].GetRawText(),
+            Does.Contain("\"truck\"").And.Contain("0.17"));
     }
 
     /// <summary>

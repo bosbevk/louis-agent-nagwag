@@ -70,6 +70,23 @@ public sealed class FoundNumbersTests
             Is.All.EqualTo((SpottedKind.Vehicle, 0.4)));
     }
 
+    /// <summary>A vehicle has the model's own word for it, that of its surest class. A person has none.</summary>
+    [TestCase(2, "bicycle")]
+    [TestCase(3, "car")]
+    [TestCase(4, "motorcycle")]
+    [TestCase(6, "bus")]
+    [TestCase(8, "truck")]
+    public void AVehicle_HasItsOwnName(int number, string name)
+    {
+        var outputs = new Outputs()
+            .Box(0, 0.5, 0.5, 0.2, 0.2).Score(0, 3, 0.3).Score(0, 8, 0.3).Score(0, number, 0.9)
+            .Box(1, 0.5, 0.5, 0.2, 0.2).Score(1, Person, 0.9);
+
+        var found = ReadRun(outputs);
+
+        Assert.That((found.Vehicles.Single().Name, found.Finds.Single().Box.Name), Is.EqualTo((name, "")));
+    }
+
     /// <summary>A row an animal wins may still be a person, so the person's score is found too, as faint.</summary>
     [Test]
     public void APersonUnderAnAnimalsHigherScore_IsStillFound()
