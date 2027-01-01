@@ -117,7 +117,10 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         {
             var left = read.Has(sentence) ? "" : TrimmedWords.Trim(sentence, turn);
             if (!hasBegun) left = TrimmedWords.PutYesFirst(left, turn);
+            // One blank between two sentences, whoever wrote them.
+            if (gap.Length > 0) left = left.TrimStart(' ');
             if (left.Length == 0) return "";
+            if (char.IsWhiteSpace(left[0])) gap = "";
 
             hasBegun = true;
             (left, gap) = (gap + left, "");

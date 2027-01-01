@@ -16,6 +16,8 @@ internal static partial class TrimmedWords
     public static string Trim(string sentence, ChatTurn turn)
     {
         if (turn.HasShownKept && IsWrongOfPhotos(sentence, turn)) return "";
+        // Who is there, or was, has its answer from the program, which asks nothing back.
+        if (turn.IsAnsweredByUs && sentence.TrimEnd().EndsWith('?')) return "";
         // The program said so as they asked. By now it may be otherwise, so the model doesn't say it again.
         if (turn.IsYesSaid && (Yes.IsMatch(sentence) || NowClaims.SaysWhoIsThere(sentence))) return "";
         // Somebody was there a moment ago, so "no" is wrong, and "yes" rests on more than the sensors.

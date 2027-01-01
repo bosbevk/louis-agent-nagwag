@@ -163,6 +163,9 @@ internal sealed class ChatTurn
     /// <summary>Whether the program itself says yes to this line.</summary>
     public static bool HasYesAtOnce(AskedLine asked) => asked is { Wants: ClaimKind.Now, SeenNow.Length: > 0 };
 
+    /// <summary>Whether the program itself says who is there, or who was there last.</summary>
+    public bool IsAnsweredByUs => SeenNow.Length > 0 || SeenBefore.Length > 0;
+
     /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
     public FunctionCallContent? FindCall(ClaimKind claim)
     {

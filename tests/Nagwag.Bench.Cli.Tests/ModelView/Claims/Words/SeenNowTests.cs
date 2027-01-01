@@ -21,7 +21,7 @@ public sealed class SeenNowTests
     [TestCase($"Yes. {Seen}", $"Yes. {Seen}")]
     [TestCase("Yes, somebody is there now: I saw them at 11:49:49.",
         $"Yes. {Seen}")]
-    [TestCase("Yes, somebody is there. Want a photo?", $"Yes. {Seen} Want a photo?")]
+    [TestCase("Yes, somebody is there. Want a photo?", $"Yes. {Seen}")]
     [TestCase("The woman is there. She holds a bag.", $"Yes. {Seen} She holds a bag.")]
     [TestCase("No, nobody is there now.", $"Yes. {Seen}")]
     [TestCase("No. I don't see anybody.", $"Yes. {Seen}")]
@@ -77,7 +77,7 @@ public sealed class SeenNowTests
     [TestCase("Both sensors notice something. I last saw the person in the blue shirt at 11:49.",
         $"Yes. {Seen} Both sensors notice something. ")]
     [TestCase("No, nobody is there now.", $"Yes. {Seen}")]
-    [TestCase("Yes, somebody is there. Want a photo?", $"Yes, somebody is there. {Seen} Want a photo?")]
+    [TestCase("Yes, somebody is there. Want a photo?", $"Yes, somebody is there. {Seen}")]
     public async Task ASensorAndALookOfLately_SayYesAndWho(string answer, string read)
     {
         using var chat = new GuardedChat("CALL", answer) { LastSeen = LastSeen, ShownLately = Seen };
@@ -104,7 +104,7 @@ public sealed class SeenNowTests
     /// they are gone once more than one is without them, and never the sensors alone.
     /// </summary>
     [TestCase("The sensors see nothing right now. Would you like me to take a photo to check?", true,
-        $"{Seen} They are gone now. The sensors see nothing right now. Would you like me to take a photo to check?")]
+        $"{Seen} They are gone now. The sensors see nothing right now. ")]
     [TestCase("The sensors see nothing right now.", false, $"{Seen} The sensors see nothing right now.")]
     [TestCase("No, nobody is there now.", true,
         $"Neither sensor notices anything right now. {Seen} They are gone now.")]
@@ -139,6 +139,8 @@ public sealed class SeenNowTests
     [TestCase("The sensors see nothing right now.",
         $"Yes. {Seen} The sensors see nothing right now. They are gone now.")]
     [TestCase("", $"Yes. {Seen} They are gone now.")]
+    [TestCase("Yes, somebody is there.  Do you want a photo taken?", $"Yes. {Seen} They are gone now.")]
+    [TestCase(" The sensors see nothing.", $"Yes. {Seen} The sensors see nothing. They are gone now.")]
     public async Task AfterTheYes_ItIsToldThatTheyAreGone(string answer, string read)
     {
         using var chat = Ask("CALL", answer, seen: new SeenLately("", Seen, IsGone: true));

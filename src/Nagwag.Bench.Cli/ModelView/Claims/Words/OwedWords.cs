@@ -39,7 +39,13 @@ internal sealed partial class OwedWords(Func<string> tellLastSeen)
     {
         var owed = string.Join(' ', List(turn, before + rest));
         if (owed.Length == 0) return rest;
-        if (rest.TrimEnd().EndsWith('?')) return $"{owed} {rest}";
+        if (rest.TrimEnd().EndsWith('?'))
+        {
+            var question = rest.TrimStart();
+            var blanks = rest[..^question.Length];
+            if (blanks.Length == 0 && before.Length > 0 && !char.IsWhiteSpace(before[^1])) blanks = " ";
+            return $"{blanks}{owed} {question}";
+        }
 
         var said = before + rest.TrimEnd(' ');
         var gap = said.Length == 0 || char.IsWhiteSpace(said[^1]) ? "" : " ";
