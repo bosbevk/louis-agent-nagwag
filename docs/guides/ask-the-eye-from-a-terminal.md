@@ -55,7 +55,11 @@ Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers us
 Remove-Item bin/chat/libSkiaSharp.pdb
 ```
 
-Then double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
+Your photos stay on this computer as the program comes, so it opens only with a Looking agent that runs here. Start it
+with [the settings file of such a pair](the-settings.md#one-program-a-settings-file-for-each-pair), such as
+`haiku-gemma.json`. A plain start stops and says why, until you choose such a model yourself.
+
+You can also double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
 it. From source, `dotnet run` in `src/Nagwag.Bench.Cli` does the same.
 
 ## The line to the Eye
@@ -106,7 +110,7 @@ with its model and effort, and a few lines:
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos are kept local.` with
   [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
@@ -233,7 +237,9 @@ protected".
 
 ## Let the AI say what the camera sees
 
-Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose.
+Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose. That
+has to be one on this computer, or the chat doesn't start, until you set
+[`Pictures:StayHere`](the-settings.md#where-your-photos-go) to `false`.
 With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice something. It looks at the first movement,
 says what it sees in one or two sentences and offers the photo:
 

@@ -218,7 +218,9 @@ public sealed class AwakeAgentTests
                 ["Agent:PricesFile"] = RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"),
                 // Blank, so no exchange rates are fetched from the network.
                 ["Agent:RatesUrl"] = "",
-                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName
+                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
+                // The scripted model is in this process, whatever address its profile holds.
+                [PictureConsent.StayHere] = "false"
             });
         if (name is not null) builder.Configuration["Llm:Profiles:anthropic:Model"] = name;
 

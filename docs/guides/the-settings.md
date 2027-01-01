@@ -421,7 +421,8 @@ thinks at `low`, your chat goes by the model's own `Thinking`, which is `medium`
 `Awake:Thinking`, which is `off`. Over 24 invented scenes, the watchman's Haiku took 2.2 seconds an answer at `low` and
 1.6 at `off`, and told a maybe as sure once instead of seven times.
 
-To have Sonnet look, thinking a little, and Haiku manage, from the program's folder:
+To have Sonnet look, thinking a little, and Haiku manage, from the program's folder. Your photos then go to Anthropic, so
+the chat starts only with [`Pictures:StayHere`](#where-your-photos-go) at `false`:
 
 ```powershell
 dotnet user-secrets set "Agents:LookingAgent:Profile" "sonnet"
@@ -476,7 +477,8 @@ drawings asked about here had the yard behind the figures, which the watchman's 
 
 To try several pairs side by side, give each a small file of its own and name it at the start. Five lie beside the
 program: `haiku-sonnet.json`, `haiku-haiku.json`, `haiku-gemma.json`, `gemma-haiku.json` and `gemma-gemma.json`. The
-Manager agent's model comes first, the Looking agent's second.
+Manager agent's model comes first, the Looking agent's second. Only the two that end in `-gemma` start as the program
+comes: with the other three photos would leave this computer, and `Pictures:StayHere` stops that.
 
 ```powershell
 & '.\louis-agent Eye.exe' --settings haiku-gemma.json
@@ -503,8 +505,8 @@ It says so and shows the command that starts it, which it never runs itself. The
 runs. When that isn't the one in `Model`, it names both, shows the command and doesn't start, so the window's title never
 names the wrong one. Every photo goes to it at its `LookSide`, one you ask about too.
 
-With the two pairs whose Looking agent is `gemma`, your photos stay on this computer. `Pictures:StayHere` holds that: it
-is `true` in both files, and the chat then doesn't start when the Looking agent's model is anywhere else, such as a cloud
+Your photos stay on this computer. `Pictures:StayHere` holds that: it is `true` as the program comes, and the chat then
+doesn't start when the Looking agent's model is anywhere else, such as a cloud
 profile in your user secrets or an address on your home network. Only `localhost` and this computer's own numbers, such
 as `127.0.0.1`, count as here. What the chat can't see is a program at such an address that passes the photos on, such as
 a tunnel or a relaying server. So have only a model's own server listen there.
@@ -552,13 +554,13 @@ from 54.9 to 101.3. If the server won't start on your PC, leave these two flags 
 ## Where your photos go
 
 The chat's `Pictures` settings are yes or no too, and you keep your own the same way as above. The chat says at its start
-which model your photos go to and where that model runs, or "Photos stay on this PC." with `Pictures:StayHere` on. When
+which model your photos go to and where that model runs, or "Photos are kept local." with `Pictures:StayHere` on. When
 your user secrets, a variable or an argument turns that one off over a settings file that has it on, the start says so.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
 | `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
-| `Pictures:StayHere` | Whether photos may go only to a model on this computer. With any other Looking agent the chat then doesn't start | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | `true` or `false` |
+| `Pictures:StayHere` | Whether photos may go only to a model on this computer. With any other Looking agent the chat then doesn't start | `true` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
 | `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking`. An `Effort` you wrote for the agent wins over both, and `Awake:ManagerThinking` over all of them for the AI that is woken | `off` | `off`, `low`, `medium` or `high` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |

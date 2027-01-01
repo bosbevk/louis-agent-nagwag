@@ -255,6 +255,8 @@ public class ModelProvidersTests
         var start = await OnAsync("anthropic", "anthropic", "http://127.0.0.1:9/marker-path");
         start.Environment[KeyVariable] = "marker-key";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // With photos kept here the start names no address at all.
+        start.Environment["Pictures__StayHere"] = "false";
 
         var written = await RunToItsEndAsync(start, exitCode: 0);
 

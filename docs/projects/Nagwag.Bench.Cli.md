@@ -114,7 +114,8 @@ user secrets, the environment's variables and the command line still count over 
 option and its file out of the arguments before the program looks at your question, wherever they stand. A relative
 name counts from the program's own folder. Named with no file, twice, or with one that isn't there, the start
 stops and says so, and a damaged one is told as any other settings file is. The five that ship name only
-each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. A key in one stops the start
+each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. That one is on in the
+program's own settings too, so with one of the other three the chat doesn't start. A key in one stops the start
 too: any value that starts with `sk-`, and any under a name with a part that ends in `Key`, `Hash`, `Token`, `Secret`,
 `Password`, `Passphrase`, `Authorization` or `ConnectionString`, with an s or a number after it too, so `ApiKey2` and
 `Tokens:x` count. A blank passes, and so do a yes or no and a number under a name ending in `Tokens`, an answer's
@@ -521,7 +522,7 @@ apart either, so the program tells you itself, before your first question:
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
 This is a pretend Eye.
-Photos go to claude-haiku-5-5 at Anthropic.
+Photos are kept local.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
@@ -999,15 +1000,17 @@ This is on until you say no, and it means that a picture of your yard leaves you
 The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for the AI and none is sent. The tool stays,
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
-tool can change it. While it is on, the start says where your photos go, such as
+tool can change it. While it is on and photos may leave this computer, the start says where they go, such as
 "Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
 
-`Pictures:StayHere` at `true` keeps photos to a model on this computer. The composition holds it where it makes the
+`Pictures:StayHere` keeps photos to a model on this computer. It is `true` as the program comes, and where nobody set it
+too. So a plain start stops, and so does one with `haiku-haiku.json`, `haiku-sonnet.json` or `gemma-haiku.json`, since
+their Looking agent runs at Anthropic. Haiku as the Manager agent still gets words, which hold no photo. The composition holds it where it makes the
 Looking agent's client: `PictureConsent.FindWhyNotTo` asks `ChosenModel.IsHere`, and with a model elsewhere no client is
 made. `FindWhyNoModel` asks the same before the Eye is asked anything, so you read a plain stop that names the setting
 and the profile. Here means `localhost`, `localhost.` or a loopback IP address, and no model that Ollama passes on to its
 cloud. The name `loopback` doesn't count. A server on `127.0.0.1` that passes on what it gets, such as a tunnel, can't
-be seen. The start then says "Photos stay on this PC." When something that counts over a settings file turns the switch
+be seen. The start then says "Photos are kept local." When something that counts over a settings file turns the switch
 off, `IsStayOverruled` finds it in the configuration's sources, and the start says so.
 
 ### Another model
@@ -1703,7 +1706,7 @@ same command when the key is missing.
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
-| `Pictures:StayHere` | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
+| `Pictures:StayHere` | `true` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks`, `:TurnDollars` | not in the file | Limits on money that a file from before may still hold: they stop no start and set nothing, and one line at the start says so |
@@ -1820,7 +1823,8 @@ calls the Eye's tools at, never at an address with a user or a password in it or
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at. `SettingsFileTests`, in `Starting/Switches/`, holds how the `--settings` file is named, that it counts
 over the program's own settings and under all others, and that a key in it stops the start. `PairFilesTests`, in
-`Settings/`, holds that each shipped file gives its pair and holds nothing else, and `PairStartTests`, in the integration
+`Settings/`, holds that each shipped file gives its pair and holds nothing else, and that with each a photo can go only to a model
+here, and `PairStartTests`, in the integration
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
@@ -1853,7 +1857,9 @@ woken turn, a typed question and a look from what went over the wire, the first 
 and every stop, none of which says what was written. `TwoAgentsTests`, in the integration tests' `BenchCli/Models/`,
 gives each agent a model of its own and holds that every photo reaches the Looking agent's alone, that
 none goes with the switch off, and that each is asked under its own key.
-`ManagerSeesNoPhotoTests` and `EveryProfileTests`, in `BenchCli/Privacy/` beside it, hold that the Manager agent gets
+`ShippedPairsTests`, in `BenchCli/Privacy/` beside it, holds that the program stops before it asks the Eye anything where
+the Looking agent runs elsewhere, and that Haiku as the Manager agent is sent no picture. `ManagerSeesNoPhotoTests` and
+`EveryProfileTests`, there too, hold that the Manager agent gets
 words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
 of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
 refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
@@ -2010,8 +2016,8 @@ Four more of the `BenchStartTests` start the program with nothing wrong. One hol
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is, and that no photo opens by itself. One waits for that question, swaps
 the Eye for another on the same port and types an order, and then does it all again with `/tools`: each time the program
-ends, no model is asked and no tool is listed. The last holds what it says of where photos go, with
-nothing set at all too. Another starts it on the setting's old name, and on a word it can't read.
+ends, no model is asked and no tool is listed. The last holds what it says of where photos go, and that with
+nothing set at all they stay here. Another starts it on the setting's old name, and on a word it can't read.
 
 `EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
 Eye with motors, one without and the first kind again, with no new question, and `/tools` lists the turns only where

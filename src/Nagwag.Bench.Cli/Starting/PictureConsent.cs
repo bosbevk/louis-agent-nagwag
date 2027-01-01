@@ -44,9 +44,9 @@ public static class PictureConsent
     /// <summary>Whether the old name is still set, which the person is told once at the start.</summary>
     public static bool HasOldName(IConfiguration settings) => SwitchWord.IsWritten(settings, OldSetting);
 
-    /// <summary>Whether photos may go only to a model on this computer. One left out keeps nothing here.</summary>
+    /// <summary>Whether photos may go only to a model on this computer, as they do where nobody set it.</summary>
     /// <exception cref="DamagedSettingsException">Something else than true or false is written there.</exception>
-    public static bool StaysHere(IConfiguration settings) => SwitchWord.Read(settings, StayHere) ?? false;
+    public static bool StaysHere(IConfiguration settings) => SwitchWord.Read(settings, StayHere) ?? true;
 
     /// <summary>
     /// Whether a settings file keeps photos here and something that counts over it says no, which the person is told

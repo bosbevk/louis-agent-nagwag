@@ -177,6 +177,8 @@ public class TwoAgentsTests
         start.Environment[KeyVariable] = StandInKey;
         start.Environment["Agents__LookingAgent__Profile"] = "sonnet";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // A model elsewhere would stop the start for the photos, before its key is looked for.
+        start.Environment["Pictures__StayHere"] = "false";
 
         Assert.That(await RunToItsStopAsync(start), Does.Contain("Llm:Profiles:sonnet:ApiKey"));
     }
@@ -213,6 +215,8 @@ public class TwoAgentsTests
         start.Environment["Agents__LookingAgent__Effort"] = "low";
         start.Environment["Agents__ManagerAgent__Effort"] = "off";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // The start says where photos go only while they may leave.
+        start.Environment["Pictures__StayHere"] = "false";
         start.Environment["Pictures__LookByThemselves"] = "true";
         return start;
     }

@@ -1,3 +1,4 @@
+using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
@@ -59,7 +60,49 @@ public sealed class PairFilesTests
 
         Assert.That(held.AsEnumerable().Where(setting => setting.Value is not null).Select(setting => setting.Key),
             Is.EquivalentTo(known));
-        Assert.That(PictureConsent.StaysHere(held), Is.EqualTo(stays));
+        Assert.That(held[PictureConsent.StayHere], Is.EqualTo(stays ? "True" : null));
+    }
+
+    /// <summary>
+    /// With every settings file that ships, and with none, a photo can go only to a model on this computer. Where the
+    /// Looking agent runs elsewhere the start stops, with both keys there.
+    /// </summary>
+    [TestCase(null, "anthropic")]
+    [TestCase("haiku-sonnet", "sonnet")]
+    [TestCase("haiku-haiku", "anthropic")]
+    [TestCase("haiku-gemma", null)]
+    [TestCase("gemma-haiku", "anthropic")]
+    [TestCase("gemma-gemma", null)]
+    public void EachFile_LetsAPhotoGoOnlyToAModelHere(string? file, string? elsewhere)
+    {
+        var keys = new Dictionary<string, string?>
+        {
+            ["Llm:Profiles:anthropic:ApiKey"] = "made-up",
+            ["Llm:Profiles:sonnet:ApiKey"] = "made-up"
+        };
+        var builder = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings"));
+        if (file is not null) builder.AddJsonFile(PathOf(file));
+        var settings = builder.AddInMemoryCollection(keys).Build();
+
+        var why = BenchComposition.FindWhyNoModel(settings);
+
+        var stop = $"Pictures:StayHere keeps your photos on this PC, but the Looking agent runs on {elsewhere},";
+        Assert.That(why, elsewhere is null ? Is.Null : Does.StartWith(stop));
+        Assert.That(ChosenModel.IsHere(CoreSettingsBinding.From(settings).Llm,
+            AgentsOptions.ReadFrom(settings).Looking.Profile), Is.EqualTo(elsewhere is null));
+    }
+
+    /// <summary>A pair's file that is added is held to the same, since each one that ships is named above.</summary>
+    [Test]
+    public void EveryPairsFile_IsHeldToThat()
+    {
+        var pairs = Directory.GetFiles(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli"), "*-*.json")
+            .Select(path => Path.GetFileNameWithoutExtension(path)).Where(name => name != "accepted-eyes");
+
+        Assert.That(pairs, Is.EquivalentTo(new[]
+        {
+            "haiku-sonnet", "haiku-haiku", "haiku-gemma", "gemma-haiku", "gemma-gemma"
+        }));
     }
 
     /// <summary>

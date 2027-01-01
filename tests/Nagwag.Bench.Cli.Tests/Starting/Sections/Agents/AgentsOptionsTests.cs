@@ -124,8 +124,8 @@ public sealed class AgentsOptionsTests
     public void AMissingKey_IsNamedForEitherAgent(string photosGo, string? managers, string? lookings,
         string? missing)
     {
-        var settings = Settings((PictureConsent.Setting, photosGo), (LookingProfile, "sonnet"),
-            (AnthropicKey, managers), (SonnetKey, lookings));
+        var settings = Settings((PictureConsent.Setting, photosGo), (PictureConsent.StayHere, "false"),
+            (LookingProfile, "sonnet"), (AnthropicKey, managers), (SonnetKey, lookings));
 
         var said = BenchComposition.FindWhyNoModel(settings);
 

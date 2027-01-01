@@ -235,7 +235,9 @@ public sealed class TurnThinkingTests
                 ["Agent:PricesFile"] = RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"),
                 // Blank, so no exchange rates are fetched from the network.
                 ["Agent:RatesUrl"] = "",
-                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName
+                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
+                // The scripted model is in this process, whatever address its profile holds.
+                [PictureConsent.StayHere] = "false"
             });
         if (_pair is null) builder.Configuration["Llm:Profiles:anthropic:Thinking"] = "medium";
         else builder.Configuration.AddJsonFile(RepositoryFolder.PathOf($"src/Nagwag.Bench.Cli/{_pair}.json"));
