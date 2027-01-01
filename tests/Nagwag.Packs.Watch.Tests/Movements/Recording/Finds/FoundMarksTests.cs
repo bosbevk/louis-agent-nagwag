@@ -1,20 +1,14 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
-using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
-using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
-using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
-using Nagwag.Packs.Watch.Spotting;
-using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
-using Nagwag.Packs.Watch.Spotting.Stills;
-using Nagwag.Packs.Watch.Spotting.Verdicts;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging.Looks.Placing;
+namespace Nagwag.Packs.Watch.Tests.Movements.Recording.Finds;
 
 /// <summary>A model that gives no places has its photo marked with the boxes of the person finder.</summary>
 public sealed class FoundMarksTests
@@ -28,7 +22,7 @@ public sealed class FoundMarksTests
     [Test]
     public void SomebodyInABox_IsMarkedThere()
     {
-        var man = Who(AMan) with { Area = Left, IsInABox = true };
+        var man = Who(AMan) with { Area = Left, IsInABox = true, HasOwnBox = true };
 
         var mark = Mark(Story([man]), [Person(Left)]).Marks.Single();
 
@@ -39,7 +33,7 @@ public sealed class FoundMarksTests
     [Test]
     public void SomebodySureWithNoDescription_IsAPerson()
     {
-        var man = Who(AMan) with { Area = Left, IsInABox = true };
+        var man = Who(AMan) with { Area = Left, IsInABox = true, HasOwnBox = true };
 
         var marks = Mark(Story([man]), [Person(Left), Person(Right)], sure: 2).Marks;
 
@@ -100,43 +94,42 @@ public sealed class FoundMarksTests
         var story = Story([Who(AMan)]);
 
         Assert.That(Of([], 1).MarkStory(story), Is.Null);
-        Assert.That(new FoundMarks(Weigh([], 1), null).MarkStory(story), Is.Null);
+        Assert.That(new FoundMarks([], 1, null).MarkStory(story), Is.Null);
+    }
+
+    /// <summary>Whoever may stand in somebody else's box is only a person there, without their clothes.</summary>
+    [Test]
+    public void SomebodyInADoubtfulBox_IsOnlyAPerson()
+    {
+        var man = Who(AMan) with { Area = Left, IsInABox = true };
+
+        var marks = Mark(Story([man]), [Person(Left)]).Marks;
+
+        Assert.That(marks.Select(mark => (mark.Area, mark.Name, mark.PersonAt)),
+            Is.EqualTo(new[] { (Left, "person", (int?)null) }));
     }
 
     /// <summary>
-    /// The long form says no place, only who stands from left to right. As many boxes as people are theirs in that
-    /// order, and with another number nobody can say whose is whose.
+    /// The long form says no place. One person alone has their clothes, and of more, or of one cut from a longer list,
+    /// nobody can say whose is whose.
     /// </summary>
-    [Test]
-    public void TheLongForm_GoesFromLeftToRight()
+    [TestCase(1, 1, 0)]
+    [TestCase(1, 2, null)]
+    [TestCase(2, 2, null)]
+    public void TheLongForm_KnowsOnlyOneWhoIsAlone(int boxes, int described, int? expected)
     {
-        var two = Look(Who(AMan).Seen, Who("woman dress black none boots ?").Seen);
+        var read = Look([.. Enumerable.Repeat(Who(AMan).Seen, boxes)]);
 
-        var known = Of([Person(Right), Person(Left)], 2).MarkLook(two)!.Marks;
-        var unknown = Of([Person(Right), Person(Left)], 2).MarkLook(Look(Who(AMan).Seen))!.Marks;
+        var marks = Of([.. new[] { Person(Right), Person(Left) }.Take(boxes)], boxes).MarkLook(read, described)!.Marks;
 
-        Assert.That(known.Select(mark => (mark.Area, mark.PersonAt)),
-            Is.EqualTo(new[] { (Left, (int?)0), (Right, 1) }));
-        Assert.That(unknown.Select(mark => mark.PersonAt), Is.EqualTo(new int?[] { null, null }));
+        Assert.That(marks.Select(mark => mark.PersonAt), Is.EqualTo(Enumerable.Repeat(expected, boxes)));
     }
 
     private static PhotoMarks Mark(StoryReading story, SpottedBox[] boxes, int sure = 1,
         SpottedBox[]? vehicles = null) => Of(boxes, sure, vehicles).MarkStory(story)!;
 
-    private static FoundMarks Of(SpottedBox[] boxes, int sure, SpottedBox[]? vehicles = null)
-    {
-        var spotted = new Spotted(1, DateTimeOffset.UnixEpoch, boxes, CallsForALook: false, SpotterCare.AllPieces, [])
-        {
-            Vehicles = vehicles
-        };
-        var finds = new StillFinds(spotted, Tracks: null);
-        return new FoundMarks(Weigh(FoundPerson.ListIn(finds), sure), finds);
-    }
-
-    private static WeighedLook Weigh(IReadOnlyList<FoundPerson> found, int sure) => new(
-        new EyePhoto(new byte[] { 1 }, "Taken."), sure > 0 ? PersonVerdict.Person : PersonVerdict.Maybe,
-        ModelSaid.Person, sure, sure)
-    { HasLooked = true, Found = found };
+    private static FoundMarks Of(SpottedBox[] boxes, int sure, SpottedBox[]? vehicles = null) => new(
+        [.. boxes.Where(box => box.Kind is SpottedKind.Person)], sure, [.. boxes, .. vehicles ?? []]);
 
     private static SpottedBox Person(ViewArea area) => new(SpottedKind.Person, area, 0.9);
 

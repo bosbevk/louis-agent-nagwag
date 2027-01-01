@@ -3,23 +3,22 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Telling;
-using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
-using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
-using Nagwag.Packs.Watch.Spotting.Stills;
-using Nagwag.Packs.Watch.Spotting.Verdicts;
 
-namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
+namespace Nagwag.Packs.Watch.Movements.Recording.Finds;
 
 /// <summary>
 /// The marks of a photo whose model gives no places: the person finder's own boxes of that same photo.
 /// </summary>
-/// <param name="look">What the photo came to, with the people the finder has in it.</param>
-/// <param name="finds">All that the finder found on it; none when it was too late.</param>
-internal sealed class FoundMarks(WeighedLook look, StillFinds? finds)
+/// <param name="people">Everybody the finder has on it.</param>
+/// <param name="sure">How many people are sure. Whoever only may be there gets no box.</param>
+/// <param name="things">
+/// All that the finder has on it, faint vehicles too; none when it was too late, and then nothing is marked.
+/// </param>
+internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IReadOnlyList<SpottedBox>? things)
 {
     /// <summary>The least score of a vehicle that gets a box. Fainter ones only bear out a model's word.</summary>
     private const double LeastScore = 0.3;
@@ -27,48 +26,50 @@ internal sealed class FoundMarks(WeighedLook look, StillFinds? finds)
     /// <summary>The most boxes on one photo, so a crowd still has one each.</summary>
     private const int MostBoxes = 20;
 
-    /// <summary>How many people are sure. Whoever only may be there gets no box.</summary>
-    private int Sure => look.Verdict is PersonVerdict.Person ? look.Sure : 0;
-
-    /// <summary>The marks for the short form, whose people stand in the finder's boxes; none when nothing is.</summary>
+    /// <summary>
+    /// The marks for the short form, whose people stand in the finder's boxes; none when nothing is. Whoever may be in
+    /// another's box is only a person there, since no name is better than a wrong one.
+    /// </summary>
     public PhotoMarks? MarkStory(StoryReading story)
     {
-        List<PhotoMark> people =
+        List<PhotoMark> marks =
         [
             .. from one in story.Persons.Select((person, at) => (Person: person, At: at))
                where one.Person is { IsInABox: true, Area: not null }
-               select MarkOf(one.Person.Seen, one.Person.Area!, one.At)
+               select one.Person.HasOwnBox
+                   ? MarkOf(one.Person.Seen, one.Person.Area!, one.At)
+                   : MarkSomebody(one.Person.Area!)
         ];
-        var left = ListPeople().Where(area => !people.Exists(mark => mark.Area == area));
-        people.AddRange(left.Take(Math.Max(0, Sure - story.Persons.Count)).Select(MarkSomebody));
-        return Gather(people, story.Others);
+        var left = ListPeople().Where(area => !marks.Exists(mark => mark.Area == area));
+        marks.AddRange(left.Take(Math.Max(0, sure - story.Persons.Count)).Select(MarkSomebody));
+        return Gather(marks, story.Others);
     }
 
     /// <summary>
-    /// The same for the long form, which lists people from left to right and gives no place. Only as many boxes as
-    /// people say whose is whose.
+    /// The same for the long form, which says nobody's place. So only one person alone is known by what they wear.
     /// </summary>
-    public PhotoMarks? MarkLook(LookReading read)
+    /// <param name="read">The form, with only the people who are sure.</param>
+    /// <param name="described">How many people the model described in all.</param>
+    public PhotoMarks? MarkLook(LookReading read, int described)
     {
-        List<ViewArea> boxes = [.. ListPeople().Take(Sure).OrderBy(area => area.Left + (area.Width / 2))];
-        var isKnown = boxes.Count == read.Persons.Count && look.Found.Count == boxes.Count;
-        return Gather(boxes.Select((area, at) => isKnown ? MarkOf(read.Persons[at], area, at) : MarkSomebody(area)),
-            []);
+        List<ViewArea> boxes = [.. ListPeople().Take(sure)];
+        var isAlone = (boxes.Count, people.Count, read.Persons.Count, described) is (1, 1, 1, 1);
+        return Gather(boxes.Select(area => isAlone ? MarkOf(read.Persons[0], area, at: 0) : MarkSomebody(area)), []);
     }
 
     /// <summary>Everybody the finder has who can't be an animal, the surest first.</summary>
-    private IEnumerable<ViewArea> ListPeople() => look.Found.Where(one => !one.MayBeAnimal)
+    private IEnumerable<ViewArea> ListPeople() => people.Where(one => !one.MayBeAnimal)
         .OrderByDescending(one => one.Score).Select(one => one.Area);
 
-    private PhotoMarks? Gather(IEnumerable<PhotoMark> people, IReadOnlyList<StoryOther> others)
+    private PhotoMarks? Gather(IEnumerable<PhotoMark> somebody, IReadOnlyList<StoryOther> others)
     {
-        if (finds?.Answer is not Spotted spotted) return null;
+        if (things is null) return null;
 
-        var vehicles = (spotted.Vehicles ?? []).Where(box => box.Score >= LeastScore);
-        var things = spotted.Boxes.Concat(vehicles).Where(box => box.Kind is not SpottedKind.Person);
-        List<PhotoMark> marks = [.. people];
+        var drawn = things.Where(box => box.Kind is not SpottedKind.Person &&
+                                        (box.Kind is not SpottedKind.Vehicle || box.Score >= LeastScore));
+        List<PhotoMark> marks = [.. somebody];
         // Two pieces of the photo may show one thing, whole and cut off, and the larger box is the whole.
-        foreach (var box in things.OrderByDescending(box => box.Area.Width * box.Area.Height))
+        foreach (var box in drawn.OrderByDescending(box => box.Area.Width * box.Area.Height))
         {
             var kind = KindOf(box.Kind);
             if (!marks.Exists(mark => mark.Kind == kind && Overlap.IsMostlyOver(mark.Area, box.Area)))
@@ -90,7 +91,7 @@ internal sealed class FoundMarks(WeighedLook look, StillFinds? finds)
 
         List<StoryOther> vehicles = [.. others.Where(other => other.Kind is OtherKind.Vehicle)];
         var described = box.Kind is SpottedKind.Vehicle
-            ? vehicles.Find(other => vehicles.Count == 1 || FoundVehicles.ReachesInto(box.Area, other.Spot))
+            ? vehicles.Find(other => vehicles.Count == 1 || PhotoThirds.Reaches(box.Area, other.Spot))
             : null;
         return ThingNames.NameOf(new PhotoMark(box.Area, KindOf(box.Kind), described?.Name ?? "", "", null));
     }

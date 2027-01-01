@@ -20,6 +20,11 @@ public sealed record StoryPerson(DescribedPerson Seen, StorySpot Spot, ViewArea?
     /// <summary>Whether the place is a box the person finder drew, and no model's guess.</summary>
     public bool IsInABox { get; init; }
 
+    /// <summary>
+    /// Whether that box can only be theirs, by where the model has them. Else it may be somebody else's.
+    /// </summary>
+    public bool HasOwnBox { get; init; }
+
     /// <summary>How they hold themselves.</summary>
     public PersonPosture Posture => Seen.Posture;
 

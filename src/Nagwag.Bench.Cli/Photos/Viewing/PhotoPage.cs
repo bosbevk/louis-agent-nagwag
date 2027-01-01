@@ -37,8 +37,12 @@ internal static class PhotoPage
         return Encoding.UTF8.GetBytes($"<!DOCTYPE html>\n{page.ToString(SaveOptions.DisableFormatting)}");
     }
 
-    private static XElement Show(PagePhoto photo) => new("figure",
-        new XElement("figcaption", photo.Title),
-        new XElement("img", new XAttribute("alt", photo.Title),
-            new XAttribute("src", $"data:image/jpeg;base64,{Convert.ToBase64String(photo.Photo.Jpeg.Span)}")));
+    private static XElement Show(PagePhoto photo)
+    {
+        var picture = Convert.ToBase64String((photo.Marked ?? photo.Photo.Jpeg).Span);
+        return new XElement("figure",
+            new XElement("figcaption", photo.Title),
+            new XElement("img", new XAttribute("alt", photo.Title),
+                new XAttribute("src", $"data:image/jpeg;base64,{picture}")));
+    }
 }

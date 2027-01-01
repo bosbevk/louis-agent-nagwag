@@ -1009,12 +1009,13 @@ there: a photo was lost, not read, or nobody could be counted on it.
 Nobody is looked for by skin or origin. `OriginWords` knows the common words, and an entry with one in it, such as "black
 man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.
 
-The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all that
-fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
-`IKeptPictures`. One opens as a told photo does, with its marks, and several go to the screen together through
-`TryShowSeveralAsync`. The AI gets the list inside the frame for outside words: each photo's time, event and
-words, and how many more there are. It gets no picture. The same photos open once for one message of the person's. The
-woken AI has none of the three tools.
+The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all
+that fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
+`IKeptPictures`. One opens as a told photo does, and several go to the screen together through `TryShowSeveralAsync`,
+each with the copy that has its marks. Those are the finder's own boxes of that photo, which the host hands over in a
+`KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. The AI gets the
+list inside the frame for outside words: each photo's time, event and words, and how many more there are. It gets no
+picture. The same photos open once for one message of the person's. The woken AI has none of the three tools.
 
 The set `told` has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
 takes your question and, if you named one, the number; with none it takes the photo you opened last, and else the newest
@@ -1435,9 +1436,10 @@ of their own, on top of the list of people's.
 A model that gives no places gets its marks from the person finder. `FoundMarks` takes the finder's boxes of that same
 photo: each person who is sure, each animal, and each vehicle with a score of 0.3 or more. Any other kind the finder
 gives with a box gets one too. Somebody who only may be there gets none. There are at most 20, people first. In the
-short form `FoundPlaces` has put people in their boxes already. The long form only lists them from left to right, so they
-are matched in that order, and only when there are as many boxes as people. Else each is a "person", since nobody can
-say whose box is whose.
+short form `FoundPlaces` has put people in their boxes already, and says of each box whether it can only be theirs: the
+model gave that very place, or has nobody else in that third of the photo, where the finder has no other box. The long
+form says no place, so there only one person alone is known. Everybody else is a "person", since no clothes are better
+than another one's.
 
 These plates have no number and no letter. Somebody's has what they wear, with how they hold themselves under it, or
 "person" when that isn't known. A thing's has the finder's short name for it, such as "dog". A vehicle the finder has no
@@ -2214,7 +2216,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |
-| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
+| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch`, `FoundPhotos` and `KeptSight`, the boxes of one; and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
@@ -2736,17 +2738,17 @@ once when it ends, that it stops at the cap and says so, and that nothing goes u
 What the two are made of is held in `Spotting/Verdicts/`: the whole table, and that no answer is ever nobody.
 `StillBookTests` holds one look for each photo, that a hanging one is left, and that an answer stays with its photo.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
-`PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`,
-in `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
+`PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
+`Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
 raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
 that a second one only it counts is a doubt. `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo
 somebody asks for, in `DescribeView`, `ShowPhoto` and `LookNow`, and that the finder's boxes follow on a copy.
-`FoundMarksTests`, in `Looks/Placing/`, holds which of the finder's boxes become marks. `FoundMarksOnPhotosTests` follows
-them to the photo that is offered, and from the watchman's `LookCloser` to the cut the reader gets. `FoundLabelsTests`,
-in `Marks/Found/`, holds their plates and labels.
-`MaybePeopleTests` holds who may be there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is
-whose. `JudgedKeepingTests`, beside them, holds that a photo is kept before the finder or the model gets it, also with a
-finder that is broken or never answers, and that your line, the scene and the kept file count the same people.
+`FoundMarksTests`, in `Movements/Recording/Finds/`, holds which of the finder's boxes become marks, and whose clothes
+stand there. `FoundMarksOnPhotosTests` follows them to the photo that is offered, and from the watchman's `LookCloser`
+to the cut the reader gets. `FoundLabelsTests`, in `Marks/Found/`, holds their plates and labels. `MaybePeopleTests`
+holds who may be there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is whose.
+`JudgedKeepingTests`, beside them, holds that a photo is kept before the finder or the model gets it, also with a finder
+that is broken or never answers, and that your line, the scene and the kept file count the same people.
 `CloseUpRequestTests` holds the words that go out, letter for letter.
 
 The tracker's tests are in `Spotting/Tracks/`, over boxes and seconds a test writes down, with no spotter and no picture.

@@ -826,18 +826,20 @@ event leaves out nobody. That nobody
 was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
 known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
-Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
-with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
-match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. When nobody
-fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you who it did
-find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes twelve:
-the first of each half minute of an event, then the last of each, then those between, the newest half minutes first.
-What it leaves out is counted and the program tells you how many, and so are the photos never read in full and
-those that were lost, since neither can be found by words. One photo opens as any other does, with its marks. Several
-open together on one page in your browser, oldest first, each under its own day and time. `PhotoPage` writes that page
-with the pictures inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and
-goes with the chat. The agent hears the list in words, never a picture. It is a match by what was read of the clothes
-and the rest, so photos of different events may show different people.
+Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
+words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
+make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. When nobody fits
+all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you who it did find
+and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes twelve: the first
+of each half minute of an event, then the last of each, then those between, the newest half minutes first. What it
+leaves out is counted and the program tells you how many, and so are the photos never read in full and those that were
+lost, since neither can be found by words. One photo opens as any other does. Several open together on one page in your
+browser, oldest first, each under its own day and time. Either way `KeptSights` takes RF-DETR's boxes of that photo out
+of `what-it-saw.json`, and they are drawn on a copy, so the kept file never changes. A photo RF-DETR never looked at,
+such as one of an older event, opens plain. `PhotoPage` writes that page with the pictures inside it. Its own rules let
+it load nothing, and it stands in the private folder of section 11 and goes with the chat. The agent hears the list in
+words, never a picture. It is a match by what was read of the clothes and the rest, so photos of different events may
+show different people.
 
 The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
@@ -1478,7 +1480,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
-| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, and `PhotoPick`, which of them open; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
@@ -1806,7 +1808,8 @@ behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
-again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptPicturesTests` holds which kept
+again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptBoxesTests` holds the boxes that
+kept photos open with and that their files stay as they were, and `KeptPicturesTests` which kept
 photos open for which words, and that no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and
 `ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
 with no picture asked of the Eye.

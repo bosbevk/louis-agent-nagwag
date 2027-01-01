@@ -52,9 +52,43 @@ public sealed class FoundPlacesTests
         Assert.That((placed.Single().Spot, places.Left.Count), Is.EqualTo((StorySpot.Middle, 1)));
     }
 
-    private static StoryPerson At(StorySpot spot, ViewArea area) => Who("man hoodie black none boots ?") with
+    /// <summary>
+    /// A box can only be somebody's own where the model has them alone in that third of the photo, and the finder has
+    /// one there.
+    /// </summary>
+    [TestCase(StorySpot.Left, StorySpot.Right, true)]
+    [TestCase(StorySpot.Left, StorySpot.Left, false)]
+    [TestCase(StorySpot.Left, StorySpot.CannotTell, false)]
+    [TestCase(StorySpot.Middle, StorySpot.Middle, false)]
+    public void TwoPeople_HaveABoxOfTheirOwn_OnlyWhereEachIsAlone(StorySpot first, StorySpot second, bool isOwn)
+    {
+        var placed = new FoundPlaces([AtTheLeft, AtTheRight]).PlaceAll([In(first), In(second)], []);
+
+        Assert.That(placed.Select(person => (person.IsInABox, person.HasOwnBox)), Has.All.EqualTo((true, isOwn)));
+    }
+
+    /// <summary>The only box is the only person's wherever the model has them, unless it described another.</summary>
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void TheOnlyBox_IsOfTheOnlyPerson(bool hasAnother, bool isOwn)
+    {
+        StoryPerson[] others = hasAnother ? [In(StorySpot.Middle)] : [];
+
+        var placed = new FoundPlaces([AtTheLeft]).PlaceAll([In(StorySpot.Middle)], others).Single();
+
+        Assert.That((placed.IsInABox, placed.HasOwnBox), Is.EqualTo((true, isOwn)));
+    }
+
+    private static StoryPerson In(StorySpot spot) => Who("man hoodie black none boots ?") with
     {
         Spot = spot,
-        Area = area
+        Area = null
     };
+
+    private static StoryPerson At(
+StorySpot spot, ViewArea area) => Who("man hoodie black none boots ?") with
+{
+    Spot = spot,
+    Area = area
+};
 }
