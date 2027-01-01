@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli.ModelView.Claims;
@@ -48,6 +49,9 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
 
     /// <summary>What a look for kept events gives.</summary>
     public string Events { get; init; } = "one event";
+
+    /// <summary>The words the model looks for kept photos with, where CALL is that and not the sensors.</summary>
+    public string[]? LooksFor { get; init; }
 
     /// <summary>What the model that looks says of the photo.</summary>
     public string Looked { get; init; } = "The right hand hangs empty.";
@@ -119,7 +123,14 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
         foreach (var piece in answer.Replace("CALL", "").Chunk(7))
             yield return new ChatResponseUpdate(ChatRole.Assistant, new string(piece));
         if (answer.Contains("CALL"))
-            yield return new ChatResponseUpdate(ChatRole.Assistant, [new FunctionCallContent("own", Presence)]);
+        {
+            var call = LooksFor is null
+                ? new FunctionCallContent("own", Presence)
+                : new FunctionCallContent("own", nameof(KeptPhotoTools.ShowKeptPhotos),
+                    new Dictionary<string, object?> { ["words"] = JsonSerializer.SerializeToElement(LooksFor) });
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [call]);
+        }
+
         // A real one says last what the answer cost.
         yield return new ChatResponseUpdate(ChatRole.Assistant, [new UsageContent(new UsageDetails())]);
     }

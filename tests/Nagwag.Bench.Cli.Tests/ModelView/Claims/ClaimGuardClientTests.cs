@@ -56,6 +56,34 @@ public sealed class ClaimGuardClientTests
         Assert.That((await empty.AskAsync(), empty.Requests), Is.EqualTo(("Nothing is kept of it.", 1)));
     }
 
+    /// <summary>
+    /// Asked for all photos of a thing, the model may look for the one it remembers. The person's own words go along
+    /// then, unless they point at somebody the chat has just told of.
+    /// </summary>
+    [TestCase("show me all photos with a car", "silver sedan", "photos silver sedan,car")]
+    [TestCase("show me all photos with a car", "Car", "photos Car")]
+    [TestCase("show me all photos of that man", "man blue shirt", "photos man blue shirt")]
+    [TestCase("show me the photos of the man", "man blue shirt", "photos man blue shirt")]
+    [TestCase("show me all photos", "silver sedan", "photos silver sedan")]
+    public async Task ASearchOfTheModels_TakesTheTypedWordsAlong(string line, string words, string call)
+    {
+        using var chat = new GuardedChat("CALL", "So it is.") { Line = line, LooksFor = [words] };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("So it is."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { call }));
+    }
+
+    /// <summary>A photo that no tool opened in this turn was never shown, so the program looks for it itself.</summary>
+    [Test]
+    public async Task PhotosSaidToBeShown_AreLookedForFirst()
+    {
+        using var chat = new GuardedChat("A photo of a silver sedan parked was shown at 15:46:56.", "So it is.")
+        { Line = "show me all photos with a car" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("So it is."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { "photos car" }));
+    }
+
     /// <summary>What Gemma denies of its own accord is looked up too, and how the Eye is in any answer.</summary>
     [TestCase("what was she holding?", "I did not see what she was holding.", "events")]
     [TestCase("thanks", "You're welcome. It's 40 degrees in there.", "health")]

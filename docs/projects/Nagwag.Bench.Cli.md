@@ -912,6 +912,11 @@ as in "black car", the model's words of that vehicle have to fit as well. Where 
 a car by the model's word. Where it looked in vain the model's word counts for nothing, whether you ask for a car or a
 sedan, since a model may go on naming a car that has left.
 
+Asked for all photos with a car, a model may look only for "silver sedan", the one it remembers. `AskedSearch` then adds
+your own word to its search, so every car is found. A line that points at somebody, as in "all photos of that man", is
+left to the model. The answer never says that a car is parked, since one photo can't tell that from a car driving in.
+`ParkedCars` takes that word out of what the model reads, and keeps the rest, such as an open door.
+
 When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you
 who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
 twelve: the first of each half minute of an event, then the last of each, then those between, the newest half minutes

@@ -179,6 +179,9 @@ internal sealed class ChatTurn
         return _offered.Contains(tool) ? new FunctionCallContent($"call_{Guid.NewGuid():N}", tool, given) : null;
     }
 
+    /// <summary>This content, where a search for all photos of something looks for the typed words too.</summary>
+    public AIContent Widen(AIContent content) => AskedSearch.Widen(content, _asked);
+
     /// <summary>The words this tool answered with in this turn; empty when it didn't.</summary>
     public string AnswerOf(string tool) =>
         string.Join('\n', _answers[tool].Select(answer => answer.Result?.ToString() ?? ""));

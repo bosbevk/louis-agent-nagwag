@@ -82,7 +82,9 @@ internal sealed class WrittenEvents : IDisposable
     /// <summary>A photo these people and vehicles were read on.</summary>
     private static KeptPhoto ShotOf(DateTimeOffset at, KeptPerson[] people, string[] vehicles)
     {
-        var others = vehicles.Select(name => new KeptOther("vehicle", name, "cannot_tell", "large", "left", null, ""));
+        // "silver sedan: is parked" has what the model says it does behind its name.
+        var others = vehicles.Select(told => told.Split(": ")).Select(told =>
+            new KeptOther("vehicle", told[0], "cannot_tell", "large", "left", null, told.ElementAtOrDefault(1) ?? ""));
         var story = new KeptStory(people, [.. others], "", "", MayBeMore: false, WordsLeftOut: false);
         var reading = new KeptReading(WatchPhotoStage.Story, at, people.Length, "said") { Story = story };
         return new KeptPhoto("../../x.jpg", at, AskedFor: false, [reading]);

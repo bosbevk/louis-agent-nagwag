@@ -113,6 +113,25 @@ public sealed class FoundThingsTests : IDisposable
         Assert.That(found[1].Words, Does.Contain("car").And.Contain("black sedan"));
     }
 
+    /// <summary>
+    /// One photo can't tell a parked car from one that drives, so the answer doesn't say parked. It is still found by
+    /// that word, and anything else the car does stays.
+    /// </summary>
+    [TestCase("silver sedan", "silver sedan: is parked", "vehicle silver sedan cannot_tell large")]
+    [TestCase("parked car", "silver sedan: Parked", "car vehicle silver sedan cannot_tell large")]
+    [TestCase("car", "silver sedan: a parked car", "vehicle silver sedan cannot_tell large a car")]
+    [TestCase("car", "silver sedan: is parked with a door open",
+        "car vehicle silver sedan cannot_tell large with a door open")]
+    public void AParkedCar_IsNotToldAsParked(string words, string read, string told)
+    {
+        using var written = new WrittenEvents();
+        written.PlantThings("21-00-00", ([read], [], [Find("car", 0.95)]));
+
+        var found = written.Pictures.Find(new PhotoSearch(Search(words), OnlySure: false), CancellationToken.None);
+
+        Assert.That(found.Photos.Single().Words, Is.EqualTo(told));
+    }
+
     /// <summary>The look-up of events goes by the same words.</summary>
     [TestCase("car", 1)]
     [TestCase("dog", 1)]

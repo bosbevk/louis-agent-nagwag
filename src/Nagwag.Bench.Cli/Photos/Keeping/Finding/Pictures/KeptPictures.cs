@@ -100,7 +100,9 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
             string[] pieces = [.. read.Concat(found).Concat(visitors.ListOn(photo)).Distinct().Take(MostTold)];
             if (pieces.Length > 0 || search.What.Words.Count == 0)
             {
-                fits.Add(new FittingPhoto(place, number, ToLocal(photo.TakenAt), photo, string.Join("; ", pieces))
+                // One photo can't tell a parked car from one that drives.
+                var told = string.Join("; ", pieces.Select(ParkedCars.TakeOut));
+                fits.Add(new FittingPhoto(place, number, ToLocal(photo.TakenAt), photo, told)
                 {
                     IsOfAThing = things.Length > 0
                 });

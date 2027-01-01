@@ -93,7 +93,7 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         await foreach (var update in updates)
         {
             calls |= update.Contents.OfType<FunctionCallContent>().Any();
-            update.Contents = [.. update.Contents.SelectMany(held.Take)];
+            update.Contents = [.. update.Contents.Select(turn.Widen).SelectMany(held.Take)];
             last = update;
             yield return update;
         }
