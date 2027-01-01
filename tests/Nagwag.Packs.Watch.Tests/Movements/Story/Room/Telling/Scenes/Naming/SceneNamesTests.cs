@@ -37,6 +37,15 @@ public sealed class SceneNamesTests
     public void ANameWithItsId_IsSaidOnce(string said, string read) =>
         Assert.That(Names.WriteNames(said), Is.EqualTo(read));
 
+    /// <summary>Beside what somebody looks like, an id that only reads as "somebody" says nothing more.</summary>
+    [TestCase("I don't see the person in the blue shirt, P7, who walked along it earlier.",
+        "I don't see the person in the blue shirt, who walked along it earlier.")]
+    [TestCase("The man in the red cap (P7) waits.", "The man in the red cap waits.")]
+    [TestCase("The woman, P7, is at the gate.", "The woman is at the gate.")]
+    [TestCase("The man in the red cap, P7, and man 1 wait.", "The man in the red cap, somebody, and man 1 wait.")]
+    public void SomebodyBesideTheirLooks_IsNotSaid(string said, string read) =>
+        Assert.That(Names.WriteNames(said), Is.EqualTo(read));
+
     /// <summary>Two people who are both "somebody" stay two, and a longer name is another one.</summary>
     [TestCase("P7, P8 and P1 wait.", "Somebody, somebody and man 1 wait.")]
     [TestCase("Man 1, man 12 wait.", "Man 1, man 12 wait.")]

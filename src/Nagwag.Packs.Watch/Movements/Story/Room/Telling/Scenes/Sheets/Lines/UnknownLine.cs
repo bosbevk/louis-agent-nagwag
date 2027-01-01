@@ -41,7 +41,7 @@ internal static class UnknownLine
             yield return SceneWords.Fill(SceneMessage.IfThere, maybe.Id.Tell());
         foreach (var id in FindIds(ScenePresence.Here).Where(doubted.Contains))
             yield return SceneWords.Fill(SceneMessage.IfTheSame, id.Tell());
-        foreach (var person in here.Where(one => !one.Hands.AreSeen))
+        foreach (var person in here.Where(one => one.Hands is { AreSeen: false }))
             yield return SceneWords.Fill(SceneMessage.WhatIsHeld, person.Id.Tell());
 
         foreach (var id in FindIds(ScenePresence.MayBeHidden))

@@ -1341,9 +1341,9 @@ The test folder stays after the chat ends. Windows grants access to your account
 Move or delete the folder when you have finished with it, and copy out selected files when you want to share them.
 
 Somebody who stands still soon gives the sensors nothing to notice. So when the last look showed somebody you were told
-of, and the sensors go quiet, or `Awake:StillLookingEvery` went by with no line of his, you read once "09:04:12  They
+of, and the sensors go quiet, you read once "09:04:12  They
 are still there, standing in the middle." A look that can't tell whether anybody is there says so instead, at most once
-in that time: "I looked: I can't tell from the photo whether anybody is there."
+in `Awake:StillLookingEvery`: "I looked: I can't tell from the photo whether anybody is there."
 
 Once somebody was there and is gone, and nobody came for five minutes, one line says "09:11  It is quiet again. Nobody
 came back." It waits until every sensor is quiet, but a sensor that noticed something with nobody there doesn't start

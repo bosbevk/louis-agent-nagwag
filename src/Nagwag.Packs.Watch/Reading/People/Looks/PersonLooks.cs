@@ -126,6 +126,14 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
         NameGarment().Length > 0 && Clothing == before.Clothing &&
         NameColour().Length > 0 && before.NameColour().Length > 0 && !WearsAnotherTop(before);
 
+    /// <summary>
+    /// Whether their top has the very colour of the one before. A reading wavers between a shirt and a dress from
+    /// photo to photo, so with the same colour the garment says nothing of who it is.
+    /// </summary>
+    public bool WearsItsColour(PersonLooks before) =>
+        NameGarment().Length > 0 && before.NameGarment().Length > 0 &&
+        NameColour().Length > 0 && Colour == before.Colour;
+
     /// <summary>Whether two choices are the same, or stand in one of these rows.</summary>
     private static bool AreOne(string[][] rows, string now, string then) =>
         now == then || rows.Any(row => row.Contains(now) && row.Contains(then));
@@ -145,7 +153,7 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     public string TellOtherwise(PersonLooks before)
     {
         List<(string Now, string Then)> otherwise = [];
-        if (IsOtherwise(Clothing.Wire(), before.Clothing.Wire()) ||
+        if ((IsOtherwise(Clothing.Wire(), before.Clothing.Wire()) && !WearsItsColour(before)) ||
             IsOtherwise(Colour.Wire(), before.Colour.Wire()))
             otherwise.Add((TellClothes(), before.TellClothes()));
         if (IsOtherwise(Hat.Wire(), before.Hat.Wire())) otherwise.Add((TellHat(), before.TellHat()));

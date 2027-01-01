@@ -16,9 +16,12 @@ public sealed class FollowedSignTests
 
     private static readonly WakeLimits Limits = WakeLimits.Default with { NextLookAfter = Between };
 
-    /// <summary>A look that told who came says nothing of what it saw beside that; the next one does.</summary>
+    /// <summary>
+    /// A look that told who came says nothing of what it saw beside that. That they are still there half a minute later
+    /// is no news either, while a sensor notices them.
+    /// </summary>
     [Test]
-    public async Task ALookThatToldSomething_SaysNoMoreOfWhatItSaw()
+    public async Task WhoeverIsStillThere_IsNoLineWhileASensorNotices()
     {
         await using var visit = new FollowRig(most: Limits);
         visit.Rig.Watch.Hear(SensorsNow.Notices);
@@ -31,7 +34,7 @@ public sealed class FollowedSignTests
         visit.Rig.Clock.Advance(Between);
         await UntilNextIsSetAsync(visit, 2);
 
-        Assert.That((besideItsLine, visit.Rig.Signs.Count, visit.Steps.Count), Is.EqualTo((0, 1, 1)));
+        Assert.That((besideItsLine, visit.Rig.Signs.Count, visit.Steps.Count), Is.EqualTo((0, 0, 1)));
     }
 
     /// <summary>Somebody who stays when the sensors go quiet is told once, and never that it is quiet.</summary>

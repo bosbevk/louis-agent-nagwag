@@ -75,4 +75,29 @@ internal sealed record Scene(DateTimeOffset Now, SceneBackground Background)
         StartedAt = now,
         HasLooked = false
     };
+
+    /// <summary>
+    /// The same for an agent that is woken to tell what is new. It leaves out whoever the person knows to be gone, but
+    /// for one who seems to hold something, and says nothing of hands that couldn't be seen.
+    /// </summary>
+    public Scene KeepNews()
+    {
+        var needed = News.Select(one => one.Who).Concat(Things.Select(one => one.HeldBy)).ToHashSet();
+        HashSet<SceneId?> old =
+        [
+            .. People.Concat<ISceneEntry>(Animals)
+                .Where(one => one.Seen.Presence is ScenePresence.Gone && !needed.Contains(one.Id)).Select(one => one.Id)
+        ];
+        return this with
+        {
+            People =
+            [
+                .. People.Where(one => !old.Contains(one.Id))
+                    .Select(one => one.Hands is { AreSeen: false } ? one with { Hands = null } : one)
+            ],
+            Animals = [.. Animals.Where(one => !old.Contains(one.Id))],
+            Happened = [.. Happened.Where(one => !old.Contains(one.Who))],
+            Moved = [.. Moved.Where(one => !old.Contains(one.Id))]
+        };
+    }
 }

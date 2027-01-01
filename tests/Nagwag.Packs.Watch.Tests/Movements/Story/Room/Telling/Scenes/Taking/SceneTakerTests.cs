@@ -1,3 +1,9 @@
+using System.Globalization;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.Reading.Story;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
@@ -78,6 +84,49 @@ public sealed class SceneTakerTests
 
         Assert.That(visit.Scene, Does.Contain("P1 is gone, nobody saw which way").And.Not.Contain("hidden"));
     }
+
+    /// <summary>
+    /// The agent that is woken to tell what is new isn't handed who was told as gone, nor hands nobody could see.
+    /// </summary>
+    [Test]
+    public void TheWokenAgent_IsNotHandedWhatIsNoNews()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who("person shirt blue none shoes ?", "walking", "walk along the fence", holds: null));
+        visit.See();
+        visit.See();
+        var justGone = TellNews(visit);
+        visit.See(Who("man jacket orange none shoes ?", "standing", holds: null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(justGone, Does.Contain("P1 is gone, nobody saw which way"), "that is news once");
+            Assert.That(visit.Scene, Does.Contain("P1").And.Contain("hands can't be seen"), "the whole scene has both");
+            Assert.That(TellNews(visit), Does.Contain("NEW: 14:00:09 P2").And.Contain("1 person")
+                .And.Not.Contain("P1").And.Not.Contain("which way").And.Not.Contain("hands"));
+        });
+    }
+
+    /// <summary>Who was told as gone stays while a thing is said to be in their hands.</summary>
+    [Test]
+    public void TheWokenAgent_StillHearsOfWhatIsHeld()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who($"{AMan} ?", "standing", holds: "crowbar"));
+        var scene = visit.TakeScene().Scene;
+        var man = scene.People[0];
+        var left = man.Seen with { Presence = ScenePresence.Gone };
+        var bar = new SceneThing(new SceneId(SceneIdKind.Thing, 1), SceneCertainty.Sure, left, man.Place);
+        var gone = scene with { News = [], People = [man with { Seen = left }] };
+        var held = gone with { Things = [bar with { HeldBy = man.Id }] };
+
+        Assert.That(TellNews(visit), Does.Contain("Holds: looks like crowbar"));
+        Assert.That(gone.KeepNews().People, Is.Empty);
+        Assert.That(held.KeepNews().People, Has.Count.EqualTo(1));
+    }
+
+    private static string TellNews(PlayedVisit visit) => new SceneSetup([SceneForm.Text]).Write(
+        visit.TakeScene().Scene.KeepNews(), at => at.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
 
     /// <summary>A fence that only stands there is in the scene, and isn't handed over as new.</summary>
     [TestCase("metal fence", "stands blocking the path", false)]

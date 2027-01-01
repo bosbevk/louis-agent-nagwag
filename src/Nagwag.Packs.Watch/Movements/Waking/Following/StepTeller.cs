@@ -11,6 +11,8 @@ using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Before;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
@@ -32,8 +34,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="room">All that is known of the visit.</param>
 /// <param name="look">The look.</param>
 /// <param name="word">The room for the first word about the visit, which ends once more is told than that has.</param>
+/// <param name="last">What the person last read of everybody in the visit.</param>
 internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock, VisitRoom room, FollowedLook look, FirstWord word)
+    TimeProvider clock, VisitRoom room, FollowedLook look, FirstWord word, LastTold last)
 {
     /// <summary>How the scene writes a time, since a visit can change within a minute.</summary>
     private const string ToTheSecond = "HH:mm:ss";
@@ -71,7 +74,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var (scene, names) = room.TakeScene(look.InRoom.Untold, clock.GetUtcNow(), limits.Scene.Background);
         parts.Turn.NoteScene(names);
         _borneOut.NoteWoken(scene, action, names);
-        var written = limits.Scene.Write(scene, at => LocalTimes.Write(at, clock, ToTheSecond));
+        // Who left long ago and hands nobody saw only invite the AI to tell of them once more.
+        var written = limits.Scene.Write(scene.KeepNews(), at => LocalTimes.Write(at, clock, ToTheSecond));
         return call with
         {
             Looked = LookWords.Tell(look, written, names, knowsWhoCame, _said.Trim(), action),
@@ -225,9 +229,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         room.NoteTold(look.InRoom with { Untold = first }, CountWords.Tell(first.Count), clock.GetUtcNow());
     }
 
-    /// <summary>These words without what the program told already; all of them while it told nothing.</summary>
-    private string KeepNew(string words) =>
-        _said.Length == 0 ? words : NewSentences.Keep(words, $"{_said} {_read}", look.InRoom);
+    /// <summary>These words without what the person read already, of this look or last of the same people.</summary>
+    private string KeepNew(string words)
+    {
+        var left = last.TakeOut(GoneAlready.TakeOutWay(words, _read), look.InRoom);
+        return _said.Length == 0 ? left : NewSentences.Keep(left, $"{_said} {_read}", look.InRoom);
+    }
 
     /// <summary>
     /// When everybody in the photo just came and more may be there, one line tells of them all, and nothing more is
@@ -269,6 +276,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         };
         teller.Tell(news, hasPhoto ? offered : null);
         _told.UnionWith(steps);
+        last.Note(steps, plain);
         (_said, _read) = ($"{_said} {words}", $"{_read} {plain}");
         room.NoteTold(look.InRoom with { Untold = steps }, words, clock.GetUtcNow());
         parts.Log.Write(movementAt, AwakeLogMessage.ToldSteps);
@@ -290,6 +298,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
                                                 added.Contains(step.Who))
         ];
         _told.UnionWith(read);
+        last.Note(words.Said, look.InRoom);
         room.NoteTold(look.InRoom with { Untold = read }, words.Said, clock.GetUtcNow());
     }
 }

@@ -36,7 +36,8 @@ internal static partial class LongestLine
                (names * WordsOfAName);
     }
 
-    private static bool IsWarning(string sentence) => BorneOutWords.Warns(sentence) || Alarm.IsMatch(sentence);
+    /// <summary>Whether this is a warning, or a call to get up, or may be one.</summary>
+    internal static bool IsWarning(string sentence) => BorneOutWords.Warns(sentence) || Alarm.IsMatch(sentence);
 
     /// <summary>Where a sentence ends.</summary>
     [GeneratedRegex(@"(?<=[.!?])\s+")]

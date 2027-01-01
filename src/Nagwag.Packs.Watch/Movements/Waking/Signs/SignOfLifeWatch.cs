@@ -191,7 +191,8 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             TellQuiet();
             if (_sensors is not SensorsNow.Notices || _saidInThisLook || isQuiet()) return;
 
-            if (_sawInThisLook && IsDue(limits.StillLookingEvery))
+            // While code follows the visit, that somebody is still there is no news until the sensors go quiet.
+            if (_sawInThisLook && !(isClear && FindRoom() is not null) && IsDue(limits.StillLookingEvery))
                 Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
             if (_failedInThisLook && IsDue(limits.StillTryingEvery)) TellCannotSee();
         }

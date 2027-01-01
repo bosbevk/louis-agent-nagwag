@@ -1,12 +1,20 @@
+using System.Text.RegularExpressions;
+
 namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 
 /// <summary>
 /// Says a name once where an agent wrote it beside its own id: "The metal gate, the metal gate, is open" becomes "The
 /// metal gate is open".
 /// </summary>
-internal static class DoubledName
+internal static partial class DoubledName
 {
     private const string Article = "the ";
+
+    /// <summary>
+    /// These words without the "somebody" that an id became right behind what that very person looks like.
+    /// </summary>
+    public static string MendNameless(string words) =>
+        Nameless.Replace(words, said => $"{said.Groups["looks"].Value}{said.Groups["goesOn"].Value}");
 
     /// <summary>These words with this name said once wherever it stands twice in a row.</summary>
     public static string Mend(string words, string name)
@@ -45,4 +53,16 @@ internal static class DoubledName
     private static bool IsWhole(string words, int at, int end) =>
         (at == 0 || !char.IsLetterOrDigit(words[at - 1])) &&
         (end == words.Length || !char.IsLetterOrDigit(words[end]));
+
+    /// <summary>
+    /// "The man in the red cap, somebody, who waits", and not "the man in the red cap, somebody, and a dog".
+    /// </summary>
+    [GeneratedRegex("""
+        (?<looks>\bthe\s+(?:[a-z-]+\s+)?(?:man|woman|child|person)
+           (?:\s+(?:in|with|wearing)\s+[^,.;:!?()]{0,60}[^\s,.;:!?()])?)
+        \s*(?:\(somebody\) |
+              ,\s*somebody(?:(?<goesOn>,)(?=\s+who\b) | ,(?!\s+(?:and|or|somebody|an?|the|m[ae]n|wom[ae]n)\b) |
+                  (?=[.;!?]|$)))
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex Nameless { get; }
 }

@@ -675,9 +675,9 @@ anybody as told of, so what is told later is the same as without it. A look that
 line. Nor does a look after which it stops, with no credit, say what it saw. One sensor quiet
 while another can't be heard is `SensorsNow.PartlyOut`, which is no quiet.
 
-Where the program's own code follows the visit, both of those become one line, `SignKind.StillThere`: whoever you were
-told of is still there, with what they do and where, by the `VisitRoom`'s facts. It comes once until there is something
-new of them. `QuietWatch` then waits until nobody is there any more, sure or maybe, and you were told that they are gone.
+Where the program's own code follows the visit, nothing says that somebody is still there while a sensor notices them,
+since that is no news. Once the sensors go quiet you get one line, `SignKind.StillThere`: whoever you were told of is
+still there, with what they do and where, by the `VisitRoom`'s facts. It comes once until there is something new of them. `QuietWatch` then waits until nobody is there any more, sure or maybe, and you were told that they are gone.
 When nobody came for `WakeLimits.QuietAgainAfter`, five minutes, you get `SignKind.QuietAgain`, once, as soon as every
 sensor is quiet.
 
@@ -1124,7 +1124,9 @@ number given. A woman waits too where only man 1 is missing, since a reader gets
 In the watch's own photos, seconds apart, the reader isn't believed when it says that of one who was alone in the
 photo before and is alone in this one, in the same garment and a colour that light may make of theirs. They stay who they
 are, with no line and no doubt. Somebody beside them, a photo without them, another garment or a plainly other colour
-leaves it open. Whoever takes their place within those seconds in a top like theirs is then taken for them.
+leaves it open. A reading also calls one and the same top a dress in one photo and a shirt in the next. So whoever was in
+the last clear photo and wears a top of the very same colour now stays who they are, with no line, unless the reader says
+that it is somebody else. Whoever takes their place within those seconds in a top like theirs is then taken for them.
 
 The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
@@ -1185,7 +1187,15 @@ climbing stays in the AI's words only when a reading, the scene, what was read o
 AI's own question says it too. `WarningsSaid` gathers those, and `UnsaidWarnings` takes the rest out, with the "Get up and
 look now." that was for it, and leaves who is there and where. `NothingDone` takes out that nobody tries anything, that
 nothing needs you, and that a gate, a door or a fence can't be seen now. `GoneAlready` takes out that somebody isn't seen
-now when you read before this look that they are gone. That somebody has just gone is news and stays.
+now when you read before this look that they are gone, and with it that nobody saw which way they went. That somebody
+has just gone is news and stays. `HandsUnseen` takes out that hands or a face can't be seen, or what somebody carries. A
+face behind a mask, hands that somebody hides and something that they hold stay.
+
+`LastTold`, in `Adding/Before/`, remembers over the whole visit what you last read of each person with a number. When
+nothing of a later sentence is new since then, such as "Man 1 is standing by the fence now" ten seconds after you read
+just that, it goes. That somebody is still there is no news either, and nor is another fence or path beside whoever still
+walks. Another place, another side or something else that they do is news, and a warning always stays. Where it isn't sure
+whom a sentence is about, it stays too.
 
 What is left is said plainly. `SelfSaid` makes "man 2 seems to be a man, standing on the right" into "man 2 is standing
 on the right". `KnownSex` writes "her" for "them" in a sentence about one woman, and leaves it wherever it may mean
@@ -1392,10 +1402,16 @@ there is in the scene, and `StandingBook` keeps it out of what is new, since the
 how each was last read to stand, so an open gate is new only once it was read as shut. Until the program measures
 places, how somebody moved is "not known".
 
+The AI that is woken gets that scene without what only invites it to tell old news, which is `Scene.KeepNews`. Whoever
+you read long ago to be gone is left out, unless they seem to hold something, and hands that couldn't be seen aren't
+spoken of. Whoever has just gone stays in it. Your questions in the chat, and the scene that is kept with the event, have
+all of it.
+
 The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
 before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
 that nobody has "somebody" or "something". An AI also writes a name beside its own id, and then `DoubledName` leaves it
-in once. The other way round, what you were told goes to the AI with ids in it.
+in once. It also drops the "somebody" behind "the person in the blue shirt" that such an id became. The other way round,
+what you were told goes to the AI with ids in it.
 
 `SceneSetup` holds the forms that a model gets, in their order, and the background, if there is one.
 
@@ -2257,7 +2273,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, and in `Plainer/` how the rest is said shorter |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, in `Plainer/` how the rest is said shorter, and in `Before/` `LastTold`, what was last read of each person |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |

@@ -61,8 +61,8 @@ internal sealed class SceneNames(IReadOnlyList<SceneName> all)
         }
 
         // Two who are both "a woman" are two, so only a name that is one's alone can be said twice of the same one.
-        return all.Where(one => one.IsTheirsAlone).Select(one => one.Name).Aggregate(written.ToString(),
-            DoubledName.Mend);
+        return all.Where(one => one.IsTheirsAlone).Select(one => one.Name)
+            .Aggregate(DoubledName.MendNameless(written.ToString()), DoubledName.Mend);
     }
 
     /// <summary>

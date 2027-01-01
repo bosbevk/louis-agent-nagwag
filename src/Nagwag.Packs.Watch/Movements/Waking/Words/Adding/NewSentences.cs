@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Plainer;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 
@@ -22,20 +23,40 @@ internal static partial class NewSentences
     public static string Keep(string words, string told, RoomLook look)
     {
         var (known, hasPutDown) = (new ToldLook(Ends.Split(told), look), HasPutDown(look));
-        return KeepThose(words, IsNews);
+        return KeepThose(words, part => IsNews(part, known, hasPutDown));
+    }
 
-        bool IsNews(string part)
+    /// <summary>
+    /// These words without the sentences that only say again what an earlier look told of the same person. Whatever is
+    /// about nobody stays, and so does every warning.
+    /// </summary>
+    /// <param name="words">The AI's words.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="tellKnown">What the person last read of whom a sentence is about; empty for nothing.</param>
+    /// <param name="mend">Writes a sentence of the AI's so that it can be held against those.</param>
+    public static string KeepSince(string words, RoomLook look, Func<string, string> tellKnown,
+        Func<string, string> mend)
+    {
+        return KeepThose(words, part =>
         {
-            string? who = null;
-            foreach (var clause in Clauses.Split(BlankNothings(part, hasPutDown)))
-            {
-                // "And she is at the gate" is of whom the words before it name.
-                who = Subject.Match(clause) is { Success: true } named ? named.Groups["number"].Value : who;
-                if (known.Lacks(clause, who)) return true;
-            }
+            if (LongestLine.IsWarning(part) || !IsOfSomebody.IsMatch(part)) return true;
 
-            return false;
+            var told = tellKnown(part);
+            return told.Length == 0 || IsNews(mend(part), new ToldLook(Ends.Split(told), look), HasPutDown(look));
+        });
+    }
+
+    private static bool IsNews(string part, ToldLook known, bool hasPutDown)
+    {
+        string? who = null;
+        foreach (var clause in Clauses.Split(BlankNothings(part, hasPutDown)))
+        {
+            // "And she is at the gate" is of whom the words before it name.
+            who = Subject.Match(clause) is { Success: true } named ? named.Groups["number"].Value : who;
+            if (known.Lacks(clause, who)) return true;
         }
+
+        return false;
     }
 
     /// <summary>
@@ -90,7 +111,7 @@ internal static partial class NewSentences
     /// <summary>"He holds something small", and not "he holds a bag".</summary>
     [GeneratedRegex(@"\b(?:hold(?:s|ing)?|carr(?:y|ies|ying))\b[^.!?;]*\b(?:something|object|item|thing)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex HoldsSomething { get; }
+    internal static partial Regex HoldsSomething { get; }
 
     /// <summary>"I can't make out what", and not "I can't make out what they do".</summary>
     [GeneratedRegex("""
@@ -128,7 +149,8 @@ internal static partial class NewSentences
            (?:(?:not\s+)?enough|insufficient|(?:no|any)(?:\s+(?:further|more|other|new))?)\s+
            (?:information|details?|context)\b |
         ^\s*look\s+again\s+to\s+(?:confirm|check|see)\b |
-        \b(?:hands?|face)\s+(?:can't|cannot|isn't|aren't|is\ not|are\ not)\s+(?:be\ )?(?:seen|visible|known|clear)\b |
+        \b(?:hands?|face)\s+(?:can't|cannot|isn't|aren't|is\ not|are\ not)\s+(?:be\ )?(?:seen|visible|known|clear)\b
+           (?!\s+(?:behind|under|through)\b) |
         (?:\bwhat\b|(?:'s\ current\ |'s\ )position\b)[^,;.]*?\b(?:unknown|unclear|not\ known|not\ clear)\b |
         \b(?:not|isn't)\s+(?:known|clear|sure|certain)\b | \bun(?:known|clear)\b |
         \b(?:nothing|no)\s+(?:new|changes?|changed|has\ changed)\b)
@@ -155,6 +177,11 @@ internal static partial class NewSentences
     [GeneratedRegex($@"(?:,\s+(?:(?:and|but)\s+)?|\s+(?:and|but)\s+)(?:(?:he|she|they)\s+)?{HoldsNothing}",
         RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex AlsoEmptyHands { get; }
+
+    /// <summary>"They are at the gate", and not "the gate is open".</summary>
+    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|persons?|people|some(?:body|one)|he|she|they)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IsOfSomebody { get; }
 
     /// <summary>"The woman", and not "she", who is known from the words before.</summary>
     [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|persons?|people|some(?:body|one))\b",

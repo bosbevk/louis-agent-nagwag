@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Before;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -28,6 +29,9 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
 {
     /// <summary>What looks on while the AI answers.</summary>
     private readonly LooksBeside _beside = new(parts, teller, visit, limits, clock, quiet, ending);
+
+    /// <summary>What the person last read of everybody in the visit.</summary>
+    private readonly LastTold _last = new();
 
     /// <summary>
     /// The optional action reading. A burst reads through this same one, so a request the provider doesn't take is
@@ -69,6 +73,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         if (call.IsNewVisit)
         {
             teller.Maybe.EndVisit();
+            _last.Clear();
             parts.Log.WriteLetGo(story.BeginVisit());
         }
 
@@ -79,7 +84,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
 
         parts.Log.WriteLook(movementAt, look);
         _turn = new TurnBeside(story, movementAt, call.Moved,
-            one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word));
+            one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word, _last));
         var steps = _steps = _turn.TellerOf(look);
         var needsWords = _beside.TakeOwedWords() || look.NeedsWords;
 

@@ -124,6 +124,36 @@ public sealed class AnotherTopTests
     }
 
     /// <summary>
+    /// One still picture, read again and again: a blue dress and boots, then a blue shirt, and then shoes too. The same
+    /// colour under another word is a reading that wavers, so it is the same person and no line.
+    /// </summary>
+    [TestCase("woman dress blue none boots ?", "woman shirt blue none boots 1", "woman shirt blue none shoes 1")]
+    [TestCase("woman dress blue none boots ?", "woman shirt blue none shoes 1", "person jacket blue none shoes ?")]
+    public void ADressThatTurnsIntoAShirtOfItsColour_IsNoLine(string first, string second, string third)
+    {
+        var visit = new PlayedVisit();
+        visit.Tell(Who(first, "walking", "walk along the path"));
+
+        var told = visit.Tell(Who(second, "walking", "walk along the path"));
+        told += visit.Tell(Who(third, "walking", "walk along the path"));
+
+        Assert.That((told, visit.Last.People.Single().Number), Is.EqualTo(("", (int?)1)));
+        Assert.That(visit.Story, Does.Not.Contain("somebody else").And.Not.Contain("now, not"));
+    }
+
+    /// <summary>Another colour under another word is told, or a second visitor would be missed.</summary>
+    [Test]
+    public void AnotherColourToo_IsToldAsADoubt()
+    {
+        var visit = new PlayedVisit();
+        visit.Tell(Who("woman dress blue none boots ?", "walking"));
+
+        var told = visit.Tell(Who("woman shirt red none shoes 1", "walking"));
+
+        Assert.That(told, Does.Contain("red shirt").And.Contain("somebody else"));
+    }
+
+    /// <summary>
     /// Another person beside her, a photo without her, another garment, or a colour that is plainly another leaves
     /// open who it is, when the reader says that it is somebody else.
     /// </summary>

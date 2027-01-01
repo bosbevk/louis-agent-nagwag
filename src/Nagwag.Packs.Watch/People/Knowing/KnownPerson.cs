@@ -92,7 +92,8 @@ internal sealed class KnownPerson(ListedPerson first)
     /// differ than are the same.
     /// </summary>
     public bool Allows(DescribedPerson person) =>
-        MayBeCalled(person.Word) && !person.Looks.SpeakAgainst(First.Looks) && !LeftInAnotherTop(person);
+        MayBeCalled(person.Word) && !LeftInAnotherTop(person) &&
+        (!person.Looks.SpeakAgainst(First.Looks) || StaysInTheirColour(person));
 
     /// <summary>
     /// Whether both the word and the looks speak against it, each read clearly, or whether they went and this one came
@@ -121,17 +122,25 @@ internal sealed class KnownPerson(ListedPerson first)
         IsSurelyHere && !_isMissed && MayBeCalled(person.Word) &&
         person.Looks.WearsTheSameTop(First.Looks);
 
+    /// <summary>
+    /// Whether they were in the last clear picture too, and this one wears a top in their very colour. A reading may
+    /// call that a shirt in one picture and a dress in the next.
+    /// </summary>
+    private bool StaysInTheirColour(DescribedPerson person) =>
+        IsSurelyHere && !_isMissed && MayBeCalled(person.Word) && person.Looks.WearsItsColour(First.Looks);
+
     /// <summary>A clear picture showed everybody, and not them.</summary>
     public void Miss() => _isMissed = true;
 
     /// <summary>
-    /// Whether it is no news that this may be them: when it can be nobody else and they surely look so, or when the
-    /// person was told of the doubt since they came and they don't clearly look otherwise now.
+    /// Whether it is no news that this may be them: when it can be nobody else and they surely look so, or still wear
+    /// that colour, or when the person was told of the doubt since they came and they don't clearly look otherwise now.
     /// </summary>
     /// <param name="person">How they are in this picture.</param>
     /// <param name="isNamed">Whether the reader named them, or they are the only one who is there.</param>
     public bool IsNoNews(DescribedPerson person, bool isNamed) =>
-        (isNamed && (IsSure(First, person) || (_toldLike is { } told && IsSure(told, person)))) ||
+        (isNamed && (IsSure(First, person) || (_toldLike is { } told && IsSure(told, person)) ||
+                     StaysInTheirColour(person))) ||
         (_wasDoubtToldHere && (IsSure(First, person) || LooksAsTold(person)));
 
     /// <summary>Whether they look near enough to how they did when the person was told of the doubt.</summary>

@@ -29,8 +29,8 @@ internal sealed record ScenePerson(SceneId Id, SceneCertainty Certainty, SceneSe
     /// <summary>What they do, in the Looking agent's words.</summary>
     public string Does { get; init; } = "";
 
-    /// <summary>What is in their hands.</summary>
-    public SceneHands Hands { get; init; } = SceneHands.NotSeen;
+    /// <summary>What is in their hands; none where the scene says nothing of them.</summary>
+    public SceneHands? Hands { get; init; } = SceneHands.NotSeen;
 
     /// <inheritdoc />
     public ClothingColour Colour => Looks?.Colour ?? ClothingColour.CannotTell;
@@ -40,12 +40,14 @@ internal sealed record ScenePerson(SceneId Id, SceneCertainty Certainty, SceneSe
     {
         var looks = LooksWords.Tell(Word, Looks, Details);
         var seems = SceneWords.TakeOrNotSeen($"{Posture.Tell()}, {Does}", limits.WordsLetters);
-        return
+        List<SceneField> fields =
         [
             Seen.Tell(tellTime), .. Place.Tell(),
             new SceneField(SceneFieldName.LooksLike, looks, SceneSource.LookingAgent),
-            new SceneField(SceneFieldName.Seems, seems, SceneSource.LookingAgent),
-            new SceneField(SceneFieldName.Holds, Hands.Tell(limits.WordsLetters), SceneSource.LookingAgent)
+            new SceneField(SceneFieldName.Seems, seems, SceneSource.LookingAgent)
         ];
+        if (Hands?.Tell(limits.WordsLetters) is { } holds)
+            fields.Add(new SceneField(SceneFieldName.Holds, holds, SceneSource.LookingAgent));
+        return fields;
     }
 }
