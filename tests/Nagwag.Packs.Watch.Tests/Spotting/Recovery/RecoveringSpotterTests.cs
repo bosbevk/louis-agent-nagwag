@@ -12,6 +12,11 @@ namespace Nagwag.Packs.Watch.Tests.Spotting.Recovery;
 /// A spotter that hangs is left behind and another takes its place, so many times and no more, and none of it goes
 /// unsaid.
 /// </summary>
+/// <remarks>
+/// Each test has an instance of its own. A making that one leaves behind may only start once the next one runs, and
+/// would take what that one lined up.
+/// </remarks>
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class RecoveringSpotterTests
 {
     /// <summary>The time a look gets here.</summary>
@@ -22,16 +27,6 @@ public class RecoveringSpotterTests
     private readonly ConcurrentQueue<Func<CancellationToken, Task<ISpotter>>> _makes = new();
     private int _made;
     private bool _hearerThrows;
-
-    /// <summary>Starts each test with nothing told and nothing made.</summary>
-    [SetUp]
-    public void SetUp()
-    {
-        _news.Clear();
-        _makes.Clear();
-        _made = 0;
-        _hearerThrows = false;
-    }
 
     /// <summary>With another one in its place it is a spotter like any other.</summary>
     [TestCaseSource(typeof(SpotterContract), nameof(SpotterContract.Cases))]

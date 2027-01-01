@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Movements;
@@ -8,6 +9,8 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
+using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Testing;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Beside;
 
@@ -19,6 +22,9 @@ public sealed class WatchGoesOnTests
 {
     /// <summary>The pace the program's main setup has.</summary>
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(5);
+
+    /// <summary>Another picture than the one the camera gives at first.</summary>
+    private const string AnotherPicture = "src/Nagwag.Devices.Emulators/Camera/Pictures/night-002.jpg";
 
     /// <summary>How long it rests after a fault.</summary>
     private static readonly TimeSpan Rest = WakeLimits.AfterAFailure;
@@ -151,7 +157,14 @@ public sealed class WatchGoesOnTests
         await using var rig = await HangAsync();
         var (follow, read) = (rig.Follow, new TaskCompletionSource());
         follow.ShowAfter(read.Task, FollowRig.AMan(like: 1));
-        for (var photos = 1; photos <= 4; photos++) await follow.PassThePaceAsync(Pace, photos);
+        await follow.PassThePaceAsync(Pace, photos: 1);
+        // Without this wait the third photo may be there before the second is read, and would be read in its place.
+        await follow.Rig.UntilAsync(() => follow.Reader.Asks.Count == 4, "The reading of the second photo");
+        for (var photos = 2; photos <= 3; photos++) await follow.PassThePaceAsync(Pace, photos);
+        // Only the newest photo is this picture, so the request itself says which one is read.
+        var newest = await File.ReadAllBytesAsync(RepositoryFolder.PathOf(AnotherPicture));
+        follow.Camera.Still = newest;
+        await follow.PassThePaceAsync(Pace, photos: 4);
         var (asked, before) = (follow.Reader.Asks.Count, follow.Rig.Passed.Count.NotLooked);
         read.SetResult();
         await follow.Rig.UntilAsync(() => follow.Reader.Asks.Count == 6, "The reading of the newest photo");
@@ -162,7 +175,8 @@ public sealed class WatchGoesOnTests
             Assert.That(asked, Is.EqualTo(4), "one photo is read at a time");
             Assert.That(before, Is.Zero, "any of them may still be read");
             Assert.That(follow.Rig.Passed.Count.NotLooked, Is.EqualTo(2));
-            Assert.That(follow.Story.Photos.ListLast(5)[^1].Marks, Is.Null, "the newest is read now");
+            Assert.That(follow.Reader.Asks.Select(ask => Holds(ask, newest)),
+                Is.EqualTo(new[] { false, false, false, false, true, true }), "the newest is read right after");
         });
     }
 
@@ -219,6 +233,10 @@ public sealed class WatchGoesOnTests
         await rig.Follow.Rig.UntilAsync(() => rig.Follow.Rig is { Calls.Count: 1, Told.Count: 1 }, "The turn");
         return rig;
     }
+
+    /// <summary>Whether this photo went out whole with the request.</summary>
+    private static bool Holds(KeptAsk ask, byte[] photo) => ask.Messages.SelectMany(message => message.Contents)
+        .OfType<DataContent>().Any(sent => sent.Data.Span.SequenceEqual(photo));
 
     /// <summary>A woman sits down at the right, whom the finder and the reader both see beside the man.</summary>
     private static void ShowTwo(JudgeRig rig)
