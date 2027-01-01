@@ -225,7 +225,9 @@ the day from your own line. The agent then answers from that. Where the sensors 
 says so.
 
 "Look closer at their hands", "look again" and "what is in their hands?" go the same way: nothing is said before
-`AskToldPhoto` had the photo read for that question, or a new one was taken.
+`AskToldPhoto` had the photo read for that question, or a new one was taken. So does "what was the man in the blue shirt
+holding yesterday?": `EarlierQuestion` knows a question about what somebody held, wore or did on an earlier day, and the
+program gives the tool that question and the day.
 
 A question such as "anybody there now?", "how are you?", "what happened today?" or "show me all pics of the man in
 blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in

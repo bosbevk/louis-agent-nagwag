@@ -39,6 +39,9 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
     /// <summary>The chat's shared opener, which may hold the original of its latest ShowPhoto.</summary>
     internal PhotoOpener? Opener { get; init; }
 
+    /// <summary>The time, and the person's own day, for "yesterday".</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Whether a person finder checks who is in the photos, which an answer about one isn't.</summary>
     internal bool IsChecked { get; init; }
 
@@ -71,7 +74,12 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         [Description("The number that stands before what you told. Leave it out for the photo they opened last.")]
         int number = 0,
         [Description("A kept event's name. The number is then the photo's in that event.")]
-        string eventName = "", CancellationToken cancellationToken = default)
+        string eventName = "",
+        [Description("""
+            The day, as in FindEvents, when they ask of an earlier one and you have no event's name. The photo is then
+            found by who the question names with their clothes.
+            """)]
+        string day = "", CancellationToken cancellationToken = default)
     {
         if (reader is null)
         {
@@ -86,6 +94,8 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         cancellationToken.ThrowIfCancellationRequested();
         if (!string.IsNullOrWhiteSpace(eventName))
             return await ReadKeptAsync(reader, (eventName, number), asked, question, cancellationToken);
+        if (number == 0 && !string.IsNullOrWhiteSpace(day))
+            return await ReadEarlierAsync(reader, day, asked, question, cancellationToken);
         if (number == 0 && Opener is { HasSeveralOpen: true })
             return MessageText.Format(AskToldToolMessage.SeveralOpen);
 
@@ -131,6 +141,20 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
             ? await ReadAsync(allowedReader, new OfferedPhoto(one.Photo, one.Sight?.ToMarks()), one.At, asked,
                 question, stop)
             : KeptPhotoWords.TellNone(found, isForOne: true);
+    }
+
+    /// <summary>Reads the photo of that day that fits the question, or says why there is none.</summary>
+    private async Task<string> ReadEarlierAsync(PictureReader allowedReader, string day, PictureQuestion asked,
+        string question, CancellationToken stop)
+    {
+        if (notes.Keeper?.Pictures is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
+
+        var now = Clock.GetLocalNow().DateTime;
+        var found = await Task.Run(() => EarlierPhoto.Find(pictures, question, day, now, stop), stop);
+        if (found.Photo is not { } one) return found.Said;
+
+        var photo = new OfferedPhoto(one.Photo, one.Sight?.ToMarks());
+        return $"{await ReadAsync(allowedReader, photo, one.At, asked, question, stop)}\n{found.Said}".TrimEnd();
     }
 
     /// <summary>Reads one selected original under the same allowance, regardless of how it was opened.</summary>

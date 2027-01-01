@@ -100,10 +100,7 @@ internal sealed class ChatTurn
         {
             ClaimKind.Now => (Sensors, []),
             ClaimKind.Health => (nameof(HealthTools.ReadEyeHealth), []),
-            ClaimKind.Photo => (nameof(AskToldPhotoTools.AskToldPhoto), new Dictionary<string, object?>
-            {
-                ["question"] = _asked.PhotoQuestion
-            }),
+            ClaimKind.Photo => (nameof(AskToldPhotoTools.AskToldPhoto), EarlierQuestion.Give(_asked)),
             _ => LookUp()
         };
         return _offered.Contains(tool) ? new FunctionCallContent($"call_{Guid.NewGuid():N}", tool, given) : null;

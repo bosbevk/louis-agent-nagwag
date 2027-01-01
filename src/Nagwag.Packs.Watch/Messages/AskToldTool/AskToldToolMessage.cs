@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AskToldTool.Holes;
+using Nagwag.Packs.Watch.Messages.EventTool.Holes;
 
 namespace Nagwag.Packs.Watch.Messages.AskToldTool;
 
@@ -33,5 +34,18 @@ public enum AskToldToolMessage
         Nothing was read. Several photos are open together, so call again with the event and number of the one they
         mean.
         """)]
-    SeveralOpen
+    SeveralOpen,
+
+    [Description("""
+        Nothing was read. It isn't clear whom they mean, so ask what that person wore. When you know the photo, call
+        again with its event and number.
+        """)]
+    NobodyNamed,
+
+    [Description("""
+        Somebody dressed like that is in other events of that day too: {Count}. Say so, and that it may be somebody
+        else.
+        """)]
+    [Holes(typeof(HowManyHoles))]
+    OtherEventsToo
 }

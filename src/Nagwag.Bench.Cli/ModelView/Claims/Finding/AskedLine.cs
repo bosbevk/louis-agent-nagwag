@@ -63,6 +63,7 @@ internal sealed partial record AskedLine(string Line)
     {
         get
         {
+            if (EarlierQuestion.Has(this)) return ClaimKind.Photo;
             if (!IsOfEarlier && (Closer.IsMatch(Line) || InHand.IsMatch(Line))) return ClaimKind.Photo;
             if ((WantsPhotos && Several.IsMatch(Line)) || Visitors.IsMatch(Line)) return ClaimKind.Record;
             if (Health.IsMatch(Line)) return ClaimKind.Health;
