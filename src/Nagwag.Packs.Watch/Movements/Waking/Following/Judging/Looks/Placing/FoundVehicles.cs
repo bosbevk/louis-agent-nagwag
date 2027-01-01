@@ -1,9 +1,11 @@
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Reading.Story.Others;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Packs.Watch.Spotting.Stills;
@@ -41,7 +43,8 @@ internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
         StoryOther Prove(StoryOther other) => IsVehicle(other)
             ? other with
             {
-                Proof = found is not null && IsFound(other, found, said) ? VehicleProof.Found : VehicleProof.NotLooked
+                Proof = found is not null && IsFound(other, IsNamed(other) ? found : ListSure(found), said)
+                    ? VehicleProof.Found : VehicleProof.NotLooked
             }
             : other;
     }
@@ -57,6 +60,17 @@ internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
     /// </summary>
     private static bool IsFound(StoryOther other, IReadOnlyList<SpottedBox> found, int said) =>
         found.Any(box => said == 1 || PhotoThirds.Reaches(box.Area, other.Spot));
+
+    /// <summary>
+    /// Whether the model says what vehicle it is. With no such word it may be anything, so a faint find isn't enough.
+    /// </summary>
+    private static bool IsNamed(StoryOther other) =>
+        other.Name.Trim() is { Length: > 0 } name &&
+        // "White vehicle" says no more of it than "white thing" does.
+        !UnknownNames.IsOne(name.Replace(OtherKind.Vehicle.Wire(), "thing", StringComparison.OrdinalIgnoreCase));
+
+    private static IReadOnlyList<SpottedBox> ListSure(IReadOnlyList<SpottedBox> found) =>
+        [.. found.Where(box => box.Score >= PhotoFind.LeastVehicleScore)];
 
     private static bool IsMarkOf(PhotoMark mark, StoryOther other) =>
         mark.Kind is MarkKind.Vehicle && mark.Area == other.Area;

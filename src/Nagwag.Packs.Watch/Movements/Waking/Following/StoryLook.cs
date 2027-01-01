@@ -266,7 +266,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             var reading = await _thinking.ReadAsync(
                 hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
-            var read = new AskedPhoto(photo, at, listed, others, reading, skipped);
+            var read = new AskedPhoto(photo, at, listed, others, LookReader.Settle(reading, others), skipped);
             return await _hands.LookCloserAsync(read, this, _thinking, tellsFirst, stop);
         }
 

@@ -10,7 +10,7 @@ internal static class FixedThings
     [
         .. ComparedWords.StemsOf("""
             fence gate wall hedge door window palisade railing path pavement road street driveway tree bush pole post
-            house building garage roof bridge shutter barrier lock latch
+            house building garage roof bridge shutter barrier lock latch ground sidewalk kerb lawn grass garden yard sky
             """)
     ];
 

@@ -121,7 +121,8 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     private void ReadPerson(JsonElement entry, bool isInItsList)
     {
         var word = _fields.ReadChoice(entry, NameOf(nameof(Person.Kind)), PersonWord.Person);
-        var holds = _fields.FindWords(entry, NameOf(nameof(Person.Holds)), limits.FewLetters);
+        var held = _fields.FindWords(entry, NameOf(nameof(Person.Holds)), limits.FewLetters);
+        var holds = held is not null && UnknownNames.IsOne(held) ? null : held;
         var looks = new PersonLooks(
             _fields.ReadChoice(entry, NameOf(nameof(Person.Clothing)), ClothingKind.CannotTell),
             _fields.ReadChoice(entry, NameOf(nameof(Person.Colour)), ClothingColour.CannotTell),
