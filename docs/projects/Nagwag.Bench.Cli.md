@@ -1079,8 +1079,9 @@ Manager agent.
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on
 this computer which model it runs, at `/v1/models`, for three seconds at most and with no key. llama's server gives the
-name of its `--alias` there, which has to be the profile's `Model`. When nothing answers, when another model runs, or
-when the server doesn't say, the start stops, names what it can and shows the command, which the program never runs. The
+name of its `--alias` there, a newer one among the model's `aliases`, and that has to be the profile's `Model`. When
+nothing answers, when another model runs, or when the server doesn't say, the start stops, names what it can and shows
+the command, which the program never runs. The
 window gets the pair's title only after that, and only with `--settings`.
 
 The command has the server answer two questions at once, and has it not think. A server started with thinking on may
