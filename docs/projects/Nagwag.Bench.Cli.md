@@ -877,7 +877,8 @@ as in section 10. Then that one picture goes to the AI, which fills in a small f
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
-The same answer says where everybody and everything is, when the model gives places. A copy with the marks then opens
+The same answer says where everybody and everything is, when the model gives places. With one that gives none, such as
+Gemma, the person finder's boxes round people, animals and vehicles are used. A copy with the marks then opens
 beside the photo, and the program prints "Here it is with the marks.", followed by what it couldn't point at. A photo from
 "take a picture" gets its marks the same way, where it may be read.
 
@@ -910,8 +911,7 @@ The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for 
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
 tool can change it. While it is on, the start says where your photos go, such as
-"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer". When the settings say
-that the model gives no places, one more line follows: "This model can't point at things on a photo."
+"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
 
 `Pictures:StayHere` at `true` keeps photos to a model on this computer. The composition holds it where it makes the
 Looking agent's client: `PictureConsent.FindWhyNotTo` asks `ChosenModel.IsHere`, and with a model elsewhere no client is

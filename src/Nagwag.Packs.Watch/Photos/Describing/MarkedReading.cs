@@ -38,15 +38,14 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
     {
         try
         {
-            if (reader.GivesPlaces) return await ReadPlacesAsync(photo, opener, words, cancellationToken);
+            // A model that gives no places lists the people all the same, for the boxes the finder has round them.
+            if (reader.GivesPlaces || Check is not null)
+                return await ReadPlacesAsync(photo, opener, words, cancellationToken);
 
-            // Nothing can be marked with such a model, so it isn't asked for more than the reading.
-            var picture = photo.Photo.ToPictureToRead();
-            var (read, whoSaidWhat) = await CheckAsync(photo.Photo, picture,
-                async () => new LookReading(await reader.ReadAsync([picture], cancellationToken), []),
-                cancellationToken);
-            TellPeopleUnknown(read.Reading);
-            return string.Join('\n', [ReadingWords.Tell(read.Reading, words), .. whoSaidWhat]);
+            // Nothing can be marked with such a model alone, so it isn't asked for more than the reading.
+            var read = await reader.ReadAsync([photo.Photo.ToPictureToRead()], cancellationToken);
+            TellPeopleUnknown(read);
+            return ReadingWords.Tell(read, words);
         }
         catch (ReadingFailedException failure)
         {
@@ -54,7 +53,7 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
         }
     }
 
-    /// <summary>The same from a model that also says where everybody and everything is.</summary>
+    /// <summary>The same with places, from a model that says them or from the person finder.</summary>
     private async Task<string> ReadPlacesAsync(OfferedPhoto photo, PhotoOpener opener, PhotoWords words,
         CancellationToken stop)
     {
