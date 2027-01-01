@@ -19,6 +19,7 @@ public sealed class KeepRuleTests
         Found = [],
         FoundVehicles = [],
         FoundFaintPerson = false,
+        PlacesLooked = 6,
         Looker = ModelSaid.Nobody
     };
 
@@ -64,7 +65,10 @@ public sealed class KeepRuleTests
     public void OneThatWasAskedFor_Stays() =>
         Assert.That(Judge(Empty with { AskedFor = true }), Is.EqualTo(KeepReason.AskedFor));
 
-    /// <summary>One that either didn't look at, or couldn't tell of, was not checked and stays.</summary>
+    /// <summary>
+    /// One that either didn't look at, or couldn't tell of, was not checked and stays. So does one the finder went
+    /// through with fewer than five pieces, as it does on the processor.
+    /// </summary>
     [Test]
     public void OneThatWasNotChecked_Stays()
     {
@@ -73,6 +77,8 @@ public sealed class KeepRuleTests
             Empty with { Found = null },
             Empty with { FoundVehicles = null },
             Empty with { FoundFaintPerson = null },
+            Empty with { PlacesLooked = null },
+            Empty with { PlacesLooked = 3 },
             Empty with { Looker = null },
             Empty with { LookerWasUnsure = true }
         ];

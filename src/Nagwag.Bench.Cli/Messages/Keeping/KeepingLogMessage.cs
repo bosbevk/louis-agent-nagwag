@@ -19,7 +19,11 @@ public enum KeepingLogMessage
     [Holes(typeof(KeepingFaultHoles))]
     NotCleared,
 
-    [Description("The event of {EventAtUtc} is over. Nothing keeps {WouldGo} of its {Photos} photos. None was moved.")]
+    [Description("An empty photo couldn't be put away or taken back ({Fault}). It is tried again in an hour.")]
+    [Holes(typeof(KeepingFaultHoles))]
+    NotPutAway,
+
+    [Description("The event of {EventAtUtc} is over. {Empty} of its {Photos} photos are empty, and go after a day.")]
     [Holes(typeof(JudgedEventHoles))]
     EventJudged
 }

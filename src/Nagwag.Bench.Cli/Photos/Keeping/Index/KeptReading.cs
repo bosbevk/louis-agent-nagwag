@@ -34,6 +34,12 @@ internal sealed record KeptReading(
     /// </summary>
     public string? StripFile { get; init; }
 
+    /// <summary>
+    /// The numbers of the photos on that strip; none when one of them isn't in this event, or in an older event, which
+    /// doesn't say.
+    /// </summary>
+    public IReadOnlyList<int>? StripPhotos { get; init; }
+
     /// <summary>Whether the reading failed, so nobody knows what it would have said.</summary>
     public bool Failed { get; init; }
 
@@ -51,6 +57,15 @@ internal sealed record KeptReading(
             Failed = read.Action?.Failure is not null
         };
     }
+
+    /// <summary>This reading with the strip it was given.</summary>
+    /// <param name="file">What the strip is called.</param>
+    /// <param name="photos">The numbers of the photos on it; none when one isn't in this event.</param>
+    public KeptReading WithStrip(string file, IReadOnlyList<int>? photos) => this with
+    {
+        StripFile = file,
+        StripPhotos = photos
+    };
 
     /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
     public bool IsWhole() => (Steps ?? []).All(step => step is not null) &&

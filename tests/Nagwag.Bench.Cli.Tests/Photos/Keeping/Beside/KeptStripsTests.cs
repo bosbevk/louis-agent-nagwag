@@ -47,6 +47,26 @@ public sealed class KeptStripsTests : IDisposable
         Assert.That(Directory.GetFiles(_written.Agents, "*.saving"), Is.Empty);
     }
 
+    /// <summary>
+    /// The reading says which photos are on its strip. With one that isn't kept among them nobody can tell, and then it
+    /// says none.
+    /// </summary>
+    [Test]
+    public async Task AReading_SaysWhichPhotosAreOnItsStrip()
+    {
+        EyePhoto[] photos = [.. Enumerable.Range(1, 4).Select(number => WrittenEvents.Photo(number))];
+        await using (var kept = _written.Open())
+        {
+            foreach (var photo in photos[..3]) _ = kept.KeepAsync(During, photo);
+            kept.NoteRead(Read(photos[1], new byte[] { 7 }, photos[0]));
+            kept.NoteRead(Read(photos[2], new byte[] { 7 }, photos[3]));
+        }
+
+        var written = KeptEvent.Read(_written.Agents)!.Photos;
+        Assert.That(written[1].Readings.Single().StripPhotos, Is.EqualTo(new[] { 1, 2 }));
+        Assert.That(written[2].Readings.Single().StripPhotos, Is.Null);
+    }
+
     /// <summary>A strip of a photo that isn't kept, since quiet came over, is kept nowhere.</summary>
     [Test]
     public async Task AStripOfAPhotoThatIsntKept_IsNotKept()
@@ -134,13 +154,13 @@ public sealed class KeptStripsTests : IDisposable
         Assert.That(shelf.TryMakeRoom(200_000, _written.Folder), Is.False);
     }
 
-    private static WatchPhotoRead Read(EyePhoto photo, byte[]? strip)
+    private static WatchPhotoRead Read(EyePhoto photo, byte[]? strip, params EyePhoto[] prior)
     {
         // Written out, since a plain null here would become an empty strip and not none.
         var sent = strip is null ? (ReadOnlyMemory<byte>?)null : strip.AsMemory();
         return new WatchPhotoRead(photo, WatchPhotoStage.Action, null, "walks", 1)
         {
-            Action = new WatchActionRead(sent, [], null)
+            Action = new WatchActionRead(sent, [.. prior.Select((one, at) => new WatchActionFrame(one, at + 1))], null)
         };
     }
 }
