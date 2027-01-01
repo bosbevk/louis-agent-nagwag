@@ -2,6 +2,9 @@ using System.Text.RegularExpressions;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
+using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 
@@ -57,7 +60,10 @@ internal sealed partial class ToldLook
     public bool Lacks(string clause, string? who)
     {
         clause = OnIt(clause);
+        who ??= FindByClothes(clause);
         var isOfSomebody = Somebody.IsMatch(clause) || who is not null;
+        if (IsSomebodyNew(clause) && !_look.People.Any(person => FitsTheWord(person, clause))) return true;
+
         var isGone = Gone.IsMatch(clause);
         if (isGone && !_told.Any(told => Gone.IsMatch(told) && IsOf(told, clause, isOfSomebody, who))) return true;
 
@@ -70,6 +76,21 @@ internal sealed partial class ToldLook
         // Where they were is no news of whoever is known to be gone.
         return !isGone && Places.Matches(words).Any(place => !IsKnown(place, clause, isOfSomebody, who, goesOn));
     }
+
+    /// <summary>The number of the only one in the look who wears what is named here; none when unsure.</summary>
+    private string? FindByClothes(string clause)
+    {
+        var said = new NamesSaid(clause);
+        return _look.People.Where(said.HasInClothes).ToList() is [{ Number: { } number }] ? $"{number}" : null;
+    }
+
+    /// <summary>"A man is there", and not "a woman in a blue shirt" when somebody in the look wears that.</summary>
+    private bool IsSomebodyNew(string clause) => OneMore.IsMatch(clause) && !StemsIn(clause).Any(_worn.Contains);
+
+    /// <summary>Whether "a man" can be this one. Who is only "a person" can be anybody.</summary>
+    private static bool FitsTheWord(SeenPerson person, string clause) =>
+        person.Word is PersonWord.Person || !Sexes.IsMatch(clause) ||
+        Sexes.Matches(clause).Any(said => Is(said.Value, person.Word.Wire()));
 
     /// <summary>Whether it names a thing that came or moved since the look before, and that wasn't told.</summary>
     private bool NamesNewThing(string words)
@@ -90,6 +111,10 @@ internal sealed partial class ToldLook
         var what = ComparedWords.StemsOf(place.Groups["what"].Value).LastOrDefault("");
         // Whoever still stands on the left was there before. A thing on a side that didn't move is in the scene.
         if (side.Length > 0 && (goesOn || !isOfSomebody)) return true;
+        // The boxes follow somebody after the photo that the AI looked at, so where they were in it is old by then.
+        if (side.Length > 0 && !IsSomebodyNew(clause) &&
+            _told.Any(told => WentAway.IsMatch(told) && IsOf(told, clause, isOfSomebody, who)))
+            return true;
         if (side.Length == 0 && _worn.Contains(what)) return true;
 
         return _told.Any(told => IsOf(told, clause, isOfSomebody, who) && Places.Matches(told).Any(one =>
@@ -125,8 +150,16 @@ internal sealed partial class ToldLook
     private static IEnumerable<string> StemsIn(string words) =>
         ComparedWords.StemsOf(Places.Replace(words, place => place.Groups["side"].Success ? " " : place.Value));
 
-    /// <summary>"On top of a ledge" is on it.</summary>
-    private static string OnIt(string words) => words.Replace("on top of", "on", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// "On top of a ledge" is on it, "in the centre of the yard" is in the middle, and "by metal gate" is by the gate.
+    /// </summary>
+    private static string OnIt(string words)
+    {
+        var said = words.Replace("on top of", "on", StringComparison.OrdinalIgnoreCase);
+        said = SideOfThePlace.Replace(said,
+            side => side.Groups["centre"].Success ? "middle" : side.Groups["side"].Value);
+        return NoArticle.Replace(said, "${by} the ");
+    }
 
     private static bool Is(string one, string other) => one.Equals(other, StringComparison.OrdinalIgnoreCase);
 
@@ -149,6 +182,35 @@ internal sealed partial class ToldLook
         (?:\s+any\ ?more)?\b | \b(?:can't|cannot|can\ not|couldn't|don't|do\ not)\s+see\b
         """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex Gone { get; }
+
+    /// <summary>"Went to the left" or "came nearer", as the program tells it, and not "goes on".</summary>
+    [GeneratedRegex(@"\b(?:went\s+(?:to|further)|came\s+nearer)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WentAway { get; }
+
+    /// <summary>"A man" or "somebody else", and not "the man" or "man 1".</summary>
+    [GeneratedRegex("""
+        \b(?:(?:an?|another|one\s+more|one|two|three)\s+(?:[a-z-]+\s+){0,2}?
+              (?:m[ae]n|wom[ae]n|child(?:ren)?|person|people) | some(?:body|one))\b(?!\s+\d)
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex OneMore { get; }
+
+    [GeneratedRegex(@"\b(?:man|woman|child)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Sexes { get; }
+
+    /// <summary>"Left side of the yard", and not "left of the van".</summary>
+    [GeneratedRegex($$"""
+        \b(?<side>left|right|middle|(?<centre>cent(?:re|er)))(?:\s+side)?(?:\s+{{StandsThere.OfThePlace}}\b)?
+            (?!\s+(?:of|hand)\b)
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex SideOfThePlace { get; }
+
+    /// <summary>"By metal gate", as a small model writes it, and not "by the gate".</summary>
+    [GeneratedRegex("""
+        \b(?<by>at|by|near|beside|behind|against)\s+
+        (?=(?:(?:metal|wooden|wire|brick|open|closed|front|back|garden)\s+)*(?:gate|fence|wall|door|window|railing)\b)
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex NoArticle { get; }
 
     /// <summary>A side of the view, or what somebody is at, goes to or has with them.</summary>
     [GeneratedRegex("""

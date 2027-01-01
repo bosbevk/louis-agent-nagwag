@@ -1200,12 +1200,14 @@ The AI may use those clothes itself, or say that somebody "looks like the one se
 what they are, so the program doesn't say the doubt again. And of the only person in a photo it never adds "I also see",
 which would make two of them.
 
-When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each whole
-sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be told. With
-nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone stays until
-the program told just that of that very person, by the number when there are more of them. A thing that came or moved
-stays too. So in doubt you read something twice. One thing that couldn't be told always stays: what somebody holds, as in
-"He holds something small; I can't make out what."
+When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each
+whole sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be
+told. With nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone
+stays until the program told just that of that very person, by the number when there are more of them. A thing that came
+or moved stays too. Once the program told which way somebody went, the side they were on is no news any more: the boxes
+follow them after the photo that the AI looked at. "The middle of the area" counts as the middle. So in doubt you read
+something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
+can't make out what."
 
 Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That
 it can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and
