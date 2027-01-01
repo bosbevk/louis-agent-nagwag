@@ -54,7 +54,9 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
             yield break;
         }
 
-        var held = new HeldWords(turn.FindClaim, sentence => TrimmedWords.Trim(sentence, turn));
+        var read = new ReadWords(turn.Said);
+        var held = new HeldWords(sentence => read.Has(sentence) ? null : turn.FindClaim(sentence),
+            sentence => read.Has(sentence) ? "" : TrimmedWords.Trim(sentence, turn));
         var calls = false;
         ChatResponseUpdate? last = null;
         await foreach (var update in updates)

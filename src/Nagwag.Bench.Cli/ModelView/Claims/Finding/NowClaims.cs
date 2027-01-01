@@ -16,7 +16,7 @@ internal static partial class NowClaims
     /// </param>
     public static bool IsIn(string sentence, bool hasLookedUp)
     {
-        var said = Question.Replace(sentence.Trim(), "");
+        var said = Whenever.Replace(Question.Replace(sentence.Trim(), ""), "");
         if (said.Length == 0 || Offer.IsMatch(said)) return false;
 
         return SensorSays.IsMatch(said) || Away.IsMatch(said) || (Who.IsMatch(said) && AtPresent.IsMatch(said)) ||
@@ -37,6 +37,16 @@ internal static partial class NowClaims
         @"^(?:I(?:'ll| will| can| could| need to| have to)|let me)\s+(?!see|tell|hear|detect|notice|not\b)[^,;]*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Offer { get; }
+
+    /// <summary>
+    /// "When a sensor notices something", which is how the Eye works and no reading, up to where the sentence goes on.
+    /// </summary>
+    [GeneratedRegex(
+        @"\b(?:when(?:ever)?|if|once|until|as soon as|(?:every|each) time)\s+" +
+        @"(?:(?:a|an|any|one|of|the|my|its|your|either|motion|heat)\s+){0,3}(?:radar|sensors?)\b" +
+        @"(?:\s+(?:and|or)\s+(?:(?:a|the|my|its|your|motion|heat)\s+){0,2}(?:radar|sensors?)\b)?" +
+        @"(?:(?!\b(?:and|but|so)\b)[^,;])*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Whenever { get; }
 
     [GeneratedRegex(@"\b(?:radar|sensors?)\b.*\b(?:notices?|detects?|senses?|sees?|picks?|reports?|shows?|finds?)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

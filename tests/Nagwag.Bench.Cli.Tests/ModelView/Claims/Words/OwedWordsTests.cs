@@ -27,6 +27,19 @@ public sealed class OwedWordsTests
         Assert.That(await chat.AskAsync(), Is.EqualTo("You're welcome."));
     }
 
+    /// <summary>What the person read before the tool was called isn't added behind it once more.</summary>
+    [Test]
+    public async Task WhatWasReadBeforeTheCall_IsNotOwed()
+    {
+        using var chat = new GuardedChat("This is a pretend Eye. It's 40 degrees in there.", "All is on.")
+        {
+            Line = "tell me more",
+            Health = "Pretend, so nothing real happens there: the camera."
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("This is a pretend Eye. All is on."));
+    }
+
     /// <summary>A pretend camera makes it a pretend Eye, and a pretend siren beside a real one doesn't.</summary>
     [TestCase("Pretend, so nothing real happens there: the camera, the radar.", "All good.",
         "All good. This is a pretend Eye.")]

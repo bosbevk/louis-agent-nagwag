@@ -32,10 +32,25 @@ internal static class AskedWords
     /// <summary>What people say for what an event calls otherwise.</summary>
     private static readonly Dictionary<string, string> Others = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["bloke"] = Man, ["dude"] = Man, ["gentleman"] = Man, ["guy"] = Man, ["guys"] = Man, ["male"] = Man,
-        ["men"] = Man, ["female"] = Woman, ["ladies"] = Woman, ["lady"] = Woman, ["women"] = Woman,
-        ["boy"] = Child, ["boys"] = Child, ["children"] = Child, ["girl"] = Child, ["girls"] = Child,
-        ["kid"] = Child, ["kids"] = Child, ["gray"] = ClothingColour.Grey.Wire()
+        ["bloke"] = Man,
+        ["dude"] = Man,
+        ["gentleman"] = Man,
+        ["guy"] = Man,
+        ["guys"] = Man,
+        ["male"] = Man,
+        ["men"] = Man,
+        ["female"] = Woman,
+        ["ladies"] = Woman,
+        ["lady"] = Woman,
+        ["women"] = Woman,
+        ["boy"] = Child,
+        ["boys"] = Child,
+        ["children"] = Child,
+        ["girl"] = Child,
+        ["girls"] = Child,
+        ["kid"] = Child,
+        ["kids"] = Child,
+        ["gray"] = ClothingColour.Grey.Wire()
     };
 
     /// <summary>Words that say nothing of what was seen, or that it was anybody at all.</summary>
@@ -86,7 +101,8 @@ internal static class AskedWords
 
     private static string NameAsKept(string word) => Others.GetValueOrDefault(word, word.ToLowerInvariant());
 
-    private static bool SaysClothes(string[] words) => words.Any(Colours.Contains) || words.Any(Garments.Contains);
+    private static bool SaysClothes(string[] words) =>
+        words.Any(word => Colours.Contains(word) || Garments.Contains(word) || GarmentWords.Has(word));
 
     private static IReadOnlyList<string> Write(IEnumerable<string[]> entries) =>
         [.. entries.Where(words => words.Length > 0).Select(words => string.Join(' ', words)).Distinct()];

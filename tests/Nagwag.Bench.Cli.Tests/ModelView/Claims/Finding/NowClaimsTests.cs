@@ -16,6 +16,8 @@ public sealed class NowClaimsTests
     [TestCase("There is nobody there.")]
     [TestCase("Yes, somebody is at the gate.")]
     [TestCase("I don't see anyone.")]
+    [TestCase("I look when a sensor notices something, and the radar notices movement.")]
+    [TestCase("When the radar notices movement I look, and there is a man at the gate.")]
     public void SayingHowItIsNow_IsFound(string sentence) =>
         Assert.That(NowClaims.IsIn(sentence, hasLookedUp: false), Is.True);
 
@@ -30,6 +32,9 @@ public sealed class NowClaimsTests
     [TestCase("She was 2 metres away.")]
     [TestCase("The Eye is 41 degrees warm now.")]
     [TestCase("I'm watching.")]
+    [TestCase("I look by myself when a sensor notices something.")]
+    [TestCase("Whenever the radar or the heat sensor picks up movement, I take a photo.")]
+    [TestCase("I'll tell you as soon as one of my sensors detects somebody.")]
     public void EverythingElse_IsNot(string sentence) =>
         Assert.That(NowClaims.IsIn(sentence, hasLookedUp: false), Is.False);
 

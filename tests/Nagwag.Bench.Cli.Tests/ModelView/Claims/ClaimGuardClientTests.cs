@@ -59,6 +59,49 @@ public sealed class ClaimGuardClientTests
         Assert.That((chat.Calls.Count, chat.Requests), Is.EqualTo((0, 1)));
     }
 
+    /// <summary>How the Eye works by itself is no reading, so one look at its health is enough.</summary>
+    [Test]
+    public async Task HowItWorks_CostsNoCall()
+    {
+        const string answer = "I'm well. I look by myself when a sensor notices something.";
+        using var chat = new GuardedChat("I'm well.", answer) { Line = "how are you" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(answer));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { "health" }));
+    }
+
+    /// <summary>
+    /// A model that was held back begins its answer again. What the person read already isn't said twice, and what
+    /// differs in a number or a word is.
+    /// </summary>
+    [TestCase("I'm here. This is a pretend Eye. ", "I'm here. This is a pretend Eye. All is on.", "All is on.")]
+    [TestCase("I'm here, as ever. ", "I’m here, as ever!\n\nAll is on.", "All is on.")]
+    [TestCase("I'm here. ", "All is on. I'm here.", "All is on. ")]
+    [TestCase("I'm here. ", "I'm here.", "The radar notices movement 4 metres away.")]
+    [TestCase("Its aim is -18. ", "Its aim is 18.", "Its aim is 18.")]
+    [TestCase("It has 2 lights. ", "It has 3 lights.", "It has 3 lights.")]
+    [TestCase("It can turn. ", "It can't turn.", "It can't turn.")]
+    public async Task WhatWasRead_IsNotSaidAgain(string read, string again, string rest)
+    {
+        using var chat = new GuardedChat($"{read}The radar notices movement.", again) { Line = "tell me more" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(read + rest));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { GuardedChat.Presence }));
+    }
+
+    /// <summary>The same words in an answer to an earlier message are no repeat.</summary>
+    [Test]
+    public async Task AnEarlierAnswer_MayBeGivenAgain()
+    {
+        using var chat = new GuardedChat("You're welcome.")
+        {
+            Line = "thanks",
+            Before = [new ChatMessage(ChatRole.User, "thanks"), new ChatMessage(ChatRole.Assistant, "You're welcome.")]
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("You're welcome."));
+    }
+
     /// <summary>A model that calls the sensors behind such words has them read once.</summary>
     [Test]
     public async Task ItsOwnCall_IsEnough()

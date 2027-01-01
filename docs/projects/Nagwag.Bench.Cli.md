@@ -228,7 +228,12 @@ A question such as "anybody there now?", "how are you?", "what happened today?" 
 blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in
 a long chat answers from what was said before, and doesn't look again. The guard knows plain English by its words, in
 the folder `ModelView/Claims/Finding/`. So a question or a sentence it doesn't know may pass, as one in Afrikaans does,
-and a question about how the radar works may cost a read.
+and a question about how the radar works may cost a read. "I look when a sensor notices something" is how the Eye works
+and no reading, so that goes on.
+
+Words can have gone on before a sentence is held back, and an AI often begins its answer again once the tool has
+answered. `ReadWords` knows what you read since your message, and a sentence with the same words in the same order is
+left out the second time. One that says the same in other words isn't known as a repeat.
 
 The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
 that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
@@ -823,13 +828,14 @@ known", and a search for events without people counts that event apart. Somebody
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
 with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
-match. When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells
-you who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick`
-takes twelve: the first of each half minute of an event, then the last of each, then those between, the newest half
-minutes first. What it leaves out is counted and the program tells you how many, and so are the photos never read in
-full and those that were lost, since neither can be found by words. One photo opens as any other does, with its marks.
-Several open together on one page in your browser, oldest first, each under its own day and time. `PhotoPage` writes that
-page with the pictures inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and
+match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. When nobody
+fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you who it did
+find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes twelve:
+the first of each half minute of an event, then the last of each, then those between, the newest half minutes first.
+What it leaves out is counted and the program tells you how many, and so are the photos never read in full and
+those that were lost, since neither can be found by words. One photo opens as any other does, with its marks. Several
+open together on one page in your browser, oldest first, each under its own day and time. `PhotoPage` writes that page
+with the pictures inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and
 goes with the chat. The agent hears the list in words, never a picture. It is a match by what was read of the clothes
 and the rest, so photos of different events may show different people.
 

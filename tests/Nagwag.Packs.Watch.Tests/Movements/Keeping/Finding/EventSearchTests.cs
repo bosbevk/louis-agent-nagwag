@@ -97,6 +97,23 @@ public sealed class EventSearchTests
         Assert.That((search.Fits(fits), search.Fits(other)), Is.EqualTo((true, false)));
     }
 
+    /// <summary>A garment goes by any of its everyday names; the colour and who wore it still have to fit.</summary>
+    [TestCase("woman in the blue top", "woman 1 woman blue shirt shoes", "woman 1 woman red shirt")]
+    [TestCase("woman,top", "woman 1 woman blue shirt", "man 1 man blue shirt")]
+    [TestCase("blue T-shirt", "man 1 man blue shirt", "man 1 man blue jacket")]
+    [TestCase("blue tshirt", "a lady in a blue blouse", "a lady in a blue dress")]
+    [TestCase("blue shirt", "a boy in a blue t-shirt", "a boy with a blue bag")]
+    [TestCase("guy with a black jersey", "man 1 man black hoodie", "man 1 man black shirt")]
+    [TestCase("red coat", "woman 1 woman red jacket", "woman 1 woman red dress")]
+    [TestCase("jeans", "a man in dark trousers", "a man in a dark jacket")]
+    [TestCase("black pants", "a man in black jeans", "a man in blue jeans")]
+    public void AGarment_IsFoundByAnyOfItsNames(string words, string fits, string other)
+    {
+        EventSearch.TryParse(("", "", ""), words.Split(','), PeopleWanted.Any, Now, out var search);
+
+        Assert.That((search.Fits(fits), search.Fits(other)), Is.EqualTo((true, false)));
+    }
+
     /// <summary>Asked for more loosely it is the clothes, then the colour; a colour has nothing looser.</summary>
     [TestCase("man blue shirt", "blue shirt|blue")]
     [TestCase("blue shirt", "blue")]
@@ -115,7 +132,7 @@ public sealed class EventSearchTests
     [TestCase("shirt of dark blue", true)]
     [TestCase("a hooded_top", true)]
     [TestCase("a blue van", false)]
-    [TestCase("blueish shirts", false)]
+    [TestCase("blueish stop, shirtless", false)]
     public void AnyEntry_WithAllItsWholeWords_Fits(string text, bool fits)
     {
         EventSearch.TryParse(("", "", ""), ["blue shirt", "top", " "], PeopleWanted.Any, Now, out var search);

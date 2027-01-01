@@ -55,6 +55,8 @@ internal sealed partial class OwedWords(Func<string> tellLastSeen)
         // All it said may have been that somebody is there, which was taken out.
         if (turn.KnowsSensorsAlone && string.IsNullOrWhiteSpace(said)) yield return SensorWords.Tell(turn.SensorAnswer);
 
+        // What they read before the call needn't be said again.
+        said = $"{turn.Said}\n{said}";
         if (IsPretend(turn.AnswerOf(nameof(HealthTools.ReadEyeHealth))) &&
             !said.Contains("pretend", StringComparison.OrdinalIgnoreCase))
             yield return MessageText.Format(BenchUserText.PretendEye);

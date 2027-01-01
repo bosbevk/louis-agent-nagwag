@@ -992,11 +992,14 @@ there only where the watchman may be woken, and the woken AI has none of it.
 
 For what happened earlier there is the set `events`, with `FindEvents` and `ReadEvent`. The first finds kept events by day,
 time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when any one
-of them is in it with all of its words, about one person, thing or line. The near words, such as "blue jacket" beside
-"blue shirt", come from the AI. `AskedTime` reads the day and the times as a person says them, "today", "last night" or "thursday", and a date
-in the usual ways, and `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once
-more, more loosely: the clothes whoever wore them, and then their colour alone. The answer then says that nobody fits
-all of it, and who was found. Each answer has the time now, since a model may guess the day. The second reads one event, or the simple drawing of its scene. Both only read. The host's
+of them is in it with all of its words, about one person, thing or line. The everyday names of one garment find
+each other through `GarmentWords`: a shirt, T-shirt, top or blouse; a jacket, coat, hoodie, jersey, jumper or sweater;
+and trousers, pants or jeans. Other near words, such as "blue jacket" beside "blue shirt", come from the AI. `AskedTime`
+reads the day and the times as a person says them, "today", "last night" or "thursday", and a date in the usual ways,
+and `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once more, more
+loosely: the clothes whoever wore them, and then their colour alone. The answer then says that nobody fits all of it,
+and who was found. Each answer has the time now, since a model may guess the day. The second reads one event, or the
+simple drawing of its scene. Both only read. The host's
 `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
 in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
 means nobody was there. It counts the events it couldn't read, and those of which it isn't known whether somebody was
@@ -2196,7 +2199,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |
-| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
+| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch` and `FoundPhotos`; and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |

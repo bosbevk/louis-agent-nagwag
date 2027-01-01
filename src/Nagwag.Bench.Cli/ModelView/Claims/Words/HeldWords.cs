@@ -45,10 +45,13 @@ internal sealed partial class HeldWords(Func<string, ClaimKind?> findClaim, Func
     public static IEnumerable<AIContent> ToContent(string words) =>
         words.Length == 0 ? [] : [new TextContent(words)];
 
+    /// <summary>These words by sentence, each with the blanks behind it.</summary>
+    public static IEnumerable<string> Split(string words) => SentenceEnd.Split(words);
+
     private string PassOn(string words)
     {
         var passed = "";
-        foreach (var sentence in SentenceEnd.Split(words))
+        foreach (var sentence in Split(words))
         {
             Claim ??= findClaim(sentence);
             if (Claim is not null) break;

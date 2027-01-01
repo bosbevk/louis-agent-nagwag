@@ -53,13 +53,18 @@ internal sealed class ChatTurn
         // A yes to a call is a message of the person's too, and has no words.
         var line = sent.Index().LastOrDefault(one => one.Item.Role == ChatRole.User && one.Item.Text.Length > 0);
         _asked = AskedLine.In(line.Item?.Text ?? "");
-        var turn = sent.Skip(line.Item is null ? 0 : line.Index + 1).SelectMany(message => message.Contents).ToList();
+        List<ChatMessage> since = [.. sent.Skip(line.Item is null ? 0 : line.Index + 1)];
+        Said = string.Join('\n', since.Where(one => one.Role == ChatRole.Assistant).Select(one => one.Text));
+        var turn = since.SelectMany(message => message.Contents).ToList();
         var names = turn.OfType<FunctionCallContent>().ToLookup(call => call.CallId, call => call.Name);
         _answers = turn.OfType<FunctionResultContent>().ToLookup(answer => names[answer.CallId].FirstOrDefault(""));
     }
 
     /// <summary>Whether it is the person's own chat. The watch's turns and the readers lack its tools.</summary>
     public bool IsChat => _offered.Contains(nameof(PhotoTools.ShowPhoto));
+
+    /// <summary>The words the person read in this turn already, before a tool was called.</summary>
+    public string Said { get; }
 
     /// <summary>What this sentence claims that no tool told in this turn; none when it may go on.</summary>
     public ClaimKind? FindClaim(string sentence)
