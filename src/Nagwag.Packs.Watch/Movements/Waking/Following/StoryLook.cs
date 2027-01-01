@@ -5,7 +5,6 @@ using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
-using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -304,15 +303,11 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         };
     }
 
-    /// <summary>
-    /// The scene as it stands after this look, in every form whichever the Manager agent gets, to look up later.
-    /// </summary>
+    /// <summary>The scene as it stands after this look, to be kept with its photo.</summary>
     private PhotoScene DrawScene(EyePhoto photo, RoomLook look)
     {
         var taken = Room.TakeScene(look.Untold, clock.GetUtcNow(), limits.Scene.Background);
-        var sheet = new SceneFit(TellTime, SceneLimits.Default).Fit(taken.Scene);
-        return new PhotoScene(photo.CaptureSequence, look.At, look.IsMaybe, SceneJson.Write(sheet),
-            SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
+        return KeptScene.Write(photo, look, taken.Scene, TellTime);
     }
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);
