@@ -119,7 +119,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             foreach (var (member, warning) in _warned.TakeNew(reading, at, here, limits.AtOnce))
                 _untold.Note(member, at, warning.Kind, warning.Words, mustBeTold: true);
             Crowd.End(at, _members.Exists(one => one.IsSomebodyHere), isQuiet);
-            TakeOthers(kept, at, sentOthers.Select(other => other.Number).ToHashSet());
+            TakeOthers(Ways.Cars.TakeOutParked(kept), at, sentOthers.Select(other => other.Number).ToHashSet());
             OfNobody.Take(kept, counted, at, wereThere);
             Forget();
             MissesSomebody = Missed.Count > 0 || Crowd.IsInDoubt;

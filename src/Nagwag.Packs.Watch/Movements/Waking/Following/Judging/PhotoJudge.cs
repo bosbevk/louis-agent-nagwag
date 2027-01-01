@@ -81,6 +81,11 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>Has the finder look at a still beside all else, unless it is still busy with another one.</summary>
     public void NoteStill(EyePhoto still, CancellationToken stop) => book.LookBeside(still, stop);
 
+    /// <summary>
+    /// Whether the newest photo has a car where the last look had none. Of one place it says so once.
+    /// </summary>
+    public bool OwesACarALook() => book.Vehicle.TryAsk(Vehicles.ShowsNew);
+
     /// <summary>All that is known by now of what the finder made of this photo; none while it still looks.</summary>
     public StillFinds? FindDone(EyePhoto photo) => book.FindDone(photo);
 

@@ -31,6 +31,7 @@ public sealed class ParkedThereTests
     [TestCase("A light-colored sedan, the light sedan, is now parked in the middle of the garage.", "")]
     [TestCase("A dark sedan was seen move from the middle to the right side of the garage.", "")]
     [TestCase("The man waits, and the white car has moved to the right.", "The man waits.")]
+    [TestCase("The car remains parked near the gate.", "")]
     [TestCase("The yard is empty.", "")]
     [TestCase("I see an empty yard.", "")]
     public void WhatOnlyStandsThere_Goes(string words, string told) =>

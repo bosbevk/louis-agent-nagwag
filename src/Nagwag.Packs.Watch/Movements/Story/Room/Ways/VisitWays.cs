@@ -26,6 +26,9 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
     /// <summary>How long after a walk the same way is news again.</summary>
     private static readonly TimeSpan SameAgainAfter = TimeSpan.FromSeconds(10);
 
+    /// <summary>The cars that drive, those no look showed too.</summary>
+    public PassingCars Cars { get; } = new(members);
+
     private readonly Dictionary<RoomMember, IReadOnlyList<SeenPoint>> _points = [];
 
     /// <summary>Where the way began that each was last found in, by which it is known again.</summary>
@@ -50,11 +53,20 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
         lock (gate)
         {
             Forget();
+            Cars.Take(ways);
             var hasNews = false;
             foreach (var here in members.Where(one => one.Presence is Presence.Here)) here.WayOff = "";
             foreach (var way in ways)
             {
-                if (FindMember(way, ways) is not { } member) continue;
+                if (FindMember(way, ways) is not { } member)
+                {
+                    // One that no look showed has to be told by its boxes, for the next look may be too late for it.
+                    if (Cars.Find(way) is { } car && way.Legs.Last(leg => !leg.IsStill) is var drive &&
+                        drive.To.At >= from)
+                        hasNews |= Tell(car, drive, way.Points);
+                    continue;
+                }
+
 
                 // With no walk the scene gets none either, since it would work one out of a box that only shivers.
                 _points.Remove(member);
