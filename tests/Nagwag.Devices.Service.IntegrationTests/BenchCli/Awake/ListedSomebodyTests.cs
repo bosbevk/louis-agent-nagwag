@@ -136,8 +136,9 @@ public class ListedSomebodyTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Any(line => line.Contains("break-in tool: knife")), "The warning",
-                () => string.Join(" | ", woken.Lines));
+            const string told = "They have what looks like a weapon or a break-in tool: a knife.";
+            await UntilAsync(() => woken.Lines.Any(line => line.EndsWith($"  {told}", StringComparison.Ordinal)),
+                "The warning", () => string.Join(" | ", woken.Lines));
 
             Assert.That(model.Requests.All[1].Parts["tools"], Is.Empty, "the close-up goes to the reader");
         });
