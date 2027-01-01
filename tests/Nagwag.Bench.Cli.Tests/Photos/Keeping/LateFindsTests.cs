@@ -229,6 +229,33 @@ public sealed class LateFindsTests : IDisposable
         };
     }
 
+    /// <summary>
+    /// An open camera gives a photo that is asked for and one of its own as the same picture. It is kept once, with
+    /// what was found and read of either.
+    /// </summary>
+    [Test]
+    public async Task OnePictureThatCameTwice_IsKeptOnce_WithWhatIsKnownOfBoth([Values] bool isAskedFor)
+    {
+        await using (var kept = Open())
+        {
+            var (first, again) = (Photo(1), Photo(1) with { CaptureSequence = 3 });
+            await kept.KeepAsync(Event(Began), first);
+            await kept.KeepAsync(Event(Began), Photo(2));
+            Assert.That(await kept.KeepAsync(Event(Began) with { IsAskedFor = isAskedFor }, again), Is.Null);
+            kept.NoteFound(first, Somebody);
+            kept.NoteRead(new WatchPhotoRead(again, WatchPhotoStage.Story, null, "a man", 1));
+            kept.NoteTold(new ToldLine(Began.AddSeconds(4), "I see a man.", "I see a man.", again));
+        }
+
+        var index = Read("20-15-03");
+        Assert.That(index.Photos.Select(photo => photo.TakenAt),
+            Is.EqualTo(new[] { Began.AddSeconds(1), Began.AddSeconds(2) }));
+        Assert.That((index.Photos[0].Found!.Count, index.Photos[0].Readings.Count, index.Photos[0].AskedFor),
+            Is.EqualTo((1, 1, isAskedFor)));
+        Assert.That(index.Told!.Single().Photo, Is.EqualTo(1));
+        Assert.That(Directory.GetFiles(Path.Combine(FolderOf("20-15-03"), "photos")), Has.Length.EqualTo(2));
+    }
+
     private static PhotoScene Scene(long number, string words) => new(number, Began.AddSeconds(number),
         IsMaybe: false, "{}", words, $"model {words}", $"person {words}");
 

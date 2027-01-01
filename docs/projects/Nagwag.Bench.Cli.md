@@ -867,6 +867,10 @@ or whose reading failed. An empty list means that it looked and found nothing, a
 Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
 also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
 
+The same picture may come in twice. An open camera answers an ask for a photo with one of the pictures that also wait in
+its queue of every half second, and the burst that begins after that ask reads them too. Within one event a picture with
+the same time is therefore kept once, and what is found, read or told of either copy stands beside it.
+
 The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo it got,
 in such a set or alone, says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when
 its answer contradicts itself. A photo it got more than once keeps the most that was seen. When the reading failed or the

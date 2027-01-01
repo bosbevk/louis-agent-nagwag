@@ -76,12 +76,15 @@ internal sealed class EventFolder
     }
 
     /// <summary>
-    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left.
+    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left, and one
+    /// that came before is kept once.
     /// </summary>
     /// <param name="photo">The photo.</param>
     /// <param name="during">The event as it is known by now, and whether the person asked for this photo.</param>
     public int Add(EyePhoto photo, PhotoEvent during)
     {
+        if (TryJoin(photo, during) is { } same) return same;
+
         var number = _index.Photos.Count + 1;
         var file = _paths.Photo(number);
         var kept = new KeptPhoto(System.IO.Path.GetFileName(file), photo.TakenAt ?? _clock.GetUtcNow(),
@@ -106,6 +109,28 @@ internal sealed class EventFolder
         // The story comes after the photo, so on a full disk it takes no photo's room.
         if (!_isStoryWhole || _index.NoticedBy != before.NoticedBy) WriteStory();
         return number;
+    }
+
+    /// <summary>
+    /// The number of the same picture that is here already, which then stands for this one too; none when it is new.
+    /// </summary>
+    private int? TryJoin(EyePhoto photo, PhotoEvent during)
+    {
+        // An open camera answers an ask with a picture that is among its own of every half second too, and no two
+        // pictures of one camera have the same time.
+        var place = photo.TakenAt is { } at ? _index.Photos.ToList().FindLastIndex(one => one.TakenAt == at) : -1;
+        if (place < 0) return null;
+
+        _places[photo.CaptureSequence] = place;
+        var here = _index.Photos[place];
+        if (during.IsAskedFor && !here.AskedFor)
+        {
+            KeptPhoto[] photos = [.. _index.Photos];
+            photos[place] = here with { AskedFor = true };
+            Write(_index with { Photos = photos });
+        }
+
+        return place + 1;
     }
 
     /// <summary>Makes this photo's file, which has its own name only once it is whole.</summary>
