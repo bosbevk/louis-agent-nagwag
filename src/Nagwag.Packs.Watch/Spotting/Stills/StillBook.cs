@@ -11,9 +11,12 @@ namespace Nagwag.Packs.Watch.Spotting.Stills;
 /// </summary>
 /// <param name="spotter">What looks. It is somebody else's to let go.</param>
 /// <param name="tracker">Follows people and animals from still to still.</param>
+/// <param name="clock">The steady clock that looks are timed by; the computer's own when left out.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
-internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
+internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     /// <summary>Held for each change of what is kept, and while the tracker follows, one at a time.</summary>
     private readonly Lock _gate = new();
 
@@ -176,9 +179,12 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         try
         {
             stop.ThrowIfCancellationRequested();
+            var began = _clock.GetTimestamp();
             var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt)
-            { GivesWay = way };
-            var finds = Note(await AskAsync(asked, stop), photo, visit);
+            { GivesWay = way, Begins = () => began = _clock.GetTimestamp() };
+            var answer = await AskAsync(asked, stop);
+            var time = new LookTime(began, _clock.GetElapsedTime(began));
+            var finds = Note(answer, photo, visit) with { Time = time };
             Looked?.Invoke();
             return finds;
         }

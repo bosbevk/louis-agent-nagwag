@@ -57,6 +57,22 @@ internal sealed class BurstLog(ILogger log)
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FinderRest, holes));
     }
 
+    /// <summary>
+    /// Writes how long one photo waited for the person finder and how long its look took, to a hundredth of a second,
+    /// and how often a look at it was stopped and done again.
+    /// </summary>
+    public void WriteLook(RowLook look)
+    {
+        var photoAt = look.Photo.TakenAt is { } at ? UtcLogTime.Write(at)
+            : MessageText.Template(AwakeLogMessage.NoTime);
+        var outcome = look.WasLookedAt ? AwakeLogMessage.LookedAt : AwakeLogMessage.NotLookedAt;
+        var holes = new RowLookHoles(photoAt, Tell(look.Waited), Tell(look.Took), MessageText.Template(outcome),
+            look.Stopped);
+        AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.RowLook, holes));
+
+        static string Tell(TimeSpan time) => time.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>How many seconds after the last photo none waited any more, to a tenth.</summary>
     private static string TellEmptyAfter(FinderCount finder) => finder.EmptyAfter is { } after
         ? after.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)

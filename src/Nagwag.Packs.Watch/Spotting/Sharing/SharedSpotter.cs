@@ -27,6 +27,7 @@ internal sealed class SharedSpotter(ISpotter inner) : ISpotter
         await WaitForTurnAsync(isWaitedFor: photo.GivesWay is null, cancellationToken);
         try
         {
+            photo.Begins?.Invoke();
             return await inner.LookAsync(photo.GivesWay is { } way ? GivingWay(photo, way) : photo, cancellationToken);
         }
         finally

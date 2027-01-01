@@ -38,6 +38,9 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// <summary>The file that has this photo by now; none where nobody keeps it.</summary>
     public Func<EyePhoto, string?>? FindFile { get; set; }
 
+    /// <summary>Hears how each photo fared, once its last look is over. It never waits.</summary>
+    public Action<RowLook>? Ended { get; init; }
+
     /// <summary>Takes in a photo that has just come, and never waits. Each comes here once.</summary>
     /// <param name="photo">The photo.</param>
     /// <param name="isNews">Whether what is found on it says who is there in the visit that goes on.</param>
@@ -47,7 +50,7 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
         WaitingPhoto? letGo;
         lock (_gate)
         {
-            _waiting.Add(new WaitingPhoto(photo, visit, _count));
+            _waiting.Add(new WaitingPhoto(photo, visit, _count, clock.GetTimestamp()));
             _count.NoteCame(_waiting.Count);
             letGo = SaveMemory();
             if (!_isWorking)
@@ -98,9 +101,11 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     {
         while (TakeNewest() is { } next)
         {
-            var answer = await LookAsync(next).ConfigureAwait(false);
+            var finds = await LookAsync(next).ConfigureAwait(false);
+            var answer = finds?.Answer;
             if (!MayStillBeLookedAt(answer, next))
             {
+                if (finds?.Time is { } time) Tell(next, time, answer is Spotted);
                 End(next, answer is Spotted);
                 continue;
             }
@@ -115,17 +120,34 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// What the finder says of this photo; nothing when its file is gone. A fault costs this photo a try and the others
     /// nothing.
     /// </summary>
-    private async Task<SpotterAnswer?> LookAsync(WaitingPhoto one)
+    private async Task<StillFinds?> LookAsync(WaitingPhoto one)
     {
         try
         {
             if (await one.ReadAsync().ConfigureAwait(false) is not { } photo) return null;
 
-            return (await book.LookForTheRowAsync(photo, one.Visit).ConfigureAwait(false)).Answer;
+            return await book.LookForTheRowAsync(photo, one.Visit).ConfigureAwait(false);
         }
         catch (Exception fault)
         {
-            return new NotSpotted(one.Photo.CaptureSequence, one.Photo.TakenAt, SpotterFailure.Failed, fault);
+            var failed = new NotSpotted(one.Photo.CaptureSequence, one.Photo.TakenAt, SpotterFailure.Failed, fault);
+            return new StillFinds(failed, null);
+        }
+    }
+
+    /// <summary>Tells how this photo fared. One whose look somebody else began sooner hasn't waited.</summary>
+    private void Tell(WaitingPhoto one, LookTime time, bool wasLookedAt)
+    {
+        var waited = clock.GetElapsedTime(one.CameAt, time.BeganAt);
+        var look = new RowLook(one.Photo, waited > TimeSpan.Zero ? waited : TimeSpan.Zero, time.Took,
+            one.TimesTooSlow, wasLookedAt);
+        try
+        {
+            Ended?.Invoke(look);
+        }
+        catch (Exception)
+        {
+            // The photo was looked at all the same, and the row goes on.
         }
     }
 

@@ -30,6 +30,8 @@ public sealed class EveryPhotoLookedAtTests
         Assert.That(rig.Ends.Single(), Does.Contain("Stills the detector didn't judge: 0,"));
         Assert.That(rig.Lines, Has.One.Contains("came in: 7, looked at by the person finder: 7, not looked at: 0.")
             .And.Matches(@"waited for it at once: \d+\. Seconds from the last photo until none waited: \d+\.\d\.$"));
+        Assert.That(rig.Lines, Has.Exactly(7).Matches(
+            @"finder and the photo of .+: waited \d+\.\d\d s, took \d+\.\d\d s, looked at\. Stopped and .+: \d+\.$"));
         // The look's photo has a count of its own in a test, which begins at 1 too.
         Assert.That(_finder.Asked.Order(), Is.EqualTo(new long[] { 1, 1, 2, 3, 4, 5, 6 }));
     }

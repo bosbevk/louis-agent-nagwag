@@ -74,7 +74,7 @@ public sealed class FoundSplitTests
     public void ACutPersonWhoGoes_CallsEachTime()
     {
         var front = Found.Person(0.28, 0.20, 0.40, 0.80, 0.9, run: 0);
-        var cut = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 3, cut: true);
+        var cut = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 2, cut: true);
 
         for (var photo = 0; photo < 2; photo++)
         {
@@ -90,7 +90,7 @@ public sealed class FoundSplitTests
     public void ACutPersonSeenTwice_CallsForNothing()
     {
         var whole = Found.Person(0.30, 0.20, 0.40, 0.80, 0.9, run: 0);
-        var cut = Found.Person(0.30, 0.20, 0.39, 0.80, 0.8, run: 3, cut: true);
+        var cut = Found.Person(0.30, 0.20, 0.39, 0.80, 0.8, run: 2, cut: true);
 
         Assert.That(_split.Split([whole, cut]).CallsForALook, Is.False);
     }
@@ -127,7 +127,7 @@ public sealed class FoundSplitTests
         var (boxes, calls) = _split.Split(
         [
             Found.Person(0.28, 0.20, 0.40, 0.80, 0.9, run: 0),
-            Found.Person(0.333, 0.25, 0.36, 0.75, 0.2, run: 3, cut: true)
+            Found.Person(0.333, 0.25, 0.36, 0.75, 0.2, run: 2, cut: true)
         ]);
 
         Assert.That(boxes, Has.Count.EqualTo(1));

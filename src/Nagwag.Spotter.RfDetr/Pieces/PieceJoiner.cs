@@ -45,7 +45,8 @@ internal sealed class PieceJoiner(JoinLimits limits)
     public bool HasLostACutPerson(IReadOnlyList<RawFind> boxes, IReadOnlyList<RawFind> kept) =>
         boxes.Any(find =>
             find.IsCut && find.Box.Kind == SpottedKind.Person &&
-            !kept.Contains(find) && !kept.Any(stays => IsOne(stays, find) || IsPartOf(stays, find)));
+            !kept.Contains(find) && !kept.Any(stays =>
+                IsOne(stays, find) || IsPartOf(stays, find) || IsTheOtherPartOf(stays, find)));
 
     /// <summary>How much of what two places cover together both of them cover, from 0 to 1.</summary>
     public static double ShareOfBoth(ViewArea one, ViewArea other)
@@ -66,7 +67,7 @@ internal sealed class PieceJoiner(JoinLimits limits)
         var stay = boxes.Where(find => !find.IsCut).ToList();
         foreach (var cut in boxes.Where(find => find.IsCut).OrderByDescending(find => find.Box.Score))
         {
-            if (!stay.Any(other => IsMostlySeenBy(other, cut)))
+            if (!stay.Any(other => IsMostlySeenBy(other, cut) || IsTheOtherPartOf(other, cut)))
                 stay.Add(cut);
         }
 
@@ -93,6 +94,27 @@ internal sealed class PieceJoiner(JoinLimits limits)
         return stays.Box.Kind == SpottedKind.Person && right > left &&
             ShareOfBoth(new ViewArea(left, whole.Top, right - left, whole.Height), cut.Box.Area) + Hair >=
             limits.SameInOneRun;
+    }
+
+    /// <summary>
+    /// Whether two pieces each cut off a part of the same one, who stands across the middle. What both pieces show is
+    /// then the same in either, asked as strictly as within one run.
+    /// </summary>
+    private bool IsTheOtherPartOf(RawFind one, RawFind other)
+    {
+        if (!one.IsCut || !other.IsCut || one.Run == other.Run || one.Box.Kind != other.Box.Kind) return false;
+
+        var (place, next) = (LookPieces.All[one.Run], LookPieces.All[other.Run]);
+        var left = Math.Max(place.Left, next.Left);
+        var right = Math.Min(place.Left + place.Width, next.Left + next.Width);
+        return Within(one.Box.Area) is { } part && Within(other.Box.Area) is { } rest &&
+            ShareOfBoth(part, rest) + Hair >= limits.SameInOneRun;
+
+        ViewArea? Within(ViewArea area)
+        {
+            var (from, to) = (Math.Max(area.Left, left), Math.Min(area.Left + area.Width, right));
+            return to > from ? new ViewArea(from, area.Top, to - from, area.Height) : null;
+        }
     }
 
     /// <summary>How much of the view a place covers.</summary>

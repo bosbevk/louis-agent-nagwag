@@ -36,6 +36,9 @@ public sealed record PhotoToSpot
     /// </summary>
     public CancellationToken? GivesWay { get; init; }
 
+    /// <summary>Hears that its look begins, once it waits behind nobody else's. It never waits.</summary>
+    internal Action? Begins { get; init; }
+
     /// <summary>How much of the photo to go through: all of it.</summary>
     public SpotterCare Care { get; }
 }

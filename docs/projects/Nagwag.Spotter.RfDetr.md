@@ -95,9 +95,9 @@ whole program, so when two models fail in the same moment, one may tell the othe
 Before a run, `InputNumbers` turns pressed pixels into what the maker's model takes: each colour as a share of white,
 less the maker's mean for that colour, over the maker's spread.
 
-One look is four runs. `LookPieces` names the places: the whole view, and three pieces as high as it is and four tenths
-of its width, from 0, 0.3 and 0.6 of the way across. Somebody small is larger in a piece, and so easier to find. Each
-piece covers a tenth of the view with the next, so somebody small who stands on a seam is whole in one of them.
+One look is three runs. `LookPieces` names the places: the whole view, and two pieces as high as it is, each 0.55 of its
+width: the left one from 0 to 0.55 and the right one from 0.45 to 1. Somebody small is larger in a piece, and so easier to
+find. The pieces share a tenth of the view in the middle, so somebody small who stands there is whole in one of them.
 
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
 use 29 of them: a person, ten animals, a bicycle, car, motorcycle, bus and truck, and thirteen other things. The
@@ -124,12 +124,14 @@ What reaches only the lower threshold is not a box. All it does is say yes to "i
 place, kind and score go no further, so nobody can take it for a box.
 
 The same person is often found by two runs, and `PieceJoiner` makes them one. Every rule of it follows one more: where a
-find might be a person, doubt keeps it. It looks first at boxes that a piece's side cut in two, and drops one only when a
-box of another run that stays covers more than half of it, and for a person that box has to be a person's. Then two boxes
-of one kind from two runs are one when both cover half of what they cover together, and two from one run only at four
-fifths, since two people can stand behind each other. An animal in a person's place, at four fifths, is that person. The
-box that stays keeps its own place and score. A small box inside a large one stays, so a dog held by a person keeps its
-box. A faint find that a box already stands for asks for nothing.
+find might be a person, doubt keeps it. It looks first at boxes that a piece's side cut in two, and drops one only when
+a box of another run that stays covers more than half of it, and for a person that box has to be a person's. Then two
+boxes of one kind from two runs are one when both cover half of what they cover together, and two from one run only at
+four fifths, since two people can stand behind each other. Somebody who stands across the middle can be cut by both
+pieces at once. What the two show of the strip they share is then the same, and at four fifths they are one. An animal
+in a person's place, at four fifths, is that person. The box that stays keeps its own place and score. A small box
+inside a large one stays, so a dog held by a person keeps its box. A faint find that a box already stands for asks for
+nothing.
 
 A cut person who goes that way may still have been somebody else, half behind the one who stays. So the look asks for a
 closer one, unless the cut box is plainly the other person again: the same place, or just the part of them that the piece
@@ -146,7 +148,7 @@ spotter's `Forget`, and everything still there asks once more.
 
 `RfDetrSpotterMaker.MakeAsync` takes the folder and the limits. It loads the runtime from the folder's `runtime` folder,
 reads the model, compiles it and runs it once to see that it runs. Then the new spotter looks at an empty grey picture
-the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and all three pieces. What it
+the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and both pieces. What it
 finds there is thrown away and forgotten. That look gets 30 seconds, since a busy PC is slow. `hear` is told how long it
 took and, when it failed or ran out of its time, why. Then `MakeAsync` throws and you get no spotter. On a quiet PC the
 first photo is no slower than the next one even without it, so what it saves there is about 0.05 seconds. The runtime is
@@ -157,12 +159,12 @@ the places it needs out of the photo, runs the model on each, joins what they fo
 yes or no. It gives all of that or nothing: a run that fails throws, and a look that is called off says so between two
 runs, before anything is noted as still.
 
-Every look runs the whole view and all three pieces, which is what `AllPieces` says in the answer. There is no quicker
+Every look runs the whole view and both pieces, which is what `AllPieces` says in the answer. There is no quicker
 look.
 
 The answer says where it looked. In `Looked` each place that was run has the narrowest box it can be trusted to find: 16
-of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece four
-tenths of that. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
+of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece a
+forty-fourth. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
 
 Letting it go waits two seconds at most for a look that is running. A look that still hangs keeps the model, and nothing
 is freed under it. When it ends after all, the model is freed then, once.
@@ -307,11 +309,12 @@ reading the picture sees them.
 
 The chat uses it, but no photo of the Eye's has gone through it in a test here. You hear nothing of what it finds yet.
 
-It keeps up with a photo each half second, with little to spare. On a desktop with a six-core Ryzen 5 5600XT and 4
-threads, 40 photos of an Eye took 0.36 seconds in the middle and 0.45 at the slowest. While the computer was busy with a build the
-slowest took 1.2 seconds, and then photos wait their turn. The whole view and five pieces of a third took 0.56 seconds.
-On 232 photos those five found 53 people and these three 49. Six only the five found and two only the
-three, all at a score of 0.45 or less.
+How long a look with two pieces takes, and whom it misses, isn't measured yet. With three pieces of four tenths, which
+is one run more, it kept up with a photo each half second with little to spare. On a desktop with a six-core Ryzen 5
+5600XT and 4 threads, 40 photos of an Eye took 0.36 seconds in the middle and 0.45 at the slowest. While the computer
+was busy with a build the slowest took 1.2 seconds, and then photos wait their turn. The whole view and five pieces of a
+third took 0.56 seconds. On 232 photos those five found 53 people and the three 49. Six only the five found and two only
+the three, all at a score of 0.45 or less.
 
 Getting it ready took under 3 seconds. The program held about 525 MB once loaded and about 1 GB at its highest while looking.
 Over 3000 runs of the model on one input its own memory didn't grow.

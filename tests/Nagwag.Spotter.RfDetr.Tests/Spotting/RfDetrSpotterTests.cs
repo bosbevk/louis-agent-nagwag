@@ -39,15 +39,15 @@ public sealed class RfDetrSpotterTests
         Assert.That(_rig.Runs, Is.EqualTo(1));
     }
 
-    /// <summary>A look of all pieces runs the whole view and the three, and joins what they found.</summary>
+    /// <summary>A look of all pieces runs the whole view and the two, and joins what they found.</summary>
     [Test]
-    public async Task ALook_RunsFourTimes_AndAnswersWithBoxes()
+    public async Task ALook_RunsThreeTimes_AndAnswersWithBoxes()
     {
         _rig.Finds(OnePersonInTheMiddle());
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That(_rig.Runs, Is.EqualTo(4));
+        Assert.That(_rig.Runs, Is.EqualTo(3));
         Assert.That(spotted.Boxes, Is.Not.Empty);
     }
 
@@ -60,12 +60,12 @@ public sealed class RfDetrSpotterTests
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((4, 0, false)));
+        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((3, 0, false)));
         Assert.That(spotted.Vehicles, Is.Not.Empty);
     }
 
     /// <summary>
-    /// A chair found by all four runs is among the things, calls for no look, also outside the view, and costs no run.
+    /// A chair found by all three runs is among the things, calls for no look, also outside the view, and costs no run.
     /// </summary>
     [TestCase(0.5, true)]
     [TestCase(9.5, false)]
@@ -76,7 +76,7 @@ public sealed class RfDetrSpotterTests
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((4, 0, false)));
+        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((3, 0, false)));
         Assert.That(spotted.Vehicles, Is.Empty);
         Assert.That(spotted.Things.Any(one => one.Kind is ThingKind.Chair), Is.EqualTo(isInView));
     }
@@ -112,7 +112,7 @@ public sealed class RfDetrSpotterTests
             var spotted = await _rig.LookAsync();
 
             Assert.That(spotted.Looked.Select(one => one.Area), Is.EqualTo(LookPieces.All));
-            Assert.That(new[] { 0.0, 0.29, 0.39, 0.59, 0.69, 0.97 }.Select(left => WouldShow(left, 0.02)), Is.All.True);
+            Assert.That(new[] { 0, 0.29, 0.44, 0.49, 0.54, 0.97 }.Select(left => WouldShow(left, 0.023)), Is.All.True);
             Assert.That(WouldShow(0.5, 0.01), Is.False);
 
             bool WouldShow(double left, double width) => spotted.WouldShow(new ViewArea(left, 0.5, width, 0.1));
@@ -177,7 +177,7 @@ public sealed class RfDetrSpotterTests
         using var stop = new CancellationTokenSource();
         _rig.Calls.OnInfer = () =>
         {
-            if (_rig.Runs == 4)
+            if (_rig.Runs == 3)
                 stop.Cancel();
         };
 

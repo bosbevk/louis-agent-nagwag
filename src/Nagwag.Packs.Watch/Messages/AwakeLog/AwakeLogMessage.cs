@@ -80,6 +80,17 @@ public enum AwakeLogMessage
 
     [Description("some still wait")] StillWaiting,
 
+    [Description("The person finder and the photo of {PhotoAtUtc}: waited {Waited} s, took {Took} s, {Outcome}. " +
+                 "Stopped and done again: {Stopped}.")]
+    [Holes(typeof(RowLookHoles))]
+    RowLook,
+
+    [Description("a time the Eye didn't say")] NoTime,
+
+    [Description("looked at")] LookedAt,
+
+    [Description("not looked at")] NotLookedAt,
+
     [Description("The set of photos up to {PhotoAtUtc} went to the Looking agent as {Way}. {Outcome} in " +
                  "{Milliseconds} ms.")]
     [Holes(typeof(PhotoSetHoles))]

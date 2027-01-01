@@ -50,7 +50,7 @@ public sealed class RfDetrSpotterMakerTests
 
     /// <summary>
     /// The model is compiled with the threads asked for and run once to see that it runs. Then an empty picture goes
-    /// the whole way of a photo, the view and its three pieces.
+    /// the whole way of a photo, the view and its two pieces.
     /// </summary>
     [Test]
     public async Task MakingASpotter_LoadsTheRuntime_AndLooksAtAnEmptyPicture()
@@ -59,7 +59,7 @@ public sealed class RfDetrSpotterMakerTests
 
         Assert.That(_loader.Loaded, Has.Count.EqualTo(5));
         Assert.That(_calls.Compiled, Does.Contain("INFERENCE_NUM_THREADS=2"));
-        Assert.That(_calls.Log.Count(call => call == "Infer"), Is.EqualTo(1 + 4));
+        Assert.That(_calls.Log.Count(call => call == "Infer"), Is.EqualTo(1 + 3));
         Assert.That(_calls.RanOn, Has.Length.EqualTo(3 * 384 * 384));
         Assert.That(_heard.Single().Why, Is.Null);
     }

@@ -9,6 +9,9 @@ namespace Nagwag.Packs.Watch.Spotting.Stills;
 /// <param name="Tracks">What the tracker made of it; none for a still with no time of its own.</param>
 internal sealed record StillFinds(SpotterAnswer Answer, TrackedStill? Tracks)
 {
+    /// <summary>When the spotter was at it, and for how long; none when it never began.</summary>
+    public LookTime? Time { get; init; }
+
     /// <summary>Whether the spotter looked. When it didn't, no box says nothing of who is there.</summary>
     public bool HasLooked => Answer is Spotted;
 

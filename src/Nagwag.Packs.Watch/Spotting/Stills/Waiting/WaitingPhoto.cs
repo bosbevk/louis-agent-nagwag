@@ -6,7 +6,8 @@ namespace Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 /// <param name="photo">The photo.</param>
 /// <param name="visit">The visit it came in, whose news it may be.</param>
 /// <param name="count">Where it is counted.</param>
-internal sealed class WaitingPhoto(EyePhoto photo, int visit, FinderCount count)
+/// <param name="cameAt">When it came, on the steady clock.</param>
+internal sealed class WaitingPhoto(EyePhoto photo, int visit, FinderCount count, long cameAt)
 {
     private string? _file;
 
@@ -18,6 +19,9 @@ internal sealed class WaitingPhoto(EyePhoto photo, int visit, FinderCount count)
 
     /// <summary>Where it is counted.</summary>
     public FinderCount Count => count;
+
+    /// <summary>When it came, on the steady clock.</summary>
+    public long CameAt => cameAt;
 
     /// <summary>How often it was tried in vain.</summary>
     public int Tries { get; set; }

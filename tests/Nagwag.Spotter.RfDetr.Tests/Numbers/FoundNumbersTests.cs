@@ -17,9 +17,9 @@ public sealed class FoundNumbersTests
     public void ABoxInAPiece_LandsRightInTheWholePhoto()
     {
         var outputs = new Outputs().Box(7, 0.5, 0.5, 0.3, 0.4).Score(7, Person, 0.9);
-        var piece = LookPieces.All[3];
+        var piece = LookPieces.All[2];
 
-        var find = Read(outputs, place: 3).Single();
+        var find = Read(outputs, place: 2).Single();
 
         Assert.That(find.Box.Kind, Is.EqualTo(SpottedKind.Person));
         Assert.That(find.Box.Score, Is.EqualTo(0.9).Within(1e-6));
@@ -27,7 +27,7 @@ public sealed class FoundNumbersTests
         Assert.That(find.Box.Area.Width, Is.EqualTo(0.3 * piece.Width).Within(1e-6));
         Assert.That(find.Box.Area.Top, Is.EqualTo(0.3).Within(1e-6));
         Assert.That(find.Box.Area.Height, Is.EqualTo(0.4).Within(1e-6));
-        Assert.That((find.Run, find.IsCut, find.LeadsItsRow), Is.EqualTo((3, false, true)));
+        Assert.That((find.Run, find.IsCut, find.LeadsItsRow), Is.EqualTo((2, false, true)));
     }
 
     /// <summary>Only a person or an animal is found, and only from the lowest score up.</summary>
@@ -111,11 +111,9 @@ public sealed class FoundNumbersTests
     [TestCase(0, 0.1, false)]
     [TestCase(1, 0.1, false)]
     [TestCase(1, 0.9, true)]
+    [TestCase(1, 0.5, false)]
     [TestCase(2, 0.1, true)]
-    [TestCase(2, 0.9, true)]
-    [TestCase(2, 0.5, false)]
-    [TestCase(3, 0.1, true)]
-    [TestCase(3, 0.9, false)]
+    [TestCase(2, 0.9, false)]
     public void ABoxAtAPiecesSide_IsCutOnlyWhereThePieceCutsThePhoto(int place, double middle, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -128,7 +126,7 @@ public sealed class FoundNumbersTests
     /// </summary>
     [TestCase(2, 0.105, 0.01, true)]
     [TestCase(2, 0.105, 0, false)]
-    [TestCase(3, 0.95, 0, false)]
+    [TestCase(2, 0.95, 0, false)]
     public void HowNearASideCounts_IsSaidByTheCaller(int place, double middle, double cutEdge, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -188,7 +186,7 @@ public sealed class FoundNumbersTests
     [Test]
     public void ABoxOutsideItsPiece_ButInTheView_IsFound()
     {
-        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 2);
+        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 1);
 
         Assert.That((found.Finds.Count, found.HasOneOutside), Is.EqualTo((1, false)));
     }

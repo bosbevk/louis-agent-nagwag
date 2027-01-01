@@ -2226,6 +2226,10 @@ A spotter that is busy, hung or not there yet is asked again until it looks. A p
 others and is tried until it is looked at or the chat ends, so a busy computer makes it later and never missed. One that
 the spotter breaks on is tried three times, and then counts as not looked at, never as empty.
 
+Each photo of the row gets a line in the log once its last look is over: when it was taken, how many seconds it waited
+since it came in, how long that look took, and how many looks at it were stopped before and done again. The wait behind
+somebody else's look counts as waiting. Without the watch there is no such line.
+
 Nobody waits for a look of this row, so it may take four times as long as another, which `PhotoToSpot.GivesWay` says.
 Once the watch or your question wants a look meanwhile, it has the ordinary time and no more. At most 120 pictures wait
 in memory. Of older ones only the file's name is kept, and they are read from the disk again. Where photos aren't kept
@@ -2343,10 +2347,12 @@ that failed, says nothing about it. Past ten seconds it ends whatever was looked
 numbers of the ended ones are in `OutOfSight`, and that is all it means. It holds sixteen tracks at most, and people get a
 place before animals.
 
-`IsCertain` says whether the tracks stand for all the still could show. Its look covered the view, every box has a track and
-nothing faint asks for a look. Covering the view means that anybody at least 0.02 of it wide would likely have been found,
-wherever they stood. A look at every piece does that. A short look, at the whole view and one piece, doesn't, since somebody
-small in another part is too narrow for the whole view to show.
+`IsCertain` says whether the tracks stand for all the still could show. Its look covered the view, every box has a track
+and nothing faint asks for a look. Covering the view means that anybody at least 0.02 of it wide would likely have been
+found, wherever they stood. A look at every piece does that when its pieces are narrow enough. Those of RF-DETR, 0.55 of
+the view, are trusted from 0.023, so no still is certain with them, and nothing in the program goes by it yet. A short
+look, at the whole view and one piece, doesn't, since somebody small in another part is too narrow for the whole view to
+show.
 
 A watch runs on short looks, so each still also says `WholeViewCoveredWithin`: how far back you must go for the close looks
 to cover the view between them. It promises that for anybody that wide, wherever they are, some look no older than that
@@ -2552,7 +2558,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; `NewestSomebody`, the newest photo with somebody in it; `NewestVehicle`, the newest photo while a vehicle is in it; and `ShownPhotos`, the last photos with anything in them; and in `Waiting/`, `PhotosForTheFinder`, the row of photos the finder still has to look at, with its `WaitingPhoto` and its `FinderCount` |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one, with its `LookTime`; `NewestSomebody`, the newest photo with somebody in it; `NewestVehicle`, the newest photo while a vehicle is in it; and `ShownPhotos`, the last photos with anything in them; and in `Waiting/`, `PhotosForTheFinder`, the row of photos the finder still has to look at, with its `WaitingPhoto` and its `FinderCount` |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |

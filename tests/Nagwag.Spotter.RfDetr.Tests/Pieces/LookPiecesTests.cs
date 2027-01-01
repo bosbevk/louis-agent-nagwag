@@ -2,7 +2,7 @@ using Nagwag.Spotter.RfDetr.Pieces;
 
 namespace Nagwag.Spotter.RfDetr.Tests.Pieces;
 
-/// <summary>The three pieces leave no part of the photo out, and cut nobody small in two.</summary>
+/// <summary>The two pieces leave no part of the photo out, and cut nobody small in two.</summary>
 public sealed class LookPiecesTests
 {
     /// <summary>
@@ -26,10 +26,10 @@ public sealed class LookPiecesTests
 
     /// <summary>The whole view comes first, and each piece is as high as the photo and inside it.</summary>
     [Test]
-    public void ThePieces_AreThree_AfterTheWholeView()
+    public void ThePieces_AreTwo_AfterTheWholeView()
     {
         Assert.That(LookPieces.All.Select(piece => (piece.Left, piece.Width)),
-            Is.EqualTo(new[] { (0, 1), (0, 0.4), (0.3, 0.4), (0.6, 0.4) }));
+            Is.EqualTo(new[] { (0, 1), (0, 0.55), (0.45, 0.55) }));
         Assert.That(LookPieces.All.Select(piece => (piece.Top, piece.Height)), Is.All.EqualTo((0.0, 1.0)));
     }
 }

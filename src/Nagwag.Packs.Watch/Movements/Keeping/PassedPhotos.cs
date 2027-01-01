@@ -107,7 +107,7 @@ internal sealed class PassedPhotos
     {
         if (Finder is not null || spotter is null) return;
 
-        var book = new StillBook(spotter.Spotter, new LocalTracker(spotter.Limits.Tracks, _clock));
+        var book = new StillBook(spotter.Spotter, new LocalTracker(spotter.Limits.Tracks, _clock), _clock);
         Finder = new PhotosForTheFinder(book, _clock);
     }
 
