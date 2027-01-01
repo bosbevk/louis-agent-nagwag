@@ -2,6 +2,8 @@ using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting.Boxes;
@@ -16,6 +18,18 @@ public sealed record KeptSight(IReadOnlyList<SpottedBox> Boxes, StoryReading? St
 {
     /// <summary>The other things it found, such as a bag; none in an older event.</summary>
     public IReadOnlyList<SpottedThing> Things { get; init; } = [];
+
+    /// <summary>
+    /// A copy of this photo as it opens for the person, with its boxes and their words; none when there is nothing to
+    /// draw. It is for a person's eyes alone, and never goes to any AI.
+    /// </summary>
+    public byte[]? DrawOn(EyePhoto photo)
+    {
+        if (ToMarks() is not { } marks) return null;
+
+        var offered = new OfferedPhoto(photo, marks);
+        return PhotoMarker.Draw(offered);
+    }
 
     /// <summary>
     /// The marks for the person's screen, as on a photo of now; none when there is nothing to draw. Nobody has a

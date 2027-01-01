@@ -83,8 +83,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         _shelf = new EventShelf(_root, TimeSpan.FromDays(options.Days), options.Gigabytes * Gigabyte, clock);
         (_faults, _judged) = (new FaultLines(_root, () => FindLog()),
             new JudgedEvents(options.OnlyPeopleCarsAnimals, clock, () => FindLog()));
-        _open = new OpenEvent(_root, _shelf, models, clock);
         _copies = new EventCopies(_shelf, failure => _faults.Log(KeepingLogMessage.NotBeside, failure));
+        _open = new OpenEvent(_root, _shelf, _copies, models, clock);
         _working = Task.Run(WorkAsync);
         _cleaning = clock.CreateTimer(_ => _waiting.Writer.TryWrite(Clean), null, TimeSpan.Zero, CleanEvery);
         _judging = clock.CreateTimer(_ => _waiting.Writer.TryWrite(() => JudgeOver(isTheEnd: false)), null,
@@ -152,7 +152,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
                 reading = reading! with { StripFile = EventPaths.NameOfStrip(file.Number) };
             }
 
-            _open.Folder?.Note(still.CaptureSequence, reading, found);
+            _open.Note(still.CaptureSequence, reading, found);
         });
     }
 

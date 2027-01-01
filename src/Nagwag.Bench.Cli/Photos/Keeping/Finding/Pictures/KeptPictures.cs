@@ -125,12 +125,7 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     {
         if (EventPlace.Try(() => ReadFile(photo)) is not { } jpeg) return null;
 
-        var picture = new EyePhoto(jpeg, "")
-        {
-            TakenAt = photo.Kept.TakenAt,
-            Strip = photo.Kept.Strip?.ToReply(),
-            IsKept = true
-        };
+        var picture = photo.Kept.ToPhoto(jpeg);
         var at = EventWords.TellTime(photo.At);
         return new FoundPhoto(photo.Place.Name.Tell(), photo.Number, at, photo.Words, picture,
             KeptSights.Of(photo.Kept));

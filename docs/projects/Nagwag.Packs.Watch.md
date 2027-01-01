@@ -1071,7 +1071,8 @@ The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen
 that fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
 `IKeptPictures`. One opens as a told photo does, and several go to the screen together through `TryShowSeveralAsync`,
 each with the copy that has its marks. Those are the finder's own boxes of that photo, which the host hands over in a
-`KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. The AI gets the
+`KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. Its `DrawOn` gives
+the host that very picture to keep beside the photo, for the person's eyes alone. The AI gets the
 list inside the frame for outside words: each photo's time, event and words, and how many more there are. It gets no
 picture. The same photos open once for one message of the person's. The woken AI has none of the three tools.
 

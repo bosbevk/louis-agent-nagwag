@@ -420,8 +420,10 @@ Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you
 Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`. Only your Windows account
 can open it, beside Windows itself and the computer's administrators. Start with `story.txt`. It says what happened, in
 the words you saw in the chat, with the times. When the chat said nothing, it says which sensor noticed something. The
-photos as they were taken are in `photos`, `photo-1.jpg` and on. In `strips` are the film strips the watchman's AI looked
-at, a few photos on one picture. With less than 1 GB free on your disk no strip is kept, so the photos have that room.
+photos as they were taken are in `photos`, `photo-1.jpg` and on. In `with-boxes` are only those with somebody or something
+on them, under the same name, with the boxes and words you see when you ask for such a photo. They come a moment after
+the photo. In `strips` are the film strips the watchman's AI looked at, a few photos on one picture. With less than 1 GB
+free on your disk no copy with boxes and no strip is kept, so the photos have that room.
 
 The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
 which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in

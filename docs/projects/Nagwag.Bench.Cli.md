@@ -892,6 +892,15 @@ takes a place in the queue of photos. The photos go first: with less than 1 GB f
 with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
 `KeptPhotos:Gigabytes`, and it goes with its event.
 
+`EventCopies` also draws the copies in `with-boxes`, each under its photo's own name. Only a photo with an answer that
+has something to draw gets one, so none with nobody on it, with a car too faint for a box, or that nobody looked at yet.
+It is the same picture that opens when you ask for that kept photo, since `KeptSight` draws both, so nobody is called
+"man 1" on it. It is drawn once its find is written, also when that comes long after the photo, and once more when a
+reading brings the clothes. While one waits, what becomes known later takes its place, and strips go first. A copy is for
+your eyes alone: no AI gets one, and the search, "all pics" and `story.txt` know only the plain photos. The same 1 GB
+stays free for the photos. At the end of the program three seconds are left for what waits, and a copy that isn't drawn
+by then isn't drawn later. The photo still opens with its boxes. An event of before gets none.
+
 The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
 faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
 box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
@@ -1658,7 +1667,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
 | `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
 | `Photos/Keeping/Writing/OpenEvent.cs` | The event that goes on: when it needs a folder, and what is written into an earlier one |
-| `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips |
+| `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips and the copies with boxes |
 | `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
 | `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `EndedEvents.cs`, `JudgedEvents.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, `VehicleWays`, which tells a car that drives from a parked one, `EndedEvents`, which events are over, and `JudgedEvents`, which has it written and counted; and the reasons |
@@ -2011,7 +2020,8 @@ behind, that each file lies in its place and that a story costs no photo, and `E
 what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
 `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
 is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
-it was sent and never costs a photo. In
+it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
+from the chat, and that a hundred of them hold up no photo and no strip. In
 `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up

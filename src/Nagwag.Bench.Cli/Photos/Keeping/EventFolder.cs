@@ -139,13 +139,16 @@ internal sealed class EventFolder
         }
     }
 
-    /// <summary>Writes what was read beside its photo. A reading of a photo that isn't here is left out.</summary>
+    /// <summary>
+    /// Writes what was read beside its photo, and gives the photo as it is known now, with its number here. A reading
+    /// of a photo that isn't here is left out.
+    /// </summary>
     /// <param name="capture">The photo's number in the camera's order.</param>
     /// <param name="reading">What was read; none when it was only searched for people.</param>
     /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
-    public void Note(long capture, KeptReading? reading, FoundInPhoto? found)
+    public (int Number, KeptPhoto Photo)? Note(long capture, KeptReading? reading, FoundInPhoto? found)
     {
-        if (!_places.TryGetValue(capture, out var place)) return;
+        if (!_places.TryGetValue(capture, out var place)) return null;
 
         var photos = _index.Photos.ToArray();
         photos[place] = photos[place].With(found) with
@@ -153,6 +156,7 @@ internal sealed class EventFolder
             Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading]
         };
         Write(_index with { Photos = photos });
+        return (place + 1, photos[place]);
     }
 
     /// <summary>Writes the index as this makes it, and leaves it as it is when this gives none.</summary>

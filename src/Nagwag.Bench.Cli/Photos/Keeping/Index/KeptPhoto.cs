@@ -5,6 +5,7 @@ using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Recording.Looker;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
@@ -90,6 +91,14 @@ internal sealed record KeptPhoto(
         Found = KeptFind.AllOf(found?.Boxes) ?? Found,
         FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? FoundVehicles,
         FoundThings = KeptFind.AllOf(found?.Things) ?? FoundThings
+    };
+
+    /// <summary>The photo again with these bytes of its file, to show or to draw on.</summary>
+    public EyePhoto ToPhoto(byte[] jpeg) => new(jpeg, "")
+    {
+        TakenAt = TakenAt,
+        Strip = Strip?.ToReply(),
+        IsKept = true
     };
 
     /// <summary>

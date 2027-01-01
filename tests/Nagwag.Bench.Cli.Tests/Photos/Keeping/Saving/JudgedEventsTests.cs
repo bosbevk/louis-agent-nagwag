@@ -6,6 +6,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Staying;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
+using Nagwag.Bench.Testing.Pictures;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
@@ -58,7 +59,8 @@ public sealed class JudgedEventsTests : IDisposable
 
         Assert.That(Read(), Is.EqualTo(new KeepReason?[]
             { KeepReason.MaybePerson, KeepReason.Nothing, KeepReason.NotChecked }));
-        Assert.That(Directory.GetFiles(_root, "photo-*.jpg", SearchOption.AllDirectories), Has.Length.EqualTo(3));
+        var folder = Directory.GetDirectories(_root, "photos", SearchOption.AllDirectories).Single();
+        Assert.That(Directory.GetFiles(folder, "photo-*.jpg"), Has.Length.EqualTo(3));
         Assert.That(_log.Lines, Is.EqualTo(new[]
         {
             "The event of 2026-12-31T18:15:03.000Z is over. Nothing keeps 1 of its 3 photos. None was moved."
@@ -149,7 +151,7 @@ public sealed class JudgedEventsTests : IDisposable
         };
     }
 
-    private static EyePhoto Photo(long number) => new(new byte[] { 1 }, "")
+    private static EyePhoto Photo(long number) => new(EvalPictures.Read(EvalPicture.Dog), "")
     {
         CaptureSequence = number,
         TakenAt = Began.AddSeconds(number)
