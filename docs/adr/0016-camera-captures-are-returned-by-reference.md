@@ -21,7 +21,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - **Authentication and authorisation apply to `resources/read` exactly as they apply to tool calls.** The token check of [record 0007](0007-a-tool-call-carries-a-short-lived-token.md) guards a read too.
 - **N2.5 defines the longer-term policy** for keeping pictures and for reading them into records.
 - **A live view is never kept, linked or logged, and it passes the same state gate** (Louis: "take all recommendations", 20 December 2026).
-- Photos the Eye takes, by itself while the watching is on or because Louis asked, may go to the AI model Louis chose for the Looking agent: one or several together, earlier ones from the same chat beside new ones, whole or as close-ups, with the story so far and what he kept of the last days, as often as the AI needs to tell what somebody is doing and whether it looks like the same person. Each time in a call of its own that has no tools. It goes by clothes, build and what they carry, is told never to go by the face, and never says who somebody is. Looking more only adds reasons to wake. When Louis turns photos off, none go, and only Louis can turn them on or off. The app sets no limit on money or on the number of looks. Louis sets that on his API account.
+- Photos the Eye takes, by itself while the watching is on or because Louis asked, may go to the AI model Louis chose for the Looking agent: one or several together, earlier ones from the same chat beside new ones, whole or as close-ups, with the story so far and what he kept of the last days, as often as the AI needs to tell what somebody is doing and whether it looks like the same person. Each time in a call of its own that has no tools. It goes by clothes, build and what they carry, is told never to go by the face, and never says who somebody is. Looking more only adds reasons to wake. A kept photo of an earlier day may go to the Looking agent again when Louis asks about it. When Louis turns photos off, none go, and only Louis can turn them on or off. The app sets no limit on money or on the number of looks. Louis sets that on his API account.
 - On the computer the watch runs on, RF-DETR, a program that only finds where people, animals and things are, may look at the same photos. It sends nothing anywhere and keeps no photo, and when Louis turns photos off it gets none.
 - **It is on by default.** No tool of ours can change it, and the program says at its start which model it is and where it runs.
 - The chat's own AI gets the answer, and it may look up the words and the simple drawing kept with an event, never the photo. Never a name, and never who somebody is by their face. It may hear that somebody wears glasses or has the face covered.
@@ -50,6 +50,8 @@ Reading each picture alone for "an animal" in an armed area stays as [record 000
 *Amended 2026-12-31 (Louis, 31 December 2026, "yes to both"):* RF-DETR, which looks at the same photos on the watch's own computer, came in.
 
 *Amended 2027-01-01 (Louis, 1 January 2027, "yes to all", shown the sentence word for word):* the chat's own AI may hear that somebody wears glasses or has the face covered, where the rule said never anything about a face.
+
+*Amended 2027-01-01 (Louis, 1 January 2027, "yes", shown the sentence word for word):* a kept photo of an earlier day came in, where the rule had only those from the same chat. It isn't built yet.
 
 ## What it costs
 
