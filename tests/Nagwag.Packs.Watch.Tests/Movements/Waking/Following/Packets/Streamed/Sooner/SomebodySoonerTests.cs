@@ -10,7 +10,7 @@ using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed.Sooner;
 
 /// <summary>
 /// Whoever the person finder has in a photo of the stream is looked at at once, and not after an older, empty photo.
