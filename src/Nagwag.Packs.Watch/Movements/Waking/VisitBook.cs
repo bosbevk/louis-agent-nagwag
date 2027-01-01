@@ -205,8 +205,8 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>Whether this is one photo that didn't come, of which the person isn't told yet.</summary>
     public bool IsFirstMiss(NoLook why) => _troubles.IsFirstMiss(why);
 
-    /// <summary>Whether the person is told why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
-    public bool TryTell(NoLook why) => _troubles.TryTell(why);
+    /// <summary>What the person is told of why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
+    public NoLook? FindTold(NoLook why) => _troubles.FindTold(why);
 
     /// <summary>
     /// Whether this line, which offers a photo, asks the person if they want to see it: the first of a visit does, and

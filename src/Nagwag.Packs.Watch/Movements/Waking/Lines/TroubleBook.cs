@@ -10,7 +10,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 /// <param name="clock">The time, by its steady clock.</param>
 internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
 {
-    /// <summary>How many photos in a row don't come before the camera is said to need a look.</summary>
+    /// <summary>How many photos in a row are refused or don't come before the camera is said to need a look.</summary>
     private const int MissesThatCount = 2;
 
     private readonly Dictionary<NoLook, long> _toldAt = [];
@@ -22,23 +22,24 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
     private bool _couldNotSee;
 
     /// <summary>
-    /// Whether the person is told this reason now. That no photo came they hear at the second one in a row, since the
-    /// camera may have missed just one.
+    /// The reason the person is told now; none when they aren't told. At the second photo in a row that the camera
+    /// refused or that didn't come, it is that no photo came, since the camera may have missed just one.
     /// </summary>
-    public bool TryTell(NoLook why)
+    public NoLook? FindTold(NoLook why)
     {
-        if (why is NoLook.NoPhoto)
+        if (why is NoLook.NoPhoto or NoLook.Refused)
         {
-            if (++_missedInARow < MissesThatCount) return false;
+            if (++_missedInARow >= MissesThatCount) why = NoLook.NoPhoto;
+            else if (why is NoLook.NoPhoto) return null;
         }
         else if (HadAPhoto(why)) NotePhoto();
 
         var reads = SameWordsAs(why);
-        if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return false;
+        if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return null;
 
         _toldAt[reads] = clock.GetTimestamp();
         _couldNotSee = true;
-        return true;
+        return why;
     }
 
     /// <summary>
