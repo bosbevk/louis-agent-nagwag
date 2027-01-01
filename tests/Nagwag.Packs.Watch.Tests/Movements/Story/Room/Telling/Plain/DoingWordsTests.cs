@@ -16,6 +16,15 @@ public sealed class DoingWordsTests
     [TestCase("looks into the car", "looking into the car")]
     [TestCase("climbs over his wall.", "climbing over their wall")]
     [TestCase("walking", "walking")]
+    [TestCase("walk past metal fence", "walking past a metal fence")]
+    [TestCase("walk across metal gate", "crossing a metal gate")]
+    [TestCase("walk past orange fence", "walking past an orange fence")]
+    [TestCase("walk past garage door", "walking past the garage door")]
+    [TestCase("stand near two trees", "standing near two trees")]
+    [TestCase("walk away from viewer", "walking away")]
+    [TestCase("walks towards the viewer", "walking towards the camera")]
+    [TestCase("stands in the frame", "standing")]
+    [TestCase("hold camera", "holding a camera")]
     public void WhatAModelSays_FitsASentence(string does, string told) =>
         Assert.That(DoingWords.Mend(does), Is.EqualTo(told));
 

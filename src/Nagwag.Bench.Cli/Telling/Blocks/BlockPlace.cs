@@ -30,6 +30,9 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
     /// <summary>The photo whose lines stand last on the screen; none once something else was said.</summary>
     private PhotoHead? _standing;
 
+    /// <summary>The time that photo's words stand behind; none when they stand under rows of it.</summary>
+    private string? _above;
+
     /// <summary>When the sensor noticed what stands last on the screen alone; none for all else.</summary>
     private DateTimeOffset? _noticedLast;
 
@@ -124,9 +127,20 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
             // One that comes late has no time of its own, so the times on the screen never run backwards.
             var isTimed = noticed is null && !hangs && head.PhotoAt >= _newest;
             var alone = Alone(head, text);
-            text = isTimed ? alone : text with { Hangs = true, Alone = alone.Words };
+            var above = noticed is null && _standing?.Number == head.Number ? _above : null;
+            text = isTimed
+                ? alone
+                : text with
+                {
+                    Hangs = true,
+                    Alone = alone.Words,
+                    Under = isFound ? null : above
+                };
+            _above = isTimed ? head.Time : above;
         }
 
+        // Under a helper's rows the words begin where those rows do.
+        if (isFound) _above = null;
         show(text);
         (_standing, _noticedLast) = (head, null);
         NoteTime(head.PhotoAt);

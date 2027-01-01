@@ -29,6 +29,7 @@ internal static partial class WornNames
     /// <param name="people">Those it is about, with what they wear.</param>
     public static string Tell(string words, IReadOnlyList<SeenPerson> people)
     {
+        words = TwiceNamed.Mend(words, number => FindClothes(people, number));
         var told = new StringBuilder();
         var called = new Dictionary<string, string>();
         var done = 0;

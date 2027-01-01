@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 
@@ -54,6 +55,10 @@ public sealed class WatchNotes(TimeProvider clock)
         var photo = origin.Photo is { } id ? Photos?.Find(id)?.Photo : null;
         Keeper?.NoteTold(new ToldLine(at, sentence, inFull, photo));
     }
+
+    /// <summary>Keeps words the person didn't read, with the event of their photo alone.</summary>
+    public void KeepAside(DateTimeOffset at, EyePhoto photo, string sentence) =>
+        Keeper?.NoteTold(new ToldLine(at, sentence, InFull: null, photo));
 
     /// <summary>
     /// The program opened this photo for the person, which the AI hears with their next line. One it was never told of

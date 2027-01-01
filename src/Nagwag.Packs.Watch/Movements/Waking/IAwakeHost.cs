@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Photos.Streaming;
@@ -27,6 +28,14 @@ public interface IAwakeHost
     /// <param name="news">What they are told.</param>
     /// <param name="origin">Which sensors noticed what it is about, and which kept photo it speaks of.</param>
     void Tell(AwakeNews news, NewsOrigin origin);
+
+    /// <summary>
+    /// Keeps words that came too late to be shown, about a moment after which everybody left, with the event of their
+    /// photo.
+    /// </summary>
+    void KeepAside(AwakeNews news, EyePhoto photo)
+    {
+    }
 
     /// <summary>Lets a host record the words and marks associated with a still it offered.</summary>
     void RecordTestLine(AwakeNews news, Func<OfferedPhoto> findPhoto)

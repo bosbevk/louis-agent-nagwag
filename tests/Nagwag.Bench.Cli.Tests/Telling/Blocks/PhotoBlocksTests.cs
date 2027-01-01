@@ -101,7 +101,38 @@ public sealed class PhotoBlocksTests
         await rig.UntilDrawnAsync("""
 
                                   ● 18:00:07  They are standing at the fence now.
-                                    The one in the blue dress looks away.
+                                              The one in the blue dress looks away.
+
+                                  """);
+    }
+
+    /// <summary>
+    /// A third sentence and the next row of a long one stand under the first one's words too, and after another
+    /// photo's time the next goes under that.
+    /// </summary>
+    [Test]
+    public async Task MoreWordsOfAPhoto_StandUnderItsFirstOnes()
+    {
+        await using var rig = new ToldLinesRig(awaitsPhotos: true);
+        var host = HostOf(rig);
+        Look(host, seconds: 7, nobody: false);
+        rig.Pass(9);
+        host.Tell(Steps("Somebody is at the fence.", 7), Origin);
+        host.Tell(Steps("The one in the blue dress looks away.", 7), Origin);
+        host.Tell(Steps("The one in the orange jacket is walking along the fence and looks over the gate.", 7), Origin);
+        Look(host, seconds: 9, nobody: true);
+        host.Tell(Steps("They are gone.", 9), Origin);
+        host.Tell(Steps("I didn't see which way they went.", 9), Origin);
+
+        await rig.UntilDrawnAsync("""
+
+                                  ● 18:00:07  Somebody is at the fence.
+                                              The one in the blue dress looks away.
+                                              The one in the orange jacket is walking along the fence and looks
+                                              over the gate.
+
+                                  ● 18:00:09  They are gone.
+                                              I didn't see which way they went.
 
                                   """);
     }

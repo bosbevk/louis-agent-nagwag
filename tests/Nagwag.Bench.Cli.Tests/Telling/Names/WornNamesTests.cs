@@ -36,6 +36,40 @@ public sealed class WornNamesTests
     public void NobodyIsCalledByTheirNumber(string written, string read) =>
         Assert.That(WornNames.Tell(written, People), Is.EqualTo(read));
 
+    /// <summary>Whoever a model named twice is named once, in whatever order it did. Real Gemma wrote most.</summary>
+    [TestCase("Woman 1 is a woman in a blue dress walking past the gate.",
+        "The woman in the blue dress is walking past the gate.")]
+    [TestCase("Woman 1 is a woman in a blue dress who is walking along the orange fence.",
+        "The woman in the blue dress is walking along the orange fence.")]
+    [TestCase("Woman 1 is a woman in a blue dress who holds a crowbar.",
+        "The woman in the blue dress holds a crowbar.")]
+    [TestCase("Woman 1 is a woman in a blue dress.", "The woman in the blue dress is there.")]
+    [TestCase("Woman 5 is a woman in black near the van.", "The woman in black is near the van.")]
+    [TestCase("A woman in a blue dress, woman 1, is near the gate.", "The woman in the blue dress is near the gate.")]
+    [TestCase("An adult man in an orange jacket, man 2, is at the van.", "The man in the orange jacket is at the van.")]
+    [TestCase("I see a man in an orange jacket (man 2).", "I see the man in the orange jacket.")]
+    [TestCase("Man 2, who looks like a man in an orange jacket and cap, is on the left.",
+        "The man in the orange jacket, in a cap, is on the left.")]
+    [TestCase("The person man 2 waits.", "The man in the orange jacket waits.")]
+    [TestCase("There is a new person, person 6, on the right.", "There is a new person on the right.")]
+    [TestCase("Child 4 is a child in a red coat running.", "A child in a red coat is running.")]
+    [TestCase("Man 2 is next to a white van, the van, on the left.",
+        "The man in the orange jacket is next to a white van on the left.")]
+    [TestCase("She is by the orange fence the fence, near the dog, a brown dog.",
+        "She is by the orange fence near a brown dog.")]
+    public void WhoeverIsNamedTwice_IsNamedOnce(string written, string read) =>
+        Assert.That(WornNames.Tell(written, People), Is.EqualTo(read));
+
+    /// <summary>Somebody else beside them stays, and so do clothes that differ, which may be news.</summary>
+    [TestCase("Woman 1 is a woman in a red coat now.", "The woman in the blue dress is a woman in a red coat now.")]
+    [TestCase("A man in a red jacket, man 2, is at the van.", "A man in a red jacket is at the van.")]
+    [TestCase("Woman 1, a woman in a blue dress and man 2 wait.",
+        "The woman in the blue dress and the man in the orange jacket wait.")]
+    [TestCase("She passes the van, the gate and a white car.", "She passes the van, the gate and a white car.")]
+    [TestCase("The person near man 2 waits.", "The person near the man in the orange jacket waits.")]
+    public void WhatSaysMore_Stays(string written, string read) =>
+        Assert.That(WornNames.Tell(written, People), Is.EqualTo(read));
+
     private static SeenPerson Somebody(int number, PersonWord word, ClothingKind clothing, ClothingColour colour) =>
         new(number, word, new PersonLooks(clothing, colour, HatKind.None, ShoeKind.Shoes, CarriedThing.CannotTell),
             IsAgain: false);

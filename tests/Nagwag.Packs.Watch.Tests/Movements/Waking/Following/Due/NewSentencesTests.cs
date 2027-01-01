@@ -105,6 +105,32 @@ public sealed class NewSentencesTests
         }), Is.EqualTo(kept));
     }
 
+    /// <summary>That nothing can be told or is held is never shown, whether the program told anything or not.</summary>
+    [TestCase("I do not have enough information to describe what is happening now.")]
+    [TestCase("There is not enough information to tell.")]
+    [TestCase("There is insufficient detail to describe what she does.")]
+    [TestCase("I am unable to describe what is happening.")]
+    [TestCase("She is not holding anything visible.")]
+    [TestCase("She isn't carrying anything.")]
+    [TestCase("Her hands can't be seen.")]
+    public void WhatTellsNothing_IsNeverShown(string words) => Assert.Multiple(() =>
+    {
+        Assert.That(NewSentences.TakeOutNothings(words, Look(PersonWord.Woman)), Is.Empty);
+        Assert.That(Keep(words), Is.Empty);
+    });
+
+    /// <summary>Who came, is at something, holds something, left or put something down stays.</summary>
+    [TestCase("She is at the gate, and is not holding anything visible.", "She is at the gate.")]
+    [TestCase("A man is there, but I can't tell more.", "A man is there, but I can't tell more.")]
+    [TestCase("I can't see the woman any more.", "I can't see the woman any more.")]
+    [TestCase("I can't tell who it is, but she is at your van.", "I can't tell who it is, but she is at your van.")]
+    [TestCase("She is no longer holding the bag.", "She is no longer holding the bag.")]
+    [TestCase("She isn't holding anything any more.", "She isn't holding anything any more.")]
+    [TestCase("She holds a crowbar.", "She holds a crowbar.")]
+    [TestCase("It is too dark to see much.", "It is too dark to see much.")]
+    public void WhatIsNews_Stays(string words, string kept) =>
+        Assert.That(NewSentences.TakeOutNothings(words, Look(PersonWord.Woman)), Is.EqualTo(kept));
+
     private static string Keep(string words) => Keep(words, Told, PersonWord.Woman);
 
     private static string Keep(string words, string told) => Keep(words, told, PersonWord.Woman);

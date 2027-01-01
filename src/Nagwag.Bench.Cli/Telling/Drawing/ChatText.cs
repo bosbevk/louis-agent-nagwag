@@ -19,6 +19,11 @@ internal sealed record ChatText(string Words)
     /// <summary>Whether it goes on under the lines before it, so no time of its own is looked for in it.</summary>
     public bool Hangs { get; init; }
 
+    /// <summary>
+    /// The time the line above it begins with, so this begins under that line's words; none under a helper's rows.
+    /// </summary>
+    public string? Under { get; init; }
+
     /// <summary>The words with a time of their own, for when an answer has come between it and those lines.</summary>
     public string? Alone { get; init; }
 

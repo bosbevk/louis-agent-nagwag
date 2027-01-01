@@ -89,7 +89,11 @@ internal sealed partial class ChatRows(ChatColours colours)
         // A sensor's line ends without a full stop, as a photo's finding may follow it.
         if (text.Voice is ChatVoice.Sensor) line = line.TrimEnd('.');
         if (text.Hangs || TimedRow().Match(line) is not { Success: true } timed)
-            return new Row(Indent, Indent.Length, line, ink);
+        {
+            // The time above it stands between its sign and the room before the words.
+            var column = text is { Hangs: true, Under: { } above } ? NameAt + above.Length + Indent.Length : NameAt;
+            return new Row(new string(' ', column), column, line, ink);
+        }
 
         var isWrong = text.Voice is ChatVoice.Wrong;
         var mark = (isWrong, isFile) switch

@@ -111,6 +111,16 @@ internal static class DoingWords
         "truck", "van", "wall", "window", "yard"
     ];
 
+    /// <summary>What stands before a place and tells nothing of it, so no "a" comes before these.</summary>
+    private static readonly string[] NoneOfAPlace =
+        ["a", "an", "and", "away", "back", "her", "his", "of", "off", "out", "the", "their", "with"];
+
+    /// <summary>Whoever looks at a photo, and the photo itself, which nobody at the window would name.</summary>
+    private static readonly string[] PictureWords = ["viewer", "frame", "image", "picture", "scene"];
+
+    /// <summary>What goes with such a word, so "in frame" leaves nothing behind.</summary>
+    private static readonly string[] BeforeThePicture = ["from", "in", "of", "within"];
+
     /// <summary>What says who somebody is, how they feel or what they may be up to, which no photo shows.</summary>
     private static readonly string[] Unfit =
     [
@@ -132,6 +142,7 @@ internal static class DoingWords
         if (words.Count == 0 || words.Any(Unfit.Contains) || GoingOf(words[0]) is not { } first) return "";
 
         words[0] = first;
+        TakeOutPicture(words);
         if (words is ["walking", "across", _, ..])
         {
             words[0] = Going["cross"];
@@ -144,10 +155,37 @@ internal static class DoingWords
 
         return NameNoSexIn(string.Join(' ', words.SelectMany(PutThe)));
 
-        IEnumerable<string> PutThe(string word, int at) =>
-            at > 0 && Places.Contains(word) && (at == 1 || BeforeAPlace.Contains(words[at - 1]))
-                ? ["the", word]
-                : [word];
+        IEnumerable<string> PutThe(string word, int at)
+        {
+            if (at == 0 || (at > 1 && !BeforeAPlace.Contains(words[at - 1]))) return [word];
+
+            return Places.Contains(word) ? ["the", word] : PutA(word, [.. words.Skip(at)]);
+        }
+    }
+
+    /// <summary>"Metal" of "metal fence" with its "a", when a place is told more closely than by its name.</summary>
+    private static IEnumerable<string> PutA(string word, List<string> rest)
+    {
+        var place = rest.FindIndex(Places.Contains);
+        var isCloser = place is 1 or 2 && !rest[..place].Exists(one =>
+            BeforeAPlace.Contains(one) || NoneOfAPlace.Contains(one) || one.EndsWith("ly", StringComparison.Ordinal));
+        return isCloser ? SightingWords.AddArticle(string.Join(' ', rest[..(place + 1)])).Split(' ')[..^place] : [word];
+    }
+
+    /// <summary>
+    /// Takes the picture out of what a model says of it: who walks "away from viewer" walks away, and who walks
+    /// "towards viewer" walks towards the camera.
+    /// </summary>
+    private static void TakeOutPicture(List<string> words)
+    {
+        var at = words.FindIndex(PictureWords.Contains);
+        if (at < 1) return;
+
+        var isViewer = words[at] == PictureWords[0];
+        words.RemoveAt(at);
+        if (words[at - 1] == "the") words.RemoveAt(--at);
+        if (BeforeThePicture.Contains(words[at - 1])) words.RemoveAt(at - 1);
+        else if (isViewer) words.InsertRange(at, ["the", "camera"]);
     }
 
     /// <summary>Whether what does this is on the move, as a car that arrives or drives off is.</summary>

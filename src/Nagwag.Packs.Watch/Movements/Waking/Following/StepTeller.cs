@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
@@ -10,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
+using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -39,6 +41,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>What the person was told of already, by whomever.</summary>
     private readonly HashSet<RoomStep> _told = [];
 
+    private readonly BorneOutWords _borneOut = new();
+
     /// <summary>What the program told them of this look, as an AI reads it; empty while it said nothing.</summary>
     private string _said = "";
 
@@ -66,6 +70,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         // What the program told a moment ago is still new to the AI, which may have more to say of it.
         var (scene, names) = room.TakeScene(look.InRoom.Untold, clock.GetUtcNow(), limits.Scene.Background);
         parts.Turn.NoteScene(names);
+        _borneOut.NoteWoken(scene, action);
         var written = limits.Scene.Write(scene, at => LocalTimes.Write(at, clock, ToTheSecond));
         return call with
         {
@@ -111,13 +116,18 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <param name="refused">Why the model gave the turn no answer; none when it did.</param>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        end = end with
-        {
-            MissesSomebody = look.InRoom.MissesSomebody,
-            Answer = KeepNew(look.BearOut(end.Answer))
-        };
+        var (borneOut, told) = (look.BearOut(end.Answer), "");
+        if (borneOut.Length > 0) told = _borneOut.Keep(borneOut, look.InRoom);
         NoteWhatMatters();
-        _isWithoutAnAnswer = end.Finding is null;
+        // Words that only say that nothing can be told weigh nothing either.
+        _isWithoutAnAnswer = end.Finding is null || (borneOut.Length > 0 && told.Length == 0);
+        if (told.Length > 0 && end.IsPast && !BorneOutWords.Warns(told))
+        {
+            KeepAside(movementAt, told, end.Marks);
+            told = "";
+        }
+
+        end = end with { MissesSomebody = look.InRoom.MissesSomebody, Answer = KeepNew(told) };
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0)
         {
             var before = teller.Before;
@@ -134,6 +144,20 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         // The program has told what there is, so to the rest of the waking this look found nothing more.
         var nothingMore = end with { Finding = Finding.NothingNew, Answer = "", IsFollowed = true };
         teller.TellEnd(movementAt, nothingMore, moved, refused);
+    }
+
+    /// <summary>
+    /// Everybody is gone by now as the person knows it, so words about a moment before are kept with the event alone.
+    /// </summary>
+    private void KeepAside(DateTimeOffset movementAt, string told, LabelledMarks? marks)
+    {
+        var clean = new NameWall(parts.People).TakeOut(OutsideWords.Clean(told, limits.AnswerLetters));
+        var news = new AwakeNews(movementAt, marks?.TakeOutAll(clean) ?? clean, Why: null, PhotoAt: look.InRoom.At)
+        {
+            People = look.InRoom.People
+        };
+        parts.Host.KeepAside(news, look.Seen.Seen!);
+        parts.Log.Write(movementAt, AwakeLogMessage.KeptAside);
     }
 
     /// <summary>

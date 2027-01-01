@@ -80,6 +80,69 @@ public sealed class LooksBesideTests
     }
 
     /// <summary>
+    /// Once the person read that he is gone, the AI's words about him from before aren't shown as if he were there.
+    /// They are kept with the event, and only a warning is told all the same.
+    /// </summary>
+    [TestCase("Man 1 stands by the van.", true)]
+    [TestCase("Man 1 holds a crowbar.", false)]
+    public async Task WordsAboutSomebodyWhoLeftMeanwhile_AreKeptAside_ButForAWarning(string words, bool isKeptAside)
+    {
+        await using var visit = Follow(Pace);
+        var said = new TaskCompletionSource();
+        visit.Show(FollowRig.AMan());
+        visit.Rig.Model = async (_, stop) =>
+        {
+            await said.Task.WaitAsync(stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, words, stop);
+        };
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
+        visit.Show(FollowRig.Nobody);
+        for (var photos = 1; visit.Rig.Told.Count < 2 && photos < 6; photos++) await PassAsync(visit, photos);
+        await visit.Rig.UntilToldAsync(2);
+        said.SetResult();
+        await visit.Rig.UntilAsync(() => visit.Rig.KeptAside.Count + visit.Rig.Told.Count == 3, "What became of it");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.KeptAside.Select(news => news.Said),
+                Is.EqualTo(isKeptAside ? (string[])[words] : []));
+            Assert.That(visit.Rig.Told.Any(news => news.Said == words && news.IsOlder), Is.EqualTo(!isKeptAside));
+        });
+    }
+
+    /// <summary>Once somebody is there again before the AI ends, its words are shown, as older ones.</summary>
+    [Test]
+    public async Task WordsBeforeSomebodyCameBack_AreShown()
+    {
+        await using var visit = Follow(Pace);
+        var said = new TaskCompletionSource();
+        visit.Show(FollowRig.AMan());
+        visit.Rig.Model = async (_, stop) =>
+        {
+            await said.Task.WaitAsync(stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 stands by the van.", stop);
+        };
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
+        visit.Show(FollowRig.Nobody);
+        var photos = 1;
+        while (visit.Rig.Told.Count < 2 && photos < 6) await PassAsync(visit, photos++);
+        await visit.Rig.UntilToldAsync(2);
+        visit.Show(FollowRig.TwoPeople());
+        await PassAsync(visit, photos);
+        await visit.Rig.UntilToldAsync(3);
+        said.SetResult();
+        await visit.Rig.UntilAsync(() => visit.Rig.Told.Any(news => news.Said is not null), "Its words");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.KeptAside, Is.Empty);
+            Assert.That(visit.Rig.Told.Single(news => news.Said is not null).IsOlder, Is.True);
+        });
+    }
+
+    /// <summary>
     /// A reading that runs as the AI ends is told of after that, and the AI is woken once more for what it showed.
     /// </summary>
     [Test]

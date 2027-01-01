@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Tests.Movements.Keeping;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Told;
@@ -42,6 +43,23 @@ public sealed class WatchNotesTests
         notes.NoteOpened(Guid.NewGuid());
 
         Assert.That(notes.TakeNew().Opened, Is.Null);
+    }
+
+    /// <summary>Words that came too late are kept with the event, and the chat's AI never gets them as told.</summary>
+    [Test]
+    public void WordsKeptAside_AreNoNote()
+    {
+        var kept = new NotedPhotos();
+        var (at, photo) = (DateTimeOffset.UtcNow, new EyePhoto(new byte[] { 1 }, ""));
+        var notes = new WatchNotes(TimeProvider.System) { Keeper = kept };
+
+        notes.KeepAside(at, photo, "The man is at the van.");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Told, Is.EqualTo(new[] { new ToldLine(at, "The man is at the van.", null, photo) }));
+            Assert.That(notes.TakeNew().Notes, Is.Empty);
+        });
     }
 
     /// <summary>Each line the person reads is kept beside the event too, all that was seen with it.</summary>

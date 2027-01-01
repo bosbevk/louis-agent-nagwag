@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Noticing.State;
@@ -35,13 +36,16 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     /// <summary>Whether a look beside this turn showed anything new, so the AI's words are about before.</summary>
     public bool HasNews { get; private set; }
 
+    /// <summary>Whether the newest look beside this turn has nobody left, after one that showed somebody go.</summary>
+    public bool SawThemGone { get; private set; }
+
     /// <summary>Whether the AI has yet to hear of something that a look beside its last turn showed.</summary>
     public bool OwesWords => _owesWords;
 
     /// <summary>A turn begins, and photos follow its own for as long as a sensor notices something.</summary>
     public void Begin(StoryLook story, bool isNewVisit)
     {
-        (_reading, _newest, HasNews) = (null, null, false);
+        (_reading, _newest, HasNews, SawThemGone) = (null, null, false, false);
         if (isNewVisit) _owesWords = false;
         _quietChanges = quiet.Changes;
         var changes = _quietChanges;
@@ -120,6 +124,9 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
             parts.Log.WriteLook(turn.MovementAt, look);
             parts.Log.WritePhoto(turn.MovementAt, look.Seen);
             if (look.HasNews) (HasNews, _owesWords) = (true, true);
+            SawThemGone = look.InRoom is { People.Count: 0, MissesSomebody: false } && (SawThemGone ||
+                look.InRoom.Untold.Any(step => step is
+                { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight }));
             turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
             teller.Maybe.TellDue();
             NoteSeen(look);

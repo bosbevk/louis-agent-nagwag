@@ -139,7 +139,12 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
-        if (_steps is { } steps) steps.TellEnd(movementAt, end with { IsOlder = _beside.HasNews }, moved, refused);
+        var older = end with
+        {
+            IsOlder = _beside.HasNews,
+            IsPast = _beside.SawThemGone
+        };
+        if (_steps is { } steps) steps.TellEnd(movementAt, older, moved, refused);
         else teller.TellEnd(movementAt, end, moved, refused);
         teller.Maybe.TellDue();
     }

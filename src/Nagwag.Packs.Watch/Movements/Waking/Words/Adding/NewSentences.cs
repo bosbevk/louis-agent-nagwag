@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 
@@ -20,22 +21,13 @@ internal static partial class NewSentences
     /// <param name="look">The look, which has how everybody and everything looks.</param>
     public static string Keep(string words, string told, RoomLook look)
     {
-        var known = new ToldLook(Ends.Split(told), look);
-        var kept = "";
-        foreach (var part in Ends.Split(words.Trim()).Where(IsNews))
-        {
-            // Half a sentence that stands by itself now is a whole one.
-            var isHalf = kept.EndsWith(';');
-            if (kept.Length > 0) kept += ' ';
-            kept += isHalf ? part : $"{char.ToUpperInvariant(part[0])}{part[1..]}";
-        }
-
-        return kept.EndsWith(';') ? $"{kept[..^1]}." : kept;
+        var (known, hasPutDown) = (new ToldLook(Ends.Split(told), look), HasPutDown(look));
+        return KeepThose(words, IsNews);
 
         bool IsNews(string part)
         {
             string? who = null;
-            foreach (var clause in Clauses.Split(NotTold.Replace(part, " ")))
+            foreach (var clause in Clauses.Split(BlankNothings(part, hasPutDown)))
             {
                 // "And she is at the gate" is of whom the words before it name.
                 who = Subject.Match(clause) is { Success: true } named ? named.Groups["number"].Value : who;
@@ -44,6 +36,47 @@ internal static partial class NewSentences
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// These words without what tells nothing whoever reads it: that something couldn't be told, or that somebody
+    /// holds nothing. Whoever is named beside it stays, and so does that they put something down.
+    /// </summary>
+    /// <param name="words">The AI's words.</param>
+    /// <param name="look">The look, which knows if somebody put something down.</param>
+    public static string TakeOutNothings(string words, RoomLook look)
+    {
+        var (nothing, hasPutDown) = (new ToldLook([], look), HasPutDown(look));
+        var told = hasPutDown ? words : AlsoEmptyHands.Replace(words, "");
+        return KeepThose(told, part =>
+        {
+            var (left, isAllTold) = (BlankNothings(part, hasPutDown), !NotTold.IsMatch(part));
+            // "A man is there, but I can't tell more" is the one sentence that says he is.
+            return left == part || (!isAllTold && NamesSomebody.IsMatch(left)) || nothing.Lacks(left, who: null);
+        });
+    }
+
+    private static string BlankNothings(string part, bool hasPutDown)
+    {
+        var left = NotTold.Replace(part, " ");
+        return hasPutDown ? left : EmptyHands.Replace(left, " ");
+    }
+
+    private static bool HasPutDown(RoomLook look) => look.Untold.Any(step => step.Kind is StepKind.PutDown);
+
+    /// <summary>The sentences of these words that this holds for, each as it was written.</summary>
+    private static string KeepThose(string words, Func<string, bool> isNews)
+    {
+        var kept = "";
+        foreach (var part in Ends.Split(words.Trim()).Where(part => part.Length > 0 && isNews(part)))
+        {
+            // Half a sentence that stands by itself now is a whole one.
+            var isHalf = kept.EndsWith(';');
+            if (kept.Length > 0) kept += ' ';
+            kept += isHalf ? part : $"{char.ToUpperInvariant(part[0])}{part[1..]}";
+        }
+
+        return kept.EndsWith(';') ? $"{kept[..^1]}." : kept;
     }
 
     /// <summary>Where a sentence ends, or the half of one.</summary>
@@ -65,8 +98,15 @@ internal static partial class NewSentences
     /// any more is none of it.
     /// </summary>
     [GeneratedRegex("""
-        (?:\b(?:can't|cannot|can\ not|couldn't|could\ not|unable\ to|don't|do\ not)\s+
-           (?:tell|make\ out|say|know|determine|see\s+(?:what|who|where|if|whether|how|enough|clearly|well))\b |
+        (?:\b(?:can't|cannot|can\ not|couldn't|could\ not|don't|do\ not|
+              (?:(?:am|is|are|it's)\ )?(?:unable|not\ able|not\ possible)\ to)\s+
+           (?:tell|make\ out|say|know|determine|describe|identify|confirm|
+              see\s+(?:what|who|where|if|whether|how|enough|clearly|well))\b |
+        \b(?:(?:(?:do|does|did|is|are)\s+not|don't|doesn't|didn't|isn't|aren't|there\s+is|have|has)\s+)?
+           (?:(?:have|show|give|provide|contain)\s+)?
+           (?:(?:not\s+)?enough|insufficient|(?:no|any)(?:\s+(?:further|more|other|new))?)\s+
+           (?:information|details?|context)\b |
+        ^\s*look\s+again\s+to\s+(?:confirm|check|see)\b |
         \b(?:hands?|face)\s+(?:can't|cannot|isn't|aren't|is\ not|are\ not)\s+(?:be\ )?(?:seen|visible|known|clear)\b |
         (?:\bwhat\b|(?:'s\ current\ |'s\ )position\b)[^,;.]*?\b(?:unknown|unclear|not\ known|not\ clear)\b |
         \b(?:not|isn't)\s+(?:known|clear|sure|certain)\b | \bun(?:known|clear)\b |
@@ -75,4 +115,28 @@ internal static partial class NewSentences
         (?=[,;.!?]|$|\b(?:but|while|though|although|and)\b)
         """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex NotTold { get; }
+
+    /// <summary>"Is not holding anything visible", and not "is not holding anything any more".</summary>
+    private const string HoldsNothing = """
+        (?:(?:(?:is|are|was|were|does|do)\s+not|isn't|aren't|doesn't|don't)\s+
+              (?:hold(?:ing)?|carry(?:ing)?)\s+any(?:thing|\s+(?:items?|objects?))|
+           (?:(?:is|are)\s+)?(?:holds?|holding|carry|carries|carrying)\s+(?:nothing|no\s+(?:items?|objects?))|
+           (?:has|have)\s+(?:nothing|no\s+(?:items?|objects?))\s+in\s+(?:his|her|their)\s+hands?)
+        (?:\s+(?:visible|visibly|else|in\s+(?:his|her|their)\s+hands?))*(?=\s*(?:[,;.!?]|$|\b(?:and|but|while)\b))
+        """;
+
+    /// <summary>A whole part that says so.</summary>
+    [GeneratedRegex(HoldsNothing,
+        RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex EmptyHands { get; }
+
+    /// <summary>"..., and is not holding anything", behind something else of the same one.</summary>
+    [GeneratedRegex($@"(?:,\s+(?:(?:and|but)\s+)?|\s+(?:and|but)\s+)(?:(?:he|she|they)\s+)?{HoldsNothing}",
+        RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex AlsoEmptyHands { get; }
+
+    /// <summary>"The woman", and not "she", who is known from the words before.</summary>
+    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|persons?|people|some(?:body|one))\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NamesSomebody { get; }
 }

@@ -81,7 +81,7 @@ public sealed class FollowedVisitTests
     /// </summary>
     [TestCase(Finding.NothingNew, "", null)]
     [TestCase(null, "", null)]
-    [TestCase(Finding.SomethingNew, "The gate stands open.", "The gate stands open.")]
+    [TestCase(Finding.SomethingNew, "A light is on.", "A light is on.")]
     [TestCase(Finding.CannotTell, "It is too dark to see much.", "It is too dark to see much.")]
     public async Task WhoeverCame_IsToldOf_WhateverTheAiSays(Finding? finding, string words, string? said)
     {
@@ -99,6 +99,31 @@ public sealed class FollowedVisitTests
             Assert.That(visit.Rig.Told.Select(news => news.Said ?? news.Steps),
                 Is.EqualTo((string[])[.. said is null ? [] : (string[])[said], ManOneCame]));
             Assert.That(visit.Rig.Told, Has.All.Property(nameof(AwakeNews.HasPhoto)).True);
+        });
+    }
+
+    /// <summary>
+    /// That the gate is open comes through only when he is seen to open it, and words with nothing in them never do.
+    /// His coming is told each time, whatever becomes of them.
+    /// </summary>
+    [TestCase("walks past gate", "The gate appears to be open.", null)]
+    [TestCase("walks past gate", "A light is on, and the gate appears to be open.", "A light is on.")]
+    [TestCase("opens the gate", "A light is on, and the gate is now open.", "A light is on, and the gate is now open.")]
+    [TestCase("walks", "I do not have enough information to describe what is happening now.", null)]
+    [TestCase("walks", "He is not holding anything visible.", null)]
+    public async Task WhatNothingBearsOut_IsNotTold_ButWhoCameIs(string does, string words, string? told)
+    {
+        await using var visit = new FollowRig(wordsWithin: 6);
+        visit.Show(FollowRig.AMan(does));
+        visit.End(Finding.SomethingNew, words);
+
+        await visit.LookAsync(ToldByTheProgram);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.Told.Select(news => news.Said).OfType<string>(),
+                Is.EqualTo(told is null ? [] : (string[])[told]));
+            Assert.That(visit.Steps.OfType<string>(), Is.Not.Empty);
         });
     }
 

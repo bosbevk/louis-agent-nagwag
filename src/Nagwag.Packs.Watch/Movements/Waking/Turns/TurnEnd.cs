@@ -50,17 +50,21 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public bool IsOlder { get; init; }
 
+    /// <summary>
+    /// Whether that newer photo showed that everybody is gone, so its words are kept with the event and not shown.
+    /// </summary>
+    public bool IsPast { get; init; }
+
     /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
     public bool MissesSomebody { get; init; }
 
     /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
-    /// somebody.
+    /// somebody. Words that only point at something tell nothing, and the person then hears that it failed.
     /// </summary>
     public bool TellsOfItsPhoto =>
         this is { Trouble: null, Reading: not null } &&
         (Finding is Turns.Finding.SomethingNew or Turns.Finding.CannotTell
-            // Words that only point at something tell nothing, and the person then hears that it failed.
             ? (Marks ?? new LabelledMarks([])).TakeOutAll(Answer).EnumerateRunes().Any(Rune.IsLetterOrDigit)
             : MostPeople is PeopleSeen.One or PeopleSeen.MoreThanOne);
 

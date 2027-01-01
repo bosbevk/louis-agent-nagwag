@@ -1190,7 +1190,7 @@ stands above its next line, unless a later time is on the screen already. `Photo
 
 Once somebody is there the program goes on looking, and no sensor began those photos. Their sentence stands right behind
 the time, as in "● 18:00:07  They are standing at the fence now.", and the helpers' rows aren't shown. They are kept with
-the event all the same.
+the event all the same. Whatever else is said of that photo begins under the first sentence, not under the time.
 
 Somebody who stays is on photo after photo. Once you have read of them, a photo in which both count the same number of
 people shows nothing, and neither does the sensor's line before it. Its rows come after all when there is something to
@@ -1439,7 +1439,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Versioning/VersionLine.cs` | The line that says which version runs, for the card and for the log |
 | `Messages/VersionUserText.cs` | The words of that line, with their holes in `Holes/Versioning/` |
 | `Messages/Servers/ServerUserText.cs` | What you read when a model on this computer isn't running, runs another one or doesn't say |
-| `Telling/Names/` | `WornNames`, which writes "the woman in the blue dress" in place of "woman 1" |
+| `Telling/Names/` | `WornNames`, which writes "the woman in the blue dress" in place of "woman 1", and `TwiceNamed`, which names whoever a model named twice in a sentence once |
 | `Awake/Placing/` | Who a line speaks of when that is unsure, `PlacingWords`, and "somebody" in place of "person 1", `SomebodyWords` |
 | `Messages/ModelLogMessage.cs` | What the log says when a model on your own server spent its answer on thinking |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |

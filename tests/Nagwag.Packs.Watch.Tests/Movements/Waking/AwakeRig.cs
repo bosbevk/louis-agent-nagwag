@@ -176,6 +176,12 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         _told.Enqueue(news);
     }
 
+    /// <summary>The words that came too late to be shown, in order.</summary>
+    public ConcurrentQueue<AwakeNews> KeptAside { get; } = new();
+
+    /// <inheritdoc />
+    public void KeepAside(AwakeNews news, EyePhoto photo) => KeptAside.Enqueue(news);
+
     /// <summary>What each helper found, in order.</summary>
     public IReadOnlyList<HelperFinding> Findings => [.. _findings];
 

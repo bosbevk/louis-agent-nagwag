@@ -1126,6 +1126,17 @@ nothing left there is no line. It never leaves out news: that somebody is at a t
 the program told just that of that very person, by the number when there are more of them. A thing that came or moved
 stays too. So in doubt you read something twice.
 
+Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That it
+can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and not
+"on the right side of the frame". And a gate, a door or a fence is only said to be open, shut, broken or moved when
+somebody was seen at work on it, or when the Looking agent says it of that very thing and said nothing else of it in the
+visit. What the form has as changed is no proof, since a small model writes "gate open" there of a closed gate. So a gate
+that was open all along isn't told at once when only that says it. It stands in the event's readings.
+
+When a newer photo showed that everybody left while the AI still answered, its words are about somebody who is gone. They
+are kept with the event, and you don't read them in the chat. Only what you are warned of at once is told all the same,
+with "A moment earlier:" before it.
+
 A sure number you never read, say because it was given while you had asked for quiet, is told plainly the first time you
 do. An unsure one only looks like somebody of before to you either way.
 
@@ -2161,7 +2172,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook` |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof` |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |

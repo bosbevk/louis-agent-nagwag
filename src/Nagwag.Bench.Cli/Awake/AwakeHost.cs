@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Photos.Streaming;
@@ -87,6 +88,10 @@ internal sealed class AwakeHost(AwakeAgent agent, SayLine say, Action<string> sa
         };
         say(text, offer, news);
     }
+
+    /// <inheritdoc />
+    public void KeepAside(AwakeNews news, EyePhoto photo) =>
+        notes.KeepAside(news.At, photo, _words.Read(news).Sentence);
 
     /// <inheritdoc />
     public void TellFinding(HelperFinding finding)
