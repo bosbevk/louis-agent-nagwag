@@ -217,6 +217,12 @@ before you are asked for a yes, and leaves alone what could mean two things. Whe
 `BrokenCalls` gives the model one plain sentence, since it passes on what it reads, and the log has the fault. What the
 Eye says of its own faults stays as it is.
 
+Who is there now is never made up. In the chat `NowGuardClient` passes an answer on a sentence at a time. When one says
+what a sensor notices or who is there, and neither the sensors nor a picture was read since your message, that sentence
+and all behind it is held back. The sensors are read in its place, and the agent answers from that. Where they can't be
+read you get one sentence that says so. `NowClaims` knows such a sentence by its words, so one it doesn't know may pass,
+and a question about how the radar works may cost a read.
+
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a

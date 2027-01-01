@@ -1,0 +1,159 @@
+using System.Text.RegularExpressions;
+using LouisAgent.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+
+namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
+
+/// <summary>What the person knows of one look: what the program told them, and how all in it looks.</summary>
+internal sealed partial class ToldLook
+{
+    /// <summary>Words that say who, or that somebody is there at all, and nothing of what happens.</summary>
+    private static readonly HashSet<string> Idle =
+    [
+        .. ComparedWords.StemsOf("""
+            i man woman person people somebody someone they them he she him it one both same adult there here who which
+            that this while but though as looks like seems appears may maybe wearing wears dressed has have was were
+            been present visible currently side area scene picture photo view parked
+            at to towards by next near beside behind into inside onto your
+            """)
+    ];
+
+    /// <summary>What somebody does who does nothing else, which is no news of whoever still does it.</summary>
+    private static readonly HashSet<string> Resting =
+    [
+        .. ComparedWords.StemsOf("""
+            stand standing stands sit sitting sits stay stays continue continues remain remains
+            """)
+    ];
+
+    private readonly RoomLook _look;
+    private readonly string[] _told;
+    private readonly HashSet<string> _worn;
+    private readonly HashSet<string> _known;
+
+    /// <summary>What these sentences told of this look.</summary>
+    public ToldLook(string[] told, RoomLook look)
+    {
+        (_told, _look) = (told, look);
+        _worn =
+        [
+            .. look.People.Select(person => person.Looks).SelectMany(looks => new[]
+                { looks.Colour.Wire(), looks.Clothing.Wire(), looks.Hat.Wire(), looks.Shoes.Wire() })
+                .Concat(look.Reading.Persons.Select(person => person.Details.Hair.Wire()))
+                .SelectMany(ComparedWords.StemsOf)
+        ];
+        _known =
+        [
+            .. Idle, .. _worn, .. told.SelectMany(StemsIn),
+            .. look.Reading.Others.SelectMany(other => ComparedWords.StemsOf($"{other.Name} {other.Colour.Wire()}"))
+        ];
+    }
+
+    /// <summary>Whether these words say something the person doesn't know.</summary>
+    /// <param name="clause">What is said of somebody or something.</param>
+    /// <param name="who">The number of whom it is about; none when it names nobody by one.</param>
+    public bool Lacks(string clause, string? who)
+    {
+        var isOfSomebody = Somebody.IsMatch(clause) || who is not null;
+        var isGone = Gone.IsMatch(clause);
+        if (isGone && !_told.Any(told => Gone.IsMatch(told) && IsOf(told, clause, isOfSomebody, who))) return true;
+
+        var goesOn = GoesOn.IsMatch(clause);
+        var words = Gone.Replace(clause, " ");
+        if (StemsIn(words).Any(stem => !_known.Contains(stem) && !(goesOn && Resting.Contains(stem)) &&
+                                       !stem.All(char.IsAsciiDigit)) || NamesNewThing(words))
+            return true;
+
+        // Where they were is no news of whoever is known to be gone.
+        return !isGone && Places.Matches(words).Any(place => !IsKnown(place, clause, isOfSomebody, who, goesOn));
+    }
+
+    /// <summary>Whether it names a thing that came or moved since the look before, and that wasn't told.</summary>
+    private bool NamesNewThing(string words)
+    {
+        if (_look.Before is not { } before) return false;
+
+        var stems = StemsIn(words).ToHashSet();
+        return _look.Reading.Others
+            .Where(now => !before.Others.Any(then => then.Name == now.Name && then.Spot == now.Spot))
+            .Select(now => ComparedWords.StemsOf(now.Name).ToList())
+            .Any(name => name.TrueForAll(stems.Contains) &&
+                         !_told.Any(told => name.TrueForAll(StemsIn(told).Contains)));
+    }
+
+    private bool IsKnown(Match place, string clause, bool isOfSomebody, string? who, bool goesOn)
+    {
+        var (by, side) = (place.Groups["by"].Value, place.Groups["side"].Value);
+        var what = ComparedWords.StemsOf(place.Groups["what"].Value).LastOrDefault("");
+        // Whoever still stands on the left was there before. A thing on a side that didn't move is in the scene.
+        if (side.Length > 0 && (goesOn || !isOfSomebody)) return true;
+        if (side.Length == 0 && _worn.Contains(what)) return true;
+
+        return _told.Any(told => IsOf(told, clause, isOfSomebody, who) && Places.Matches(told).Any(one =>
+            side.Length > 0
+                ? Is(one.Groups["side"].Value, side)
+                : Is(one.Groups["by"].Value, by) &&
+                  ComparedWords.StemsOf(one.Groups["what"].Value).LastOrDefault("") == what));
+    }
+
+    /// <summary>
+    /// Whether this was told of the same one. With more people in the look that is only sure by their number, and
+    /// otherwise it is told of somebody for somebody, and of a thing by its name.
+    /// </summary>
+    private bool IsOf(string told, string clause, bool isOfSomebody, string? who)
+    {
+        if (!isOfSomebody)
+        {
+            var named = StemsIn(clause).ToHashSet();
+            return _look.Reading.Others.Concat(_look.Before?.Others ?? [])
+                .Select(other => ComparedWords.StemsOf(other.Name))
+                .Any(name => name.ToList() is var stems && stems.TrueForAll(named.Contains) &&
+                             stems.TrueForAll(StemsIn(told).Contains));
+        }
+
+        var people = _look.People.Select(person => $"{person.Number}")
+            .Concat(_told.SelectMany(one => Ids.Matches(one)).Select(id => id.Groups["number"].Value)).Distinct();
+        if (people.Count() > 1) return Ids.Match(told) is { Success: true } id && id.Groups["number"].Value == who;
+
+        return Somebody.IsMatch(told);
+    }
+
+    /// <summary>The words that say something, without the sides, since "left" is also what somebody did.</summary>
+    private static IEnumerable<string> StemsIn(string words) =>
+        ComparedWords.StemsOf(Places.Replace(words, place => place.Groups["side"].Success ? " " : place.Value));
+
+    private static bool Is(string one, string other) => one.Equals(other, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A person by their number.</summary>
+    [GeneratedRegex(@"\b(?:P|(?:man|woman|child|person)\s+)(?<number>\d+)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Ids { get; }
+
+    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|person|people|some(?:body|one)|one|he|she|they|them)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Somebody { get; }
+
+    /// <summary>Somebody still does what they did.</summary>
+    [GeneratedRegex(@"\b(?:still|continues?\s+to|remains?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GoesOn { get; }
+
+    /// <summary>Somebody or something isn't there, or not any more.</summary>
+    [GeneratedRegex("""
+        \bgone\b | \b(?:not|no\ longer|isn't|aren't|wasn't)\s+(?:visible|seen|present|in\ view|shown|there|here)
+        (?:\s+any\ ?more)?\b | \b(?:can't|cannot|can\ not|couldn't|don't|do\ not)\s+see\b
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex Gone { get; }
+
+    /// <summary>A side of the view, or what somebody is at, goes to or has with them.</summary>
+    [GeneratedRegex("""
+        \b(?:on|to|in|at|from|towards?)\s+the\s+(?:far\s+)?(?<side>left|right|middle)\b(?:\s+side)?
+            (?!\s+(?:of|hand)\b) |
+        \b(?<by>next\ to|close\ to|in\ front\ of|at|to|towards?|by|near|beside|behind|against|into|inside|in|onto|on|
+            under|over|through|along|past|from|around|between|outside|off|of|with|has|have)\s+
+        (?:(?<what>(?:man|woman|child|person)\s+\d+) |
+           (?:the|an?|your|his|her|their|its|this|that|another|some)\s+
+           (?<what>(?:(?!(?:is|are|and|or|but|who|which|that|while|now|in|on|at|by|to|with|near|of)\b)\w+\s*){1,4}))
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex Places { get; }
+}

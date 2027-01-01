@@ -1121,8 +1121,10 @@ there are more. The AI's own note of what it told you has all of that too. The n
 your screen the host writes what somebody wears in a number's place, such as "the man in the black coat".
 
 When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each whole
-sentence that only says it again, with the clothes or the things round it, or that says what couldn't be seen. With
-nothing left there is no line.
+sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be told. With
+nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone stays until
+the program told just that of that very person, by the number when there are more of them. A thing that came or moved
+stays too. So in doubt you read something twice.
 
 A sure number you never read, say because it was given while you had asked for quiet, is told plainly the first time you
 do. An unsure one only looks like somebody of before to you either way.
@@ -2158,7 +2160,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook` |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |
