@@ -10,6 +10,9 @@ namespace Nagwag.Pictures.Collages;
 /// <param name="LeftOut">The numbers of the photos that couldn't be read and are not in it, oldest first.</param>
 public sealed record Collage(byte[] Jpeg, PictureSize Size, IReadOnlyList<long> Whole, IReadOnlyList<long> LeftOut)
 {
+    /// <summary>How many photos stand side by side on a film strip; none for another collage.</summary>
+    public int? Columns { get; init; }
+
     /// <summary>What was drawn on this sheet, as a JPEG.</summary>
     internal static Collage Of(SKBitmap sheet, IReadOnlyList<long> whole, IReadOnlyList<long> leftOut)
     {

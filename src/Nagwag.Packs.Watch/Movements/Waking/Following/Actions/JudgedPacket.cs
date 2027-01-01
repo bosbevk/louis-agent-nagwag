@@ -25,6 +25,9 @@ internal sealed class JudgedPacket
     /// <summary>The close-ups that go along; none where no person finder looks.</summary>
     public IReadOnlyList<CloseUp> CloseUps => _finds?.CloseUps ?? [];
 
+    /// <summary>Whether the person finder looked at all of them and saw nobody.</summary>
+    public bool SawNobody => _finds?.Finder.Said is SpotterSaid.None;
+
     /// <summary>Has the person finder say what is on the photos of this question.</summary>
     /// <param name="story">What looks, with the finder it goes by.</param>
     /// <param name="question">The question, whose photos have the numbers the model knows them by.</param>

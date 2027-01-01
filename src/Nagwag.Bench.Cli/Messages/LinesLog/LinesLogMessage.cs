@@ -25,6 +25,10 @@ public enum LinesLogMessage
     [Holes(typeof(LineShownHoles))]
     LineShown,
 
+    [Description("{TakenAtUtc}, the newest of a set of photos")]
+    [Holes(typeof(PhotoOfASetHoles))]
+    PhotoOfASet,
+
     [Description("A line for the person, {Milliseconds} ms after the one before.")]
     [Holes(typeof(LineGapHoles))]
     LineGap,

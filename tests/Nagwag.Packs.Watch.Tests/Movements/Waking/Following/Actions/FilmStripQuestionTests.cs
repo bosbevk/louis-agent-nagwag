@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Doing;
+using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Pretend;
@@ -43,12 +44,12 @@ public sealed class FilmStripQuestionTests
 
     /// <summary>
     /// With a close-up the model gets one picture, as large as it was drawn although a look's are smaller. Without one,
-    /// since nobody was found or the finder wasn't done in time, it gets the same photos one by one.
+    /// since nobody was found or the finder wasn't done in time, it gets the same photos one by one. The log says so.
     /// </summary>
-    [TestCase(Finder.FindsSomebody, new[] { 2014 })]
-    [TestCase(Finder.FindsNobody, new[] { 640, 640, 640, 640, 640, 640 })]
-    [TestCase(Finder.TakesTooLong, new[] { 640, 640, 640, 640, 640, 640 })]
-    public async Task APacket_IsAStrip_OnlyWithACloseUp(Finder finder, int[] sides)
+    [TestCase(Finder.FindsSomebody, new[] { 2014 }, "one strip, 2 rows of 3")]
+    [TestCase(Finder.FindsNobody, new[] { 640, 640, 640, 640, 640, 640 }, "6 pictures (the person finder saw nobody)")]
+    [TestCase(Finder.TakesTooLong, new[] { 640, 640, 640, 640, 640, 640 }, "6 pictures (no close-up came in time)")]
+    public async Task APacket_IsAStrip_OnlyWithACloseUp(Finder finder, int[] sides, string logged)
     {
         PretendSpotter spotter = null!;
         StillBook book = null!;
@@ -87,6 +88,31 @@ public sealed class FilmStripQuestionTests
         Assert.That(sizes.Take(sides.Length), Is.EqualTo(sides));
         Assert.That(sizes.Length > sides.Length, Is.EqualTo(finder is Finder.FindsSomebody));
         Assert.That(read!.Steps.Single().What, Is.EqualTo("the gate"));
+        Assert.That(ListSets(visit), Is.EqualTo(new[]
+        {
+            $"The set of photos up to 2027-01-10T20:00:03.000Z went to the Looking agent as {logged}. " +
+            "It was read in 0 ms."
+        }));
+    }
+
+    /// <summary>A reading that fails is in the log too, with the time it took and how the photos went.</summary>
+    [Test]
+    public async Task APacketThatCannotBeRead_IsInTheLog()
+    {
+        await using var visit = new FollowRig();
+        var answer = new TaskCompletionSource<string>();
+        visit.ShowInTurn(() => answer.Task);
+        var action = ActionOf(visit, Limits);
+        var packet = Packet([1, 2, 3, 4, 5, 6]);
+
+        var reading = action.ReadPacketAsync(visit.Story, packet, action.MakeQuestion(packet)!,
+            CancellationToken.None);
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 1, "The question");
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        answer.SetResult("no form at all");
+
+        Assert.That(async () => await reading, Throws.TypeOf<ReadingFailedException>());
+        Assert.That(ListSets(visit).Single(), Does.EndWith("It gave no answer in 2000 ms."));
     }
 
     /// <summary>
@@ -184,9 +210,15 @@ public sealed class FilmStripQuestionTests
         Assert.That(ActionOf(visit, limits).MakeQuestion(Packet([1, 2, 3, 4, 5, 6]))!.Way, Is.EqualTo(way));
     }
 
+    private static string[] ListSets(FollowRig visit) =>
+    [
+        .. visit.Rig.Log.Lines.Select(line => line.Text)
+            .Where(text => text.StartsWith("The set of photos", StringComparison.Ordinal))
+    ];
+
     /// <summary>The reading of actions within these limits. It asks nothing of the other parts here.</summary>
     private static VisitAction ActionOf(FollowRig visit, WakeLimits limits) =>
-        new(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+        new(visit.Rig.Parts, limits, DoingLimits.Watch, visit.Rig.Clock);
 
     /// <summary>A packet of photos half a second apart, the last of these numbers its newest.</summary>
     private static VisitPacket Packet(int[] there, int? broken = null)

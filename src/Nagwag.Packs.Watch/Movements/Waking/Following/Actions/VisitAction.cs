@@ -122,7 +122,10 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         story.Passed.Pass(current, stop, quietChanges);
         try
         {
-            var said = await story.ReadActionAsync(question, answer, stop);
+            var reading = story.ReadActionAsync(question, answer, stop);
+            if (packetAt is { } newest)
+                await parts.Log.Sets.WriteWhenReadAsync(reading, newest, made, question, judged.SawNobody, clock, stop);
+            var said = await reading;
             var whole = KeepClear(said);
             var verdict = judged.Judge(said);
             Record(story, current, question, earlier, whole, null, verdict, stop);

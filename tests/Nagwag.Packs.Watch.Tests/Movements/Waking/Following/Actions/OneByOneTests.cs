@@ -176,7 +176,7 @@ public sealed class OneByOneTests
 
     /// <summary>The reading of actions within these limits. It asks nothing of the other parts here.</summary>
     private static VisitAction ActionOf(FollowRig visit, WakeLimits limits) =>
-        new(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+        new(visit.Rig.Parts, limits, DoingLimits.Watch, visit.Rig.Clock);
 
     /// <summary>A packet with these of its six earlier stills, all of them when none is named.</summary>
     private static VisitPacket Packet(params int[] there)

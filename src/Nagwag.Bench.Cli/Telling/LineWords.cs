@@ -129,6 +129,7 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
             var photoAt = news.PhotoAt is { } taken
                 ? UtcLogTime.Write(taken)
                 : MessageText.Template(LinesLogMessage.NoPhotoTime);
+            if (news.IsOfASet) photoAt = MessageText.Format(LinesLogMessage.PhotoOfASet, new PhotoOfASetHoles(photoAt));
             var shown = new LineShownHoles(MessageText.Template(kind), UtcLogTime.Write(news.MovementAt), photoAt);
             log.Log(LogLevel.Information, LinesLogMessage.LineShown, shown);
         }

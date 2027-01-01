@@ -35,7 +35,8 @@ internal static class FilmStripQuestion
                 new DoingPhoto(one.Number, LocalTimes.WriteWhole(one.At, zone), IsWhole: true))];
             return new DoingQuestion(DoingWay.FilmStrip, sent, [new PictureToRead(strip.Jpeg, null)], Newest: null)
             {
-                IsEveryHalfSecond = IsEveryHalfSecond(drawn)
+                IsEveryHalfSecond = IsEveryHalfSecond(drawn),
+                Columns = strip.Columns
             };
         }
         catch (PictureRefusedException)

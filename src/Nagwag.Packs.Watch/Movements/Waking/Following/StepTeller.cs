@@ -278,6 +278,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: offered.Photo.TakenAt)
         {
             Steps = plain,
+            // The way somebody went comes from the boxes, and no model read a set for it.
+            IsOfASet = steps[0].ShownAt is null && look.FindSeen(steps[0]).IsOfASet,
             // Nobody has to get up for a parked car, but one that came or drives is worth a look.
             Asks = hasPhoto && steps.Any(step => HasCome(step) || step.IsACarsWay),
             IsUnsure = unsure is not null || steps[0].IsWarning

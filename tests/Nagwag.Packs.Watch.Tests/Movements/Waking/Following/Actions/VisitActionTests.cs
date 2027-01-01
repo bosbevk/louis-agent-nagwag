@@ -304,7 +304,7 @@ public sealed class VisitActionTests
     {
         await using var visit = new FollowRig(effort: effort);
         var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
-        var action = new VisitAction(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+        var action = new VisitAction(visit.Rig.Parts, limits, DoingLimits.Watch, visit.Rig.Clock);
 
         Assert.That(action.LongestReadBy(visit.Story), Is.EqualTo(TimeSpan.FromSeconds(seconds)));
     }

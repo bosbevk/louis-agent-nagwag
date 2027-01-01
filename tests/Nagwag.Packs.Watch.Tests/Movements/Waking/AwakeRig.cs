@@ -87,7 +87,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         }
 
         var looks = story?.Invoke(this);
-        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, Written, Lines,
+        var parts = Parts = new AwakeParts(this, Turn, Hold, Offered, canLook, Written, Lines,
             People, first?.Invoke(this), RefusalOf, looks)
         {
             PacketInput = packetInput,
@@ -101,6 +101,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>Where the sensors' own news goes on its way to the person.</summary>
     public MovementLines Lines { get; }
+
+    /// <summary>What the waking works with.</summary>
+    public AwakeParts Parts { get; }
 
     /// <summary>The news of the sensors the person was shown.</summary>
     public IReadOnlyList<News> Shown => [.. _shown];

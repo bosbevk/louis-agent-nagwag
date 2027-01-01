@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Sets;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
 
@@ -64,6 +65,33 @@ public enum AwakeLogMessage
                  "Stills the detector didn't judge: {NotLooked}, of them by a failure: {DetectorFailures}.")]
     [Holes(typeof(PacketBurstHoles))]
     PacketBurst,
+
+    [Description("The set of photos up to {PhotoAtUtc} went to the Looking agent as {Way}. {Outcome} in " +
+                 "{Milliseconds} ms.")]
+    [Holes(typeof(PhotoSetHoles))]
+    PhotoSet,
+
+    [Description("one strip, {Rows} rows of {Columns}")]
+    [Holes(typeof(StripHoles))]
+    OneStrip,
+
+    [Description("one strip, one row")] OneRowStrip,
+
+    [Description("one collage")] OneCollage,
+
+    [Description("{Count} pictures ({Why})")]
+    [Holes(typeof(SinglePicturesHoles))]
+    SinglePictures,
+
+    [Description("the person finder saw nobody")] FinderSawNobody,
+
+    [Description("no close-up came in time")] NoCloseUp,
+
+    [Description("no strip was made of them")] NoStrip,
+
+    [Description("It was read")] SetRead,
+
+    [Description("It gave no answer")] SetUnread,
 
     [Description("Who is in the photo of {PhotoAtUtc}: {Verdict}. The person finder says {Finder}, the model " +
                  "{Model}. Seen by only one of them beside that: {Maybes}. Close-ups sent: {CloseUps}. " +
