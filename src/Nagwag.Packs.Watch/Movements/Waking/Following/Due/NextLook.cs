@@ -26,6 +26,7 @@ internal sealed class NextLook(bool canLook, AwakeTeller teller, VisitFollower f
         if (stays || atOnce)
             teller.Money.LookOn(clock.GetUtcNow(), !looked || teller.LastFailed, atOnce, follower.SawNothing);
         else teller.Money.RestWithoutCredit();
+        follower.PauseWithTheLooks();
     }
 
     /// <summary>

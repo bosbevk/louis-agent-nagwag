@@ -154,7 +154,7 @@ public sealed class EveningTests
             """));
     }
 
-    /// <summary>A photo that never comes is told, under what the sensor noticed, and nobody is never said.</summary>
+    /// <summary>A second photo in a row that never comes is told, and nothing is said after the first.</summary>
     [Test]
     public async Task APhotoThatNeverComes_IsTold()
     {
@@ -164,7 +164,7 @@ public sealed class EveningTests
 
             ● 18:12:02  The motion sensor noticed something
 
-            ! 18:12:15  No photo came. Check the camera.
+            ! 18:12:40  No photo came. Check the camera.
 
             """));
     }

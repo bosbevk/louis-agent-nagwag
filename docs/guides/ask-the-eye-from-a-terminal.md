@@ -489,6 +489,7 @@ can write to, and start again.
 | `Pictures:GoToClaude is called Pictures:GoToTheAi now` | Set your no under the new name and remove the old one, as it shows |
 | `There is no appsettings.json in …` | Publish the program again |
 | `No model is chosen`, `There is no key for the model …`, `This program can't talk to …`, `a model that speaks OpenAI's way needs its address`, `has to start with https://` or `holds a user name or a password` | Do what it shows; see [Pick another model](#pick-another-model) |
+| `Your Eye is already open in another window` | One window watches an Eye at a time. Use the open one, or close it first. A question on the command line still works beside it |
 | `Your Eye isn't on. Switch it on and start me again.` | Said for a question, or input from elsewhere. Check the Eye's power and your Wi-Fi, and see [the line](#the-line-to-the-eye) |
 | `Your Eye answered with something I don't understand` | Update the Eye or the program: they may be from different commits |
 | `Something went wrong, and I had to stop` | The folder it names holds the whole failure in a `crash-….log` |

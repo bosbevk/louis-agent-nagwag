@@ -700,7 +700,9 @@ ends, and counts no time the person asked for quiet.
 `TroubleBook`, in `Movements/Waking/Lines/`, says each reason once in `WakeLimits.NoLookToldAgainAfter`, however the
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
 that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
-again" only while the sensors notice. After the first word said who is there, a turn that ends with no reading says
+again" only while the sensors notice. "No photo came. Check the camera." waits for the second miss in a row, since one
+photo that didn't come says little of the camera. The second try is ten seconds later while somebody is noticed, and the
+log has the first miss. After the first word said who is there, a turn that ends with no reading says
 nothing, since "I couldn't tell" would take that line back.
 
 When the model's provider takes no request because the credit is used up or your spending limit there is reached, you
@@ -938,19 +940,24 @@ somebody in it as well.
 
 One look takes some seconds, since a model has to read its photo, and while the AI answers nobody looks at all. So much of
 what happens in a room is on no photo. `WakeLimits.PhotoEvery` changes that. With three seconds the Eye takes a photo
-every three seconds while a sensor notices something, also while one is read or the AI answers. The program comes with
-none, and then each look takes its own photo as it always did.
+every three seconds while a sensor notices something, also while one is read or the AI answers. The bench's program comes
+with five seconds, so the Eye never stops watching while its Manager agent thinks. That is twelve photos a minute at
+most. With none, each look takes its own photo.
 
 `PhotoPace`, in `Movements/Waking/Taking/`, does the asking. It begins once a look got a photo straight from the camera,
 and asks for the next only when the one before is there, so a slow camera never has two asks waiting. When one doesn't
 come it stops. The next look then has that same failure and doesn't ask again, so you hear why and it rests ten seconds,
-as after any look that failed. A warm Eye's own limits stand, and nothing here goes round its no. It also stops when the
+as after any look that failed. While the AI still answers, `TryGoOn` has the photos come again after those ten seconds,
+or as soon as the sensors notice somebody again. When look after look shows nothing, as with a sensor that is stuck on,
+the looks pause and no photo is taken in between. A warm Eye's own limits stand, and nothing here goes round its no. It also stops when the
 sensors notice nothing, when your credit is used up, when you ask for quiet, when another Eye answers
 and when the chat ends.
 
 A look always reads the newest photo that no model read yet. For something that just moved it takes only a photo that was
 asked for after that. While the AI answers about its own photo, `LooksBeside` has the newest ones read, one after the
-other. What has to be told of them the program tells at once, and the AI hears of the rest in a next turn that comes
+other. A photo that can't be read costs ten seconds and never the rest of the turn. A question of the AI's and a new
+photo share the turns of `ReadingTurns`, as many as `PacketsAtOnce`, and the new photo goes first. Photos that made way
+for a newer one count as not looked at. What has to be told of them the program tells at once, and the AI hears of the rest in a next turn that comes
 right away. Its questions stay about its own photo. When its words come after something newer was seen, their line has
 their photo's time and begins with "A moment earlier:". Paid side reads count once, in the
 enclosing turn. With a `WordsWithin` they begin only after
@@ -1007,6 +1014,8 @@ there: a photo was lost, not read, or nobody could be counted on it.
 
 Nobody is looked for by skin or origin. `OriginWords` knows the common words, and an entry with one in it, such as "black
 man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.
+The same words go out of every free word a model writes about a photo as its form is read, so neither the chat, the
+scene nor a kept event has them. They go out of the Manager agent's question about a photo and of what it says too.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all that
 fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
@@ -2110,7 +2119,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
 | `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
-| `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns` lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
+| `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
 | `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `ToPictureToRead()` is the photo as a model reads it |
@@ -2157,7 +2166,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Failures/ReadingFailure.cs`, `ModelRefusal.cs` | Why pictures weren't read, seven codes; and why a provider turned a request down |
 | `Reading/Failures/ReadingFailedException.cs`, `FormFault.cs` | Pictures that weren't read: `Why`, the form's `Fault`, and nothing the model said; and what can be wrong with a form, eight words for the log |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
-| `Outside/OriginWords.cs` | Takes the common words for skin or origin out of a model's words and out of a search: `TakeOut(words)` |
+| `Outside/OriginWords.cs` | Takes the common words for skin or origin out of a model's words, its questions and a search: `TakeOut(words)` and `TakeOut(text)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |
 | `Movements/Hearing/HeardEvents.cs`, `IEventHearer.cs` | The one place all that happens beside a chat goes through, one thing at a time; and whoever hears it, each caught alone |
 | `Movements/EventPhotos.cs` | Takes the photos nobody asked for, one after the other: `Hear(notice)`, which never waits |

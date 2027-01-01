@@ -65,7 +65,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public PhotoJudge? Judge { get; init; }
 
     /// <summary>What each photo goes through on its way to the reader.</summary>
-    public PassedPhotos Passed { get; init; } = new();
+    public PassedPhotos Passed { get; init => (field, Photos.WhenUnread) = (value, value.Unread.Add); } = new();
 
     /// <summary>Hears of the look's photo as soon as it is there; none while nobody wants it. It never waits.</summary>
     public Action<EyePhoto>? PhotoLanded { get; set; }

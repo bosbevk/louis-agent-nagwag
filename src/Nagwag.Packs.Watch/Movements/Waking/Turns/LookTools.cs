@@ -154,7 +154,8 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, asking.Over);
         try
         {
-            var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
+            var answer = await turn.Readings.ReadAsync(AwakeTurn.ForAQuestion,
+                () => reader.AskAsync(photo.ToPictureToRead(), question, either.Token), either.Token);
             // With a finder, one answer of the model's alone makes nobody sure whom the check left in doubt.
             if (Check is null) turn.NoteMorePeople(answer.People, stop);
             turn.NoteAnswer(question.TellWith(answer.Answer), stop);

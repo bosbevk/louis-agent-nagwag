@@ -1,8 +1,8 @@
-namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
+namespace Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 
 /// <summary>
-/// Lets no more packets be read at once than the model may. The next turn goes to the newest movement that waits for
-/// one, so what is left of an older one never holds it up.
+/// Lets no more photos or packets be read at once than the model may. The next turn goes to the newest movement that
+/// waits for one, so what is left of an older one never holds it up.
 /// </summary>
 /// <param name="atOnce">How many turns there are.</param>
 internal sealed class ReadingTurns(int atOnce)
@@ -14,6 +14,23 @@ internal sealed class ReadingTurns(int atOnce)
 
     /// <summary>How many turns nobody has.</summary>
     private int _free = atOnce;
+
+    /// <summary>Has a reading in a turn of its own, which is over as soon as that is, however it ended.</summary>
+    /// <param name="movement">Which movement it is for, a newer one with a higher number.</param>
+    /// <param name="read">The reading.</param>
+    /// <param name="stop">Ends the wait for the turn. The reading has to hear of it itself.</param>
+    public async Task<T> ReadAsync<T>(int movement, Func<Task<T>> read, CancellationToken stop)
+    {
+        await BeginAsync(movement, stop).ConfigureAwait(false);
+        try
+        {
+            return await read().ConfigureAwait(false);
+        }
+        finally
+        {
+            End();
+        }
+    }
 
     /// <summary>Waits for a turn, which <see cref="End"/> gives back.</summary>
     /// <param name="movement">Which movement it is for, a newer one with a higher number.</param>

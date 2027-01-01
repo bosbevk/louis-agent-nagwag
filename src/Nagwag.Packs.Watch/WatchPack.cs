@@ -19,6 +19,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.People;
@@ -92,7 +93,7 @@ public sealed class WatchPack : IAgentPack
     private readonly WakeLimits _waking;
 
     /// <summary>The turn of the AI that is woken for a movement, which its own tools write in.</summary>
-    private readonly AwakeTurn _turn = new();
+    private readonly AwakeTurn _turn;
 
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
@@ -145,6 +146,7 @@ public sealed class WatchPack : IAgentPack
         (_eye, _screen, _healthLimits, _waking, _refusalOf) = (eye, screen, healthLimits, waking, refusalOf);
         var photographer = _photographer = new EyePhotographer(eye, limits);
         _people = new PeopleInThisChat(waking.People);
+        _turn = new AwakeTurn { Readings = new ReadingTurns(waking.PacketsAtOnce) };
         _opener = new PhotoOpener(screen);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _passed = new PassedPhotos(_opener.Newest) { OverAfter = waking.VisitOverAfter };

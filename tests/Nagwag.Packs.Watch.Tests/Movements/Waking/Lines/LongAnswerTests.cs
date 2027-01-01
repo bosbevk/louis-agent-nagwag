@@ -78,6 +78,18 @@ public sealed class LongAnswerTests
         Assert.That((rig.Told[0].Said, rig.Told[0].InFull), Is.EqualTo((read, answer)));
     }
 
+    /// <summary>What the AI says of somebody's origin or skin is neither shown nor kept.</summary>
+    [Test]
+    public async Task WhatItSaysOfOrigin_IsLeftOut()
+    {
+        await using var rig = new AwakeRig();
+
+        await TellAsync(rig, "A tall black man waits at the gate. His jacket is black.", "one", AMan);
+
+        Assert.That((rig.Told[0].Said, rig.Told[0].InFull),
+            Is.EqualTo(("A tall man waits at the gate. His jacket is black.", (string?)null)));
+    }
+
     /// <summary>What is kept has a bound of its own, and ends whole there too.</summary>
     [Test]
     public async Task WhatIsKept_IsBounded()

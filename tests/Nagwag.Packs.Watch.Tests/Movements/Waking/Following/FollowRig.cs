@@ -206,6 +206,17 @@ internal sealed class FollowRig : IAsyncDisposable
         Rig.Clock.Advance(wait);
     }
 
+    /// <summary>
+    /// Lets this wait for the next photo pass, and waits until one more came than these of the visit so far.
+    /// </summary>
+    public async Task PassThePaceAsync(TimeSpan pace, int photos)
+    {
+        await Rig.UntilAsync(() => Story.Photos.ListLast(100).Count >= photos && Rig.Clock.Runs(pace),
+            $"The wait for photo {photos + 1}");
+        Rig.Clock.Advance(pace);
+        await Rig.UntilAsync(() => Story.Photos.ListLast(100).Count > photos, $"Photo {photos + 1}");
+    }
+
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
 

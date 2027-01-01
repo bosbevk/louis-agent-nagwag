@@ -27,6 +27,17 @@ internal sealed class AwakeTurn
     /// <summary>Held for every look and change, since a model may call two tools at once.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>A question of the AI's waits behind a new photo, since somebody new may be on that.</summary>
+    public const int ForAQuestion = 0;
+
+    /// <summary>A new photo that is read beside the turn.</summary>
+    public const int ForANewPhoto = 1;
+
+    /// <summary>
+    /// The turns with the model that reads, which the AI's own questions and the looks beside them share.
+    /// </summary>
+    public ReadingTurns Readings { get; init; } = new(atOnce: 1);
+
     private TurnEnd? _now;
     private PhotoAttempt? _photo;
 

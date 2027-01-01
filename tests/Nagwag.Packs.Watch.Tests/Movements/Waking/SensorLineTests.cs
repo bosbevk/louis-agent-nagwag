@@ -54,7 +54,7 @@ public sealed class SensorLineTests
             return Task.CompletedTask;
         };
         var first = rig.Move();
-        await rig.UntilToldAsync(1);
+        await rig.UntilAsync(() => rig.Shown.Count == 1, "The sensors' line");
         var second = rig.Move();
 
         Assert.That(rig.Shown.Select(news => news.When), Is.EqualTo(new[] { first, second }));

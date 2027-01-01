@@ -63,6 +63,21 @@ public sealed class PairFilesTests
     }
 
     /// <summary>
+    /// Every pair goes on looking while the Manager agent answers, with a photo every five seconds.
+    /// </summary>
+    [Test]
+    public void EachPair_LooksOnWhileTheManagerAnswers(
+        [Values("haiku-sonnet", "haiku-haiku", "haiku-gemma", "gemma-haiku", "gemma-gemma")] string file)
+    {
+        var settings = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings"))
+            .AddJsonFile(PathOf(file)).Build();
+
+        var waking = ChatLimits.ReadFrom(settings).Waking;
+
+        Assert.That((waking.PhotoEvery, waking.FastPhotos), Is.EqualTo((TimeSpan.FromSeconds(5), false)));
+    }
+
+    /// <summary>
     /// Whatever counts over a pair whose photos stay here, a model elsewhere stops the start, which names the setting
     /// and the profile. Turned off, nothing stops it.
     /// </summary>

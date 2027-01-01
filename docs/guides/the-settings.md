@@ -239,7 +239,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` that doesn't run on this computer | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
 | `Awake:SameStepAgainAfter` | How long after somebody did a thing the very same thing of theirs wakes the AI again. None means each time, so whoever walks up and down is looked at anew each time | `00:00:00` | `00:00:00` to `00:10:00` |
 | `Awake:HandsEvery` | The least time from one close look at somebody's hands to the next. Each takes the AI about a second more. None means it never looks closer. The program that finds people on a photo says where they are, so it works with every AI that looks | `00:00:10`, ten seconds | `00:00:00` to `00:10:00` |
-| `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows far more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last. A warm Eye takes fewer whatever this says | `00:00:00` | `00:00:00` to `00:01:00` |
+| `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last, and nobody looks while the Manager agent answers. A warm Eye takes fewer whatever this says | `00:00:05` | `00:00:00` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
 | `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time and calls have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
 | `Awake:AnswerLetters` | The most letters of its answer you see. A longer one ends at a whole sentence and says "I saw more than this. Ask me." | `600` | `240` to `600` |
@@ -479,8 +479,9 @@ be read stops the start, which says so. So does a key in one, told by the settin
 
 From a checkout, `pwsh -File src/Nagwag.Bench.Cli/publish-the-five-icons.ps1` publishes the program once, into
 `Documents\louis-agent-eye\program-next`, and puts a shortcut for each pair on your desktop. It leaves your other
-program folders alone. The settings files in `program-next` are replaced by the new ones each time. Yours are copied
-first, to a `settings-before-…` folder in there that the script names, so take your changes over from it.
+program folders alone. The settings files in `program-next` are replaced by the new ones each time, and only the
+folder you set in `KeptPhotos:Folder` is carried over. Yours are copied first, to a `settings-before-…` folder in there
+that the script names, so take your other changes over from it.
 
 ### A model on this computer, with llama.cpp
 

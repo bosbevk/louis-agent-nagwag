@@ -261,13 +261,14 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private static bool IsAnybody(PeopleSeen people) => people is PeopleSeen.One or PeopleSeen.MoreThanOne;
 
     /// <summary>
-    /// The AI's answer as the person reads it: cleaned, with no name and no letter that nobody and nothing was given,
-    /// and cut to its bound, where it ends whole. When that leaves anything out, all of it comes beside it, with no
-    /// letter, since the photo has none for what the person didn't read.
+    /// The AI's answer as the person reads it: cleaned, with nothing of origin, no name and no letter that nobody and
+    /// nothing was given, and cut to its bound, where it ends whole. When that leaves anything out, all of it comes
+    /// beside it, with no letter, since the photo has none for what the person didn't read.
     /// </summary>
     private (string Said, string? InFull) MakeFitToTell(TurnEnd end, LabelledMarks marks)
     {
-        var whole = marks.TakeOutUnknown(_names.TakeOut(OutsideWords.Clean(end.Answer, int.MaxValue)));
+        var whole = marks.TakeOutUnknown(
+            _names.TakeOut(OriginWords.TakeOut(OutsideWords.Clean(end.Answer, int.MaxValue))));
         var said = CutTo(limits.AnswerLetters);
         return said.Length == whole.Trim().Length
             ? (said, null)
@@ -289,7 +290,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
-        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why);
+        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why, isKnown: !visit.IsFirstMiss(why));
         // Quiet first, so a reason nobody heard isn't counted as told.
         if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
         {

@@ -25,8 +25,8 @@ internal static class AnswerForm
         nameof(PictureAnswer));
 
     /// <summary>
-    /// The answer in these words, cleaned for a screen. What isn't the form, says nothing, or says more than one line
-    /// has room for is a failure and never read in part.
+    /// The answer in these words, cleaned for a screen and with nothing of origin. What isn't the form, says nothing,
+    /// or says more than one line has room for is a failure and never read in part.
     /// </summary>
     public static PictureAnswer Read(string said, ReadingLimits limits)
     {
@@ -35,7 +35,7 @@ internal static class AnswerForm
         if (form is null || OutsideWords.CountLetters(form.Answer) > limits.Held.Letters)
             throw new ReadingFailedException(ReadingFailure.NotTheForm);
 
-        var clean = OutsideWords.Clean(form.Answer, limits.Held.Letters).Trim();
+        var clean = OriginWords.TakeOut(OutsideWords.Clean(form.Answer, limits.Held.Letters)).Trim();
         return clean.Length > 0
             ? form with { Answer = clean }
             : throw new ReadingFailedException(ReadingFailure.NotTheForm);

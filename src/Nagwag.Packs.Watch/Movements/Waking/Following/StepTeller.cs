@@ -168,7 +168,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// </summary>
     private void KeepAside(DateTimeOffset movementAt, string told, LabelledMarks? marks)
     {
-        var clean = new NameWall(parts.People).TakeOut(OutsideWords.Clean(told, limits.AnswerLetters));
+        var clean = new NameWall(parts.People)
+            .TakeOut(OriginWords.TakeOut(OutsideWords.Clean(told, limits.AnswerLetters)));
         var news = new AwakeNews(movementAt, marks?.TakeOutAll(clean) ?? clean, Why: null, PhotoAt: look.InRoom.At)
         {
             People = look.InRoom.People
