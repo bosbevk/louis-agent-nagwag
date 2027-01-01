@@ -28,7 +28,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     TimeProvider clock, Quietness quiet, CancellationToken ending)
 {
     /// <summary>What looks on while the AI answers.</summary>
-    private readonly LooksBeside _beside = new(parts, teller, visit, limits, clock, quiet, ending);
+    private LooksBeside Beside =>
+        field ??= new LooksBeside(parts, Action.News, teller, visit, limits, clock, quiet, ending);
 
     /// <summary>What the person last read of everybody in the visit.</summary>
     private readonly LastTold _last = new();
@@ -77,16 +78,17 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             parts.Log.WriteLetGo(story.BeginVisit());
         }
 
-        _beside.Begin(story, call.IsNewVisit);
+        Beside.Begin(story, call.IsNewVisit);
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
-            () => teller.Signs.Sensors is SensorsNow.Nothing, stop);
+            TakePacketsFirst, stop);
         if (await looking.WaitAsync(stop) is not { } look) return;
 
         parts.Log.WriteLook(movementAt, look);
+        Beside.NoteLook(look);
         _turn = new TurnBeside(story, movementAt, call.Moved,
             one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word, _last));
         var steps = _steps = _turn.TellerOf(look);
-        var needsWords = _beside.TakeOwedWords() || look.NeedsWords;
+        var needsWords = Beside.TakeOwedWords() || look.NeedsWords;
 
         // Quiet may have come as the look ended, and then nobody is told or woken.
         stop.ThrowIfCancellationRequested();
@@ -114,12 +116,25 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
         }
 
-        await _beside.LookWhileAsync(_turn, words, stop);
+        await Beside.LookWhileAsync(_turn, words, stop);
         await words.WaitAsync(stop);
+
+        // Asked once the photo is read, and right before the visit takes it in, since packets saw what was before it.
+        bool TakePacketsFirst()
+        {
+            Beside.TakePackets(story, movementAt);
+            return teller.Signs.Sensors is SensorsNow.Nothing;
+        }
+    }
+
+    /// <summary>Between two turns, tells at once what packets saw that has to be told.</summary>
+    public void TellPackets()
+    {
+        if (_turn is { } turn) Beside.TellPackets(turn);
     }
 
     /// <summary>The turn's end was told, and a look beside it that still ran is told of now.</summary>
-    public Task FinishAsync() => _turn is { } turn ? _beside.FinishAsync(turn) : Task.CompletedTask;
+    public Task FinishAsync() => _turn is { } turn ? Beside.FinishAsync(turn) : Task.CompletedTask;
 
     /// <summary>
     /// Whether another look has to follow at once, since the last one left something open, or the AI has yet to hear of
@@ -136,9 +151,9 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         // With nothing to read them, the Eye takes no photos either.
         if (teller.Money.IsOutOfCredit) story.Pace.Rest();
         if (!looked || _steps is null) return false;
-        if (sensorsNotice) return story.WantsAnother || _beside.OwesWords;
+        if (sensorsNotice) return story.WantsAnother || Beside.OwesWords;
 
-        return _isExtra = !wasExtra && (story.OwesALook || _beside.OwesWords);
+        return _isExtra = !wasExtra && (story.OwesALook || Beside.OwesWords);
     }
 
     /// <summary>While the looks by themselves pause, the Eye takes no photos in between.</summary>
@@ -152,8 +167,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     {
         var older = end with
         {
-            IsOlder = _beside.HasNews,
-            IsPast = _beside.SawThemGone
+            IsOlder = Beside.HasNews,
+            IsPast = Beside.SawThemGone
         };
         if (_steps is { } steps) steps.TellEnd(movementAt, older, moved, refused);
         else teller.TellEnd(movementAt, end, moved, refused);

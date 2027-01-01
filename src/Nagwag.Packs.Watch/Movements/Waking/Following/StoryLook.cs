@@ -285,10 +285,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             : null;
         Photos.NoteRead(photo, marks, look.People.Count > 0);
         Passed.KeepScene(photo, () => DrawScene(photo, look));
-        if (RecordTestRead is { } record)
+        if (RecordTestRead is { } record && !asked.IsOfAPacket)
         {
-            var evidence = reading.WritingToYou ? reading.WithoutWords() : reading;
-            record(StoryPhotoRead.Of(photo, marks, evidence, names) with
+            record(StoryPhotoRead.Of(photo, marks, reading.WritingToYou ? reading.WithoutWords() : reading, names) with
             {
                 Verdict = asked.Verdict,
                 Found = Judge?.ListFound(photo)

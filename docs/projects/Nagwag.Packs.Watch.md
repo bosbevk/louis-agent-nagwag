@@ -1724,8 +1724,16 @@ one decides whether you read that he can't look any more. No burst begins until 
 Each burst leaves one line in the log: why it ended, how many stills it took, how many packets were read, failed, dropped
 and missed, and how many stills the detector didn't judge. It holds no word of the model and nothing of a photo.
 
-One thing is missing, and it matters before this can be switched on. What the model says about a packet reaches nobody:
-it isn't told to you and the visit doesn't remember it.
+What a packet saw is held against the visit as a look at one photo is, by the same road: the visit alone says what is
+new, a warning is told at once, and the AI hears of the rest in its next turn. It is the last look once more, with what
+the person does by now and where the person finder has them in the packet's newest photo. So nothing is told twice, and
+nothing that is older than the last look, from another visit or from before your quiet.
+
+Much is left out on purpose. A packet counts only when it shows exactly one person, the last look had that same one
+person, and the person finder is sure of them. With several people it isn't clear whom the model means, so then nothing
+of the packet is told. Nor is it ever told that somebody walks or stands still because the model says so, since it sees
+no movement in a few photos and then says that there is none. A packet with empty slots, or with photos that came late,
+counts by the time its newest photo was taken.
 
 #### A photo every half second, from the Eye's own queue
 
@@ -1795,7 +1803,7 @@ Then none of them can be read. The watch stops asking at the first such answer, 
 with single photos. It tries again a minute on.
 
 The log has the same line for its end as a burst, and a second one when photos were missing or left out, with how many
-and why. Here too, what the model says about a packet isn't told to you. It goes to the test recording and beside the
+and why. What the model says about a packet is told as with a burst, and goes to the test recording and beside the
 photo that is kept.
 
 ### 15. Saying how the Eye is
@@ -2310,6 +2318,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Packets/` | `AwakePackets`, which leaves an ordinary look's still for a burst when it may; the `PacketOffer` it leaves; `PacketRunner`, which runs the bursts beside the watch; and `DesktopPacketWatch`, one burst with the camera's guard |
 | `Movements/Waking/Taking/Packets/` | `VisitPacketWatch`, the half-second stills and the packets; a `VisitPacket`; `PacketBurst`, one burst's two ways to end, with its `PacketEnd`, why it did, and its `PacketTally`, the counts; `BurstStills`, where a look finds the burst's next still; and in `Presence/`, `SensorPacketWatch`, which starts and ends a burst by what the detector and the sensors say, `StillObserver`, which asks the detector about one still at a time, and `DesktopPacketInput`, the detector's side, which only tests give |
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, and the `TurnBeside` it belongs to |
+| `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
@@ -2689,7 +2698,9 @@ and `PacketMoneyTests` which refusals of the provider end one. In `Beside/` belo
 `PacketsBesideTests` holds that the watch goes on beside a burst: somebody new is looked at before it ends, a held line
 is let go, a slow reading holds up no burst, and a watch that ends by itself ends it too. `PacketRunnerTests`
 holds that a burst that breaks costs only itself and that one called off leaves the next its place. That a refusal keeps
-bursts away until a look was answered is in `NoCreditTests`. `BurstStillsTests` holds which of the burst's stills a look
+bursts away until a look was answered is in `NoCreditTests`. `PacketNewsTests`, in `News/` beside it, holds that what a packet
+saw is told as a look is, once and never after quiet, and `PacketWordsTests` which of a model's words may be.
+`BurstStillsTests` holds which of the burst's stills a look
 may take, how old it may be and how long a look waits for one, and `PacketThinkingTests` that a
 model which always thinks still has its packets read. `LeastThinkingTests`, in `Reading/Efforts/`, holds that the least
 thinking is kept only once it worked, and `LookingEffortTests` beside it that one effort holds for every kind of

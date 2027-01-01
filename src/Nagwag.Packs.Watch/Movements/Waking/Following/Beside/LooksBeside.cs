@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Waking.Following.News;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -19,14 +20,15 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
 /// turn's end is told. What a reading beside costs is counted for the turn it runs beside.
 /// </remarks>
 /// <param name="parts">What the waking works with.</param>
+/// <param name="news">What the packets saw, which is taken in between the looks.</param>
 /// <param name="teller">What tells the person, and knows what the sensors say.</param>
 /// <param name="visit">The visit that goes on.</param>
 /// <param name="limits">How long one reading may take.</param>
 /// <param name="clock">The time.</param>
 /// <param name="quiet">Whether the person asked for quiet.</param>
 /// <param name="ending">The end of the chat.</param>
-internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock, Quietness quiet, CancellationToken ending)
+internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTeller teller, VisitBook visit,
+    WakeLimits limits, TimeProvider clock, Quietness quiet, CancellationToken ending)
 {
     /// <summary>
     /// How often it looks whether photos come again, while none do. It is no setting, since it only says how soon after
@@ -38,6 +40,10 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     private Task<AskedPhoto>? _reading;
 
     private FollowedLook? _newest;
+
+    /// <summary>The last look the visit took in, a turn's own and a packet's too; none before the first.</summary>
+    private FollowedLook? _last;
+
     private int _quietChanges;
     private bool _owesWords;
 
@@ -54,11 +60,56 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     public void Begin(StoryLook story, bool isNewVisit)
     {
         (_reading, _newest, HasNews, SawThemGone) = (null, null, false, false);
-        if (isNewVisit) _owesWords = false;
+        if (isNewVisit) (_owesWords, _last) = (false, null);
         _quietChanges = quiet.Changes;
         var changes = _quietChanges;
         story.Pace.Begin(() => new(parts.Hold, () => changes != quiet.Changes), () => SensorsNotice, quiet.Hushed,
             ending);
+    }
+
+    /// <summary>The visit took in the turn's own look.</summary>
+    public void NoteLook(FollowedLook look) => _last = look;
+
+    /// <summary>
+    /// Takes in what the packets saw since, and tells at once what has to be. The AI hears of the rest in its turn.
+    /// </summary>
+    public void TellPackets(TurnBeside turn)
+    {
+        if (TakePackets(turn.Story, turn.MovementAt) is not { } look) return;
+
+        HasNews |= look.HasNews;
+        turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+    }
+
+    /// <summary>
+    /// Holds what the packets saw against the visit, and gives the newest of it. What was seen before quiet, in
+    /// another visit or before the last look is let go. A look that is newer has to be taken in after it.
+    /// </summary>
+    public FollowedLook? TakePackets(StoryLook story, DateTimeOffset movementAt)
+    {
+        FollowedLook? newest = null;
+        foreach (var one in news.TakeAll())
+        {
+            if (quiet.IsNow || (one.QuietChanges is { } changes && changes != quiet.Changes)) continue;
+            if (_last is not { } last || !ReferenceEquals(one.Visit, story.Judge?.Visit)) continue;
+            if (PacketLook.Make(last, one, parts.People.List(), story.Room.ListOthers()) is not { } asked) continue;
+
+            _last = newest = story.Take(asked, isQuiet: false);
+            parts.Log.WriteLook(movementAt, newest);
+            _owesWords |= newest.HasNews;
+        }
+
+        return newest;
+    }
+
+    /// <summary>Waits for this or for the AI, and takes in what packets see meanwhile.</summary>
+    private async Task WaitForAsync(Task coming, TurnBeside turn, Task words, CancellationToken stop)
+    {
+        while (!coming.IsCompleted && !words.IsCompleted)
+        {
+            await Task.WhenAny(words, coming, news.Arrival).WaitAsync(stop);
+            TellPackets(turn);
+        }
     }
 
     /// <summary>The AI is woken now, and hears of everything until here. Whether it had to be.</summary>
@@ -82,27 +133,27 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
         while (!words.IsCompleted && pace.IsOn)
         {
             pace.TryGoOn();
-            var photo = await WaitForPhotoAsync(pace, words, stop);
+            var photo = await WaitForPhotoAsync(turn, words, stop);
             if (words.IsCompleted) return;
             if (photo is null)
             {
-                await RestAsync(LookAgainEvery, words, stop);
+                await RestAsync(LookAgainEvery, turn, words, stop);
                 continue;
             }
 
             _reading = ReadAsync(turn, photo);
-            await Task.WhenAny(words, _reading).WaitAsync(stop);
+            await WaitForAsync(_reading, turn, words, stop);
             if (!_reading.IsCompleted || await TellAsync(turn) is not { } rest) return;
-            if (rest > TimeSpan.Zero) await RestAsync(rest, words, stop);
+            if (rest > TimeSpan.Zero) await RestAsync(rest, turn, words, stop);
         }
     }
 
     /// <summary>The newest photo nobody read, or the next; none once the AI has ended, or while none come.</summary>
-    private static async Task<EyePhoto?> WaitForPhotoAsync(PhotoPace pace, Task words, CancellationToken stop)
+    private async Task<EyePhoto?> WaitForPhotoAsync(TurnBeside turn, Task words, CancellationToken stop)
     {
         using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        var coming = pace.WaitForNextAsync(over.Token);
-        await Task.WhenAny(words, coming).WaitAsync(stop);
+        var coming = turn.Story.Pace.WaitForNextAsync(over.Token);
+        await WaitForAsync(coming, turn, words, stop);
         // One that comes later is there for the next look.
         var photo = coming.IsCompletedSuccessfully ? await coming : null;
         await over.CancelAsync();
@@ -110,10 +161,10 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     }
 
     /// <summary>Waits this long, or until the AI has ended.</summary>
-    private async Task RestAsync(TimeSpan rest, Task words, CancellationToken stop)
+    private async Task RestAsync(TimeSpan rest, TurnBeside turn, Task words, CancellationToken stop)
     {
         using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        await Task.WhenAny(words, Task.Delay(rest, clock, over.Token)).WaitAsync(stop);
+        await WaitForAsync(Task.Delay(rest, clock, over.Token), turn, words, stop);
         await over.CancelAsync();
     }
 
@@ -155,8 +206,9 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
             var asked = await reading;
             if (quiet.Changes != _quietChanges) return null;
 
+            TellPackets(turn);
             var look = turn.Story.Take(asked, teller.Signs.Sensors is SensorsNow.Nothing);
-            _newest = look;
+            _last = _newest = look;
             parts.Log.WriteLook(turn.MovementAt, look);
             parts.Log.WritePhoto(turn.MovementAt, look.Seen);
             if (look.HasNews) (HasNews, _owesWords) = (true, true);
