@@ -242,7 +242,7 @@ public sealed class StreamedStoringTests
     }
 
     /// <summary>Has a disk that takes everything note what it gets.</summary>
-    private static NotedPhotos KeepIn(StreamRig rig)
+    internal static NotedPhotos KeepIn(StreamRig rig)
     {
         var disk = new NotedPhotos();
         rig.Follow.Rig.Passed.Keeper = disk;

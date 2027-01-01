@@ -1778,6 +1778,13 @@ ten seconds after the last time. There is no way to say "stop now" to the Eye. S
 to ten seconds more, and none of those is ever stored or read. The Eye says how old each photo is, so the watch knows by
 its own steady clock which were taken before it began, and passes over just those. A slow line changes nothing in that.
 
+Once its camera has closed, the Eye leaves it alone for 30 seconds, and nobody has half-second photos then. So whoever
+comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn
+before it, so the watch doesn't wait for that look. When a sensor notices something while the camera is still open,
+`OpenWatch` asks the Eye at once to go on. The photos it takes from then on come in as soon as the look is there. This
+never opens a closed camera, and nothing is asked while no sensor notices anything. Somebody who passes after the camera
+has closed, and before its rest is over, has single photos only.
+
 Every photo has a number, so each comes once and in order. When the line is lost, the next one reads on after the last
 number, and what the Eye took meanwhile still comes, as far as its queue goes back. That holds too when the photos end for
 another reason than quiet, a stop or another Eye, such as warmth: the queue is first read until it is empty. After ten
@@ -2279,7 +2286,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
-| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
+| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
 | `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |

@@ -23,6 +23,9 @@ internal sealed class AwakePackets
     /// <summary>What runs the bursts; none with neither the Eye's fast photos nor a detector for asked ones.</summary>
     private readonly PacketRunner? _runner;
 
+    /// <summary>What follows the Eye's own photos; none where they aren't used.</summary>
+    private readonly StreamedPacketWatch? _streamed;
+
     private readonly WakeLimits _limits;
 
     private readonly StoryLook? _story;
@@ -50,13 +53,15 @@ internal sealed class AwakePackets
         };
         // With photos at a pace of their own, the camera has no room for a burst's.
         if (parts.Story is not { } story || limits.PhotoEvery != TimeSpan.Zero) return;
-        if (FindRun(story) is { } run) _runner = new PacketRunner(run, story.Pace, parts.Log, _ending.Token);
+        if (parts.Stream is { } source && limits.FastPhotos)
+            _streamed = new StreamedPacketWatch(parts, story, source, action, limits, clock);
+        if (FindRun(story, _streamed) is { } run) _runner = new PacketRunner(run, story.Pace, parts.Log, _ending.Token);
 
         // The Eye's own photos of every half second go before the ones that are asked for one at a time.
-        Func<PacketOffer, CancellationToken, BurstRun>? FindRun(StoryLook looks) => parts switch
+        Func<PacketOffer, CancellationToken, BurstRun>? FindRun(StoryLook looks,
+            StreamedPacketWatch? streamed) => parts switch
         {
-            { Stream: { } source } when limits.FastPhotos =>
-                new StreamedPacketWatch(parts, looks, source, action, limits, clock).Begin,
+            _ when streamed is not null => streamed.Begin,
             { PacketInput: { } input } when !limits.FastPhotos =>
                 Whole(new DesktopPacketWatch(parts, looks, input, action, limits, clock)),
             _ => null
@@ -75,6 +80,22 @@ internal sealed class AwakePackets
     {
         if (_runner is not null && now is not SensorsNow.Notices) Interlocked.Increment(ref _sensorStops);
         _teller.Signs.Hear(now);
+        if (now is SensorsNow.Notices) GoOn();
+    }
+
+    /// <summary>
+    /// Has the Eye's camera go on while it is still open, unless it is quiet or nothing can be paid. Whoever comes just
+    /// after the last one has photos then, however long the turn before lasts.
+    /// </summary>
+    private void GoOn()
+    {
+        if (_streamed is not { } streamed || _ending.IsCancellationRequested) return;
+
+        // The count first, so quiet that comes from here on is seen by it.
+        var (changes, hushed) = (_quiet.Changes, _quiet.Hushed);
+        if (_quiet.IsNow || _teller.Money.IsOutOfCredit) return;
+
+        streamed.GoOn(changes, hushed, _ending.Token);
     }
 
     /// <summary>Nobody looks any more, so no burst goes on or begins.</summary>

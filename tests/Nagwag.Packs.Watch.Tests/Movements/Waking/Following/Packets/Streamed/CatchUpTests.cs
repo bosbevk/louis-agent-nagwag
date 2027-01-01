@@ -72,6 +72,8 @@ public sealed class CatchUpTests
         await rig.Follow.Rig.UntilAsync(() => rig.Follow.Story.Pace.Burst is not null, "The next stream");
         await rig.TakeAsync(7);
         await rig.UntilAskedAsync(3);
+        // Its packet is in line for the reader only a moment after its last photo.
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
         first.SetResult(PacketBurstRig.Sits);
         await rig.UntilReadAsync(3);
 
