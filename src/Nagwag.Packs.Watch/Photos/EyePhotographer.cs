@@ -168,7 +168,13 @@ public sealed class EyePhotographer
             // The next ask can start before this JPEG is fetched or read.
             var sequence = NumberNext();
             var askedAt = _clock.GetTimestamp();
-            asking = turn.AskAsync(line.AskAsync);
+            asking = turn.AskAsync(during =>
+            {
+                // Only once it has gone out, so what the guard asks for then comes behind it.
+                var sent = line.AskAsync(during);
+                guard?.NoteUnderWay();
+                return sent;
+            });
             var answer = await asking.WaitAsync(ending.Token);
 
             if (AskingAgain.TookNoStill(answer)) guard?.NoteNoStill();

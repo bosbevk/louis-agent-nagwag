@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
@@ -30,6 +31,9 @@ internal sealed class AwakePackets
 
     private readonly StoryLook? _story;
 
+    /// <summary>Knows when the look's photo is asked for.</summary>
+    private readonly PhotoLock _hold;
+
     private int _sensorStops;
 
     /// <summary>One whose bursts can run from now on.</summary>
@@ -43,7 +47,7 @@ internal sealed class AwakePackets
     public AwakePackets(AwakeParts parts, WakeLimits limits, TimeProvider clock, Quietness quiet, AwakeTeller teller,
         VisitAction action, CancellationToken stop)
     {
-        (_clock, _quiet, _teller, _story) = (clock, quiet, teller, parts.Story);
+        (_clock, _quiet, _teller, _story, _hold) = (clock, quiet, teller, parts.Story, parts.Hold);
         _ending = CancellationTokenSource.CreateLinkedTokenSource(stop);
         _limits = limits;
         parts.Passed.WhenLost = (during, losses) =>
@@ -60,12 +64,12 @@ internal sealed class AwakePackets
         // The Eye's own photos of every half second go before the ones that are asked for one at a time.
         Func<PacketOffer, CancellationToken, BurstRun>? FindRun(StoryLook looks,
             StreamedPacketWatch? streamed) => parts switch
-        {
-            _ when streamed is not null => streamed.Begin,
-            { PacketInput: { } input } when !limits.FastPhotos =>
-                Whole(new DesktopPacketWatch(parts, looks, input, action, limits, clock)),
-            _ => null
-        };
+            {
+                _ when streamed is not null => streamed.Begin,
+                { PacketInput: { } input } when !limits.FastPhotos =>
+                    Whole(new DesktopPacketWatch(parts, looks, input, action, limits, clock)),
+                _ => null
+            };
 
         // Its few packets are read while it takes them, so it ends as one.
         static Func<PacketOffer, CancellationToken, BurstRun> Whole(DesktopPacketWatch watch) =>
@@ -122,24 +126,34 @@ internal sealed class AwakePackets
         var eventAt = _clock.GetTimestamp();
         var wasRefused = runner.IsRefused;
         // Fast photos also begin at a later look, so an Eye that didn't allow them is asked again while somebody stays.
-        if (sensorEvent || (_limits.FastPhotos && Notices())) story.PhotoLanded = LeaveForABurst;
+        if (sensorEvent || (_limits.FastPhotos && Notices()))
+            (story.PhotoLanded, _hold.WhenUnderWay) = (LeaveForABurst, AskAhead);
         try
         {
             await look();
         }
         finally
         {
-            story.PhotoLanded = null;
+            (story.PhotoLanded, _hold.WhenUnderWay) = (null, null);
         }
 
         // A look that quiet broke off says nothing of the money.
         if (wasRefused && !_teller.LastFailed && !packetQuiet.IsCancellationRequested) runner.NoteAnswered();
 
+        // Quiet asked for right before the look began has its token already behind it, so it is asked by itself.
+        bool MayBegin() => !_quiet.IsNow && _quiet.Changes == quietChanges && !_teller.Money.IsOutOfCredit;
+
+        /// <summary>Has the Eye open its camera for the burst that this look's photo is likely to begin.</summary>
+        void AskAhead()
+        {
+            if (MayBegin() && !runner.IsRefused && Notices())
+                _streamed?.AskAhead(quietChanges, packetQuiet, _ending.Token);
+        }
+
         /// <summary>Leaves the still, unless quiet was asked for or nothing can be paid.</summary>
         void LeaveForABurst(EyePhoto photo)
         {
-            // Quiet asked for right before the look began has its token already behind it, so it is asked by itself.
-            if (_quiet.IsNow || _quiet.Changes != quietChanges || _teller.Money.IsOutOfCredit) return;
+            if (!MayBegin()) return;
 
             var offer = new PacketOffer(photo, new BurstStills(photo, _clock, packetQuiet), movementAt, eventAt,
                 () => Volatile.Read(ref _sensorStops) != sensorStops || !Notices(), () => _teller.Signs.Sensors,

@@ -68,5 +68,8 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed, bool pr
     }
 
     /// <inheritdoc />
+    public void NoteUnderWay() => hold.WhenUnderWay?.Invoke();
+
+    /// <inheritdoc />
     public void NoteNoStill() => Tries--;
 }

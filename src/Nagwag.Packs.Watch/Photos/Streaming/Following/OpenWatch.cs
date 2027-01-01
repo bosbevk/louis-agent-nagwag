@@ -5,7 +5,8 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Following;
 /// has closed. Once it closes, the Eye leaves it alone for some seconds, and whoever passes then has no such photos.
 /// </summary>
 /// <remarks>
-/// It only ever lengthens what is open, and never opens a closed camera. The sensors' sign is the caller's to know.
+/// A sign only ever lengthens what is open. A closed camera is opened ahead of a run alone, and whether a sensor
+/// notices something is the caller's to know.
 /// </remarks>
 /// <param name="source">Opens the line to the Eye.</param>
 /// <param name="limits">How often it asks, and how long the Eye holds on after an ask.</param>
@@ -19,6 +20,9 @@ internal sealed class OpenWatch(StreamSource source, StreamLimits limits, TimePr
 
     /// <summary>Since when it goes on for a movement that no run has taken up yet; none while it doesn't.</summary>
     private (long Since, int QuietChanges)? _goesOn;
+
+    /// <summary>When the Eye was asked to open its camera for a run that hasn't begun; none when it wasn't.</summary>
+    private (long At, int QuietChanges)? _ahead;
 
     private bool _isAsking;
 
@@ -81,6 +85,70 @@ internal sealed class OpenWatch(StreamSource source, StreamLimits limits, TimePr
         {
             End();
         }
+    }
+
+    /// <summary>
+    /// Has the Eye open its closed camera for a run that is likely to begin. Once is enough: the Eye's first answer is
+    /// always no, and it opens by itself right after it. It never throws.
+    /// </summary>
+    /// <param name="quietChanges">How often quiet was asked for or lifted by now.</param>
+    /// <param name="stops">What ends it at once.</param>
+    public async Task AskAheadAsync(int quietChanges, CancellationToken[] stops)
+    {
+        if (!TryBeginAhead()) return;
+
+        try
+        {
+            using var time = new CancellationTokenSource(limits.CallTime, clock);
+            using var either = CancellationTokenSource.CreateLinkedTokenSource([.. stops, time.Token]);
+            // No look at the Eye's health here: the photo that is on its way had one a moment ago, and the run has its
+            // own before it reads anything.
+            await using var line = await source.OpenAsync(either.Token).ConfigureAwait(false);
+            NoteAhead(quietChanges);
+            await line.AskAsync(either.Token).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The line is lost or it was stopped. The run asks for itself.
+        }
+        finally
+        {
+            End();
+        }
+    }
+
+    /// <summary>
+    /// When the Eye was asked ahead of a run, for that run to know since when there may be photos. None when it wasn't,
+    /// when that no longer holds, or when quiet came in between.
+    /// </summary>
+    public long? TakeAhead(int quietChanges)
+    {
+        lock (_gate)
+        {
+            var ahead = _ahead;
+            _ahead = null;
+            return ahead is { } asked && asked.QuietChanges == quietChanges &&
+                   clock.GetElapsedTime(asked.At) < limits.HoldsFor
+                ? asked.At
+                : null;
+        }
+    }
+
+    /// <summary>Whether the camera is closed and nobody asks yet, and then the ask runs until its end.</summary>
+    private bool TryBeginAhead()
+    {
+        lock (_gate)
+        {
+            if (_isAsking || IsOpen()) return false;
+
+            return _isAsking = true;
+        }
+    }
+
+    /// <summary>The Eye is asked now, for a run that began with quiet as it is.</summary>
+    private void NoteAhead(int quietChanges)
+    {
+        lock (_gate) _ahead = (clock.GetTimestamp(), quietChanges);
     }
 
     /// <summary>Whether an ask is due now, which then is under way until its end.</summary>

@@ -44,6 +44,15 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, A
         params CancellationToken[] stops) => _open.GoOnAsync(mayAsk, quietChanges, stops);
 
     /// <summary>
+    /// A run is likely to begin soon. Has the Eye open a closed camera for it now, so that the run finds photos there.
+    /// It never throws, and a run asks for itself whatever came of this.
+    /// </summary>
+    /// <param name="quietChanges">How often quiet was asked for or lifted by now.</param>
+    /// <param name="stops">What ends it at once.</param>
+    public Task AskAheadAsync(int quietChanges, params CancellationToken[] stops) =>
+        _open.AskAheadAsync(quietChanges, stops);
+
+    /// <summary>
     /// Hands on each photo and each gap until no more are wanted or the Eye doesn't give them, and then what the queue
     /// still has. Why the Eye gives no more, or none when no more were wanted.
     /// </summary>
@@ -62,6 +71,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, A
         {
             Since = since,
             WasOpenBefore = _open.WasOpenAt(since),
+            AllowedAt = _open.TakeAhead(run.QuietChanges),
             IsPastTheOld = isGoingOn,
             WasOpen = isGoingOn,
             HeardAt = now

@@ -23,6 +23,11 @@ internal sealed class PhotoLock(HealthRead opening, Func<Task<HealthRead>> readH
     /// </summary>
     private DeviceEventId? _used = opening.Health?.NewestEvent?.EventId;
 
+    /// <summary>
+    /// Called each time the camera is at work on an ask that was let through. It must be quick and never throw.
+    /// </summary>
+    public Action? WhenUnderWay { get; set; }
+
     /// <summary>What the Eye says now. It gives up when it is told to.</summary>
     public async Task<Look> LookAsync(CancellationToken ending, bool pretendOnly = false)
     {

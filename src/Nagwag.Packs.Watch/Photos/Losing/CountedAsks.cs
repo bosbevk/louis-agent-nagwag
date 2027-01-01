@@ -23,6 +23,9 @@ internal sealed class CountedAsks(IAskGuard guard) : IAskGuard
     }
 
     /// <inheritdoc />
+    public void NoteUnderWay() => guard.NoteUnderWay();
+
+    /// <inheritdoc />
     public void NoteNoStill()
     {
         _mayBeTaken = false;

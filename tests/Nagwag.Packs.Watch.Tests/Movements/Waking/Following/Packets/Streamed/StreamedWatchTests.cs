@@ -218,7 +218,8 @@ public sealed class StreamedWatchTests
         await rig.UntilOverAsync();
         await rig.Follow.LookAsync();
 
-        Assert.That((rig.Follow.Rig.Singles.Single(), rig.Queue.Asks, rig.Follow.Camera.Asks), Is.EqualTo((why, 1, 2)));
+        // Asked beside the first single photo and once by the stream, and not at all at the second movement.
+        Assert.That((rig.Follow.Rig.Singles.Single(), rig.Queue.Asks, rig.Follow.Camera.Asks), Is.EqualTo((why, 2, 2)));
     }
 
     /// <summary>

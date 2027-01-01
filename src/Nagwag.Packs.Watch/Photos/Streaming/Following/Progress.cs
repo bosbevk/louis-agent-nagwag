@@ -15,7 +15,10 @@ internal sealed class Progress
     /// </summary>
     public required bool WasOpenBefore { get; init; }
 
-    /// <summary>When the Eye first said yes in this run; none until then. A closed camera took none before.</summary>
+    /// <summary>
+    /// When the Eye was asked ahead of this run, or else first said yes in it; none until then. A closed camera took
+    /// no photo before.
+    /// </summary>
     public long? AllowedAt { get; set; }
 
     /// <summary>Whether numbers without a photo are of this run too, and not left from before.</summary>

@@ -59,6 +59,18 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         _ = _stream.GoOnAsync(guard.MayAskAsync, quietChanges, quiet, ending);
     }
 
+    /// <summary>
+    /// A movement's single photo is asked for. Has the Eye open its camera right after it for the burst that photo is
+    /// likely to begin. It never waits, and a burst begins in the same way when this fails.
+    /// </summary>
+    /// <param name="quietChanges">How often quiet was asked for or lifted by now.</param>
+    /// <param name="quiet">The person asks for quiet.</param>
+    /// <param name="ending">The chat or its listening ends.</param>
+    public void AskAhead(int quietChanges, CancellationToken quiet, CancellationToken ending)
+    {
+        if (!_instead.IsNow && action.CanRead(story)) _ = _stream.AskAheadAsync(quietChanges, quiet, ending);
+    }
+
     /// <summary>Begins to follow this movement.</summary>
     /// <param name="offer">The ordinary look's still, with all this goes by.</param>
     /// <param name="ending">The chat or its listening ends.</param>
