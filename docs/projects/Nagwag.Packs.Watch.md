@@ -943,8 +943,9 @@ loss nobody can count, as after a restart of the Eye, has the number 0 and says 
 `WatchPack.PhotoCount` reads the count of the whole chat at any moment, from any thread and without waiting: how many the
 Eye took for the watch, how many of them were lost, the last reason, and whether more may be missing that nobody could
 count. A photo on the disk isn't lost, also when no model read it. What came after quiet, what the camera didn't give
-while it was still opening, also within a movement, and photos you asked for are in neither number. An opening that failed
-lost what it owed. `NotLooked` beside them is how many are kept
+while it was still opening or rested after its last closing, also within a movement, and photos you asked for are in
+neither number. An opening that failed lost what it owed. So did a camera that owes more than 20 photos in a row while it
+is closed, twice what its rest of 5 seconds costs. `NotLooked` beside them is how many are kept
 that no look was given: those of packets that were let go and those that made way for newer ones while packets waited.
 `UnreadPhotos` counts each once, also when it is in two packets, and takes one out again when a look is given it after all.
 

@@ -626,7 +626,8 @@ nobody knows is none.
 
 A photo that is missing is told too. A `KeptGap` names the first and the last number without a photo and one `GapReason`
 for all of them, such as `queue_full`, `strip_failed` or `heat`, and `CountMissing()` counts both ends. `camera_opening`
-is no fault: the camera was still on its way, and a reader never counts such a number as lost. One that wouldn't open,
+is no fault: the camera was still on its way, and a reader never counts such a number as lost. Neither does it count
+`camera_closed` for as long as the camera may only be resting after its last closing. One that wouldn't open,
 or gave nothing once open, is `camera_failed`. None of the reasons says that nobody was there. The count holds within
 one start only: photos nobody had read when the Eye's service starts again are lost, and no gap tells of them.
 
