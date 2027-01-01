@@ -25,7 +25,8 @@ internal static class ToldNotesWords
         // The photo they have open stands last, right before their line, since that line may well be about it.
         string?[] ours =
         [
-            TellNotes(told), TellVisit(told.Story), TellNewestLook(told), TellSeenNow(told), TellOpened(told.Opened)
+            TellNotes(told), TellVisit(told.Story), TellNewestLook(told), TellSeenNow(told),
+            told.IsEyeAway ? MessageText.Format(ToldNoteText.EyeAway) : null, TellOpened(told.Opened)
         ];
         string[] before = [.. ours.OfType<string>()];
         if (before.Length == 0) return line;

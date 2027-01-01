@@ -24,6 +24,12 @@ internal interface ITypedAnswers
     /// </summary>
     string PutToldBefore(string line);
 
+    /// <summary>
+    /// Whether the next line to the AI is answered from the kept events alone, with no tool that needs the Eye. False
+    /// comes back where nobody sees to that, and then such a line may not go on.
+    /// </summary>
+    bool TryKeepToEvents(bool only);
+
     /// <summary>A line went to the AI, so a yes after it answers no offer any more.</summary>
     void ForgetOffer();
 

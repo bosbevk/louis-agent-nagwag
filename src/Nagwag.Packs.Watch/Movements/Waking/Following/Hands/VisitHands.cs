@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Cutting;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;

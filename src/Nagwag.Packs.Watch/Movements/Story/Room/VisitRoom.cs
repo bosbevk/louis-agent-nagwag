@@ -163,17 +163,11 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
     /// <summary>Who was last seen and when, while somebody counts as there; empty else.</summary>
     /// <param name="tellTime">Writes a time as the person reads times.</param>
-    public string TellLastSeen(Func<DateTimeOffset, string> tellTime)
+    /// <param name="lookOf">When a photo was taken, in UTC, to hear who that look alone showed, and where.</param>
+    public string TellLastSeen(Func<DateTimeOffset, string> tellTime, DateTimeOffset? lookOf = null)
     {
-        lock (_gate) return LastSeenWords.Tell(_members, tellTime);
-    }
-
-    /// <summary>Who the look of this time showed, and where; empty when it showed nobody.</summary>
-    /// <param name="at">When its photo was taken, in UTC.</param>
-    /// <param name="tellTime">Writes a time as the person reads times.</param>
-    public string TellShown(DateTimeOffset at, Func<DateTimeOffset, string> tellTime)
-    {
-        lock (_gate) return ShownWords.Tell(_members, at, tellTime);
+        lock (_gate)
+            return lookOf is { } at ? ShownWords.Tell(_members, at, tellTime) : LastSeenWords.Tell(_members, tellTime);
     }
 
     /// <summary>The scene of the visit as it is known now, for the agent that tells the person.</summary>

@@ -21,6 +21,8 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>How long a photo still answers who is there now.</summary>
     private static readonly TimeSpan OfNow = TimeSpan.FromSeconds(15);
 
+    private volatile bool _isOfKeptAlone;
+
     private readonly Lock _gate = new();
     private readonly List<Kept> _kept = [];
 
@@ -52,6 +54,16 @@ public sealed class WatchNotes(TimeProvider clock)
     /// else. It never says that they are there now.
     /// </summary>
     public string TellLastSeen() => Story?.Invoke()?.LastSeen ?? "";
+
+    /// <summary>
+    /// Whether the person's line is answered from the kept events alone, since the Eye couldn't be heard as they typed
+    /// it. Then no other tool may run.
+    /// </summary>
+    public bool IsOfKeptAlone
+    {
+        get => _isOfKeptAlone;
+        set => _isOfKeptAlone = value;
+    }
 
     /// <summary>Keeps one thing told, as the person reads it.</summary>
     /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
@@ -99,6 +111,7 @@ public sealed class WatchNotes(TimeProvider clock)
             {
                 Story = isNew ? story!.Words : "",
                 LookedAt = story is null ? "" : LocalTimes.Write(story.LookedAt, clock),
+                IsEyeAway = IsOfKeptAlone,
                 SeenNow = story is not null && clock.GetUtcNow() - story.LookedAt <= OfNow ? story.Shown : "",
                 Now = story is null ? "" : LocalTimes.Write(clock.GetUtcNow(), clock)
             };

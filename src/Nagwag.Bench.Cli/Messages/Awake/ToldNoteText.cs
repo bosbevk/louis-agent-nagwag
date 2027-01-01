@@ -49,6 +49,11 @@ public enum ToldNoteText
     [Holes(typeof(OpenedHoles))]
     Opened,
 
+    [Description(
+        "The Eye can't be heard right now, so you can only look in the kept events and photos. Of anything that " +
+        "needs the Eye itself say: \"I can't hear the Eye right now.\"")]
+    EyeAway,
+
     [Description("What they write now:\n{Line}")]
     [Holes(typeof(TheirLineHoles))]
     TheirLine

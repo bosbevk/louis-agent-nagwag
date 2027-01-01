@@ -51,10 +51,17 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     /// <summary>Who the watch saw last.</summary>
     public string LastSeen { get; init; } = "";
 
+    /// <summary>Whether the Eye can't be heard, so that only the kept events are offered.</summary>
+    public bool IsOfKeptAlone { get; init; }
+
+    /// <summary>The tools the model was offered last.</summary>
+    public IReadOnlyList<string> Offered { get; private set; } = [];
+
     /// <summary>What the person reads as the answer.</summary>
     public async Task<string> AskAsync(bool isStreamed = true)
     {
-        using var loop = new ChatClientBuilder(new ClaimGuardClient(this, () => LastSeen, () => NullLogger.Instance))
+        using var loop = new ChatClientBuilder(new ClaimGuardClient(this, () => LastSeen, () => NullLogger.Instance)
+        { IsOfKeptAlone = () => IsOfKeptAlone })
             .UseFunctionInvocation(NullLoggerFactory.Instance).Build();
         List<AITool> tools = [];
         if (HasSensors) tools.Add(AIFunctionFactory.Create(() => Note(Presence, Sensed), Presence));
@@ -97,6 +104,7 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
         ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await Task.CompletedTask;
+        Offered = [.. (options?.Tools ?? []).Select(tool => tool.Name)];
         var answer = answers[Requests++];
         foreach (var piece in answer.Replace("CALL", "").Chunk(7))
             yield return new ChatResponseUpdate(ChatRole.Assistant, new string(piece));

@@ -119,6 +119,13 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     public string PutToldBefore(string line) => ToldNotesWords.PutBefore(pack.Notes.TakeNew(), line);
 
     /// <inheritdoc />
+    public bool TryKeepToEvents(bool only)
+    {
+        pack.Notes.IsOfKeptAlone = only;
+        return true;
+    }
+
+    /// <inheritdoc />
     public void ForgetOffer() => _told?.ForgetOffer();
 
     /// <inheritdoc />

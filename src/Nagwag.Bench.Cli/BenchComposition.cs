@@ -272,6 +272,7 @@ public static class BenchComposition
             {
                 ManagerEffort = managerEffort,
                 TellLastSeen = pack.Notes.TellLastSeen,
+                IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
                 IsWatching = () => pack.Watching is WatchCondition.On,
                 HasOwnServer = provider.NeedsAddress
             });
@@ -279,7 +280,7 @@ public static class BenchComposition
             .Console()
             .ChatLines()
             .AddMcpServers()
-            .Approvals(new AskBeforeActing(Eye))
+            .Approvals(new AskBeforeActing(Eye, () => pack.Notes.IsOfKeptAlone))
             .AddIdentity<BenchIdentity>()
             .AddPack(pack);
     }

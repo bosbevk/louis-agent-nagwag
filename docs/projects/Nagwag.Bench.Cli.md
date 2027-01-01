@@ -564,15 +564,20 @@ This chat is over. What you just typed was not run.
 ```
 
 An Eye that can't be read at all is something else. Its Wi-Fi may have dropped for a moment, and that is no reason to
-lose your chat. So the chat stays open and only the line you typed isn't run:
+lose your chat. So the chat stays open, and a line that needs the Eye isn't run:
 
 ```
 I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no. Try it again in a moment.
 ```
 
-`TypedLines` then hands the framework's chat a blank line in place of yours. At the prompt the chat asks again for one,
-and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The next thing you
-type is looked at anew, and goes through if the same Eye is back.
+A question about what is kept on this computer, such as "what happened yesterday" or "show me all photos with a car", is
+answered all the same. `AskedLine` knows such a question by its words, in plain English alone. The model is then offered
+`FindEvents`, `ReadEvent` and `ShowKeptPhotos` and nothing else, and `AskBeforeActing` refuses every other tool but the
+clock, so nothing goes to any Eye. Once the Eye is back, your next line has all the tools again.
+
+For any other line `TypedLines` hands the framework's chat a blank line in place of yours. At the prompt the chat asks
+again for one, and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The
+next thing you type is looked at anew, and goes through if the same Eye is back.
 
 A chat that opened with an unread Eye never knew which one it had. It carries on only while the Eye stays unread, and
 once one answers it ends, with these words:
@@ -1489,7 +1494,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock. While the Eye is away only the look-up of kept events and the clock run |
 | `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
@@ -1498,7 +1503,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card, the row for the Eye's camera, made from that same read, and a row for each agent with its model and effort |
-| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, lets only a question about kept events through while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, those that ask for a photo, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Typing/Words/LineWords.cs`, `Typing/WhichPhoto.cs` | Which of those words a whole line is, with `but` or `please` around it; and which photo one asks for |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
@@ -1975,6 +1980,9 @@ still waits. And it holds what the framework does when a rule refuses a turn tha
 wins, and no order reaches the head. This program's own rule never refuses, so `RevocablePolicy` stands in for one that
 does. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera gets came
 from the chat.
+
+`KeptWhileAwayTests`, in `BenchCli/Typing/`, closes the Eye under a real chat: the look-up of yesterday still runs, and a
+turn or a photo that the model asks for in the same message is refused.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds the question to the last letter, that `y` and `yes` turn the head once, in capitals too, and that a no, a blank

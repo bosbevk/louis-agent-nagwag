@@ -53,7 +53,7 @@ internal sealed class PlayedVisit
     public string LastSeen => _room.TellLastSeen(TimeOf);
 
     /// <summary>Who the last look showed, by the same clock.</summary>
-    public string Shown => _room.TellShown(Last.At, TimeOf);
+    public string Shown => _room.TellLastSeen(TimeOf, Last.At);
 
     /// <summary>The scene of the visit as text, with all that the last look left untold as new.</summary>
     public string Scene => new SceneSetup([SceneForm.Text]).Write(TakeScene().Scene, TimeOf);
