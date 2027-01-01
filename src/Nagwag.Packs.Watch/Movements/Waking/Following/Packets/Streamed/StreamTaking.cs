@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
@@ -31,16 +32,26 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
     /// <summary>How often the person finder gets a photo, which is enough to see which way somebody goes.</summary>
     private static readonly TimeSpan FindEvery = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// How many photos in a row a closed camera may owe and only be resting: two rests' worth, since its closing and
+    /// the next look at it take time too.
+    /// </summary>
+    private static readonly long MostInARest =
+        (long)(2 * OpenCameraLimits.RestAfterAHold / TimeSpan.FromSeconds(0.5));
+
     private DateTimeOffset? _foundAt;
 
     /// <summary>Has the person finder look at a photo beside all else; none where there is no finder.</summary>
     public Action<EyePhoto>? Find { get; init; }
 
     /// <summary>
-    /// What the camera didn't give as it was still opening, or was closed before its first photo. It is no loss once a
-    /// photo comes.
+    /// What the camera didn't give since its last photo as it rested, which the Eye chose itself, or was still opening.
+    /// It is no loss, unless the opening fails or the rest is far too long for one.
     /// </summary>
     private readonly List<StreamPart> _opening = [];
+
+    /// <summary>How many photos the closed camera owed since its last photo.</summary>
+    private long _owedWhileClosed;
 
     /// <summary>Takes the photos in until they are over, the rest of the Eye's queue too.</summary>
     /// <param name="stream">The Eye's queue.</param>
@@ -62,10 +73,7 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
 
             if (trouble is not { } why || burst.StillsEnd.IsCancellationRequested) return;
 
-            var isWanted = !offer.SensorsSaySoNobodyMoves();
-            // A camera that stayed closed while somebody was there lost what it was asked for.
-            if (isWanted) TakeOpeningAsLost();
-            instead.Begin(why, isWanted);
+            instead.Begin(why, isWanted: !offer.SensorsSaySoNobodyMoves());
             await burst.EndStillsAsync(PacketEnd.NoStill).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (burst.Cut.IsCancellationRequested)
@@ -139,32 +147,37 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
     }
 
     /// <summary>
-    /// The Eye has no photo here. What the camera's opening cost waits until it is known how that ended, and a camera
-    /// that failed lost all it owed since it began to open.
+    /// The Eye has no photo here. What the camera's rest and its opening cost waits until it is known how that ended. A
+    /// camera that failed lost all it owed since it began to open, and one that stays closed for longer than it ever
+    /// rests lost all it owed while it was closed.
     /// </summary>
     private void HearOfNone(StreamPart part)
     {
-        if (part.Why is GapReason.CameraOpening || (part.Why is GapReason.CameraClosed && !burst.HasBegun))
+        if (part.Why is GapReason.CameraOpening or GapReason.CameraClosed)
         {
             _opening.Add(part);
+            if (part.Why is GapReason.CameraClosed) _owedWhileClosed += part.Missing;
+            if (_owedWhileClosed > MostInARest) TakeAsLost(GapReason.CameraClosed, GapReason.CameraClosed);
             return;
         }
 
-        if (part.Why is GapReason.CameraFailed)
-        {
-            foreach (var owed in _opening.Where(one => one.Why is GapReason.CameraOpening))
-                NoteLost(owed with { Why = part.Why });
-            _opening.RemoveAll(one => one.Why is GapReason.CameraOpening);
-        }
-
+        if (part.Why is GapReason.CameraFailed) TakeAsLost(GapReason.CameraOpening, GapReason.CameraFailed);
         NoteLost(part);
     }
 
-    /// <summary>What is set aside was only the camera's opening, so nobody counts it as lost.</summary>
+    /// <summary>What was set aside for the one reason is lost after all, for the other.</summary>
+    private void TakeAsLost(GapReason aside, GapReason why)
+    {
+        foreach (var owed in _opening.Where(one => one.Why == aside)) NoteLost(owed with { Why = why });
+        _opening.RemoveAll(one => one.Why == aside);
+    }
+
+    /// <summary>What is set aside was only the camera's rest and its opening, so nobody counts it as lost.</summary>
     private void PassOverTheOpening()
     {
         foreach (var part in _opening) burst.Tally.NotePassedOver(part.Missing);
         _opening.Clear();
+        _owedWhileClosed = 0;
     }
 
     /// <summary>Photos the Eye took and never gave are lost, unless quiet came since.</summary>
@@ -178,16 +191,6 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
     /// <summary>Photos may be lost that nobody can count.</summary>
     private void MayMiss(LossCause why) => _passed.Quiet.TryDo(offer.QuietChanges,
         () => _passed.NoteLost(new PhotoLoss(why, 0, clock.GetUtcNow(), TimeSpan.Zero)));
-
-    /// <summary>
-    /// The camera gave nothing at all, so what it owed while it was closed is lost. What it was still opening for
-    /// isn't.
-    /// </summary>
-    private void TakeOpeningAsLost()
-    {
-        foreach (var part in _opening.Where(one => one.Why is GapReason.CameraClosed)) NoteLost(part);
-        _opening.RemoveAll(one => one.Why is GapReason.CameraClosed);
-    }
 
     private void Leave(VisitPacket packet) => burst.Tally.NoteLeftOut(waiting.Put(packet));
 }
