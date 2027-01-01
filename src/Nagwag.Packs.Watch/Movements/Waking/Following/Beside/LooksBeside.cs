@@ -86,9 +86,10 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
 
     /// <summary>Done once the person finder has somebody who may not have been in the newest look.</summary>
     public async Task<EyePhoto> WaitForANewcomerAsync(StoryLook story, CancellationToken stop) =>
-        (_newest ?? _own) is { } since
-            ? await Newcomers.WaitAsync(story, since, stop)
-            : throw new InvalidOperationException("The turn had no look yet.");
+        await Newcomers.WaitAsync(story, NewestRead ?? throw new InvalidOperationException("No look yet."), stop);
+
+    /// <summary>The newest look a model had in this turn, which no packet's counts as; none before the first.</summary>
+    public FollowedLook? NewestRead => _newest ?? _own;
 
     /// <summary>
     /// Takes in what the packets and the person finder saw since, and tells at once what has to be. The AI hears of the

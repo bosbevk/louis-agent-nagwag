@@ -1939,6 +1939,20 @@ At most twenty packets of a movement wait, which is a minute of photos. When one
 the newest photo of both, and six spread by their time over all that went before. The photos that found no place are
 counted. So of what waited longest a slow model reads less closely.
 
+With `WakeLimits.ReadsEveryPacket` and a person finder, far fewer wait. `StripRoom` knows how many photos a strip has
+room for, and which of them may show somebody: those the finder found somebody or an animal on, and those it didn't look
+at yet. As soon as more than two packets wait, the two oldest become one that fits on a strip. The photos that may show
+somebody all stay on it, and the others only fill the room that is left. If the two oldest have too many of those, the
+next two are tried, and if no two fit, they all wait as they are. The newest packet is never joined. So a photo with
+somebody on it is only left out when more than twenty packets wait and no two of them fit. It can be read late, though,
+since the newest still goes first.
+
+Such a model answers one question at a time, so an ordinary look would hold the packets up, and often for a photo that
+is in a packet anyway. So while a packet is read or waits, `NextLook` has a look that is due wait, as long as photos
+still come. It goes ahead at once when the person finder may have somebody new, or a car, that the last look didn't
+show, and when the packets are read. The first look of a visit and the one after a failed look never wait, and none
+waits longer than five seconds.
+
 Taking the photos and reading them each have a life of their own. A new movement gets its photos at once, also while a
 model still reads packets of the one before. `ReadingTurns` holds a turn for each that may be read at once, and
 gives the next to the newest movement that has one, so an older movement's packets wait until the newer one has none left. What waits is
@@ -2473,7 +2487,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
 | `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask, and `AskAheadAsync` has a closed one opened for a run that is likely to begin; `Progress` is how far it is; `QueueReader` does each read and leaves the old photos at the Eye, and `TimedCalls` gives up on a word that takes too long; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, with `WatchLog`, which writes each refusal in the log, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
-| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
+| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined when they are too many: by `StripRoom` so that nobody is left out, else by `EvenPick` |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, of one that is on its way, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `IsLightUnsettled`, whether its colours may be wrong; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
@@ -2841,7 +2855,9 @@ in `Movements/Keeping/`, which photos are handed over to be kept and which never
 each is stored once as it comes in and never after quiet, and that each lost one is counted and told once,
 `StreamedStoringTests` the same for a whole movement with photos of the Eye's queue, `CatchUpTests` that what waited is
 read afterwards, the newest first, and not at all after a stop, `ReadTogetherTests` that two are read at once only where
-the model may and that a late answer stays with its own photo, and
+the model may and that a late answer stays with its own photo, in `Slow/` `SlowModelTests`, which plays a minute of
+people walking past to a model as slow as one on a laptop, that no packet is answered very late and nobody on a photo is
+left out, and `LooksThatWaitTests` when an ordinary look waits for a packet, and
 `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there
 may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an
