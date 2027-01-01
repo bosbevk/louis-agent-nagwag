@@ -126,6 +126,7 @@ public sealed class TypedLinesTests
     /// </summary>
     [TestCase("what happened yesterday", true, true)]
     [TestCase("show me all photos with a car", true, true)]
+    [TestCase("what was the man in the blue shirt holding yesterday?", true, true)]
     [TestCase("show me all photos", true, true)]
     [TestCase("what happened yesterday", false, false)]
     [TestCase("anybody there now?", true, false)]

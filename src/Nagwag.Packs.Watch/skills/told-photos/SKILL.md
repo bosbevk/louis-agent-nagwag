@@ -37,7 +37,8 @@ What you told answers who was there, when and what happened, with no new reading
 itself shows, such as what somebody holds, what colour something is or what the image is, goes to `AskToldPhoto`: another
 model looks at that kept photo again, and no new one is taken. Give the number you told it under, or leave out the
 number for the last photo opened, including a still opened with `ShowPhoto`. Say what that photo shows and give its
-capture time when known. A visible clock face can show a reading, but a still cannot show whether the clock is
+capture time when known. For what somebody held, wore or did on an earlier day, give their question with the clothes in
+it, and the day. When no kept photo fits, say so and never guess. A visible clock face can show a reading, but a still cannot show whether the clock is
 running. Ask the tool before saying you can't explain a photo you told of. If the tool couldn't read it, say why.
 
 ## Showing a photo you told of

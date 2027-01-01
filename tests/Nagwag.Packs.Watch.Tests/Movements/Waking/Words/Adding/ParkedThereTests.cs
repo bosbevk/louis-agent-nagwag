@@ -1,6 +1,9 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Tests.Movements.Story.Room;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
@@ -22,6 +25,11 @@ public sealed class ParkedThereTests
     [TestCase("I don't see the white car now; it may be hidden.", "")]
     [TestCase("Somebody is walking in the middle of the street while the white utility vehicle is parked on the left.",
         "Somebody is walking in the middle of the street.")]
+    [TestCase("The dark sedan, a dark sedan, is no longer seen in the garage; it may be hidden. " +
+              "The light sedan, a light sedan, is not seen now and may be hidden.", "")]
+    [TestCase("A light-colored sedan, the light sedan, is now parked in the middle of the garage.", "")]
+    [TestCase("A dark sedan was seen move from the middle to the right side of the garage.", "")]
+    [TestCase("The man waits, and the white car has moved to the right.", "The man waits.")]
     [TestCase("The yard is empty.", "")]
     [TestCase("I see an empty yard.", "")]
     public void WhatOnlyStandsThere_Goes(string words, string told) =>
@@ -30,6 +38,7 @@ public sealed class ParkedThereTests
     /// <summary>What a car does, and what somebody does at one, stays.</summary>
     [TestCase("A white car is driving in on the left.")]
     [TestCase("The white car has left.")]
+    [TestCase("The man moved the white car.")]
     [TestCase("The man is standing by the parked car.")]
     [TestCase("A white car is parked with its lights on.")]
     [TestCase("A white car is parked across the gate.")]
@@ -84,6 +93,28 @@ public sealed class ParkedThereTests
     }
 
     private static bool Went(RoomStep step) => step.Kind is StepKind.Left or StepKind.LostSight;
+
+    /// <summary>A model that puts a parked car in another part of the next photo is no proof; its boxes are.</summary>
+    [TestCase(0.1, false)]
+    [TestCase(0.6, true)]
+    public void ACarMoved_OnlyWhereItsBoxesShowIt(double left, bool isTold)
+    {
+        const string words = "The white car moved from the left to the right.";
+        var car = What("vehicle white large", "white car", "parked");
+        var visit = new PlayedVisit();
+        visit.See(Who(AMan, "standing"), car with { Area = new ViewArea(0.1, 0.2, 0.3, 0.3) });
+        visit.See(Who(AMan, "standing"),
+            car with { Spot = StorySpot.Right, Area = new ViewArea(left, 0.2, 0.3, 0.3) });
+
+        Assert.That(Keep(words, visit), Is.EqualTo(isTold ? words : ""));
+    }
+
+    /// <summary>What the program told of a car in the same look isn't said once more.</summary>
+    [TestCase("A grey light sedan is parked in the middle.", "")]
+    [TestCase("Man 1 is gone.", "The light sedan is now parked in the middle of the garage.")]
+    public void WhatTheProgramToldOfACar_IsNotSaidAgain(string read, string told) =>
+        Assert.That(ParkedThere.TakeOutRead("The light sedan is now parked in the middle of the garage.", read),
+            Is.EqualTo(told));
 
     /// <summary>A visit in which a car stood from the first look on.</summary>
     private static PlayedVisit Parked()

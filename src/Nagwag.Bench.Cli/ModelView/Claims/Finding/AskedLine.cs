@@ -63,6 +63,7 @@ internal sealed partial record AskedLine(string Line)
     {
         get
         {
+            if (EarlierQuestion.Has(this)) return ClaimKind.Photo;
             if (!IsOfEarlier && (Closer.IsMatch(Line) || InHand.IsMatch(Line))) return ClaimKind.Photo;
             if ((WantsPhotos && Several.IsMatch(Line)) || Visitors.IsMatch(Line)) return ClaimKind.Record;
             if (Health.IsMatch(Line)) return ClaimKind.Health;
@@ -105,6 +106,7 @@ internal sealed partial record AskedLine(string Line)
     public bool IsOfKept => !Order.IsMatch(Line) && Wants switch
     {
         ClaimKind.Record => true,
+        ClaimKind.Photo => EarlierQuestion.Has(this),
         null => !OfTheEye.IsMatch(Line) && (IsOfEarlier || (IsOfPhotos && Several.IsMatch(Line))),
         _ => false
     };

@@ -71,7 +71,7 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
             [
                 AIFunctionFactory.Create(() => Note("photo", "taken"), nameof(PhotoTools.ShowPhoto)),
                 AIFunctionFactory.Create(() => Note("health", Health), nameof(HealthTools.ReadEyeHealth)),
-                AIFunctionFactory.Create((string question) => Note($"ask {question}", Looked),
+                AIFunctionFactory.Create((string question, string day = "") => Note($"ask {question} {day}", Looked),
                     nameof(AskToldPhotoTools.AskToldPhoto)),
                 AIFunctionFactory.Create((string day = "") => Note($"events {day}", "one event"),
                     nameof(EventTools.FindEvents)),

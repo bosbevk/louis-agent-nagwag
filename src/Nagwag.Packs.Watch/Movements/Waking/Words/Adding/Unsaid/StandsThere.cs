@@ -37,6 +37,7 @@ internal static partial class StandsThere
     internal const string Where = $$"""
         (?:\s+(?:now|here|there|again|too|(?:on|to|in|at)\s+the\s+(?:far\s+)?
            (?:left|right|middle|cent(?:re|er)|back(?:ground)?|front|foreground|distance) |
+           (?:in|inside|of)\s+the\s+(?:garage|carport|yard|driveway|street|parking\s+(?:lot|area)) |
            (?:near|by|beside|behind|along|at|against|next\s+to|close\s+to|in\s+front\s+of)\s+{{Fixed}}))*
         """;
 

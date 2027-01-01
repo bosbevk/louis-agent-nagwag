@@ -4,7 +4,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Plainer;
 
 /// <summary>
 /// Takes out of an AI's words that something looks like what it was just called, as in "the white van, which looks like
-/// a white van". A likeness to anything else, or to somebody of before, stays.
+/// a white van" or "the dark van, a dark van". A likeness to anything else, or to somebody of before, stays.
 /// </summary>
 internal static partial class LikeItself
 {
@@ -23,7 +23,13 @@ internal static partial class LikeItself
         """;
 
     /// <summary>These words without such parts.</summary>
-    public static string TakeOut(string words) => Whole.Replace(Beside.Replace(words, "${name}"), "").Trim();
+    public static string TakeOut(string words) =>
+        Whole.Replace(Twice.Replace(Beside.Replace(words, "${name}"), "${name} "), "").Trim();
+
+    /// <summary>"The dark van, a dark van, drives away", and not "a red van, a white van, and a man".</summary>
+    [GeneratedRegex(
+        $@"{Name},\s+(?:the|an?)\s+(?:[a-z-]+\s+){{0,3}}?\k<head>,\s+(?!(?:and|or|but|the|an?|one|two)\b)", Options)]
+    private static partial Regex Twice { get; }
 
     /// <summary>"The van, which looks like a van, drives away", and not "the man, who looks like a guard".</summary>
     [GeneratedRegex($@"{Name},\s+(?:which|who|that){Again}(?:,(?=\s)|(?=\s*[.;!?]|$))", Options)]
