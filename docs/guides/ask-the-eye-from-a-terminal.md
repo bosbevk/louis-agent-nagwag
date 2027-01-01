@@ -269,6 +269,10 @@ again. Nobody came back." White words are sure, and yellow ones aren't, or say t
 them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
 means that one is sure.
 
+With more than three people you read one number for them all, such as "I see about 11 people, most of them in the
+middle." You read it again once there are at least three more. Only somebody you have to be warned of, such as one with a
+weapon, still gets a line.
+
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
 is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
 sure, the program adds "Looks like man 1 again." When you read "I saw more than this. Ask me.", its answer was too long

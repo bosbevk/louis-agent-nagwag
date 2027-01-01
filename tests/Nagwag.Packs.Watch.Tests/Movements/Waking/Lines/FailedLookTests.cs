@@ -180,7 +180,7 @@ public sealed class FailedLookTests
             var said = new List<NoLook>();
             foreach (var look in row)
             {
-                if (look is { } why && book.TryTell(why)) said.Add(why);
+                if (look is { } why && book.FindTold(why) is { } told) said.Add(told);
                 if (look is null && book.NoteLooked(saw: true)) said.Add(NoLook.SeesAgain);
                 clock.Advance(TimeSpan.FromSeconds(20));
             }
@@ -199,20 +199,44 @@ public sealed class FailedLookTests
         var book = new TroubleBook(TimeSpan.FromMinutes(10), new FakeTimeProvider());
 
         var isFirst = book.IsFirstMiss(NoLook.NoPhoto);
-        var first = book.TryTell(NoLook.NoPhoto);
+        var first = book.FindTold(NoLook.NoPhoto);
         var seesAgain = book.NoteLooked(saw: true);
-        var afterAPhoto = book.TryTell(NoLook.NoPhoto);
+        var afterAPhoto = book.FindTold(NoLook.NoPhoto);
         book.NotePhoto();
-        var afterOneBeside = book.TryTell(NoLook.NoPhoto);
-        book.TryTell(NoLook.ReaderTooSlow);
-        var afterOneNobodyRead = book.TryTell(NoLook.NoPhoto);
+        var afterOneBeside = book.FindTold(NoLook.NoPhoto);
+        book.FindTold(NoLook.ReaderTooSlow);
+        var afterOneNobodyRead = book.FindTold(NoLook.NoPhoto);
         book.Forget();
         var isSecondFirst = book.IsFirstMiss(NoLook.NoPhoto);
-        var nextVisit = book.TryTell(NoLook.NoPhoto);
+        var nextVisit = book.FindTold(NoLook.NoPhoto);
 
         Assert.That((isFirst, isSecondFirst), Is.EqualTo((true, false)));
         Assert.That((first, seesAgain, afterAPhoto, afterOneBeside, afterOneNobodyRead, nextVisit),
-            Is.EqualTo((false, false, false, false, false, true)));
+            Is.EqualTo(((NoLook?)null, false, (NoLook?)null, (NoLook?)null, (NoLook?)null, (NoLook?)NoLook.NoPhoto)));
+    }
+
+    /// <summary>
+    /// A photo the camera refuses and one that doesn't come count together, whichever is first. A camera that others
+    /// had is no miss, and after a photo the count begins again.
+    /// </summary>
+    [TestCase(NoLook.Refused, NoLook.Refused, NoLook.Refused)]
+    [TestCase(NoLook.Refused, NoLook.NoPhoto, NoLook.Refused)]
+    [TestCase(NoLook.NoPhoto, NoLook.Refused, null)]
+    public void ARefusedPhotoAndOneThatNeverCame_CountTogether(NoLook first, NoLook second, NoLook? toldFirst)
+    {
+        var clock = new FakeTimeProvider();
+        var book = new TroubleBook(TimeSpan.FromMinutes(10), clock);
+
+        NoLook?[] told =
+        [
+            book.FindTold(first), book.FindTold(NoLook.CameraBusy), book.FindTold(second), book.FindTold(first),
+            book.FindTold(second)
+        ];
+        book.NotePhoto();
+        clock.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.That(told, Is.EqualTo((NoLook?[])[toldFirst, NoLook.CameraBusy, NoLook.NoPhoto, null, null]));
+        Assert.That(book.FindTold(first), Is.EqualTo(toldFirst), "one miss after a photo says little again");
     }
 
     /// <summary>

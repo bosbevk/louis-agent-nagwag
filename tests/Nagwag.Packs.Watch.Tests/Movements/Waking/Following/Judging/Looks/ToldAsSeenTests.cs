@@ -120,7 +120,7 @@ public sealed class ToldAsSeenTests
     /// </summary>
     [TestCase(1, 2)]
     [TestCase(2, 2)]
-    [TestCase(4, 4)]
+    [TestCase(3, 3)]
     public async Task ACountOfMoreThanAreListed_AddsNobody(int counted, int most)
     {
         await using var rig = new JudgeRig(null, JudgeRig.Person);

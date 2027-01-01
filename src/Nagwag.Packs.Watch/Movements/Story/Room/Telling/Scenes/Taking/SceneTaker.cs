@@ -33,12 +33,16 @@ internal sealed class SceneTaker
         NoteIds(members);
         // A verdict says how many are sure in the newest photo itself, so whoever isn't in it may only be hidden.
         var countedAt = last?.Counted is null ? (DateTimeOffset?)null : last.At;
-        _unlisted.Note(last, members.Count(one => one.Other is null && MemberEntries.IsSeen(one, countedAt)), _ids);
+        // Of a crowd only those the person is warned of stand in the scene by themselves.
+        var isOfAll = last is { IsOfAll: true };
+        List<RoomMember> listed = isOfAll ? [.. members.Where(IsWarnedOfOrNoPerson)] : [.. members];
+        var seen = members.Count(one => one.Other is null && MemberEntries.IsSeen(one, countedAt));
+        _unlisted.Note(isOfAll ? null : last, seen, _ids);
 
         // A step that only says again what was just said is neither news nor worth its room. That a parked vehicle was
         // first seen is no news either, and says how it stands.
         List<RoomStep> news = [.. untold.Where(step => !step.IsRepeat)];
-        var happened = members.SelectMany(member => member.Steps
+        var happened = listed.SelectMany(member => member.Steps
                 .Where(step => !step.IsRepeat || step.Kind is StepKind.Came)
                 .SelectMany(step => StepHappenings.HappeningsOf(step, _known[member])))
             .Concat(news.Where(step => FindMember(step, members) is null)
@@ -48,9 +52,10 @@ internal sealed class SceneTaker
         {
             HasLooked = last is not null,
             IsCounted = last is null or { Reading: { Count: not null, MayBeMore: false } },
+            About = last?.CrowdOf,
             People =
             [
-                .. members.Where(one => one.Other is null)
+                .. listed.Where(one => one.Other is null)
                     .Select(one => MemberEntries.PersonOf(_known[one], one, countedAt, background)),
                 .. _unlisted.List(background)
             ],
@@ -90,6 +95,9 @@ internal sealed class SceneTaker
             if (!_known.ContainsKey(member)) _known.Add(member, _ids.Take(KindOf(member.Other)));
         }
     }
+
+    private static bool IsWarnedOfOrNoPerson(RoomMember one) =>
+        one.Other is not null || one.Steps.Any(step => step.IsWarning);
 
     private static SceneIdKind KindOf(StoryOther? other) => other switch
     {

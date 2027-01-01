@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.Warned;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
+using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
@@ -135,7 +136,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         {
             MissesSomebody = look.InRoom.MissesSomebody,
             Answer = KeepNew(told),
-            Names = end.Names is null ? null : [.. end.Names.Select(NoteSentence)]
+            // Nobody is told who of a crowd may be one of before.
+            Names = look.InRoom.IsOfAll ? [] : end.Names?.Select(NoteSentence).ToList()
         };
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0)
         {
@@ -229,11 +231,15 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         room.NoteTold(look.InRoom with { Untold = first }, CountWords.Tell(first.Count), clock.GetUtcNow());
     }
 
-    /// <summary>These words without what the person read already, of this look or last of the same people.</summary>
+    /// <summary>
+    /// These words without what the person read already, of this look or last of the same people and animals, and
+    /// without each one of a crowd.
+    /// </summary>
     private string KeepNew(string words)
     {
-        var left = last.TakeOut(GoneAlready.TakeOutWay(words, _read), look.InRoom);
-        return _said.Length == 0 ? left : NewSentences.Keep(left, $"{_said} {_read}", look.InRoom);
+        var kept = NewSentences.TakeOutToldAnimals(CrowdWords.TakeOutEach(words, look.InRoom), look.InRoom);
+        kept = last.TakeOut(GoneAlready.TakeOutWay(kept, _read), look.InRoom);
+        return _said.Length == 0 ? kept : NewSentences.Keep(kept, $"{_said} {_read}", look.InRoom);
     }
 
     /// <summary>
@@ -293,9 +299,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             .Select(person => person.TellName()).ToHashSet();
         List<RoomStep> read =
         [
-            .. look.InRoom.Untold.Where(step => !step.MustBeTold || !step.IsOfAPerson ||
+            .. look.InRoom.Untold.Where(step => !step.IsOfACrowd && (!step.MustBeTold || !step.IsOfAPerson ||
                                                 !step.Who.Any(char.IsDigit) || names.HasName(step.Who) ||
-                                                added.Contains(step.Who))
+                                                added.Contains(step.Who)))
         ];
         _told.UnionWith(read);
         last.Note(words.Said, look.InRoom);

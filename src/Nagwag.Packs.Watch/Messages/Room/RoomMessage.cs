@@ -114,6 +114,17 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     ICount,
 
+    [Description("I see about {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeesACrowd,
+
+    [Description("{Before}, most of them {Words}")]
+    [Holes(typeof(WithHoles))]
+    MostOfThem,
+
+    [Description("They are all gone. I didn't see which way they went")]
+    AllGone,
+
     [Description("maybe a person: {Words}")]
     [Holes(typeof(WordsHoles))]
     MaybeSomebody,

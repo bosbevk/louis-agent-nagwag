@@ -32,6 +32,9 @@ internal sealed record Scene(DateTimeOffset Now, SceneBackground Background)
     /// </summary>
     public bool IsCounted { get; init; } = true;
 
+    /// <summary>About how many people there are when none of them is told of by themselves; none else.</summary>
+    public int? About { get; init; }
+
     /// <summary>The people, and what may be one.</summary>
     public IReadOnlyList<ScenePerson> People { get; init; } = [];
 

@@ -15,6 +15,8 @@ internal static class CountLine
     public static string Tell(Scene scene, SceneLimits limits)
     {
         if (!scene.HasLooked) return MessageText.Format(SceneMessage.NotLookedYet);
+        if (scene.About is { } about)
+            return MessageText.Format(SceneMessage.AboutPeople, new SceneCountHoles(about));
 
         var here = scene.People.Where(one => one.Seen.Presence is ScenePresence.Here).ToList();
         var sure = here.Count(one => one.Certainty is SceneCertainty.Sure) + scene.SureWithoutId;

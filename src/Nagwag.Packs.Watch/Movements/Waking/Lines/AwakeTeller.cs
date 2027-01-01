@@ -292,10 +292,10 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         parts.Lines.GiveUp();
         Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why, isKnown: !visit.IsFirstMiss(why));
         // Quiet first, so a reason nobody heard isn't counted as told.
-        if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
+        if (!isWhoSaid && !isQuiet() && visit.FindTold(why) is { } told)
         {
             var tries = Signs.Sensors is SensorsNow.Notices;
-            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid) { TriesAgain = tries }, photo: null);
+            Tell(new AwakeNews(movementAt, Said: null, told, eyeSaid) { TriesAgain = tries }, photo: null);
         }
 
         parts.Log.Write(movementAt, why);

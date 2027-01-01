@@ -1,6 +1,7 @@
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Reading.First;
 
@@ -18,6 +19,10 @@ internal static class FirstWas
     public static IReadOnlyList<RoomStep> FindTold(FollowedLook look, AwakeTurn turn)
     {
         if (turn.FirstTold is not { Sure: true } first) return [];
+
+        // A crowd is told again only once it has grown, and the first word gave its number.
+        if (look.InRoom.Untold.FirstOrDefault(step => step.Kind is StepKind.Crowd) is { People: { } people } crowd)
+            return people < first.Count + Crowd.GrowsBy ? [crowd] : [];
 
         List<RoomStep> came =
         [

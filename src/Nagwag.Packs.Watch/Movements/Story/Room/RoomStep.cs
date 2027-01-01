@@ -20,6 +20,9 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     /// <summary>Whether it is about a person, and not about an animal or a thing.</summary>
     public bool IsOfAPerson { get; init; }
 
+    /// <summary>How many people it counts, when that is what it says.</summary>
+    public int? People { get; init; }
+
     /// <summary>Whether it may be about another one than it names.</summary>
     public bool IsUnsure { get; init; }
 
@@ -46,7 +49,7 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     /// counted, or it is a warning. A listed thing seen or seen again belongs here too once the program knows it.
     /// </summary>
     public bool AsksAgain =>
-        IsWarning || Kind is StepKind.MorePeople ||
+        IsWarning || Kind is StepKind.MorePeople or StepKind.Crowd ||
         (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
 
     /// <summary>Whether the program warns of it by itself, and waits for no AI's words.</summary>
@@ -54,7 +57,14 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
         or StepKind.CoversTheirFace or StepKind.StaysLong;
 
     /// <summary>Whether the person still has to hear this of somebody.</summary>
-    internal bool IsOwedOfAPerson => IsOfAPerson && MustBeTold;
+    internal bool IsOwedOfAPerson => MustBeTold && (IsOfAPerson || IsOfACrowd);
+
+    /// <summary>Whether it is about a crowd as a whole, which the program always tells by itself.</summary>
+    internal bool IsOfACrowd => Kind is StepKind.Crowd or StepKind.AllGone;
+
+    /// <summary>Whether it is about one of many, or about how many, which nobody is told of a crowd.</summary>
+    internal bool IsOfOneInACrowd =>
+        (IsOfAPerson && !IsWarning) || Kind is StepKind.MorePeople or StepKind.MayBeSomebody;
 
     /// <summary>Whether a doubt about this one goes with it, so it needs no step of its own.</summary>
     internal bool HasDoubtOf(RoomMember member) => Who == member.Name.Tell() && Kind is StepKind.Came

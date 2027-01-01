@@ -29,6 +29,8 @@ internal sealed partial class LastTold
         var people = steps.Where(step => step.IsOfAPerson && step.Who.Length > 0).GroupBy(step => step.Who).ToList();
         lock (_gate)
         {
+            // After a line about a crowd as a whole, who of them is still where is news again.
+            if (steps.Any(step => step.IsOfACrowd)) _last.Clear();
             foreach (var theirs in people)
             {
                 // A line about several names them by their clothes, so each gets the sentences of their own steps.

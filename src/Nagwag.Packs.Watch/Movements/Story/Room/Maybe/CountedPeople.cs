@@ -18,6 +18,15 @@ internal sealed record CountedPeople(int Sure, int Most, IReadOnlyList<Sighting>
     /// <summary>Where the person finder has somebody whom no model described.</summary>
     public IReadOnlyList<ViewArea> Undescribed { get; init; } = [];
 
+    /// <summary>The one number for everybody in the photo; none when only the sure ones are known.</summary>
+    public int? Seen { get; init; }
+
+    /// <summary>Where the person finder has somebody, described or not.</summary>
+    public IReadOnlyList<ViewArea> Places { get; init; } = [];
+
+    /// <summary>About how many there are; none while nobody is sure and somebody may be there.</summary>
+    public int? About => Sure == 0 && Most > 0 ? null : Math.Max(Sure, Seen ?? 0);
+
     /// <summary>Whether one of those who may be there isn't muted, so they are worth a word when new.</summary>
     public bool IsOpen { get; init; }
 

@@ -99,9 +99,10 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
             Is.EqualTo(new[] { told, "They have what looks like a weapon or a break-in tool: a knife." }));
     }
 
-    /// <summary>The scene counts a crowd as the chat does, though it lists only a few of them.</summary>
-    [TestCase(8, 8, "I count 8 people.", "8 people.")]
-    [TestCase(8, 1, "1 person, maybe 8", "1 person, maybe 7 more.")]
+    /// <summary>The scene counts many people and a few as the chat does.</summary>
+    [TestCase(8, 8, "I see about 8 people.", "about 8 people")]
+    [TestCase(8, 1, "I see about 8 people.", "about 8 people")]
+    [TestCase(3, 1, "1 person, maybe 3", "1 person, maybe 2 more.")]
     public async Task ACrowd_IsCountedTheSame(int found, int counted, string told, string head)
     {
         var boxes = Enumerable.Range(0, found)

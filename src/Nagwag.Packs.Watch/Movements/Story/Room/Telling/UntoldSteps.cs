@@ -12,6 +12,9 @@ internal sealed class UntoldSteps(RoomLimits limits)
     /// <summary>Whether somebody came or went and the person still has to hear of it.</summary>
     public bool OwesAPerson => _steps.Exists(step => step.IsOwedOfAPerson);
 
+    /// <summary>Whether so many people are there that nobody is told of each of them.</summary>
+    public bool IsOfACrowd { get; set; }
+
     /// <summary>All of them, as they are now.</summary>
     public IReadOnlyList<RoomStep> List() => [.. _steps];
 
@@ -29,12 +32,23 @@ internal sealed class UntoldSteps(RoomLimits limits)
     /// <param name="mustBeTold">
     /// Whether the person has to hear of it. That a vehicle only stands there never has to by itself.
     /// </param>
-    public void Note(RoomMember? member, DateTimeOffset at, StepKind kind, string words, bool mustBeTold)
+    /// <param name="isAside">Whether it stays in the story alone.</param>
+    public void Note(RoomMember? member, DateTimeOffset at, StepKind kind, string words, bool mustBeTold,
+        bool isAside = false)
     {
         var step = member?.MakeStep(at, kind, words, mustBeTold, limits.SameStepAgainAfter) ??
                    new RoomStep(at, kind, "", words) { MustBeTold = mustBeTold };
         member?.Note(step, limits.Steps);
+        if (!isAside && !(IsOfACrowd && step.IsOfOneInACrowd)) Keep(step);
+    }
+
+    /// <summary>Keeps this step for the person alone.</summary>
+    public void Keep(RoomStep step)
+    {
         _steps.Add(step);
         if (_steps.Count > limits.Untold) _steps.RemoveAt(Math.Max(_steps.FindIndex(one => !one.MustBeTold), 0));
     }
+
+    /// <summary>Drops what one line about a crowd says by itself.</summary>
+    public void DropCrowd() => _steps.RemoveAll(step => step.IsOfOneInACrowd || step.Kind is StepKind.Crowd);
 }

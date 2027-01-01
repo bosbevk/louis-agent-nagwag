@@ -138,6 +138,9 @@ internal enum PlainMessage
     [Holes(typeof(WithHoles))]
     StillThere,
 
+    [Description("They are still there.")]
+    CrowdStillThere,
+
     [Description("{Words} gone. I didn't see which way they went.")]
     [Holes(typeof(WordsHoles))]
     Gone,

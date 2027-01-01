@@ -702,7 +702,9 @@ ends, and counts no time the person asked for quiet.
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
 that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
 again" only while the sensors notice. "No photo came. Check the camera." waits for the second miss in a row, since one
-photo that didn't come says little of the camera. The second try is ten seconds later while somebody is noticed, and the
+photo that didn't come says little of the camera. A photo the camera refused and one that never came count together, and
+any photo begins the count again. A first refusal says "I couldn't take a photo just now.", and a first photo that never
+came says nothing. The second try is ten seconds later while somebody is noticed, and the
 log has the first miss. After the first word said who is there, a turn that ends with no reading says
 nothing, since "I couldn't tell" would take that line back.
 
@@ -1464,6 +1466,13 @@ before it that doesn't show them, and "stood still" needs three photos. A photo 
 After more than 20 seconds, or too far for the time, it says "maybe somebody else". That sentence is never left out for
 want of room, and what isn't known then has "if P1 is still the same one".
 
+#### An animal is told once
+
+An animal that stays where it is and does the same is told once in a visit, whoever tells of it first.
+`NewSentences.TakeOutToldAnimals` holds the AI's sentences about one against what you read of it before, so "lying on a
+ledge" is no news after "lying on top of a ledge". One that does something else, moved or went is news. When several
+people leave together, `Leaving` doesn't tell that an animal is gone that came 15 seconds or more before them.
+
 #### Marks on a photo
 
 A mark is a box round something in a photo, with a few words beside it: a person's name with what
@@ -2085,6 +2094,14 @@ When a person is there, how many can still be in doubt. The sure ones are those 
 any of the three counts more, you read "I see 1 person, maybe 2.", and the Manager's scene has the others as maybes.
 Whoever is beyond the sure ones gets no number.
 
+With more than three people there is one number and nothing more, such as "I see about 11 people, most of them in the
+middle." `WeighedLook.About` is that number: the model's count, or the spotter's boxes that are more likely somebody than
+not, whichever is larger. `Crowd`, in `Story/Room/Crowds/`, tells it again only once it has grown by three. Until two
+looks in a row have three people or fewer, nobody is told of by themselves, nobody is a maybe, and no doubt is told of who
+is who. A warning still is, whoever it is about. The Manager's scene has "about 11 people" too and lists only whoever you
+are warned of, and `CrowdWords` drops what it says of the others. When all of them have gone you read one sentence:
+"They are all gone. I didn't see which way they went."
+
 A small model sometimes counts more people than it lists: two in the list, and "3" as the count. Then the list holds, and
 the higher number comes from the list or from the short answer, never from that count alone. The log says how many it
 counted and how many it listed. When it lists nobody but counts somebody, or an entry of its list was lost, the count
@@ -2580,6 +2597,8 @@ In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsT
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no
 form a model gets has anything of the background's shapes. `ParkedVehicleTests`, in `Members/Parked/`, and
 `MaybeSomebodyTests`, in `Doubts/`, hold which looks wake the AI.
+`CrowdTests` and `LeavingTogetherTests`, in `Crowds/`, hold what is told of more than three people and of several who
+leave at once, and `JudgedCrowdTests` which number that is when the spotter and the model differ.
 `SceneFitTests` holds the length after hours of looks and in a crowd, `BackgroundTests` what of a file gets in and where
 somebody stands, and `MovementWordsTests` how a way is told. `SceneTakerTests`, in `Taking/`, plays a visit look by look
 and holds what its scene says and what it calls not known, and `SceneNamesTests`, in `Naming/`, that an id is read as a

@@ -111,6 +111,17 @@ public sealed class LastToldTests
         Assert.That(before.TakeOut(words, visit.Last), Is.EqualTo(words));
     }
 
+    /// <summary>One line told of a crowd as a whole, so who of them still stands there is news after it.</summary>
+    [Test]
+    public void AfterACrowd_WhoIsLeftIsNews()
+    {
+        const string words = "Man 1 is standing by the fence now.";
+        var (visit, before) = AtTheFence();
+        before.Note([new RoomStep(visit.Last.At, StepKind.Crowd, "", "")], "About 12 people are there.");
+
+        Assert.That(before.TakeOut(words, visit.Last), Is.EqualTo(words));
+    }
+
     /// <summary>In the program itself the AI's words of the next look are told no more.</summary>
     [Test]
     public async Task AcrossTwoLooks_TheSecondLineIsGone()

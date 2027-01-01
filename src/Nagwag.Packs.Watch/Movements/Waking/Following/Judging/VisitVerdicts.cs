@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Maybe;
@@ -40,7 +41,7 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
             _confirmed = CountConfirmed(judged, finds.Finder);
             // A look that nobody could say anything of takes no other photo's place.
             if (judged.Look.Verdict is not null) _newest = (finds.Photo.AskedAt, finds.Photo.TakenAt);
-            Maybes.Take(judged.Look);
+            TakeMaybes(judged.Look);
             return judged;
         }
     }
@@ -50,7 +51,7 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (!IsOlder(finds.Photo)) Maybes.Take(look);
+            if (!IsOlder(finds.Photo)) TakeMaybes(look);
         }
     }
 
@@ -59,9 +60,18 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (!IsOlder(finds.Photo)) Maybes.NoteMore(look, counted);
+            if (!IsOlder(finds.Photo) && !IsACrowd(look)) Maybes.NoteMore(look, counted);
         }
     }
+
+    /// <summary>In a crowd nobody is told of who may be there as well, so nobody is followed.</summary>
+    private void TakeMaybes(WeighedLook look)
+    {
+        if (IsACrowd(look)) Maybes.Forget();
+        else Maybes.Take(look);
+    }
+
+    private static bool IsACrowd(WeighedLook look) => look.Sure > 0 && Crowd.IsOne(look.About);
 
     /// <summary>Whether a newer photo than this one was judged already.</summary>
     private bool IsOlder(EyePhoto photo) => (photo, _newest) switch
