@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Nagwag.Spotter.RfDetr.Loading;
@@ -15,6 +16,15 @@ internal sealed class WindowsRuntimeLoader : IRuntimeLoader
         OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64;
 
     /// <inheritdoc />
+    public bool HasAnother(string path)
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.Modules.Cast<ProcessModule>().Any(module =>
+            string.Equals(module.ModuleName, Path.GetFileName(path), StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(module.FileName, path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <inheritdoc />
     public nint Load(string path) => NativeLibrary.Load(path, typeof(WindowsRuntimeLoader).Assembly, Neighbours);
 
     /// <inheritdoc />
@@ -26,6 +36,6 @@ internal sealed class WindowsRuntimeLoader : IRuntimeLoader
     }
 
     /// <inheritdoc />
-    public void AnswerImports(Func<string, nint> answer) =>
-        NativeLibrary.SetDllImportResolver(typeof(WindowsRuntimeLoader).Assembly, (name, _, _) => answer(name));
+    public void AnswerImports(Assembly importer, Func<string, nint> answer) =>
+        NativeLibrary.SetDllImportResolver(importer, (name, _, _) => answer(name));
 }

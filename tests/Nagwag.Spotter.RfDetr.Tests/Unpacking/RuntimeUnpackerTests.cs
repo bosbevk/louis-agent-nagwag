@@ -82,6 +82,28 @@ public sealed class RuntimeUnpackerTests
         Assert.That(File.ReadAllBytes(Path.Combine(_folder, "runtime", "two.dll")), Is.EqualTo(Files[1].Bytes));
     }
 
+    /// <summary>The card's files come out of two packages into one folder, if both are the ones we know.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task TwoPackages_FillOneFolder_OrNone(bool isTheSecondOurs)
+    {
+        var one = MakeZip("one.nupkg", "native/", Files[0]);
+        var two = MakeZip("two.nupkg", "bin/", Files[1]);
+
+        var outcome = await RuntimeUnpacker.UnpackAsync(
+            [
+                new UnpackSource(one, HashOf(File.ReadAllBytes(one)), "native/", [Pins[0]]),
+                new UnpackSource(two, HashOf(isTheSecondOurs ? File.ReadAllBytes(two) : [9]), "bin/", [Pins[1]])
+            ],
+            Path.Combine(_folder, "card"), CancellationToken.None);
+
+        string[] made = isTheSecondOurs ? ["one.dll", "two.dll"] : [];
+        Assert.That(outcome.Ending, Is.EqualTo(isTheSecondOurs ? UnpackEnding.Unpacked : UnpackEnding.AnotherWheel));
+        Assert.That(
+            Directory.EnumerateFiles(_folder, "*.dll", SearchOption.AllDirectories).Select(Path.GetFileName),
+            Is.EquivalentTo(made));
+    }
+
     /// <summary>What a run that was cut off left half done doesn't stand in the way of the next one.</summary>
     [Test]
     public async Task AHalfDoneRun_IsDoneAgain()
@@ -125,13 +147,17 @@ public sealed class RuntimeUnpackerTests
     private static string HashOf(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     /// <summary>Makes a wheel in the test's folder, each of these files where a wheel of Intel's keeps them.</summary>
-    private string MakeWheel(params (string Name, byte[] Bytes)[] entries)
+    private string MakeWheel(params (string Name, byte[] Bytes)[] entries) =>
+        MakeZip("made.whl", "openvino/libs/", entries);
+
+    /// <summary>Makes a zip of this name in the test's folder, with these files in this folder of its own.</summary>
+    private string MakeZip(string called, string inside, params (string Name, byte[] Bytes)[] entries)
     {
-        var wheel = Path.Combine(_folder, "made.whl");
+        var wheel = Path.Combine(_folder, called);
         using var zip = ZipFile.Open(wheel, ZipArchiveMode.Create);
         foreach (var (name, bytes) in entries)
         {
-            using var entry = zip.CreateEntry("openvino/libs/" + name).Open();
+            using var entry = zip.CreateEntry(inside + name).Open();
             entry.Write(bytes);
         }
 
@@ -140,5 +166,7 @@ public sealed class RuntimeUnpackerTests
 
     /// <summary>Unpacks a wheel of this hash into the test's folder.</summary>
     private Task<UnpackOutcome> UnpackAsync(string wheel, string hash) =>
-        RuntimeUnpacker.UnpackAsync(wheel, hash, _folder, Pins, CancellationToken.None);
+        RuntimeUnpacker.UnpackAsync(
+            [new UnpackSource(wheel, hash, "openvino/libs/", Pins)], Path.Combine(_folder, "runtime"),
+            CancellationToken.None);
 }

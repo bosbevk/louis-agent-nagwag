@@ -1,3 +1,4 @@
+using System.Reflection;
 using Nagwag.Spotter.RfDetr.Loading;
 
 namespace Nagwag.Spotter.RfDetr.Tests.Loading;
@@ -19,8 +20,17 @@ internal sealed class NotingLoader : IRuntimeLoader
     /// <summary>The paths it was asked to load, in order.</summary>
     public IReadOnlyList<string> Loaded => _loaded;
 
-    /// <summary>What was set to answer our code's imports, or none.</summary>
+    /// <summary>The name of a library that something else loaded first, or none.</summary>
+    public string? Another { get; init; }
+
+    /// <summary>What was set to answer the imports, or none.</summary>
     public Func<string, nint>? Answer { get; private set; }
+
+    /// <summary>Whose imports it answers, or none.</summary>
+    public Assembly? Importer { get; private set; }
+
+    /// <inheritdoc />
+    public bool HasAnother(string path) => Path.GetFileName(path) == Another;
 
     /// <inheritdoc />
     public nint Load(string path)
@@ -36,5 +46,5 @@ internal sealed class NotingLoader : IRuntimeLoader
     public string PathOf(nint library) => CameFrom ?? _loaded[(int)library - 1];
 
     /// <inheritdoc />
-    public void AnswerImports(Func<string, nint> answer) => Answer = answer;
+    public void AnswerImports(Assembly importer, Func<string, nint> answer) => (Importer, Answer) = (importer, answer);
 }

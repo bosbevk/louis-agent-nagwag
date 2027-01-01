@@ -6,8 +6,9 @@ using Nagwag.Spotter.RfDetr.Faint;
 namespace Nagwag.Spotter.RfDetr;
 
 /// <summary>
-/// The spotter with the model RF-DETR behind it, run on this computer. It sends nothing anywhere. One look runs at a
-/// time, and an answer holds all that was asked for: a look that fails or is called off answers with nothing at all.
+/// The spotter with the model RF-DETR behind it, run on this computer: it sends no photo anywhere and keeps none. One
+/// look runs at a time, and an answer holds all that was asked for: a look that fails or is called off answers with
+/// nothing at all.
 /// </summary>
 /// <remarks>
 /// Adapter: it gives the model, its numbers and its joining the one face every spotter has. The limits on time and on
@@ -19,7 +20,8 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
     private static readonly TimeSpan LongestLetGo = TimeSpan.FromSeconds(2);
 
     private readonly SemaphoreSlim _turn = new(1, 1);
-    private readonly LookEngine _engine;
+    private readonly LookEngine _processor;
+    private readonly CardEngine? _card;
     private readonly FoundSplit _split;
     private readonly TimeProvider _clock;
     private bool _isLetGo;
@@ -30,9 +32,10 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
     /// <summary>How many of those times the still spots were cleared for.</summary>
     private int _forgotten;
 
-    internal RfDetrSpotter(LookEngine engine, RfDetrLimits limits, TimeProvider clock)
+    /// <summary>One that owns these engines, the card's only where the card is to be used.</summary>
+    internal RfDetrSpotter(LookEngine processor, RfDetrLimits limits, TimeProvider clock, CardEngine? card = null)
     {
-        _engine = engine;
+        (_processor, _card) = (processor, card);
         _split = new FoundSplit(limits, clock);
         _clock = clock;
     }
@@ -46,7 +49,7 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         try
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _isLetGo), this);
-            return Look(photo, toldToForget, cancellationToken);
+            return await LookNowAsync(photo, toldToForget, cancellationToken);
         }
         finally
         {
@@ -83,7 +86,8 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         await _turn.WaitAsync();
         try
         {
-            _engine.Dispose();
+            _card?.Dispose();
+            _processor.Dispose();
         }
         finally
         {
@@ -91,10 +95,15 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         }
     }
 
-    /// <summary>Has the engine look at every place, and makes boxes of what all of them showed.</summary>
-    private Spotted Look(PhotoToSpot photo, int toldToForget, CancellationToken cancellationToken)
+    /// <summary>
+    /// Has the graphics card look at every place, or the processor where the card can't, and makes boxes of what all
+    /// of them showed.
+    /// </summary>
+    private async Task<Spotted> LookNowAsync(
+        PhotoToSpot photo, int toldToForget, CancellationToken cancellationToken)
     {
-        var found = _engine.Look(_engine.Press(photo), cancellationToken);
+        var onTheCard = _card is null ? null : await _card.TryLookAsync(photo, cancellationToken);
+        var found = onTheCard ?? _processor.Look(_processor.Press(photo), cancellationToken);
 
         // Asked before anything is noted as seen, so a look nobody waits for doesn't use up a faint find's one call.
         cancellationToken.ThrowIfCancellationRequested();

@@ -41,15 +41,18 @@ internal static class WarmUp
         if (failed is not null) throw failed.Cause ?? new TimeoutException();
     }
 
+    /// <summary>A photo as large as the Eye's with nothing in it.</summary>
+    public static PhotoToSpot MakeEmptyPhoto() =>
+        new(0, new PictureToRead(BlankPicture.Make(Width, Height), Strip: null), null);
+
     /// <summary>The look itself: none when it went well, or why it didn't.</summary>
     private static async Task<NotSpotted?> LookAsync(
         ISpotter spotter, TimeProvider clock, CancellationToken cancellationToken)
     {
         try
         {
-            var photo = new PhotoToSpot(0, new PictureToRead(BlankPicture.Make(Width, Height), Strip: null), null);
             await using var bounded = new BoundedSpotter(spotter, Longest, clock);
-            return await bounded.LookAsync(photo, cancellationToken) as NotSpotted;
+            return await bounded.LookAsync(MakeEmptyPhoto(), cancellationToken) as NotSpotted;
         }
         catch (PictureRefusedException fault)
         {

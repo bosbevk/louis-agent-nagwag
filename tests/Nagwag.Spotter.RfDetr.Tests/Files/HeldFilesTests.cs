@@ -138,6 +138,21 @@ public class HeldFilesTests
         Assert.That(PinnedFiles.Runtime, Is.EqualTo(expected));
     }
 
+    /// <summary>The card's are these three of Microsoft's two packages, in the order they are loaded.</summary>
+    [Test]
+    public void TheCardsPins_AreMicrosoftsThreeFiles()
+    {
+        PinnedFile[] expected =
+        [
+            new("DirectML.dll", 18_527_776, "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1"),
+            new("onnxruntime_providers_shared.dll", 22_040,
+                "265c8daf29637cb259cac8be9f08f2cd45f3883f0f0e4949cbfddd5b4cbec3b6"),
+            new("onnxruntime.dll", 17_328_152, "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40")
+        ];
+
+        Assert.That(PinnedFiles.Card, Is.EqualTo(expected));
+    }
+
     /// <summary>The pin of these bytes under this name.</summary>
     private static PinnedFile PinOf(string name, byte[] bytes) =>
         new(name, bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes)));

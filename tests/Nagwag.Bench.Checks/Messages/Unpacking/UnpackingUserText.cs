@@ -8,20 +8,23 @@ namespace Nagwag.Bench.Checks.Messages.Unpacking;
 public enum UnpackingUserText
 {
     [Description("""
-        Say which wheel. From the repository's root:
+        Say which packages. From the repository's root, for the processor and for the graphics card:
           dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
-        The wheel is {Wheel}, from PyPI. This program downloads nothing.
+          dotnet run --project tests/Nagwag.Bench.Checks -- runtime card <onnxruntime> <directml>
+        The wheel is {Wheel}, from PyPI. The other two are
+        {CardsRuntime} and {CardsDriver}, from nuget.org.
+        This program downloads nothing.
         """)]
-    [Holes(typeof(UnpackWheelHoles))]
+    [Holes(typeof(UnpackPackagesHoles))]
     HowToUnpack,
 
-    [Description("Intel's five files are in {Folder}. None of them was run.")]
+    [Description("The files are in {Folder}. None of them was run.")]
     [Holes(typeof(UnpackFolderHoles))]
     Unpacked,
 
     [Description("There is no file there, so nothing was written.")] NoWheel,
 
-    [Description("That isn't the wheel we know, {Wheel}, so it wasn't opened.")]
+    [Description("That isn't what we know, {Wheel}, so nothing was written.")]
     [Holes(typeof(UnpackWheelHoles))]
     AnotherWheel,
 
@@ -29,11 +32,11 @@ public enum UnpackingUserText
     [Holes(typeof(UnpackFolderHoles))]
     AlreadyThere,
 
-    [Description("The wheel's file {Name} isn't the one we know, so there is no runtime folder.")]
+    [Description("The file {Name} in it isn't the one we know, so no folder was made.")]
     [Holes(typeof(UnpackFileHoles))]
     AnotherFile,
 
-    [Description("The files couldn't be written to {Folder}, so there is no runtime folder.")]
+    [Description("The files couldn't be written to {Folder}, so there is no such folder.")]
     [Holes(typeof(UnpackFolderHoles))]
     CannotWrite
 }
