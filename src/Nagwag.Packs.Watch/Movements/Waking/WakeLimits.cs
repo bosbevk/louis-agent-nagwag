@@ -1,5 +1,7 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
@@ -176,6 +178,27 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<TimeSpan> SameStepAgainAfterRange { get; } =
         new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
+
+    /// <summary>What the program warns the person of at once.</summary>
+    public AtOnceList AtOnce { get; init; } = AtOnceList.Default;
+
+    /// <summary>
+    /// How much of a visit is remembered, with what a person set for a step made again and for the warnings.
+    /// </summary>
+    internal RoomLimits ForARoom(TimeProvider clock) => RoomLimits.Default with
+    {
+        SameStepAgainAfter = SameStepAgainAfter,
+        AtOnce = AtOnce with { Zone = clock.LocalTimeZone }
+    };
+
+    /// <summary>
+    /// How long after a question about one person's hands the next may be asked, while somebody is there. None: hands
+    /// are never asked about by themselves. It needs a place for the person, from the person finder or the reader.
+    /// </summary>
+    public TimeSpan HandsEvery { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> HandsEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
 
     /// <summary>
     /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the

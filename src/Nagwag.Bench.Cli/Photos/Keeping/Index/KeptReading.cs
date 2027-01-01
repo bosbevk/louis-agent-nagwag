@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen.Looks;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
 
@@ -24,6 +25,9 @@ internal sealed record KeptReading(
     /// <summary>What happened over the last few photos; none likewise, and when it couldn't tell.</summary>
     public IReadOnlyList<KeptStep>? Steps { get; init; }
 
+    /// <summary>How whoever those photos showed looked; none likewise.</summary>
+    public IReadOnlyList<KeptLooks>? Looks { get; init; }
+
     /// <summary>Whether the reading failed, so nobody knows what it would have said.</summary>
     public bool Failed { get; init; }
 
@@ -37,15 +41,25 @@ internal sealed record KeptReading(
         {
             Story = KeptStory.Of(read),
             Steps = steps,
+            Looks = KeptLooks.AllOf(read),
             Failed = read.Action?.Failure is not null
         };
     }
 
     /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
     public bool IsWhole() => (Steps ?? []).All(step => step is not null) &&
+                             (Looks ?? []).All(looks => looks is not null) &&
                              (Story?.Persons ?? []).All(person => person is not null) &&
                              (Story?.Others ?? []).All(other => other is not null);
 
-    /// <summary>The most people it saw; none when it says nothing of that.</summary>
-    public int? CountPeople() => Story is { } story ? Math.Max(People ?? 0, story.Persons.Count) : People;
+    /// <summary>
+    /// The most people it saw. Nobody seen is only a count when it could count and nothing may have been missed; else
+    /// there is none.
+    /// </summary>
+    public int? CountPeople() => Math.Max(People ?? 0, Story?.Persons.Count ?? 0) switch
+    {
+        > 0 and var seen => seen,
+        _ when Story is { MayBeMore: true } => null,
+        _ => People
+    };
 }

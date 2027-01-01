@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
 using Nagwag.Packs.Watch.Tests.Reading.Doing;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
@@ -66,7 +67,7 @@ public sealed class CloseUpRequestTests
         Assert.That(FieldsOf(ask), Is.EqualTo(new[] { "seen", "what", "people" }));
     }
 
-    /// <summary>In a packet each close-up says which photo it is from, and the count comes last.</summary>
+    /// <summary>In a packet each close-up says which photo it is from, and how people look comes last.</summary>
     [Test]
     public async Task InAPacket_OnlyTheAgreedWordsDiffer()
     {
@@ -75,9 +76,11 @@ public sealed class CloseUpRequestTests
         var shown = ask.Shown();
         Assert.That(shown, Has.Some.EqualTo($"Close-up 1, from photo 2.{Guess}"));
         Assert.That(shown[^1], Does.StartWith($"{Packet}\n\n"));
-        Assert.That(shown[^1], Does.EndWith("people is the most people in any one photo."));
+        Assert.That(shown[^1],
+            Does.Contain("people is the most people in any one photo.\n\npersons: ").And.Contain("\nhair: "));
+        Assert.That(shown[^1], Does.Contain("\nface: ").And.Contain("\nage: how old they look."));
         Assert.That(FieldsOf(ask),
-            Is.EqualTo(new[] { "closeups", "what", "steps", "now", "seen", "people" }));
+            Is.EqualTo(new[] { "closeups", "what", "steps", "now", "seen", "people", "persons" }));
     }
 
     /// <summary>With no close-up, whether anybody is there is asked instead.</summary>
@@ -86,7 +89,7 @@ public sealed class CloseUpRequestTests
     {
         var packet = await AskPacketAsync([]);
 
-        Assert.That(FieldsOf(packet), Is.EqualTo(new[] { "steps", "now", "seen", "somebody", "people" }));
+        Assert.That(FieldsOf(packet), Is.EqualTo(new[] { "steps", "now", "seen", "somebody", "people", "persons" }));
         Assert.That(TextOf(packet), Does.Not.Contain("closeups").And.Not.Contain("detector"));
     }
 
@@ -103,6 +106,9 @@ public sealed class CloseUpRequestTests
             foreach (var word in Enum.GetValues<SomebodySeen>())
                 Assert.That(without, Does.Contain($"\"{word.Wire()}\""));
             foreach (var word in Enum.GetValues<DoingKind>()) Assert.That(with, Does.Contain($"\"{word.Wire()}\""));
+            foreach (var word in Enum.GetValues<HairKind>()) Assert.That(with, Does.Contain($"\"{word.Wire()}\""));
+            foreach (var word in Enum.GetValues<AgeKind>()) Assert.That(with, Does.Contain($"\"{word.Wire()}\""));
+            foreach (var word in Enum.GetValues<FaceKind>()) Assert.That(with, Does.Contain(word.Wire()));
         });
     }
 

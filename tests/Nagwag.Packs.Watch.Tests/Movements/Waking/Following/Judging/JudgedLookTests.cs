@@ -41,6 +41,23 @@ public sealed class JudgedLookTests
         Assert.That(rig.Follow.Rig.Told.Single().HasPhoto, Is.True);
     }
 
+    /// <summary>
+    /// That a maybe left the count open is no line of its own, also when the Manager's turn fails.
+    /// </summary>
+    [Test]
+    public async Task AMaybe_IsToldOnce_WhenTheManagerFails()
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Follow.Rig.Model = (_, _) => Task.FromException(new InvalidOperationException());
+
+        rig.Follow.Rig.Move();
+        await rig.Follow.Rig.UntilAsync(() => rig.Follow.CountEnds("was lost to a fault") > 0 &&
+                                              rig.Follow.Steps.Any(line => line is not null), "The maybe");
+
+        Assert.That(rig.Follow.Steps.Where(line => line is not null),
+            Is.EqualTo(new[] { "Maybe a person, on the left. I'm still looking." }));
+    }
+
     /// <summary>A reader that fails says nothing of nobody, and what the finder saw still stands.</summary>
     [TestCase(true, PersonVerdict.Maybe)]
     [TestCase(false, null)]

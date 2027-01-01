@@ -59,21 +59,28 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         // A number says nothing without its event.
         if (number != 0 && string.IsNullOrWhiteSpace(eventName))
             return MessageText.Format(KeptPhotoMessage.NoSuchPhoto);
+        // One photo by its number goes by no words at all.
+        if (number != 0) return await ShowAsync(pictures, PhotoSearch.ForOne(eventName, number), cancellationToken);
+        if (what.IsOnlyOfOrigin) return MessageText.Format(EventToolMessage.ByClothesOnly);
 
-        var search = number == 0
-            ? new PhotoSearch(what, onlySure, eventName.Trim())
-            : PhotoSearch.ForOne(eventName, number);
-        await _opening.WaitAsync(cancellationToken);
+        var search = new PhotoSearch(what, onlySure, eventName.Trim());
+        return LeftOutWords.AddTo(await ShowAsync(pictures, search, cancellationToken), what);
+    }
+
+    /// <summary>Opens what fits, once for each message of the person's.</summary>
+    private async Task<string> ShowAsync(IKeptPictures pictures, PhotoSearch search, CancellationToken stop)
+    {
+        await _opening.WaitAsync(stop);
         try
         {
             // On a thread of its own, since a slow disk would hold up the chat.
-            var found = await Task.Run(() => pictures.Find(search, cancellationToken), cancellationToken);
-            if (found.Photos.Count == 0) return KeptPhotoWords.TellNone(found, isForOne: number != 0);
+            var found = await Task.Run(() => pictures.Find(search, stop), stop);
+            if (found.Photos.Count == 0) return KeptPhotoWords.TellNone(found, isForOne: search.Number != 0);
 
             var which = string.Join('\n', found.Photos.Select(photo => photo.TellWhich()));
             if (_opened.Has(which)) return KeptPhotoWords.Tell(KeptPhotoMessage.OpenAlready, found);
 
-            var shown = await OpenAsync(found.Photos, cancellationToken);
+            var shown = await OpenAsync(found.Photos, stop);
             // Those that didn't open may be asked for again.
             if (shown is ShownPhoto.NotShown) return KeptPhotoWords.Tell(KeptPhotoMessage.NotOpened, found);
 

@@ -8,11 +8,13 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.Hands;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
 using Nagwag.Pictures.Opening;
+using static Nagwag.Packs.Watch.Reading.Failures.WholeAnswer;
 
 namespace Nagwag.Packs.Watch.Reading;
 
@@ -170,6 +172,15 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
+    /// What this close-up of one person shows in their hands, thought about this hard. It fails and is stopped as a
+    /// reading is.
+    /// </summary>
+    internal Task<HandsReading> ReadHandsAsync(PictureToRead closeUp, ReasoningEffort effort,
+        CancellationToken cancellationToken) =>
+        SendAsync([closeUp], () => HandsRequest.Build(closeUp).With(effort),
+            answer => HandsForm.Read(WholeTextOf(answer)), HandsForm.LongestAnswer, cancellationToken);
+
+    /// <summary>
     /// What the model says was done over the small photos of this question. An answer that ran out of room counts as
     /// far as it came. It takes no longer than <paramref name="room"/> gives, and else fails and is stopped as a
     /// reading is.
@@ -286,17 +297,6 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         {
             throw new ReadingFailedException(WhyOf(failure));
         }
-    }
-
-    /// <summary>The words of this answer, once the model came to the end of it.</summary>
-    private static string WholeTextOf(ChatResponse answer)
-    {
-        if (answer.FinishReason == ChatFinishReason.ContentFilter)
-            throw new ReadingFailedException(ReadingFailure.Refused);
-        if (answer.FinishReason == ChatFinishReason.Length)
-            throw new ReadingFailedException(ReadingFailure.CutShort);
-
-        return answer.Text;
     }
 
     /// <summary>

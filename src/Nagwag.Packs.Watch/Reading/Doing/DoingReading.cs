@@ -17,6 +17,9 @@ public sealed record DoingReading(IReadOnlyList<DoingStep> Steps, string Now, Do
     /// <summary>The most people the model counts in any one photo; none when it gave no number.</summary>
     public int? Count { get; init; }
 
+    /// <summary>How the people in the newest photo look; none when it lists nobody.</summary>
+    public IReadOnlyList<DoingLooks> Persons { get; init; } = [];
+
     /// <summary>What the model says of people beside that count.</summary>
     public SecondOpinion Opinion { get; init; } = SecondOpinion.None;
 

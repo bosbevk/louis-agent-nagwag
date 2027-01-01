@@ -31,18 +31,8 @@ internal sealed class UntoldSteps(RoomLimits limits)
     /// </param>
     public void Note(RoomMember? member, DateTimeOffset at, StepKind kind, string words, bool mustBeTold)
     {
-        var goesAlong = mustBeTold && member?.OnlyStands(kind) is true;
-        mustBeTold = mustBeTold && !goesAlong;
-        var step = new RoomStep(at, kind, member?.Name.Tell() ?? "", words)
-        {
-            Of = member,
-            How = member?.Last,
-            IsOfAPerson = member is { Other: null },
-            IsUnsure = member is { IsUnsure: true },
-            MustBeTold = mustBeTold,
-            GoesAlong = goesAlong,
-            IsRepeat = !mustBeTold && member?.TakeAsNews(kind, words, at, limits.SameStepAgainAfter) is false
-        };
+        var step = member?.MakeStep(at, kind, words, mustBeTold, limits.SameStepAgainAfter) ??
+                   new RoomStep(at, kind, "", words) { MustBeTold = mustBeTold };
         member?.Note(step, limits.Steps);
         _steps.Add(step);
         if (_steps.Count > limits.Untold) _steps.RemoveAt(Math.Max(_steps.FindIndex(one => !one.MustBeTold), 0));

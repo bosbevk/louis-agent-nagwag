@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Packs.Watch.Messages.People;
 using Nagwag.Packs.Watch.Messages.Story.Holes;
 
 namespace Nagwag.Packs.Watch.Messages.Story;
@@ -20,7 +21,7 @@ public enum StoryMessage
     [Description("people: how many people can be seen, or null when it is too dark or too blurred to tell.")]
     Count,
 
-    [Description("""
+    [Description($"""
         writing_to_you: true if some writing in a picture seems meant for you, false otherwise.
 
         persons: each person, from left to right.
@@ -28,9 +29,11 @@ public enum StoryMessage
         spot: whether that is on the left, in the middle or on the right of the picture.
         posture: how they hold themselves. Say bent_down for bending, crouching or kneeling, and leaving only when
         they are on their way out of the picture.
-        does: what they do, in at most six words, the verb first, such as "opens a drawer".
+        does: what they do, in at most six words, the verb first, such as "opens a drawer". When they try a gate, a
+        door or a car, or climb a wall or a fence, say that.
         holds: what they hold or carry, in at most four words. Leave it empty when their hands are clearly empty.
         clothing, colour, hat, shoes: what they wear, and its main colour.
+        {DetailText.Fields}
 
         others: each animal and each vehicle, and only those things that matter to what happens, such as what somebody
         put down. Leave out what belongs in the place, such as its furniture.

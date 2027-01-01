@@ -36,7 +36,7 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// </summary>
     public string? Steps { get; init; }
 
-    /// <summary>Whether those sentences only say who may be there.</summary>
+    /// <summary>Whether those sentences only say what may be so: who may be there, or what is warned of.</summary>
     public bool IsUnsure { get; init; }
 
     /// <summary>

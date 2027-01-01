@@ -25,7 +25,7 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
 
     /// <summary>
     /// Whether the person has to hear of it whatever an AI makes of it: a person, an animal or a vehicle new, gone or
-    /// unsure, more people, and writing meant for the reader.
+    /// unsure, more people, what may be a person, a warning, and writing meant for the reader.
     /// </summary>
     public bool MustBeTold { get; init; }
 
@@ -42,11 +42,16 @@ public sealed record RoomStep(DateTimeOffset At, StepKind Kind, string Who, stri
     public bool IsRepeat { get; init; }
 
     /// <summary>
-    /// Whether it matters enough to ask the person once more if they want to see: a person came, or more people are
-    /// counted. A listed thing seen or seen again, and a "get up", belong here too once the program knows them.
+    /// Whether it matters enough to ask the person once more if they want to see: a person came, more people are
+    /// counted, or it is a warning. A listed thing seen or seen again belongs here too once the program knows it.
     /// </summary>
     public bool AsksAgain =>
-        Kind is StepKind.MorePeople || (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+        IsWarning || Kind is StepKind.MorePeople ||
+        (IsOfAPerson && Kind is StepKind.Came or StepKind.TurnedOutNew);
+
+    /// <summary>Whether the program warns of it by itself, and waits for no AI's words.</summary>
+    public bool IsWarning => Kind is StepKind.HasAWeapon or StepKind.TriesToGetIn or StepKind.Climbs
+        or StepKind.CoversTheirFace or StepKind.StaysLong;
 
     /// <summary>Whether the person still has to hear this of somebody.</summary>
     internal bool IsOwedOfAPerson => IsOfAPerson && MustBeTold;

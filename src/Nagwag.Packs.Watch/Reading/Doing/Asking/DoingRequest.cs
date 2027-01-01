@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Messages.Doing.Holes;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
+using Nagwag.Packs.Watch.Reading.People.Details;
 
 namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 
@@ -19,8 +20,7 @@ namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 internal static class DoingRequest
 {
     /// <summary>Every word for what somebody did, as the model reads them.</summary>
-    private static readonly string Kinds =
-        string.Join(", ", Enum.GetValues<DoingKind>().Select(kind => $"\"{kind.Wire()}\""));
+    private static readonly string Kinds = List<DoingKind>();
 
     /// <summary>The request for this question.</summary>
     /// <param name="question">What goes along.</param>
@@ -30,7 +30,9 @@ internal static class DoingRequest
         var sent = question.Way == DoingWay.Collage ? DoingMessage.CollageSent : DoingMessage.OneByOneSent;
         var told = new FieldsHoles(limits.Steps, Kinds);
         var fields = MessageText.Format(DoingMessage.Fields, told);
-        var people = MessageText.Format(CloseUpMessage.PacketPeople);
+        var words = new LooksHoles(List<HairKind>(), List<AgeKind>());
+        var looks = MessageText.Format(DoingMessage.Looks, words);
+        var people = $"{MessageText.Format(CloseUpMessage.PacketPeople)}\n\n{looks}";
         var hasCloseUps = question.CloseUps.Count > 0;
 
         // The close-ups' own question asks for the form, so its fields stand right behind that.
@@ -60,6 +62,10 @@ internal static class DoingRequest
             new ChatMessage(ChatRole.System, string.Join("\n\n", system)), new ChatMessage(ChatRole.User, user)
         ], options);
     }
+
+    /// <summary>All the words of one choice, as the model reads them.</summary>
+    private static string List<T>()
+        where T : struct, Enum => string.Join(", ", Enum.GetValues<T>().Select(one => $"\"{one.Wire()}\""));
 
     /// <summary>Which photos are in the collage, in words, and then the collage.</summary>
     private static IEnumerable<AIContent> ShowCollage(DoingQuestion question)

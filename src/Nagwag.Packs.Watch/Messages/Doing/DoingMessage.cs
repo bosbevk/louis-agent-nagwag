@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Doing.Holes;
+using Nagwag.Packs.Watch.Messages.People;
 
 namespace Nagwag.Packs.Watch.Messages.Doing;
 
@@ -37,6 +38,16 @@ public enum DoingMessage
         """)]
     [Holes(typeof(FieldsHoles))]
     Fields,
+
+    [Description($$"""
+        persons: each person in the newest photo, from left to right. For each:
+        spot: where they are in it: left, middle or right.
+        {{DetailText.Fields}}
+        The words for hair: {Hair}. The words for age: {Age}. Say cannot_tell for whatever the photo doesn't show
+        clearly.
+        """)]
+    [Holes(typeof(LooksHoles))]
+    Looks,
 
     [Description("""
         Nothing changed is a good answer too: then steps is empty. Tell only what differs between the photos.

@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members.Parked;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.People.Knowing;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -21,6 +22,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 {
     /// <summary>The most things done that are remembered as told, so they aren't told again.</summary>
     private const int MostDone = 20;
+
+    /// <summary>After so long in which no look showed them, nobody can say that they stayed.</summary>
+    private static readonly TimeSpan LongestUnseen = TimeSpan.FromMinutes(1);
 
     private readonly List<string> _done = [ComparedWords.FirstOf(first.Does)];
     private readonly List<RoomStep> _steps = [];
@@ -54,6 +58,12 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 
     /// <summary>When they were first seen.</summary>
     public DateTimeOffset Since { get; } = since;
+
+    /// <summary>
+    /// Since when they are there this time, as far as looks show it. It is later than the first when they went and came
+    /// back, or when nobody looked for a while.
+    /// </summary>
+    public DateTimeOffset HereSince { get; private set; } = since;
 
     /// <summary>When they were last seen.</summary>
     public DateTimeOffset LastSeenAt { get; private set; } = since;
@@ -100,7 +110,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// Whether such a step is only that a vehicle stands as it stood, which is never news. One that just drove, or that
     /// is elsewhere now, is.
     /// </summary>
-    public bool OnlyStands(StepKind kind) => kind is StepKind.Came or StepKind.Does && !_didMore && Stands;
+    private bool OnlyStands(StepKind kind) => kind is StepKind.Came or StepKind.Does && !_didMore && Stands;
 
     /// <summary>With no word of what a vehicle does, one that was there first is taken to stand.</summary>
     private bool Stands => Other is { Kind: OtherKind.Vehicle } &&
@@ -116,6 +126,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         if (stood && !Stands) _done.Clear();
         var steps = Presence is Presence.Here ? Compare(now) : [(StepKind.CameBack, StateWords.Tell(now))];
         NoteDone(now.Does);
+        if (WasAway(at)) HereSince = at;
         Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
         return steps;
@@ -150,6 +161,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         foreach (var step in waited._steps) Note(step, most);
         _done.Clear();
         _done.AddRange(waited._done);
+        if (WasAway(waited.HereSince)) HereSince = waited.HereSince;
         (Last, LastSeenAt, Presence, Missed) = (waited.Last, waited.LastSeenAt, Presence.Here, 0);
     }
 
@@ -170,6 +182,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         return Other.Kind != known.Kind;
     }
 
+    /// <summary>More is known of their hair, face and age. What a look told of it stays.</summary>
+    public void Learn(PersonDetails more) => Last = Last with { Details = Last.Details.FillFrom(more) };
+
     /// <summary>A clear look didn't list them.</summary>
     public void Miss() => Missed++;
 
@@ -187,7 +202,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// Whether a step of theirs is news: it is more than a vehicle standing there, and that very one wasn't within this
     /// long. One that isn't does not put off when it is news again.
     /// </summary>
-    public bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
+    private bool TakeAsNews(StepKind kind, string words, DateTimeOffset at, TimeSpan sameAfter)
     {
         if (OnlyStands(kind)) return false;
 
@@ -196,6 +211,23 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 
         foreach (var (old, _) in _news.Where(one => at - one.Value >= sameAfter).ToList()) _news.Remove(old);
         return _news.TryAdd((kind, kind is StepKind.Does ? ComparedWords.FirstOf(words) : words), at);
+    }
+
+    /// <summary>A step of theirs, which is no news when they only did the same a moment ago.</summary>
+    public RoomStep MakeStep(DateTimeOffset at, StepKind kind, string words, bool mustBeTold, TimeSpan sameAgainAfter)
+    {
+        var goesAlong = mustBeTold && OnlyStands(kind);
+        mustBeTold = mustBeTold && !goesAlong;
+        return new RoomStep(at, kind, Name.Tell(), words)
+        {
+            Of = this,
+            How = Last,
+            GoesAlong = goesAlong,
+            IsOfAPerson = Other is null,
+            IsUnsure = IsUnsure,
+            MustBeTold = mustBeTold,
+            IsRepeat = !mustBeTold && !TakeAsNews(kind, words, at, sameAgainAfter)
+        };
     }
 
     /// <summary>Keeps a step of theirs: the first of all, and then the newest.</summary>
@@ -228,6 +260,10 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
             steps.Add((StepKind.Does, now.Does));
         return steps;
     }
+
+    /// <summary>Whether they went before this moment, or nobody saw them for too long until it.</summary>
+    private bool WasAway(DateTimeOffset until) =>
+        Presence is not Presence.Here || until - LastSeenAt > LongestUnseen;
 
     private void NoteDone(string does)
     {

@@ -37,6 +37,44 @@ internal enum PlainMessage
     [Holes(typeof(WordsHoles))]
     OneHas,
 
+    [Description("they seem")]
+    TheySeem,
+
+    [Description("{Words} seems")]
+    [Holes(typeof(WordsHoles))]
+    OneSeems,
+
+    [Description("{Words} what looks like a weapon or a break-in tool")]
+    [Holes(typeof(WordsHoles))]
+    LooksArmed,
+
+    [Description("{Words} to be trying a gate, a door or a car")]
+    [Holes(typeof(WordsHoles))]
+    TriesAWayIn,
+
+    [Description("{Words} to be climbing a wall or a fence")]
+    [Holes(typeof(WordsHoles))]
+    ClimbsAWall,
+
+    [Description("{Words} seems to be covered")]
+    [Holes(typeof(WordsHoles))]
+    FaceIsCovered,
+
+    [Description("their face")]
+    TheirFace,
+
+    [Description("the face of {Words}")]
+    [Holes(typeof(WordsHoles))]
+    FaceOf,
+
+    [Description("{Before} been here for more than {Words}")]
+    [Holes(typeof(WithHoles))]
+    StaysLong,
+
+    [Description("{Before}: {Words}")]
+    [Holes(typeof(WithHoles))]
+    Detail,
+
     [Description("{Words} people are")]
     [Holes(typeof(WordsHoles))]
     SeveralAre,

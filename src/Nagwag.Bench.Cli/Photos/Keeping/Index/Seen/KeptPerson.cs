@@ -26,17 +26,31 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
     /// <summary>What stands behind the words of somebody who may be no person, in the form's own way.</summary>
     private const string Unsure = "may_be_an_animal";
 
+    /// <summary>Their hair, by its length and shade; none in an event that was kept without it.</summary>
+    public string? Hair { get; init; }
+
+    /// <summary>What is on their face, such as glasses; none likewise.</summary>
+    public string? Face { get; init; }
+
+    /// <summary>How old they look; none likewise.</summary>
+    public string? Age { get; init; }
+
     /// <summary>What is kept of them.</summary>
     public static KeptPerson Of(StoryPerson person, string? name)
     {
         var (seen, looks) = (person.Seen, person.Seen.Looks);
         return new KeptPerson(name, seen.Word.Wire(), seen.IsUnclear, looks.Colour.Wire(), looks.Clothing.Wire(),
             looks.Hat.Wire(), looks.Shoes.Wire(), looks.Carries.Wire(), person.Posture.Wire(), person.Spot.Wire(),
-            person.Area is { } area ? KeptBox.Of(area) : null, person.Does, person.Holds);
+            person.Area is { } area ? KeptBox.Of(area) : null, person.Does, person.Holds)
+        {
+            Hair = person.Details.Hair.Wire(),
+            Face = person.Details.Face.Wire(),
+            Age = person.Details.Age.Wire()
+        };
     }
 
     /// <summary>All the words about them in one text, to look for some in.</summary>
     public string ToWords() =>
-        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds,
+        string.Join(' ', Name, Kind, Colour, Clothing, Hat, Shoes, Carries, Posture, Does, Holds, Hair, Face, Age,
             MayBeAnimal ? Unsure : null);
 }

@@ -86,7 +86,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         // Quiet may have come as the look ended, and then nobody is told or woken.
         stop.ThrowIfCancellationRequested();
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
-        if (!waitsForWords && needsWords) steps.TellDue(movementAt, call.Moved);
+        if (needsWords && (!waitsForWords || steps.HasWarning)) steps.TellDue(movementAt, call.Moved);
         var waitStarted = clock.GetTimestamp();
         // With nobody sure in the photo, no words about what somebody does go to the AI.
         var action = look is { HoldsPeople: true, Seen.Seen: { } photo } && !teller.Money.IsOutOfCredit
@@ -117,8 +117,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     public Task FinishAsync() => _turn is { } turn ? _beside.FinishAsync(turn) : Task.CompletedTask;
 
     /// <summary>
-    /// Whether another look has to follow at once, since the last one left somebody missed or in doubt, or the AI has
-    /// yet to hear of something. When no sensor notices anything that is one look, and never one after the other.
+    /// Whether another look has to follow at once, since the last one left something open, or the AI has yet to hear of
+    /// something. When no sensor notices anything that is one look, and never one after the other.
     /// </summary>
     /// <param name="looked">Whether there was a look just now.</param>
     /// <param name="sensorsNotice">Whether a sensor notices something, so looks go on anyhow.</param>
@@ -133,7 +133,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         if (!looked || _steps is null) return false;
         if (sensorsNotice) return story.WantsAnother || _beside.OwesWords;
 
-        return _isExtra = !wasExtra && (story.Room.MissesSomebody || _beside.OwesWords);
+        return _isExtra = !wasExtra && (story.OwesALook || _beside.OwesWords);
     }
 
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>

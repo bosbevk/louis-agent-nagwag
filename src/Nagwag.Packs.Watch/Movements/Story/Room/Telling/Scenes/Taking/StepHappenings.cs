@@ -15,8 +15,10 @@ internal static class StepHappenings
     /// </summary>
     public static IReadOnlyList<SceneHappening> HappeningsOf(RoomStep step, SceneId? who)
     {
+        // How long somebody is there the program counted itself.
+        var source = step.Kind is StepKind.StaysLong ? SceneSource.Program : SceneSource.LookingAgent;
         if (FindFact(step.Kind) is not { } message)
-            return [new SceneHappening(step.At, who, StepWords.TellWithoutName(step), SceneSource.LookingAgent)];
+            return [new SceneHappening(step.At, who, StepWords.TellWithoutName(step), source)];
 
         var fact = new SceneHappening(step.At, who, MessageText.Format(message), SceneSource.Program);
         // What goes with any other of these steps is a name, or how somebody differs.

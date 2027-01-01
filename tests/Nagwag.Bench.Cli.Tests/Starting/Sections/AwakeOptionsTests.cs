@@ -22,7 +22,7 @@ public sealed class AwakeOptionsTests
             ("PhotosKept", "40"), ("PhotoBytes", "67108864"), ("Looks", "3"),
             ("StillTryingEvery", "00:00:30"), ("WordsWithin", "00:00:07"), ("FullLookEvery", "00:00:20"),
             ("SameStepAgainAfter", "00:02:00"), ("PhotoEvery", "00:00:03"), ("ReadVisitActions", "true"),
-            ("Thinking", "Low"), ("LongestPause", "00:00:25"))).Waking;
+            ("Thinking", "Low"), ("LongestPause", "00:00:25"), ("HandsEvery", "00:00:40"))).Waking;
 
         var expected = new WakeLimits(TimeSpan.FromMinutes(9), TimeSpan.FromSeconds(50), 5, 300, 40, 67108864)
         {
@@ -33,6 +33,7 @@ public sealed class AwakeOptionsTests
             WordsWithin = TimeSpan.FromSeconds(7),
             FullLookEvery = TimeSpan.FromSeconds(20),
             SameStepAgainAfter = TimeSpan.FromMinutes(2),
+            HandsEvery = TimeSpan.FromSeconds(40),
             PhotoEvery = TimeSpan.FromSeconds(3),
             ReadVisitActions = true,
             Thinking = ReasoningEffort.Low

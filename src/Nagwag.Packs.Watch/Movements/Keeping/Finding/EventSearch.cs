@@ -1,4 +1,5 @@
 using System.Globalization;
+using Nagwag.Packs.Watch.Outside;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding;
 
@@ -15,8 +16,15 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
     /// <summary>The most days one event is held against, however wrong its times are.</summary>
     private const int MostDays = 7;
 
+    /// <summary>Whether an entry asked for somebody's skin or origin, by which nobody is looked for.</summary>
+    public bool LeftOutOrigin { get; init; }
+
+    /// <summary>Whether that was all there was to look for.</summary>
+    public bool IsOnlyOfOrigin => LeftOutOrigin && Words.Count == 0;
+
     /// <summary>
     /// Reads a day as 2026-12-31 and times as 18:05, each left out when it is blank. False when one is anything else.
+    /// An entry with somebody's skin or origin in it is left out whole.
     /// </summary>
     public static bool TryParse(string day, string from, string to, IReadOnlyList<string> words, PeopleWanted people,
         out EventSearch search)
@@ -24,7 +32,12 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
         DateOnly? onDay = DateOnly.TryParseExact(day.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var date) ? date : null;
         var (starts, ends) = (ReadTime(from), ReadTime(to));
-        search = new EventSearch(onDay, starts, ends, [.. words.Where(word => SplitWords(word).Count > 0)], people);
+        // Without them "black man" would be any man, and with them it finds a man in black clothes.
+        List<string> given = [.. words.Where(word => SplitWords(word).Count > 0)];
+        search = new EventSearch(onDay, starts, ends, [.. given.Where(word => !SaysOrigin(word))], people)
+        {
+            LeftOutOrigin = given.Exists(SaysOrigin)
+        };
         return IsGiven(day) == onDay is not null && IsGiven(from) == starts is not null &&
                IsGiven(to) == ends is not null;
     }
@@ -53,6 +66,12 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
     {
         var there = SplitWords(text).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return Words.Any(phrase => SplitWords(phrase).All(there.Contains));
+    }
+
+    private static bool SaysOrigin(string entry)
+    {
+        var words = SplitWords(entry);
+        return OriginWords.TakeOut(words).Count < words.Count;
     }
 
     private static TimeOnly? ReadTime(string text) => TimeOnly.TryParseExact(text.Trim(), "HH:mm",

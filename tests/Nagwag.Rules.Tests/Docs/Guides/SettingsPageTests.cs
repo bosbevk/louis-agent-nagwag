@@ -16,6 +16,7 @@ using Nagwag.Devices.Service.Speech;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
@@ -125,12 +126,16 @@ public sealed class SettingsPageTests
         ["Awake:WordsWithin"] = ReadFrom(WakeLimits.WordsWithinRange),
         ["Awake:FullLookEvery"] = ReadFrom(WakeLimits.FullLookEveryRange),
         ["Awake:SameStepAgainAfter"] = ReadFrom(WakeLimits.SameStepAgainAfterRange),
+        ["Awake:HandsEvery"] = ReadFrom(WakeLimits.HandsEveryRange),
         ["Awake:PhotoEvery"] = ReadFrom(WakeLimits.PhotoEveryRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
         ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
         ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
+        ["WarnAtOnce:StaysLongAfter"] = ReadFrom(AtOnceList.StaysLongAfterRange),
+        ["WarnAtOnce:NightFrom"] = ReadFrom(AtOnceList.NightFromRange),
+        ["WarnAtOnce:NightUntil"] = ReadFrom(AtOnceList.NightUntilRange),
         ["ModelPictures:gemma:PacketPhotos"] = ReadFrom(WakeLimits.PacketPhotosRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
         ["Spotter:Threads"] = ReadFrom(SpotterRanges.Threads),

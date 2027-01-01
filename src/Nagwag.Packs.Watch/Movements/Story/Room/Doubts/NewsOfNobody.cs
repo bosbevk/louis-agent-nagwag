@@ -32,8 +32,10 @@ internal sealed class NewsOfNobody(UntoldSteps untold)
             Changed = (at, reading.Changed);
         }
 
+        // Whoever the verdict has as a maybe gets a line of their own. That it couldn't count is for the AI to weigh,
+        // unless its turn fails.
         if (_maybe.TakeNew(reading, counted, wereThere) is { } maybe)
-            untold.Note(null, at, StepKind.MayBeSomebody, maybe, mustBeTold: false);
+            untold.Note(null, at, StepKind.MayBeSomebody, maybe, maybe.Length > 0 && counted is not { Maybes: > 0 });
         if (reading.WritingToYou && !_hasWriting)
             untold.Note(null, at, StepKind.WritingToYou, "", mustBeTold: true);
         _hasWriting = reading.WritingToYou;

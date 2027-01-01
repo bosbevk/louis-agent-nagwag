@@ -2,6 +2,7 @@ using System.Globalization;
 using Nagwag.Packs.Watch.Messages.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.Warned;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using static Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.SightingWords;
 
@@ -141,6 +142,7 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             StepKind.TurnedOutKnown => IsAlone(who, _known)
                 ? Text(PlainMessage.LikeBefore)
                 : Fill(PlainMessage.LikeOne, Call(who, _known)),
+            _ when step.IsWarning => WarnedWords.Tell(step, IsAlone(who, _around) ? null : Call(who, _around)),
             _ => StepWords.Tell([step])
         });
     }

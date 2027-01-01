@@ -231,7 +231,8 @@ public sealed class LooksBesideTests
         {
             Assert.That(persons, Is.EqualTo((string[])
             [
-                "person 1: left, standing. New: Came.", "person 1: right, walking. New: Posture, Moved, Does.",
+                "person 1: left, standing. New: Came, TriesToGetIn.",
+                "person 1: right, walking. New: Posture, Moved, Does.",
                 "person 1: right, walking. New: nothing."
             ]));
             foreach (var free in (string[])["window", "hoodie", "black", "boots"])

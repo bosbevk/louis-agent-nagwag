@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
+using Nagwag.Bench.Cli.Starting.Sections.AtOnce;
 using Nagwag.Bench.Cli.Starting.Sections.Lines;
 using Nagwag.Bench.Cli.Starting.Sections.Scenes;
 using Nagwag.Bench.Cli.Starting.Sections.Waking;
@@ -54,6 +55,7 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
             awake.ToLimits(eventPhotos, places is not null, reading.OnePicture) with
             {
                 People = RememberedPeopleOptions.ReadFrom(settings).ToLimits(),
+                AtOnce = WarnAtOnceOptions.ReadFrom(settings).ToList(),
                 Scene = ScenesOptions.ReadFrom(settings, agents.Manager.Profile),
                 PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
                 PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile),

@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -23,7 +24,7 @@ public sealed class StoryFormTests
         """
         {"kind":"man","match":"on_the_list","like":1,"spot":"middle","box":[412,180,655,940],
          "posture":"sitting","does":"drinks at the table","holds":"cup","clothing":"hoodie",
-         "colour":"black","hat":"none","shoes":"cannot_tell"}
+         "colour":"black","hat":"none","shoes":"cannot_tell","hair":"Long grey hair","face":"glasses","age":"old"}
         """;
 
     private const string Cat =
@@ -48,6 +49,8 @@ public sealed class StoryFormTests
             Assert.That((man.Does, man.Holds, man.Seen.Looks), Is.EqualTo(("drinks at the table", "cup",
                 new PersonLooks(ClothingKind.Hoodie, ClothingColour.Black, HatKind.None, ShoeKind.CannotTell,
                     CarriedThing.Other))));
+            Assert.That(man.Details,
+                Is.EqualTo(new PersonDetails(HairKind.LongGreyHair, FaceKind.Glasses, AgeKind.Old)));
             Assert.That((cat.Kind, cat.Name, cat.Colour, cat.Size, cat.Does),
                 Is.EqualTo((OtherKind.Cat, "white cat", ClothingColour.White, OtherSize.Small, "sleeps")));
         });
@@ -78,6 +81,7 @@ public sealed class StoryFormTests
                 Is.EqualTo((StorySpot.CannotTell, PersonPosture.Sitting, "reads", (string?)null)));
             Assert.That((man.Seen.Looks.Clothing, man.Seen.Looks.Colour),
                 Is.EqualTo((ClothingKind.CannotTell, ClothingColour.Blue)));
+            Assert.That(man.Details, Is.EqualTo(PersonDetails.NotSeen));
             Assert.That(story.Faults, Is.EquivalentTo(new[] { FormFault.WordNotOnTheList, FormFault.PartMissing }));
             Assert.That(story.MayBeMore, Is.False, "every entry is there");
         });

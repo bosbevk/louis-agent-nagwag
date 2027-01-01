@@ -775,15 +775,20 @@ the same in the event's index under `lost`, each with its reason, its number and
 came through has no folder, so then only the chat and the log have it.
 
 The index holds all that is known of the event, so you can ask about it later. Beside a photo's time stands what RF-DETR
-found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes, what
-they do and hold and where they are, the animals and things, what it couldn't see, and each step of what happened with its
-times. `Told` has the lines you read, with the number of the photo they speak of. A line about a photo of an event that is
-already closed isn't kept there. An event written before all this was kept is still read, and says what it hasn't got.
+found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes,
+their hair, face and age as they look, what they do and hold and where they are, the animals and things, what it couldn't
+see, and each step of what happened with its times. `Told` has the lines you read, with the number of the
+photo they speak of. A line about a photo of an event that is already closed isn't kept there. An event
+written before all this was kept is still read, and says what it hasn't got.
 
 The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptEvents` does the reading, and it gives words
 alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
 folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
 written or removed through it.
+
+Each event comes in one line: how many photos were kept, read and lost, and the most people on one of them. That nobody
+was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
+known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
 with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
@@ -1364,6 +1369,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its four switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Starting/Sections/AtOnce/WarnAtOnceOptions.cs` | What the watch warns you of at once, from `WarnAtOnce`: `ReadFrom(settings)` and `ToList()` |
 | `Starting/Sections/Scenes/` | `ModelScenes`, the forms in which each profile's model gets the scene, and `ScenesOptions`, those and the background, both read at the start |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
 | `Awake/AwakeAgent.cs` | The AI that is woken, with a new conversation each time, and the count of what each of its turns costs, the first look at its photo with it |
@@ -1412,7 +1418,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
 | `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
-| `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox` |
+| `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, and `PhotoPick`, which of them open; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
@@ -1522,6 +1528,10 @@ same command when the key is missing.
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
 | `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
+| `Awake:HandsEvery` | 10 seconds | The least time from one question about somebody's hands, on a close-up of them, to the next, at most 10 minutes; none asks none. RF-DETR's box says where the person is, so every Looking agent is asked |
+| `WarnAtOnce:Weapon`, `:GettingIn`, `:Climbing`, `:CoveredFaceAtNight`, `:StayingLong` | `true` | What you are warned of at once: what looks like a weapon or a break-in tool, somebody who tries a gate, a door or a car, who climbs a wall or a fence, whose face is covered at night, or who stays long |
+| `WarnAtOnce:StaysLongAfter` | 2 minutes | How long somebody may be there before that is long, 1 minute to 1 hour |
+| `WarnAtOnce:NightFrom`, `:NightUntil` | `18:00:00`, `06:00:00` | When the night begins, from noon on, and when it ends, up to noon, by your computer's clock |
 | `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
 | `Awake:FastPhotos` | `false` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
@@ -1677,7 +1687,8 @@ stops the start, and that a file that turns wrong once it was read ends nothing.
 photo and the health too. For reading a picture it holds that each setting fills its own limit, that both ends of each
 range start and one step past either is refused, that nothing you wrote is repeated, and that the reader gives up after the
 time you set. `EventPhotosOptionsTests`, beside it, holds the same ends for the three times of a photo by itself,
-and `ChatLinesOptionsTests` for the four numbers of the chat's own lines.
+and `ChatLinesOptionsTests` for the four numbers of the chat's own lines. `WarnAtOnceOptionsTests` holds that each switch
+and number of the warnings reaches the watch, and that all are on when you set none.
 `SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that a picture may go to the AI until you say no, that any other word stops the start, that a no under the old name
 does too, and that a switch turned off over a file that keeps photos here is noticed. `PairFilesTests` holds what stops a
@@ -1733,8 +1744,8 @@ the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` hold
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
 behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
-and `KeptEventsPrivacyTests` that no photo, path or street behind the drawing goes with the words, that nothing outside
-the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
+and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
+the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
 again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptPicturesTests` holds which kept
 photos open for which words, and that no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and
 `ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,

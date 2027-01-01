@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
@@ -31,7 +32,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
 /// <summary>
 /// A look the program begins by itself: the turn's one photo, read in the short form and held against all that is
-/// known of the visit. It is one request to a model, and wakes nobody.
+/// known of the visit. It is one request to a model, now and then a second about one person's hands, and wakes nobody.
 /// </summary>
 /// <param name="turn">The turn that runs. It gets the photo, so the AI's questions are about that same one.</param>
 /// <param name="photographer">What takes the photo.</param>
@@ -56,6 +57,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     private readonly LookSizes _sizes = new(limits.FullLookEvery, clock);
 
+    private readonly VisitHands _hands = new(reader, limits.HandsEvery, clock);
+
     /// <summary>Where a person asked to keep the evidence of this test.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
 
@@ -75,7 +78,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
 
     /// <summary>All that is known of the visit.</summary>
-    public VisitRoom Room { get; private set; } = new(people, RoomFor(limits));
+    public VisitRoom Room { get; private set; } = new(people, limits.ForARoom(clock));
 
     /// <summary>The photos of the visit, those that no model read too.</summary>
     public VisitPhotos Photos { get; } = new(limits.PhotosKept, limits.PhotoBytes, isTold ?? (_ => false), clock);
@@ -92,10 +95,13 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         : null;
 
     /// <summary>
-    /// Whether the last look left something open that the next one may settle: somebody wasn't in it, or it was at a
-    /// smaller size and showed less than it might have.
+    /// Whether the last look left something open that the next one may settle: somebody wasn't in it, a close-up made
+    /// way for a warning, or it was at a smaller size and showed less than it might have.
     /// </summary>
-    public bool WantsAnother => Room.MissesSomebody || (reader.HasSmallerLooks && _sizes.IsInDoubt);
+    public bool WantsAnother => OwesALook || (reader.HasSmallerLooks && _sizes.IsInDoubt);
+
+    /// <summary>Whether one more look is due even when no sensor notices anything.</summary>
+    public bool OwesALook => Room.MissesSomebody || _hands.IsOwed;
 
     /// <summary>
     /// A new visit begins, of which nothing is known. Gives how many photos of the one before no model ever read.
@@ -103,9 +109,10 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public int BeginVisit()
     {
         Pace.Burst?.Stop(PacketEnd.AnotherVisit);
-        Room = new VisitRoom(people, RoomFor(limits));
+        Room = new VisitRoom(people, limits.ForARoom(clock));
         _sizes.BeginVisit();
         Judge?.BeginVisit();
+        _hands.BeginVisit();
         return Photos.BeginVisit();
     }
 
@@ -217,17 +224,28 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
             // One that was left behind may come after the next look, or in another visit.
             stop.ThrowIfCancellationRequested();
-            return new AskedPhoto(photo, at, listed, others, reading, skipped);
+            return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(reading), skipped);
         }
 
         var looks = new LookReader(reader, _thinking, Judge!);
         var judged = await looks.ReadAsync(finds, question,
             (words, sees, count) => Hear(HelperName.LookingAgent, words, sees, count), RecordVerdict, thinksNow, stop);
-        return new AskedPhoto(photo, at, listed, others, judged.Reading, skipped)
+        // Whoever is sure stands in the finder's box by now, so a model that gives no places is asked about hands too.
+        return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(judged.Reading), skipped)
         {
             Verdict = judged.Judged.Verdict,
             Counted = judged.Counted
         };
+
+        async Task<StoryReading> LookCloserAsync(StoryReading read)
+        {
+            // A warning is told before a close-up, which the next look then asks.
+            var closer = Room.HasNewWarning(read, at)
+                ? _hands.PutOff(read)
+                : await _hands.LookCloserAsync(photo, read, _thinking, () => Passed.CheckStill(photo, stop), stop);
+            stop.ThrowIfCancellationRequested();
+            return closer;
+        }
 
         void Hear(HelperName who, string words, HelperSight sees, int? count)
         {
@@ -293,10 +311,6 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         return new PhotoScene(photo.CaptureSequence, look.At, look.IsMaybe, SceneJson.Write(sheet),
             SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
     }
-
-    /// <summary>How much of a visit is remembered, with what a person set for a step made again.</summary>
-    private static RoomLimits RoomFor(WakeLimits limits) =>
-        RoomLimits.Default with { SameStepAgainAfter = limits.SameStepAgainAfter };
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);
 }

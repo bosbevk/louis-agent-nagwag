@@ -65,6 +65,17 @@ public sealed class EventToolsTests
         });
     }
 
+    /// <summary>Who is asked for by their skin is looked up by nothing, and the AI hears why.</summary>
+    [TestCase("black man", false)]
+    [TestCase("black jacket", true)]
+    public async Task BySkin_NothingIsLookedUp(string words, bool isLookedUp)
+    {
+        var found = await Tools(new EventLines(EventLookUp.Read, ["one"])).FindEvents(words: [words]);
+
+        Assert.That(found.Contains("one"), Is.EqualTo(isLookedUp), found);
+        Assert.That(found.Contains("goes by clothes only"), Is.Not.EqualTo(isLookedUp));
+    }
+
     /// <summary>Both only read, and the AI that is woken has neither.</summary>
     [Test]
     public void TheyOnlyRead_AndAreTheChatsAlone()

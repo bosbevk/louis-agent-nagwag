@@ -27,6 +27,11 @@ internal sealed record Scene(DateTimeOffset Now, SceneBackground Background)
     /// <summary>Whether any photo was read yet. Without one, nobody seen says nothing.</summary>
     public bool HasLooked { get; init; } = true;
 
+    /// <summary>
+    /// Whether the newest look could count the people. When it couldn't, those it doesn't show may still be there.
+    /// </summary>
+    public bool IsCounted { get; init; } = true;
+
     /// <summary>The people, and what may be one.</summary>
     public IReadOnlyList<ScenePerson> People { get; init; } = [];
 

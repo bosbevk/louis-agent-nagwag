@@ -87,13 +87,15 @@ internal sealed class FormFields
     private static T? ChoiceOf<T>(string text)
         where T : struct, Enum
     {
-        var word = text.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
+        var word = Flatten(text);
         foreach (var choice in Enum.GetValues<T>())
         {
-            if (choice.Wire() == word) return choice;
+            if (Flatten(choice.Wire()) == word) return choice;
         }
 
         return null;
+
+        static string Flatten(string said) => said.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
     }
 
     /// <summary>A text by this name, or a number as one.</summary>

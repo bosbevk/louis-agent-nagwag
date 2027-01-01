@@ -46,8 +46,14 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>Whether the visit heard of what matters in this look, which it does once.</summary>
     private bool _isWeighed;
 
+    /// <summary>Whether the AI's turn ended with no finding, so nobody weighed what the look left open.</summary>
+    private bool _isWithoutAnAnswer;
+
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
+
+    /// <summary>Whether a warning is among it, which waits for nobody's words.</summary>
+    public bool HasWarning => ListDue().Exists(step => step.IsWarning);
 
     /// <summary>
     /// The call the AI is woken with, with the scene of the visit and what the program told of the look until now.
@@ -80,9 +86,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var due = ListDue();
         if (due.Count > 0) teller.TellSeesAgain(movementAt);
         TellMaybeMore(movementAt, moved, due);
+        // What may be so has a line of its own, behind all that is sure in the same photo.
+        due = [.. due.OrderBy(step => step.At).ThenBy(step => step.IsWarning)];
         while (due.Count > 0)
         {
-            var fits = Math.Max(1, Enumerable.Range(1, due.Count)
+            var alike = due.TakeWhile(step => step.IsWarning == due[0].IsWarning).Count();
+            var fits = Math.Max(1, Enumerable.Range(1, alike)
                 .TakeWhile(count => StepWords.Tell(due[..count]).Length <= limits.AnswerLetters).LastOrDefault());
             TellInOneLine(movementAt, moved, due[..fits]);
             due.RemoveRange(0, fits);
@@ -105,6 +114,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
             Answer = look.BearOut(end.Answer)
         };
         NoteWhatMatters();
+        _isWithoutAnAnswer = end.Finding is null;
         if (end.Finding is Finding.SomethingNew or Finding.CannotTell && end.Answer.Length > 0 && AddsTo(end.Answer))
         {
             var before = teller.Before;
@@ -144,10 +154,18 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     {
         var first = FirstWas.FindTold(look, parts.Turn);
         List<RoomStep> left = [.. look.InRoom.Untold.Where(step => !_told.Contains(step) && !first.Contains(step))];
-        if (!left.Exists(step => step.MustBeTold)) return [];
+        if (!left.Exists(MustTell)) return [];
 
-        return left.FindAll(step => step.MustBeTold || (step.GoesAlong && step.At == look.InRoom.At));
+        return left.FindAll(step => MustTell(step) || (step.GoesAlong && step.At == look.InRoom.At));
     }
+
+    /// <summary>
+    /// Whether the person has to hear of it. That this look couldn't count the people is theirs to weigh when the AI
+    /// didn't, but for maybes of the verdict, who have a line of their own.
+    /// </summary>
+    private bool MustTell(RoomStep step) => step.MustBeTold ||
+        (_isWithoutAnAnswer && step.Kind is StepKind.MayBeSomebody && step.At == look.InRoom.At &&
+         look.InRoom.Counted is not { Maybes: > 0 });
 
     /// <summary>
     /// Whoever came is known to the person by the first word alone, so no later look tells of their coming again. The
@@ -199,7 +217,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
         {
             Steps = plain,
-            IsUnsure = unsure is not null
+            IsUnsure = unsure is not null || steps[0].IsWarning
         };
         teller.Tell(news, hasPhoto ? offered : null);
         _told.UnionWith(steps);

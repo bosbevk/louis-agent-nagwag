@@ -53,5 +53,20 @@ public enum StepKind
     StandsOpen,
 
     /// <summary>Writing in the picture seems meant for whoever reads it.</summary>
-    WritingToYou
+    WritingToYou,
+
+    /// <summary>One has what looks like a weapon or a tool to break in with.</summary>
+    HasAWeapon,
+
+    /// <summary>One seems to try a gate, a door or a car.</summary>
+    TriesToGetIn,
+
+    /// <summary>One seems to climb a wall or a fence.</summary>
+    Climbs,
+
+    /// <summary>One seems to have a covered face, at night.</summary>
+    CoversTheirFace,
+
+    /// <summary>One is there for longer than a person set.</summary>
+    StaysLong
 }

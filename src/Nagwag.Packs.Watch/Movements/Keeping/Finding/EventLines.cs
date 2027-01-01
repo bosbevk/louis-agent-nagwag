@@ -9,7 +9,7 @@ public sealed record EventLines(EventLookUp How, IReadOnlyList<string> Lines)
     /// <summary>How many events couldn't be read, and may fit too.</summary>
     public int Unreadable { get; init; }
 
-    /// <summary>How many fit but for the people in them, since nobody was counted there.</summary>
+    /// <summary>How many fit but for the people in them, since it is not known whether somebody was there.</summary>
     public int NobodyCounted { get; init; }
 
     /// <summary>An answer with nothing but how it went.</summary>

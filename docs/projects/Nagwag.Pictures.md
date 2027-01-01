@@ -118,7 +118,7 @@ our own and not the drawing library's, so it comes out the same to the number.
 | `Opening/PictureFault.cs` | Reasons for refusing a photo or a box |
 | `Opening/PictureRefusedException.cs` | The fault without words from the JPEG |
 | `Cutting/PictureBox.cs` | The four edges, the box of a place and whether a box fits |
-| `Cutting/CutOrder.cs` | The cut, its longest side and the optional box for the light |
+| `Cutting/CutOrder.cs` | The cut, its longest side, the optional box for the light and whether a small place is drawn larger, `Enlarges` |
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
 | `Cutting/PictureCut.cs` | The result |

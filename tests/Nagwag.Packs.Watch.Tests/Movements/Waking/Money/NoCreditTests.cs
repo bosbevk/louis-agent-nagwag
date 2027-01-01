@@ -31,7 +31,9 @@ public sealed class NoCreditTests
         visit.Rig.Watch.Hear(SensorsNow.Notices);
         visit.Rig.Move();
         await UntilRestAsync(visit, 1);
-        visit.Rig.MoveAfterSeconds(20);
+        visit.Rig.MoveAfterSeconds(23);
+        // Were the time moved on before the rest of the minute is set, it would begin too late. No other wait is 37 s.
+        await visit.Rig.UntilLookIsSetAsync(37);
         var shown = visit.Rig.Shown.Count;
         visit.Rig.Clock.Advance(WakeLimits.AfterNoCredit);
         await UntilRestAsync(visit, 2);

@@ -116,6 +116,17 @@ internal sealed class PassedPhotos
     }
 
     /// <summary>
+    /// Throws when a part of this photo may not go to the Looking agent any more: a stop came, or quiet since the photo
+    /// was passed.
+    /// </summary>
+    public void CheckStill(EyePhoto photo, CancellationToken stop)
+    {
+        stop.ThrowIfCancellationRequested();
+        if (!_passed.TryGetValue(photo, out var since) || !Quiet.TryDo(since.Value, static () => { }))
+            throw new OperationCanceledException();
+    }
+
+    /// <summary>
     /// Keeps a photo a person asked for, once: with the event that goes on, and else as an event of its own.
     /// </summary>
     public void KeepAskedFor(EyePhoto photo)

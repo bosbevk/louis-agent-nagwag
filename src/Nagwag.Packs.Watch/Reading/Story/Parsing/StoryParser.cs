@@ -134,7 +134,10 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             IsSomebodyElse = isElse,
             Posture = _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), PersonPosture.CannotTell)
         };
-        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds));
+        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds)
+        {
+            Details = DetailFields.Read(entry, _fields)
+        });
     }
 
     private void ReadOther(JsonElement entry, bool isInItsList)
@@ -191,7 +194,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     /// The form's own choice for what somebody carries, by which they may be known again. What it has no word for is
     /// something else.
     /// </summary>
-    private static CarriedThing CarriedOf(string? holds)
+    public static CarriedThing CarriedOf(string? holds)
     {
         if (holds is null) return CarriedThing.CannotTell;
         if (holds.Length == 0) return CarriedThing.Nothing;

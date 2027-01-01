@@ -33,6 +33,15 @@ public static class StepWords
             StepKind.MayBeSomebody when step.Words.Length == 0 => MessageText.Format(RoomMessage.CouldNotCount),
             StepKind.MayBeSomebody => MessageText.Format(RoomMessage.MaybeSomebody, words),
             StepKind.WritingToYou => MessageText.Format(RoomMessage.Writing),
+            // With writing in the picture a warning is told without the model's words.
+            StepKind.HasAWeapon when step.Words.Length == 0 => MessageText.Format(RoomMessage.JustLooksLikeAWeapon),
+            StepKind.TriesToGetIn when step.Words.Length == 0 => MessageText.Format(RoomMessage.JustSeemsToTry),
+            StepKind.Climbs when step.Words.Length == 0 => MessageText.Format(RoomMessage.JustSeemsToClimb),
+            StepKind.HasAWeapon => MessageText.Format(RoomMessage.LooksLikeAWeapon, words),
+            StepKind.TriesToGetIn => MessageText.Format(RoomMessage.SeemsToTry, words),
+            StepKind.Climbs => MessageText.Format(RoomMessage.SeemsToClimb, words),
+            StepKind.CoversTheirFace => MessageText.Format(RoomMessage.SeemsToHideTheirFace),
+            StepKind.StaysLong => MessageText.Format(RoomMessage.IsHereLongerThan, words),
             _ => step.Words
         };
     }

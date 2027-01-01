@@ -238,6 +238,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:WordsWithin` | How long the AI has to find its words before the program itself tells you who came or left. None means the program tells you at once, and the AI adds only what says more | `00:00:00` | `00:00:00` to `00:00:30` |
 | `Awake:FullLookEvery` | How long the AI's looks may be read from a smaller photo before one is at full size. It counts only for an AI with a `LookSide` that doesn't run on this computer | `00:01:00`, one minute | `00:00:10` to `00:05:00` |
 | `Awake:SameStepAgainAfter` | How long after somebody did a thing the very same thing of theirs wakes the AI again. None means each time, so whoever walks up and down is looked at anew each time | `00:00:00` | `00:00:00` to `00:10:00` |
+| `Awake:HandsEvery` | The least time from one close look at somebody's hands to the next. Each takes the AI about a second more. None means it never looks closer. The program that finds people on a photo says where they are, so it works with every AI that looks | `00:00:10`, ten seconds | `00:00:00` to `00:10:00` |
 | `Awake:PhotoEvery` | How often the Eye takes a photo while the sensors notice something, also while the AI reads one or answers. Three seconds, `00:00:03`, shows far more of what happens, and keeps the camera warmer. None means one photo at a time: the next comes once the AI is done with the last. A warm Eye takes fewer whatever this says | `00:00:00` | `00:00:00` to `00:01:00` |
 | `Awake:ToolCalls` | The most tools one turn may call, a refused call among them. It has to be one more than its looks. Past `Limits:Turns:ToolRounds`, only calls made in one reply fit | `10` | `2` to `14` |
 | `Awake:Looks` | How many looks one turn has at its one photo, to ask about what isn't clear. Left blank, it has as many as its time and calls have room for, up to four. A number of your own that doesn't fit stops the start | blank, as many as fit, up to four | `1` to `7` |
@@ -253,6 +254,9 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `MaybePerson:RecheckEvery` | How often such a thing gets a close look again | `00:01:00`, one minute | `00:00:15` to `00:01:00` |
 | `MaybePerson:ToldAgainAfter` | How long after you read of it one that is still there is told again | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
 | `MaybePerson:LinesEvery` | The least time between two lines that say maybe | `00:01:00`, one minute | `00:00:10` to `00:01:00` |
+| `WarnAtOnce:StaysLongAfter` | How long somebody may be there before you are warned that they stay long | `00:02:00`, two minutes | `00:01:00` to `01:00:00` |
+| `WarnAtOnce:NightFrom` | When the night begins, by your computer's clock. A covered face is warned of at night only | `18:00:00` | `12:00:00` to `23:59:00` |
+| `WarnAtOnce:NightUntil` | When the night ends | `06:00:00` | `00:00:00` to `12:00:00` |
 | `KeptPhotos:Days` | How many days an event's photos stay [on your PC](#the-photos-kept-on-your-pc) | `7` | `1` to `365` |
 | `KeptPhotos:Gigabytes` | How much room all those events may take together, in gigabytes | `20` | `1` to `2000` |
 | `RememberedPeople:Most` | How many people the AI can know again by their number, such as man 1, while the chat runs. Past it, the one not seen for longest is forgotten | `20` | `5` to `50` |
@@ -289,6 +293,13 @@ same permission to send them to the model. How large they go is
 something. The AI looks at them three seconds at a time, and each is kept on your PC as it comes in. `Awake:PhotoEvery`
 does nothing then. The Eye has to allow it as well, with `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos` in its own
 settings. When it doesn't, the chat says why and goes on with single photos.
+
+The watch warns you at once of five things, and each has a switch that is `true` by default. `WarnAtOnce:Weapon` is for
+what looks like a weapon or a break-in tool, `WarnAtOnce:GettingIn` for somebody who tries a gate, a door or a car,
+`WarnAtOnce:Climbing` for somebody who climbs a wall or a fence, `WarnAtOnce:CoveredFaceAtNight` for a covered face at
+night, and `WarnAtOnce:StayingLong` for somebody who stays longer than `WarnAtOnce:StaysLongAfter`. Set one to `false` and
+that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
+the door gives a warning too. The same warning about one person comes once in a visit.
 
 ### What looking may cost
 

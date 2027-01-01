@@ -19,7 +19,7 @@ public sealed class SceneTakerTests
             What("vehicle blue large", "van", "stands parked"));
 
         Assert.That(visit.Scene, Does.Contain("NEW: 14:00:00 P1").And.Contain("P1 was first seen")
-            .And.Contain("C1 (it seems) on the left, stands parked").And.Contain("Holds: crowbar")
+            .And.Contain("C1 (it seems) on the left, stands parked").And.Contain("Holds: looks like crowbar")
             .And.Contain("1 person").And.Contain("not known").And.Not.Contain("man 1").And.Not.Contain("the van"));
     }
 
@@ -34,9 +34,9 @@ public sealed class SceneTakerTests
         var before = visit.Scene;
         visit.See(Who($"{AMan} 1", "standing", holds: null));
 
-        Assert.That(before, Does.Contain("Holds: crowbar"));
+        Assert.That(before, Does.Contain("Holds: looks like crowbar"));
         Assert.That(visit.Scene, Does.Contain("hands can't be seen, so not known").And.Contain("holds crowbar")
-            .And.Not.Contain("Holds: crowbar").And.Not.Contain("P2"));
+            .And.Not.Contain("Holds: looks like").And.Not.Contain("P2"));
     }
 
     /// <summary>Whoever is missed may be hidden, and whoever was on the way out was seen leaving.</summary>

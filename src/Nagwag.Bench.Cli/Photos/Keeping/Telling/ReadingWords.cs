@@ -36,6 +36,7 @@ internal sealed class ReadingWords(Func<DateTimeOffset, string> tellTime)
         select person.ToWords(),
         .. (reading.Story?.Others ?? []).Select(other => other.ToWords()),
         .. (reading.Steps ?? []).Select(step => $"{step.Did} {step.What}"),
+        .. (reading.Looks ?? []).Select(looks => looks.ToWords()),
         // With the whole answer there, its words are in the pieces above, but for these.
         .. reading.Story is { } story ? new[] { story.Changed } : [reading.Said ?? ""]
     ];
@@ -57,6 +58,7 @@ internal sealed class ReadingWords(Func<DateTimeOffset, string> tellTime)
         yield return TellHead(reading);
 
         foreach (var step in reading.Steps ?? []) yield return TellStep(step);
+        foreach (var looks in reading.Looks ?? []) yield return Tell(EventWordsText.Person, looks);
         if (reading.Story is not { } story)
         {
             // An older event kept only the words of such an answer.

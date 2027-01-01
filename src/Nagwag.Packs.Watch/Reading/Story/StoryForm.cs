@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -76,7 +77,7 @@ internal static class StoryForm
     /// <summary>One person of the newest picture.</summary>
     internal sealed record Person(PersonWord Kind, ListMatch Match, int? Like, StorySpot Spot,
         IReadOnlyList<int> Box, PersonPosture Posture, string Does, string Holds, ClothingKind Clothing,
-        ClothingColour Colour, HatKind Hat, ShoeKind Shoes);
+        ClothingColour Colour, HatKind Hat, ShoeKind Shoes, HairKind Hair, FaceKind Face, AgeKind Age);
 
     /// <summary>One animal or thing of it.</summary>
     internal sealed record Other(OtherKind Kind, string Name, ListMatch Match, int? Like, StorySpot Spot,

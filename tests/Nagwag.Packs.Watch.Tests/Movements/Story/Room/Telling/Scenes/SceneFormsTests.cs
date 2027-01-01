@@ -34,7 +34,7 @@ public sealed class SceneFormsTests
             Stands on: gravel.
             Next to: nothing with a name.
             How far: middle distance.
-            Looks like: man, red jacket, cap, feet not seen.
+            Looks like: man, red jacket, cap, feet not seen, hair not seen, glasses, age as it looks adult.
             Seems: bent down, looks under the bench.
             Holds: hands can't be seen, so not known.
             P2: maybe, here since 18:20:02, last seen 18:20:40.
@@ -356,7 +356,7 @@ public sealed class SceneFormsTests
 
         var (text, _, _) = Read(evening with { People = [evening.People[0] with { Looks = looks }] });
 
-        Assert.That(text, Has.Some.Contains("Looks like: man, clothes of another kind, head not seen, feet not seen."));
+        Assert.That(text, Has.Some.Contains("Looks like: man, clothes of another kind, head not seen, feet not seen,"));
     }
 
     /// <summary>

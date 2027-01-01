@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
@@ -24,6 +25,7 @@ internal sealed class PlayedVisit
     private readonly PeopleInThisChat _people = new(PeopleLimits.Default);
     private readonly VisitRoom _room;
     private int _looks;
+    private TimeSpan _waited;
 
     /// <summary>A visit that just began.</summary>
     public PlayedVisit(RoomLimits? limits = null) => _room = new VisitRoom(_people, limits ?? RoomLimits.Default);
@@ -59,6 +61,13 @@ internal sealed class PlayedVisit
     /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
     public bool MissesSomebody => _room.MissesSomebody;
 
+    /// <summary>A packet whose newest photo is this much later than the last look says how these look.</summary>
+    public void Learn(int secondsLater, params DoingLooks[] looks) =>
+        _room.Learn(looks, Last.At.AddSeconds(secondsLater));
+
+    /// <summary>Nobody looks for this long.</summary>
+    public void Wait(TimeSpan time) => _waited += time;
+
     /// <summary>How many animals and things go along with the next look.</summary>
     public int CountListed() => _room.ListOthers().Count;
 
@@ -71,7 +80,7 @@ internal sealed class PlayedVisit
     /// <param name="isTold">Whether the telling works.</param>
     public string See(StoryReading reading, bool isTold = true)
     {
-        var at = Start.AddSeconds(3 * _looks++);
+        var at = Start.AddSeconds(3 * _looks++) + _waited;
         Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
         var said = StepWords.Tell(Last.Untold);
         InTheChat = _room.TellPlainly([.. Last.Untold.Where(step => step.MustBeTold)]);

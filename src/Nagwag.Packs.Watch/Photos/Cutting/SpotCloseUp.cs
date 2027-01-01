@@ -6,10 +6,9 @@ using Nagwag.Pictures.Opening;
 namespace Nagwag.Packs.Watch.Photos.Cutting;
 
 /// <summary>
-/// Cuts a close-up of one place out of the photo as it came: a square with room round the place, inside the photo and
-/// without any strip of ours. A small one is drawn larger, so a model sees each at the same size.
+/// The close-up that goes along when a model is asked who is there: a square inside the photo, with enough room round
+/// the place to tell a shape from what stands about it.
 /// </summary>
-/// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal static class SpotCloseUp
 {
     /// <summary>The longest side of what a model gets, in pixels.</summary>
@@ -23,17 +22,8 @@ internal static class SpotCloseUp
 
     /// <summary>The close-up. It is work for the processor, so a caller runs it off its own thread.</summary>
     /// <exception cref="PictureRefusedException">The photo can't be opened or cut.</exception>
-    public static PictureToRead Cut(EyePhoto photo, ViewArea place)
-    {
-        var jpeg = photo.Jpeg.ToArray();
-        var strip = photo.ToPictureToRead().StripRows;
-        var size = PictureSize.TryRead(jpeg) ?? throw new PictureRefusedException(PictureFault.Unreadable);
-        var order = new CutOrder(FindSquare(PictureBox.Of(place, size, strip), size.Width, size.Height - strip), Side)
-        {
-            Enlarges = true
-        };
-        return new PictureToRead(PictureCutter.Cut(jpeg, strip, order).Jpeg, null);
-    }
+    public static PictureToRead Cut(EyePhoto photo, ViewArea place) =>
+        new(CloseUpCutter.Cut(photo, place, Side, FindSquare), Strip: null);
 
     /// <summary>
     /// The square round this box, moved to lie inside a photo of this size. It is less high or wide than a square only

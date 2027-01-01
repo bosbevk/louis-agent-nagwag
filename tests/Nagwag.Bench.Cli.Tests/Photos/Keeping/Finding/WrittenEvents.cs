@@ -18,6 +18,7 @@ using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -98,6 +99,13 @@ internal sealed class WrittenEvents : IDisposable
             Action = new WatchActionRead(null, [new WatchActionFrame(Photo(1), 4)], null)
             {
                 Answer = new DoingReading(steps, "waves", DoingSeen.Clear)
+                {
+                    Persons =
+                    [
+                        new DoingLooks(StorySpot.Left,
+                            new PersonDetails(HairKind.Bald, FaceKind.CoveredFace, AgeKind.Teenager))
+                    ]
+                }
             }
         });
         kept.NoteTold(new ToldLine(Began.AddSeconds(9), "I see man 1.", "I see man 1 with a lamp.", Photo(1)));
@@ -134,7 +142,10 @@ internal sealed class WrittenEvents : IDisposable
             CarriedThing.Bag);
         var man = new DescribedPerson(PersonWord.Man, looks, null) { Posture = PersonPosture.Standing };
         var person = new StoryPerson(man, StorySpot.Left, new ViewArea(0.1, 0.2, 0.3, 0.4), "looks over the gate",
-            "a lamp");
+            "a lamp")
+        {
+            Details = new PersonDetails(HairKind.ShortDarkHair, FaceKind.Glasses, AgeKind.Adult)
+        };
         var car = new StoryOther(OtherKind.Vehicle, "van", ClothingColour.White, OtherSize.Large, null, false,
             StorySpot.Right, null, "parked");
         return new StoryReading(1, false, [person], [car], "the gate is open", "behind the wall") { MayBeMore = true };

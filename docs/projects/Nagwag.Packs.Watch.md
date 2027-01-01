@@ -979,7 +979,11 @@ of them is in it with all of its words, about one person, thing or line. The nea
 "blue shirt", come from the AI. The second reads one event, or the simple drawing of its scene. Both only read. The host's
 `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
 in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
-means nobody was there, and it counts the events it couldn't read and those in which nobody was counted.
+means nobody was there. It counts the events it couldn't read, and those of which it isn't known whether somebody was
+there: a photo was lost, not read, or nobody could be counted on it.
+
+Nobody is looked for by skin or origin. `OriginWords` knows the common words, and an entry with one in it, such as "black
+man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all that
 fit some words, twelve at most. The host finds them through `IKeptPictures`. One opens as a told photo does, with its
@@ -1149,7 +1153,9 @@ look the program begins by itself is read in it, whatever the model, while `Desc
 is about the newest. First comes how many people there are. Then each person has a place, a
 posture from a fixed list, what they do in a few words, what they hold and what they wear. Each animal, each vehicle and
 each thing that matters has a shorter entry of its own. Two short lines at the end say what stands open or changed and
-what can't be seen. When somebody or something is known already, both lists go along, and the reader says of each whether
+what can't be seen. Of a person it also asks for their hair, whether they wear glasses or have the face covered, and how
+old they look, each a fixed word with "can't tell" among them. `PersonDetails` holds those. They help you find somebody
+again, and never decide who somebody is. When somebody or something is known already, both lists go along, and the reader says of each whether
 it is on them, as it does in the long form. The story so far goes along too. The story and the lists each stand in a
 frame, there are no tools, and the model isn't asked to think. It is asked to write the form on one line, since each space
 and line break it adds takes time too. An answer gets 1,200 tokens, and as long as any
@@ -1163,6 +1169,26 @@ with nothing in it, is refused. `FormFault` then says which, in a fixed word tha
 A count of 0 is an answer: nobody is there. An answer whose count says nothing and that lists nothing either is never
 taken for nobody. For such a one `FormShape` adds to the log what the form held, by our own names of its fields, the kind
 of each value and how many or how long, such as `people null, persons array 0`.
+
+#### What is in somebody's hands
+
+Hands are small in a whole photo, so they get a question of their own. `VisitHands` asks it after the short form, about
+one person, on a close-up of them alone that is drawn up to 896 pixels on its longest side. Whoever just came goes first,
+and then whoever was asked about longest ago. `WakeLimits.HandsEvery` is the least time between two such questions, ten
+seconds, and none turns them off. It needs a place for the person. RF-DETR's box gives that, so a model that gives no
+places of its own, such as Gemma, is asked too. `CloseUpCutter` cuts every close-up the program makes by itself.
+`HandsCloseUp` gives this one the room the question was measured with.
+
+The answer says whether the hands can't be seen, hold something or are empty, what the thing is and what bag there is.
+Only this question may say that hands are empty: while it is on, an empty answer from the whole photo counts as not seen.
+What the whole photo showed them hold stays unless the close-up names a thing or clearly sees empty hands, and a bag is
+added to it. A weapon the whole photo showed is warned of whatever the close-up says.
+
+The question has no tools and room for 90 tokens. It gets five seconds, and an answer that is late, broken or missing
+costs the look nothing else. It isn't asked of a picture with writing meant for the reader. A warning never waits for it:
+when the whole photo has a new one, you read that first and the next look asks about the hands. That look comes once even
+when the sensors are quiet by then. Right before the close-up goes out `PassedPhotos.CheckStill` asks whether you wanted
+quiet meanwhile, and then none goes out.
 
 #### The room it remembers
 
@@ -1186,11 +1212,33 @@ yet. It can also be more people than were listed, something that stands open, or
 thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you hear of it
 rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling that fails
 loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
-gone or unsure, more people, and writing meant for the reader.
+gone or unsure, more people, what may be a person, and writing meant for the reader. That a look couldn't count the
+people is left to the AI, and the program tells it when the AI's turn fails.
 
 Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
 wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
 marked `IsRepeat`: it stays in the story, but no AI is woken for it alone.
+
+Five things are a warning, a step you read at once even while the program waits for the AI's words: what looks like a
+weapon or a break-in tool, somebody who tries a gate, a door or a car, somebody who climbs a wall or a fence, a covered
+face at night, and somebody who is there for more than two minutes. The program decides that, not the model. `WarningWords`
+holds the words it looks for in what the model said they hold and do, `AtOnceList` says by the clock when it is night, and
+the room counts the minutes from when they came. Those begin again when no look showed them for more than a minute, since
+nobody can say then that they stayed. In doubt it warns, so a hammer or a family member who opens the door gives
+a warning too. A pram that is pushed past the gate, or a glue gun, gives none. `AtOnceList` can turn each off. The minutes
+are looked at when a look ends, so somebody whom no sensor notices any more is told of at the next look.
+
+`ToldWarnings` keeps the same warning from coming over and over. It remembers what each was for, so after a screwdriver
+you still hear of a knife. Of one person the same thing is told once in a visit, also when they go and come back. Somebody
+else with the same thing may be that same person under another number, so that waits: one minute for a weapon, trying a way
+in or climbing, and five for a covered face or a long stay. Two who are there together are never taken for one, and you
+hear of both.
+
+You read a warning in yellow, on a line of its own, such as "They have what looks like a weapon or a break-in tool: a
+crowbar." With more people there it says who: "The one in the black jacket seems to be climbing a wall or a fence."
+`WarnedWords` writes them, and the model's words stand behind one only where `DoingWords` can make them fit. Writing held
+up to the camera switches no warning off. You read it in the program's own words alone then, since the writing may have
+given the model its words.
 
 One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
@@ -1227,13 +1275,17 @@ don't all fit, it says that some are left out.
 When the AI is woken after a look, its message ends with the scene of the visit, inside a frame for outside words.
 `VisitRoom.TakeScene` makes one from what the room remembers, and `SceneTaker` keeps the ids, so whoever was P1 is P1 in
 every scene of that visit. Who came, went or was counted is the program's own word. How somebody stands and what they do
-is the Looking agent's. People who were counted and not pointed out are maybes. `UnlistedPeople` gives three of them an id
-at most, and the rest are only counted. With a spotter all of that goes by the verdict. `CountedPeople` holds how many are
-sure and how many there may be at most, and your line and the scene both read it, so "I see 1 person, maybe 2." and "1
-person, maybe 1 more" are always the same people. Where RF-DETR has a box for somebody, `FoundPlaces` puts them there, and
-the Looking agent's own box counts only without one. When a picture has writing
-meant for the reader, the scene says that there is some and none of its words. Until the program measures places, how
-somebody moved is "not known".
+is the Looking agent's, and so are their hair, face and age. Each of those that wasn't seen is said to be not seen, and a
+thing in the hands only "looks like" what the model called it. What a packet of photos says of hair, face and age fills
+in what no look could tell, when `PacketLooks` finds one person alone at that place at that moment, and it changes nothing
+else.
+
+People who were counted and not pointed out are maybes. `UnlistedPeople` gives three of them an id at most, and the rest
+are only counted. With a spotter all of that goes by the verdict. `CountedPeople` holds how many are sure and how many
+there may be at most, and your line and the scene both read it, so "I see 1 person, maybe 2." and "1 person, maybe 1 more"
+are always the same people. Where RF-DETR has a box for somebody, `FoundPlaces` puts them there, and the Looking agent's
+own box counts only without one. When a picture has writing meant for the reader, the scene says that there is some and
+none of its words. Until the program measures places, how somebody moved is "not known".
 
 The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
 before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
@@ -1248,7 +1300,8 @@ Before a photo was read, it says so, and never that nobody is there.
 
 `SceneFit` puts it in words, a `SceneSheet`, and makes it fit. `SceneText`, `SceneJson` and `SceneSvg` each write that
 sheet as it stands, so the three can't differ. Every field stands in all of them, and one that wasn't seen says so. Of
-hands it says "hands can't be seen, so not known". What only a model said stands behind "seems", "looks like" or its
+hands it says "hands can't be seen, so not known". When the newest look couldn't count the people it says "Not known how
+many people are there", and never "0 people seen". What only a model said stands behind "seems", "looks like" or its
 source. In the JSON `said_by` names who says each field. `SceneForms` writes one, two or all three of them, one under
 the other.
 
@@ -1403,6 +1456,11 @@ stand, what they did in one of a fixed set of words, from which photo to which, 
 field at a time: an odd word, or a photo number that was never sent, costs that one step and nothing else. When the model
 can't tell, you are told so, which is never the same as nothing happening. It counts nobody, says nobody left and ends
 nothing.
+
+The same answer lists how each person looks: their hair, their face and their age, in the same fixed words as the short
+form, with the place where they stand last. A model that leaves that list out has made no mistake. What it holds is kept
+with the photo and goes into [the scene](#the-scene-in-place-of-a-photo). No warning comes of it by itself, so a covered
+face that only these photos showed is not told at once.
 
 With `Awake:ReadVisitActions` on, the desktop watch can ask once after an ordinary look. It uses two to six retained
 captures before the current look, from the same visit, with the times the Eye supplied. The collage and the model
@@ -1839,7 +1897,8 @@ spotter found is kept with its photo either way, as a `PhotoFind` for each box, 
 list says that it found nobody, and no list that it didn't look.
 
 What it finds goes along to the model. `CloseUpChoice` takes the surest boxes, people before animals, two at most as it
-ships, and `SpotCloseUp` cuts a square round each out of the photo as it came, 448 pixels on a side. Before each close-up
+ships, and `SpotCloseUp` frames a square round each in the photo as it came, which `CloseUpCutter` cuts out at 448 pixels
+on a side. Before each close-up
 stands what the spotter guesses, how sure it is, and that it can be wrong. The model judges each close-up first, then the
 photo, and then says how many people there are.
 
@@ -2024,6 +2083,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Failures/ReadingFailure.cs`, `ModelRefusal.cs` | Why pictures weren't read, seven codes; and why a provider turned a request down |
 | `Reading/Failures/ReadingFailedException.cs`, `FormFault.cs` | Pictures that weren't read: `Why`, the form's `Fault`, and nothing the model said; and what can be wrong with a form, eight words for the log |
 | `Outside/OutsideWords.cs` | Makes an Eye's or a model's words fit for a screen: `Clean(words, letters)` and `CountLetters(words)` |
+| `Outside/OriginWords.cs` | Takes the common words for skin or origin out of a model's words and out of a search: `TakeOut(words)` |
 | `Movements/EventListening.cs` | What `WatchPack.StartListening` gives a program: the listening with the photos it opens, `SetQuiet(quiet)`, under which none opens, and `DisposeAsync`, which ends both |
 | `Movements/Hearing/HeardEvents.cs`, `IEventHearer.cs` | The one place all that happens beside a chat goes through, one thing at a time; and whoever hears it, each caught alone |
 | `Movements/EventPhotos.cs` | Takes the photos nobody asked for, one after the other: `Hear(notice)`, which never waits |
@@ -2055,6 +2115,11 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Story/Room/Members/Parked/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
 | `Movements/Story/Room/Telling/UntoldSteps.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; and what a look says of nobody in particular, such as something that stands open |
+| `Movements/Story/Room/Members/Learnt/PacketLooks.cs` | Whom what a packet says of hair, face and age belongs to |
+| `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs` | Each warning as a sentence of the chat's, with and without a model's words |
+| `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
+| `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
+| `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
@@ -2123,7 +2188,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
-| `Photos/Cutting/SpotCloseUp.cs` | Cuts the square round one place |
+| `Photos/Cutting/CloseUpCutter.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
@@ -2357,6 +2422,14 @@ it, holds that somebody without a number is told of at once, and that their stor
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
 nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
 `FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
+`WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't. `WarningWordsTests`,
+beside it, has both lists of words in one table, and `WarnedOnceTests` holds that the same isn't told over and over and
+that nothing else is hidden by that. `WarnedWordsTests`, in `Telling/Plain/Warned/`, holds each warning's sentence, with
+and without a model's words, and with one person or two. `VisitHandsTests`, in `Movements/Waking/Following/Hands/`, holds
+who is asked about and when, that the close-up shows them alone, also for a model that gives no places, what each answer
+says they hold, that a warning waits neither for it nor for anybody's words, and that quiet stops it. `PacketLooksTests`,
+in `Members/Learnt/`, holds that what a packet says of hair, face and age fills in only what isn't known, and only of
+whoever stands alone at that spot.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no

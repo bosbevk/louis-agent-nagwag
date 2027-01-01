@@ -6,6 +6,8 @@ using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Doing.Parsing;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People.Details;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Reading.Story.Parsing;
 
 namespace Nagwag.Packs.Watch.Reading.Doing;
@@ -38,8 +40,11 @@ internal static class DoingForm
 
     /// <summary>The form's parts, in the order they are answered.</summary>
     internal sealed record Answer(IReadOnlyList<CloseUpSeen> Closeups, string What, IReadOnlyList<Step> Steps,
-        string Now, DoingSeen Seen, SomebodySeen Somebody, int? People);
+        string Now, DoingSeen Seen, SomebodySeen Somebody, int? People, IReadOnlyList<Looks> Persons);
 
     /// <summary>One thing that happened.</summary>
     internal sealed record Step(DoingWho Who, DoingKind Kind, int From, int To, string What);
+
+    /// <summary>How one person looks. It stands last, so an answer that runs out of room loses nothing else.</summary>
+    internal sealed record Looks(StorySpot Spot, HairKind Hair, FaceKind Face, AgeKind Age);
 }

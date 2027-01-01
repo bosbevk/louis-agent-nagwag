@@ -27,8 +27,13 @@ internal static class AwakeStage
         ["Awake:NextLookAfter"] = "00:09:00",
         // Their model answers at once, so they read what its own words come to. That the program is first when it
         // needn't wait has its own test, on the settings the program comes with.
-        [WordsWithin] = "00:00:06"
+        [WordsWithin] = "00:00:06",
+        // A look is one scripted answer, so nobody's hands are asked about unless a test's own settings say so.
+        [HandsEvery] = "00:00:00"
     };
+
+    /// <summary>How often somebody's hands are asked about.</summary>
+    public const string HandsEvery = "Awake:HandsEvery";
 
     /// <summary>How long the program waits for the AI's words.</summary>
     public const string WordsWithin = "Awake:WordsWithin";

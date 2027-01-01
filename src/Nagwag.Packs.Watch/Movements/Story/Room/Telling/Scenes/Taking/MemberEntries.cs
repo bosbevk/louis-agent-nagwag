@@ -50,6 +50,7 @@ internal static class MemberEntries
     {
         Place = ScenePlace.PlaceOf(seen, background),
         Looks = seen.Looks,
+        Details = seen.Details,
         Posture = seen.Posture,
         Does = seen.Does,
         Hands = HandsOf(seen)

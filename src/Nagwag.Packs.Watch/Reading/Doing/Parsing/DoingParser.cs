@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Reading.Story.Parsing;
 using static Nagwag.Packs.Watch.Reading.Doing.DoingForm;
 
@@ -37,6 +38,7 @@ internal sealed class DoingParser(IReadOnlyList<DoingPhoto> photos, DoingLimits 
             return new DoingReading(steps, now, seen)
             {
                 Count = FormFields.FindNumber(root, NameOf(nameof(Answer.People))) is >= 0 and var count ? count : null,
+                Persons = ReadPersons(root),
                 Opinion = opinion,
                 Faults = _fields.Faults
             };
@@ -68,6 +70,19 @@ internal sealed class DoingParser(IReadOnlyList<DoingPhoto> photos, DoingLimits 
 
         return steps;
     }
+
+    /// <summary>How the first people look. A model may leave them out, which is no fault.</summary>
+    private IReadOnlyList<DoingLooks> ReadPersons(JsonElement root) =>
+        root.TryGetProperty(NameOf(nameof(Answer.Persons)), out var entries) &&
+        entries.ValueKind is JsonValueKind.Array
+            ?
+            [
+                .. entries.EnumerateArray().Where(entry => entry.ValueKind is JsonValueKind.Object)
+                    .Take(DoingLimits.MostPersons).Select(entry => new DoingLooks(
+                        _fields.ReadChoice(entry, NameOf(nameof(Looks.Spot)), StorySpot.CannotTell),
+                        DetailFields.Read(entry, _fields)))
+            ]
+            : [];
 
     /// <summary>One step, or none when who did it, what was done or when can't be used.</summary>
     private DoingStep? ReadStep(JsonElement entry)
