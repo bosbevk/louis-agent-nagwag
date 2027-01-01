@@ -33,7 +33,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private bool _hasAsked;
 
     /// <summary>Whether the last turn was for nothing that moved.</summary>
-    private bool _wasByItself;
+    public bool WasByItself { get; private set; }
 
     /// <summary>The most people the person was told of since a photo last showed nobody.</summary>
     private PeopleSeen _toldOf = PeopleSeen.None;
@@ -122,7 +122,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
             ? [new Moved(own.At, _tookBy)]
             : [.. _moved];
         _turns++;
-        _wasByItself = _moved.Count == 0;
+        WasByItself = _moved.Count == 0;
         Skip();
         return moved;
     }
@@ -145,7 +145,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <param name="sawNothing">Whether that look showed nobody and nothing new.</param>
     public void StillNoticed(DateTimeOffset at, TimeSpan? afterAFailure, bool sawNothing = false)
     {
-        if (_wasByItself && sawNothing && afterAFailure is null) _empty.Note();
+        if (WasByItself && sawNothing && afterAFailure is null) _empty.Note();
         else _empty.Forget();
 
         var now = clock.GetTimestamp();

@@ -88,7 +88,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
 
         Beside.Begin(story, call.IsNewVisit);
         // Whoever isn't in a photo of a quiet moment has gone, also when somebody else moves while it is read.
-        var wasQuiet = teller.Signs.Sensors is SensorsNow.Nothing;
+        var wasQuiet = visit.WasByItself && teller.Signs.Sensors is SensorsNow.Nothing;
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
             TakePacketsFirst, stop);
         if (await looking.WaitAsync(stop) is not { } look) return;
