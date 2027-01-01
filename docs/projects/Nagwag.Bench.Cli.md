@@ -1332,10 +1332,11 @@ Orbi: A bag over the shoulder. I can't see the hands.
 ```
 
 The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
-`AnswerRows` sets the words in rows under it as they come, without the stars an AI puts round bold words. Which tools the agent calls and what they answer isn't shown
-there, nor what the turn cost: `AnswerReader`, which reads what the framework writes, leaves those lines out. The audit
-record has the calls and the usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a
-file, only the name is ours, and the framework writes its lines about tools and cost as always.
+`AnswerRows` sets the words in rows under it as they come, without the marks an AI puts in for bold words,
+headings and code. Which tools the agent calls and what they answer isn't shown there, nor what the turn cost:
+`AnswerReader`, which reads what the framework writes, leaves those lines out. The audit record has the calls and the
+usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a file, only the name is ours,
+and the framework writes its lines about tools and cost as always.
 
 An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
 what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
@@ -1550,7 +1551,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
 | `Telling/Drawing/Bottom/LastRow.cs` | Keeps one line on the window's last row, under all the chat writes |
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
-| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks for bold, which `BoldMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
+| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks of Markdown, which `MarkdownMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
 | `Telling/Away/AwayOnce.cs` | Whether you know already that the Eye is away |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |

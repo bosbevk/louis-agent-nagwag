@@ -154,6 +154,10 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
             return;
         }
 
+        // The space after a mark that a line begins with belongs to it.
+        var isLineStart = _column == 0 && !_isBroken && _again.Count == 0;
+        if (isLineStart && MarkdownMarks.TakeOffLine(_word) && letter is not '\n') return;
+
         FlushWord();
         if (letter is not '\n')
         {
@@ -187,12 +191,10 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
     private void FlushWord()
     {
         Resume();
-        if (_word.Length == 0) return;
-
         // A word is whole here, however many pieces it came in.
-        var word = BoldMarks.TakeOut(_word.ToString());
+        var word = MarkdownMarks.TakeOut(_word.ToString());
         _word.Clear();
-        WriteWord(word, Ink);
+        if (word.Length > 0) WriteWord(word, Ink);
     }
 
     /// <summary>Writes this word, in the next row when this one has no room for it.</summary>

@@ -66,6 +66,30 @@ public sealed class AnswerTests
             """.ReplaceLineEndings("\n")));
     }
 
+    /// <summary>Every other mark of Markdown goes out too, and what only looks like one stays.</summary>
+    [TestCase("# Today\nA man came.", "Today\n      A man came.")]
+    [TestCase("### **Today**\nA man came.", "Today\n      A man came.")]
+    [TestCase("He holds a `crowbar`.", "He holds a crowbar.")]
+    [TestCase("```text\nA man came.\n```", "A man came.")]
+    [TestCase("One came.\n\n---\n\nHe left.", "One came.\n\n      He left.")]
+    [TestCase("It was a *black dog*, _not_ a cat.", "It was a black dog, not a cat.")]
+    [TestCase("* One man\n* One dog", "* One man\n      * One dog")]
+    [TestCase("Camera #2 kept what_it_saw.json, 2 * 3 - 4.", "Camera #2 kept what_it_saw.json, 2 * 3 - 4.")]
+    [TestCase("He is number # 2.", "He is number # 2.")]
+    public void OtherMarks_AreLeftOut(string said, string shown)
+    {
+        foreach (var letters in (int[])[1, 3, 200])
+        {
+            using var chat = new WrittenChat(width: 60);
+            chat.Ask();
+            chat.Type("what happened today");
+            chat.Answer([.. $"{said}\n".Chunk(letters).Select(piece => new string(piece))]);
+
+            Assert.That(chat.Rows.TrimEnd(), Is.EqualTo($"You: what happened today\nOrbi: {shown}"),
+                $"in pieces of {letters}");
+        }
+    }
+
     /// <summary>A sentence with such marks still ends where it ends, so an event comes after it.</summary>
     [Test]
     public void AnEvent_ComesAfterABoldSentence()
