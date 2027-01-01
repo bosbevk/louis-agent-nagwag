@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 
 /// <summary>
-/// Takes out of an AI's words that nobody tries anything, and that a fence or a gate can't be seen now, since a fixed
-/// thing goes nowhere. That a person or a vehicle isn't seen any more is news and stays.
+/// Takes out of an AI's words that nobody tries anything, that nothing needs the person, and that a fence or a gate
+/// can't be seen now, since a fixed thing goes nowhere. That a person or a vehicle isn't seen any more stays here.
 /// </summary>
 internal static partial class NothingDone
 {
@@ -12,9 +12,13 @@ internal static partial class NothingDone
         RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant;
 
     /// <summary>A part by itself, or one that is joined to what stands before it.</summary>
-    private const string Begins = @"(?:(?<=^|[.!?;]\s+)|(?<joint>,?\s+(?:and|but|while)\s+|,\s+))";
+    internal const string Begins = @"(?:(?<=^|[.!?;]\s+)|(?<joint>,?\s+(?:and|but|while)\s+|,\s+))";
 
-    private const string Ends = @"(?=\s*(?:[,.;!?]|$|\b(?:and|but|while)\b))";
+    /// <summary>Where such a part ends.</summary>
+    internal const string Ends = @"(?=\s*(?:[,.;!?]|$|\b(?:and|but|while)\b))";
+
+    /// <summary>The "and" behind a part that began the sentence, since what follows begins it now.</summary>
+    internal const string GoesOn = @"(?(joint)|(?:,?\s+(?:and|but|while)\s+)?)";
 
     private const string Fixed = """
         (?:the|an?|any)\s+(?:[a-z-]+\s+){0,2}?
@@ -24,7 +28,8 @@ internal static partial class NothingDone
     /// <summary>These words without such parts.</summary>
     public static string TakeOut(string words)
     {
-        var told = new[] { NoTry, ShowsNoTry, NotSeen }.Aggregate(words, (left, part) => part.Replace(left, ""));
+        var told = new[] { NoTry, ShowsNoTry, NotSeen, NoNeed }
+            .Aggregate(words, (left, part) => part.Replace(left, ""));
         // Nothing but the end of a sentence is left where all of it went.
         return Left.Replace(told, "").Trim();
     }
@@ -58,6 +63,25 @@ internal static partial class NothingDone
            (?:be\s+)?(?:hidden|blocked|covered|out\s+of\s+(?:view|sight))[^,.;!?]*)?
         """, Options)]
     private static partial Regex NotSeen { get; }
+
+    /// <summary>"Nothing seems to need you right now", and not "nothing needs you except man 1".</summary>
+    [GeneratedRegex($$"""
+        {{Begins}}(?![^.;!?]*\b(?:except|unless|besides|other\s+than|apart\s+from)\b)(?:
+            (?:there\s+is\s+|there['’]s\s+)?(?:nothing|nobody|no\s+one)
+                (?:\s+(?:here|there|else|new|now|in\s+the\s+\w+|at\s+the\s+moment))*\s+(?:that\s+)?
+                (?:(?:seems?|appears?|looks?)\s+(?:like\s+it\s+|to\s+)?)?
+                (?:needs?|requires?|calls?\s+for|asks?\s+for)\s+
+                (?:you\b|your\b|to\s+be\s+done\b|
+                   (?:any\s+|immediate\s+|urgent\s+|further\s+)*(?:attention|action|doing)\b) |
+            (?:there\s+(?:is|seems\s+to\s+be)\s+|there['’]s\s+)?(?:nothing|no\s+(?:need|reason|cause))\s+
+                (?:for\s+you\s+)?(?:to\s+(?:worry|do|act|get\s+up|look|check|be)|for\s+(?:worry|alarm|concern))\b |
+            you\s+(?:do\s+not|don['’]t)\s+(?:need|have)\s+to\s+(?:worry|do|act|get\s+up|look|check)\b |
+            (?:it|this)\s+(?:does\s+not|doesn['’]t)\s+(?:(?:seem|appear)\s+to\s+)?need\s+you(?:r)?\b |
+            (?:all|everything|it)\s+(?:is|seems|looks|appears)\s+(?:to\s+be\s+)?(?:all\s+)?(?:quiet|calm)\b |
+            (?:all|everything)\s+(?:is|seems|looks|appears)\s+(?:to\s+be\s+)?(?:normal|fine|in\s+order|as\s+before)\b)
+        (?:(?!,|\b(?:but|while)\b|\band\b(?!\s+(?:look|check)\b))[^.;!?])*{{Ends}}{{GoesOn}}
+        """, Options)]
+    private static partial Regex NoNeed { get; }
 
     /// <summary>A full stop with nothing before it, and not the one of "He waits."</summary>
     [GeneratedRegex(@"(?<=^|[.!?;]\s+)\s*[.,;!?]+\s*")]

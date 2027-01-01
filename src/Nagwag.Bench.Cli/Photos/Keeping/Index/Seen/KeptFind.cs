@@ -10,4 +10,8 @@ internal sealed record KeptFind(string Kind, double Sure, KeptBox Box)
 {
     /// <summary>What is kept of this find.</summary>
     public static KeptFind Of(PhotoFind find) => new(find.Kind, Math.Round(find.Sure, 2), KeptBox.Of(find.Area));
+
+    /// <summary>What is kept of all of these; none where nothing looked for them.</summary>
+    public static IReadOnlyList<KeptFind>? AllOf(IReadOnlyList<PhotoFind>? finds) =>
+        finds is null ? null : [.. finds.Select(Of)];
 }

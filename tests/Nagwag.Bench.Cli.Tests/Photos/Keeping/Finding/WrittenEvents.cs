@@ -91,7 +91,7 @@ internal sealed class WrittenEvents : IDisposable
         {
             Story = Seen(),
             Names = ["man 1"],
-            Found = [new PhotoFind("person", 0.913, new ViewArea(0.1, 0.2, 0.3, 0.4))]
+            Found = new FoundInPhoto([new PhotoFind("person", 0.913, new ViewArea(0.1, 0.2, 0.3, 0.4))])
         });
         DoingStep[] steps = [new(DoingWho.Only, DoingKind.PutsDown, From: 4, To: 5, "a red crate")];
         kept.NoteRead(new WatchPhotoRead(Photo(2), WatchPhotoStage.Action, null, "waves")

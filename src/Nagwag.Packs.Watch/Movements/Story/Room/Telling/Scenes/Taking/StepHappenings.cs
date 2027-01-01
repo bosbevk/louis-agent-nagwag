@@ -17,7 +17,7 @@ internal static class StepHappenings
     {
         // How long somebody is there the program counted itself.
         var source = step.Kind is StepKind.StaysLong ? SceneSource.Program : SceneSource.LookingAgent;
-        if (FindFact(step.Kind) is not { } message)
+        if (FindFact(step) is not { } message)
             return [new SceneHappening(step.At, who, StepWords.TellWithoutName(step), source)];
 
         var fact = new SceneHappening(step.At, who, MessageText.Format(message), SceneSource.Program);
@@ -28,11 +28,12 @@ internal static class StepHappenings
     }
 
     /// <summary>What the program itself knows of such a step; none when it has only the Looking agent's word.</summary>
-    private static SceneMessage? FindFact(StepKind kind) => kind switch
+    private static SceneMessage? FindFact(RoomStep step) => step.Kind switch
     {
         StepKind.Came => SceneMessage.WasFirstSeen,
         StepKind.CameBack => SceneMessage.WasSeenAgain,
         StepKind.Left => SceneMessage.WasSeenLeaving,
+        StepKind.LostSight when step.MustBeTold => SceneMessage.IsGone,
         StepKind.LostSight => SceneMessage.IsNotSeenNow,
         StepKind.Unsure => SceneMessage.MayBeAnother,
         StepKind.NotPlaced => SceneMessage.MayBeOneOfBefore,

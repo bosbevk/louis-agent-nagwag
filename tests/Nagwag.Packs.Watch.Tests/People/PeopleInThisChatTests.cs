@@ -60,6 +60,7 @@ public sealed class PeopleInThisChatTests
         var people = new PeopleInThisChat(PeopleLimits.Default);
         var sent = people.List();
         Name(people, Look(Man()));
+        people.BeginVisit();
 
         var seen = people.Name(Look(Man(like: 1)), sent);
 

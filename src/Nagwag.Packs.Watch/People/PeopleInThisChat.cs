@@ -121,12 +121,14 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
     /// <param name="keepsMissed">
     /// Whether whoever a clear picture misses stays here all the same, until <see cref="NoteGone"/> says otherwise.
     /// </param>
-    public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent, bool keepsMissed = false)
+    /// <param name="mayBeMore">Whether anybody else counted more people in it than the reader did.</param>
+    public IReadOnlyList<SeenPerson> Name(LookReading look, IReadOnlyList<ListedPerson> sent, bool keepsMissed = false,
+        bool mayBeMore = false)
     {
         lock (_gate)
         {
             var hadPeople = _known.Exists(person => person.Whereabouts is not Whereabouts.Earlier);
-            var match = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet());
+            var match = new PhotoMatch(look, _known, sent.Select(person => person.Number).ToHashSet(), mayBeMore);
             var placings = new SecondPhoto(look, match, _known, _waiting).Decide();
             var inPicture = new List<KnownPerson>();
             var seen = new List<SeenPerson>();
@@ -159,7 +161,7 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
                 var person = placing.Known ?? GiveNew(described, placing.Stranger);
                 if (hadPeople && placing.Known is not { Whereabouts: Whereabouts.Here })
                     _cameUnheard.Add(person.First.Number);
-                person.See(described, area);
+                person.See(described, area, placing.IsUnsure);
                 inPicture.Add(person);
                 seen.Add(Show(person, described, placing));
             }

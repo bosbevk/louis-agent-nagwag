@@ -25,7 +25,7 @@ public sealed class RfDetrSpotterOnTheRuntimeTests
     {
         SpotterFiles.SkipWithoutThem();
         _spotter = await RfDetrSpotterMaker.MakeAsync(
-            SpotterFiles.Folder, new RfDetrLimits(), CancellationToken.None);
+            SpotterFiles.Folder, new RfDetrLimits(), _ => { }, CancellationToken.None);
     }
 
     [OneTimeTearDown]
@@ -67,7 +67,7 @@ public sealed class RfDetrSpotterOnTheRuntimeTests
     {
         var picture = Picture();
         var making = Task.Run(() => RfDetrSpotterMaker.MakeAsync(
-            SpotterFiles.Folder, new RfDetrLimits(), CancellationToken.None));
+            SpotterFiles.Folder, new RfDetrLimits(), _ => { }, CancellationToken.None));
         var looks = 0;
         while (!making.IsCompleted)
         {

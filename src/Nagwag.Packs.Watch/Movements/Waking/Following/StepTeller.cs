@@ -70,7 +70,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         // What the program told a moment ago is still new to the AI, which may have more to say of it.
         var (scene, names) = room.TakeScene(look.InRoom.Untold, clock.GetUtcNow(), limits.Scene.Background);
         parts.Turn.NoteScene(names);
-        _borneOut.NoteWoken(scene, action);
+        _borneOut.NoteWoken(scene, action, names);
         var written = limits.Scene.Write(scene, at => LocalTimes.Write(at, clock, ToTheSecond));
         return call with
         {

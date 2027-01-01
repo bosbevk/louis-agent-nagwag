@@ -140,6 +140,10 @@ public enum SceneMessage
     [Holes(typeof(SeenHoles))]
     SeenLeaving,
 
+    [Description("first seen {Since}, last seen {LastSeen}, gone, nobody saw which way, the rest is as last seen")]
+    [Holes(typeof(SeenHoles))]
+    Gone,
+
     [Description("nothing with a name")] NothingNear,
     [Description("far away")] FarAway,
     [Description("middle distance")] MiddleDistance,
@@ -244,6 +248,9 @@ public enum SceneMessage
 
     [Description("isn't seen any more, may be hidden")]
     IsNotSeenNow,
+
+    [Description("is gone, nobody saw which way")]
+    IsGone,
 
     [Description("may be another one now")]
     MayBeAnother,

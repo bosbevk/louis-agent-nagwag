@@ -26,8 +26,8 @@ internal sealed class PersonFinder : IAsyncDisposable
     {
         var (folder, limits) = (options.FindFolder(programsFolder), options.ToFinderLimits());
         _spotter = new RecoveringSpotter(null,
-            async stop => await RfDetrSpotterMaker.MakeAsync(folder, limits, stop), options.LongestLook, _news.Hear,
-            TimeProvider.System);
+            async stop => await RfDetrSpotterMaker.MakeAsync(folder, limits, _news.HearWarmUp, stop),
+            options.LongestLook, _news.Hear, TimeProvider.System);
         Fitted = new FittedSpotter(_spotter, options.ToWatchLimits() with { Maybe = maybe.ToLimits() });
     }
 
