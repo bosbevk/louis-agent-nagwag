@@ -118,9 +118,6 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>This step of a look at this photo is done now, which the log tells of a visit's first line.</summary>
     public void NoteStep(EyePhoto photo, LookStep step) => log.FirstLine.Note(photo, step, clock);
 
-    /// <summary>The question about somebody's hands in this photo is over now.</summary>
-    public void NoteHands(EyePhoto photo) => NoteStep(photo, LookStep.Hands);
-
     /// <summary>
     /// The same for the photos of a packet, of which only the last is waited for. A photo without a number gives no
     /// close-up, since the model couldn't tell which one that is from.

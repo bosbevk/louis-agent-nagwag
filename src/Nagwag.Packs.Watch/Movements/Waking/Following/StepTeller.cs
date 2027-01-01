@@ -71,6 +71,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>Whether a warning is among it, which waits for nobody's words.</summary>
     public bool HasWarning => ListDue().Exists(step => step.IsWarning);
 
+    /// <summary>It is the same look, in which a close-up showed more. What was told of it stays told.</summary>
+    public void SeeCloser(FollowedLook closer) => look = closer;
+
     /// <summary>
     /// The call the AI is woken with, with the scene of the visit and what the program told of the look until now.
     /// </summary>

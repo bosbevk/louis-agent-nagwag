@@ -10,8 +10,8 @@ using Nagwag.Packs.Watch.Photos;
 namespace Nagwag.Packs.Watch.Movements.Waking.Timing;
 
 /// <summary>
-/// Writes how long after the sensor each step before a visit's first line was done. It holds times alone, and no word
-/// of the line or of a model.
+/// Writes how long after the sensor a visit's first line came, and each step of the look at its photo. It holds times
+/// alone, and no word of the line or of a model.
 /// </summary>
 /// <param name="log">Where it goes. What it can't take is lost, and nothing else.</param>
 internal sealed class FirstLineLog(ILogger log)
@@ -24,8 +24,11 @@ internal sealed class FirstLineLog(ILogger log)
 
     private readonly List<LookTimes> _looks = [];
 
-    /// <summary>When the visit's first sensor noticed something; none once its first line was told.</summary>
+    /// <summary>When the visit's first sensor noticed something; none once its first line is written down.</summary>
     private DateTimeOffset? _sensorAt;
+
+    /// <summary>When the first line was told, and the look it is about; none before that.</summary>
+    private (DateTimeOffset At, LookTimes? Look)? _line;
 
     /// <summary>A new visit begins, of which the person read nothing yet.</summary>
     public void BeginVisit(DateTimeOffset sensorAt)
@@ -33,6 +36,7 @@ internal sealed class FirstLineLog(ILogger log)
         lock (_gate)
         {
             _sensorAt = sensorAt;
+            _line = null;
             _looks.Clear();
         }
     }
@@ -49,23 +53,38 @@ internal sealed class FirstLineLog(ILogger log)
             look.Note(step);
             if (_looks.Count > MostPhotos) _looks.RemoveAt(0);
         }
+
+        WriteWhenDone();
     }
 
-    /// <summary>The person has a line now, which is written down when it is the visit's first.</summary>
+    /// <summary>The person has a line now, which counts when it is the visit's first.</summary>
     /// <param name="photoAt">
     /// When the photo it is about was taken; none when the Eye didn't say, or for a line about no photo.
     /// </param>
     /// <param name="at">The time.</param>
     public void NoteLine(DateTimeOffset? photoAt, DateTimeOffset at)
     {
-        FirstLineHoles told;
         lock (_gate)
         {
-            if (_sensorAt is not { } sensorAt) return;
+            if (_sensorAt is null || _line is not null) return;
 
             var look = _looks.FindLast(one => one.TakenAt == photoAt);
             // That the watch can't look isn't the line that a visit is timed by.
             if (look is null && photoAt is null) return;
+
+            _line = (at, look);
+        }
+
+        WriteWhenDone();
+    }
+
+    /// <summary>Writes the times down once, when nothing about the line's photo is open any more.</summary>
+    private void WriteWhenDone()
+    {
+        FirstLineHoles told;
+        lock (_gate)
+        {
+            if (_sensorAt is not { } sensorAt || _line is not var (at, look) || look is { IsOpen: true }) return;
 
             told = new FirstLineHoles(UtcLogTime.Write(sensorAt), Tell(at), Tell(look?.AskedAt), Tell(look?.CameAt),
                 Tell(look?.Find(LookStep.Finder)), Tell(look?.Find(LookStep.Count)),

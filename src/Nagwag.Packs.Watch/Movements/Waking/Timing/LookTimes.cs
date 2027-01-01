@@ -19,6 +19,9 @@ internal sealed class LookTimes(EyePhoto photo, TimeProvider clock)
     /// <summary>When it was here.</summary>
     public DateTimeOffset? CameAt { get; } = ReadTime(photo.CameAt, clock);
 
+    /// <summary>Whether a step is still to come that the line about it doesn't wait for.</summary>
+    public bool IsOpen => _steps.ContainsKey(LookStep.HandsPutOff) && !_steps.ContainsKey(LookStep.Hands);
+
     /// <summary>Whether these are of this photo.</summary>
     public bool IsOf(EyePhoto other) => ReferenceEquals(_identity, other.Identity);
 

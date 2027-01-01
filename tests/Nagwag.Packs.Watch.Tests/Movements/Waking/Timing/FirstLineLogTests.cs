@@ -58,6 +58,23 @@ public sealed class FirstLineLogTests
             "person finder not done, count not done, story not done, hands not done."));
     }
 
+    /// <summary>The line doesn't wait for the question about the hands, so its times do.</summary>
+    [Test]
+    public void HandsThatAreStillAsked_AreWaitedFor()
+    {
+        var log = new FirstLineLog(_kept);
+        var photo = Take(asked: 0, came: 100);
+        log.BeginVisit(Sensor);
+        log.Note(photo, LookStep.HandsPutOff, _clock);
+        log.NoteLine(Sensor, _clock.GetUtcNow());
+        var beforeTheHands = FirstLines(_kept);
+        Pass(700);
+        log.Note(photo, LookStep.Hands, _clock);
+
+        Assert.That(beforeTheHands, Is.Empty);
+        Assert.That(FirstLines(_kept).Single(), Does.Contain("came 100 ms").And.EndWith("hands 800."));
+    }
+
     /// <summary>That the watch can't look has no photo, so the line that is waited for still comes after it.</summary>
     [Test]
     public void ALineAboutNoPhoto_IsNotIt()

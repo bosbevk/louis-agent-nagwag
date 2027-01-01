@@ -12,6 +12,9 @@ internal enum LookStep
     /// <summary>A model described it.</summary>
     Story,
 
-    /// <summary>A model looked at somebody's hands.</summary>
+    /// <summary>The question about somebody's hands went out, and the line about them doesn't wait for it.</summary>
+    HandsPutOff,
+
+    /// <summary>The question about somebody's hands is over, answered or not.</summary>
     Hands
 }

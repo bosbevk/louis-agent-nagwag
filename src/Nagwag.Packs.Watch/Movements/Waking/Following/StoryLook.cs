@@ -180,7 +180,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 Pace.NoteTaken(photo);
                 // Before the paid read, which may take longer than what a detector sees in it stands.
                 PhotoLanded?.Invoke(photo);
-                var asked = await FirstInLine.RunAsync(() => ReadFirstAsync(photo, thinksNow, isQuiet, stop));
+                var asked = await FirstInLine.RunAsync(() => ReadFirstAsync(photo, thinksNow, isQuiet, stop),
+                    first => first.Hands);
                 var look = Take(asked, isQuiet());
                 look.NoteIn(turn, stop);
                 return look;
@@ -212,12 +213,25 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     private async Task<AskedPhoto> ReadFirstAsync(EyePhoto photo, Action thinksNow, Func<bool> isQuiet,
         CancellationToken stop)
     {
-        var asked = await ReadAsync(photo, thinksNow, stop, mayLetGo: true);
+        // Where the AI's words are waited for, nobody is told of before them.
+        var tellsFirst = limits.WordsWithin <= TimeSpan.Zero;
+        var asked = await ReadAsync(photo, thinksNow, stop, mayLetGo: true, tellsFirst);
         if (asked.Sooner is not { } sooner) return asked;
 
         Take(asked, isQuiet());
         Pace.NoteTaken(sooner);
-        return await ReadAsync(sooner, thinksNow, stop);
+        return await ReadAsync(sooner, thinksNow, stop, tellsFirst: tellsFirst);
+    }
+
+    /// <summary>The same look once the question about somebody's hands is answered, which the visit takes in.</summary>
+    /// <param name="look">The look, as the person was told of it.</param>
+    /// <param name="hands">Its <see cref="FollowedLook.Hands"/>.</param>
+    /// <param name="stop">The stop of the turn.</param>
+    public async Task<FollowedLook> TakeHandsAsync(FollowedLook look, Task<StoryReading> hands, CancellationToken stop)
+    {
+        var closer = Room.Hands.Take(look.InRoom, await hands.WaitAsync(stop));
+        Passed.KeepScene(look.Seen.Seen!, () => DrawScene(look.Seen.Seen!, closer));
+        return look with { InRoom = closer, Hands = null };
     }
 
     /// <summary>
@@ -228,8 +242,12 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
     /// <param name="stop">What ends it.</param>
     /// <param name="mayLetGo">Whether an empty photo may be let go for a newer one with somebody in it.</param>
+    /// <param name="tellsFirst">
+    /// Whether the person is told who came before the question about their hands is answered, and that is then taken in
+    /// by <see cref="TakeHandsAsync"/>.
+    /// </param>
     public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop,
-        bool mayLetGo = false)
+        bool mayLetGo = false, bool tellsFirst = false)
     {
         var skipped = Photos.NoteReading(photo);
         var at = photo.TakenAt ?? clock.GetUtcNow();
@@ -248,32 +266,21 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
         {
             var reading = await _thinking.ReadAsync(
                 hard => reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow);
-            // One that was left behind may come after the next look, or in another visit.
-            stop.ThrowIfCancellationRequested();
-            return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(reading), skipped);
+            var read = new AskedPhoto(photo, at, listed, others, reading, skipped);
+            return await _hands.LookCloserAsync(read, this, _thinking, tellsFirst, stop);
         }
 
         var looks = new LookReader(reader, _thinking, Judge!) { MayLetGo = mayLetGo };
         var judged = await looks.ReadAsync(finds, question,
             (words, sees, count) => Hear(HelperName.LookingAgent, words, sees, count), RecordVerdict, thinksNow, stop);
-        // Whoever is sure stands in the finder's box by now, so a model that gives no places is asked about hands too.
-        return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(judged.Reading), skipped)
+        var weighed = new AskedPhoto(photo, at, listed, others, judged.Reading, skipped)
         {
             Verdict = judged.Judged.Verdict,
             Counted = judged.Counted,
             Sooner = judged.Sooner
         };
-
-        async Task<StoryReading> LookCloserAsync(StoryReading read)
-        {
-            // A warning is told before a close-up, which the next look then asks.
-            var closer = Room.HasNewWarning(read, at)
-                ? _hands.PutOff(read)
-                : await _hands.LookCloserAsync(photo, read, _thinking, () => Passed.CheckStill(photo, stop), stop);
-            stop.ThrowIfCancellationRequested();
-            if (!_hands.IsOwed) Judge?.NoteHands(photo);
-            return closer;
-        }
+        // Whoever is sure stands in the finder's box by now, so a model that gives no places is asked about hands too.
+        return await _hands.LookCloserAsync(weighed, this, _thinking, tellsFirst, stop);
 
         void Hear(HelperName who, string words, HelperSight sees, int? count)
         {

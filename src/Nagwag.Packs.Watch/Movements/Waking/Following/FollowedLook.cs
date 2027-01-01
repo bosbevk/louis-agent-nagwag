@@ -29,6 +29,9 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
     /// <summary>What the program made of who is in it; none where no person finder looks.</summary>
     public WatchVerdict? Verdict { get; init; }
 
+    /// <summary>The reading once the question about somebody's hands is answered; none when nothing is open.</summary>
+    public Task<StoryReading>? Hands { get; init; }
+
     /// <summary>Whether somebody is in it for sure, so an AI's words about people may stand.</summary>
     public bool HoldsPeople => Verdict is null or { Verdict: PersonVerdict.Person };
 
@@ -43,7 +46,8 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
         IReadOnlyDictionary<DateTimeOffset, TurnEnd>? untold) => new(look, seen, untold)
         {
             Skipped = asked.Skipped,
-            Verdict = asked.Verdict
+            Verdict = asked.Verdict,
+            Hands = asked.Hands
         };
 
     /// <summary>What a look saw in this photo.</summary>
