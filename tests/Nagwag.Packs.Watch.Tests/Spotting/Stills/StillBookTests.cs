@@ -137,6 +137,35 @@ public sealed class StillBookTests
     }
 
     /// <summary>
+    /// Photos asked for right behind each other are looked at in that order, so each has its own answer and the person
+    /// on it is followed. A later one that overtook would leave those before it with nobody followed.
+    /// </summary>
+    [Test]
+    public async Task PhotosAskedForAtOnce_AreLookedAtInThatOrder()
+    {
+        const int rounds = 50;
+        long[] numbers = [1, 2, 3, 4, 5, 6];
+        for (var round = 0; round < rounds; round++)
+        {
+            var spotter = new PretendSpotter(_clock) { Boxes = [Person] };
+            var book = Keep(spotter);
+            _photos.Clear();
+            foreach (var number in numbers)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(0.5));
+                Photo(number);
+            }
+
+            // Asked from a pool thread, as the watch does. The pool takes up what such a thread starts last one first.
+            var all = await Task.Run(() => Task.WhenAll(numbers.Select(number => LookAsync(book, number)).ToList()));
+
+            Assert.That(spotter.Asked, Is.EqualTo(numbers), $"round {round}");
+            Assert.That(all.Select(finds => finds.Answer.Number), Is.EqualTo(numbers), "another photo's answer");
+            Assert.That(all.Select(finds => finds.FindTrack(Person)), Is.All.EqualTo(1), "somebody isn't followed");
+        }
+    }
+
+    /// <summary>
     /// An answer stays with its photo, and with a marked copy of it, however many come after it, since a packet may
     /// wait long to be read. In a new visit the spotter begins anew.
     /// </summary>
