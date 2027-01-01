@@ -25,12 +25,20 @@ internal static class AwakeStage
         // look follows by itself here; that it does has its own tests in the pack.
         // Nine minutes, since a visit of ten has to last a minute longer than that.
         ["Awake:NextLookAfter"] = "00:09:00",
+        // Their Eye counts the single photos it is asked for, and gives no photo every half second. Those have their
+        // own tests, and so has what a person reads of an Eye without them. No other pace takes their place, as none
+        // does in the program when such an Eye leaves it with single photos.
+        [HalfSecondPhotos] = "false",
+        ["Awake:PhotoEvery"] = "00:00:00",
         // Their model answers at once, so they read what its own words come to. That the program is first when it
         // needn't wait has its own test, on the settings the program comes with.
         [WordsWithin] = "00:00:06",
         // A look is one scripted answer, so nobody's hands are asked about unless a test's own settings say so.
         [HandsEvery] = "00:00:00"
     };
+
+    /// <summary>Whether a movement is watched with a photo every half second.</summary>
+    public const string HalfSecondPhotos = "Awake:FastPhotos";
 
     /// <summary>How often somebody's hands are asked about.</summary>
     public const string HandsEvery = "Awake:HandsEvery";

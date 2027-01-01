@@ -194,6 +194,35 @@ public class ScreenReaderTests
         Assert.That((await ReadAsync(screen)).HasFailed, Is.EqualTo(failed));
 
     /// <summary>
+    /// The watch may say what a sensor noticed before the reply to a typed line, or in the middle of it. It is a reply
+    /// all the same, and the time in that line is no angle the model said.
+    /// </summary>
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5",
+        "\n* 13:41:18  The radar noticed something\n* 13:41:19  The heat sensor did too\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "\nOrbi: I turned.\n* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("/usage", "* 13:41:18  The radar noticed something\n\nI turned.\n\n")]
+    public async Task ASensorsLine_IsNoPartOfTheReply(string typed, string screen)
+    {
+        var turn = await ReadAsync($"{screen}{Prompt}");
+
+        Assert.That(turn.IsReplyTo(typed), Is.True);
+        Assert.That(turn.Words, Is.EqualTo("I turned."));
+    }
+
+    /// <summary>
+    /// The rest of an earlier turn is no reply, and neither is a sensor's line alone or a list the model wrote.
+    /// </summary>
+    [TestCase("pan to 5", "is not a prompt here.\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\nis not a prompt here.\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("/usage", "* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("pan to 5", "* 13 things\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41 is when I turned\n\nOrbi: I turned.\n\n")]
+    public async Task WhatIsLeftOfAnotherTurn_IsNoReply(string typed, string screen) =>
+        Assert.That((await ReadAsync($"{screen}{Prompt}")).IsReplyTo(typed), Is.False);
+
+    /// <summary>
     /// The program starts its question at the start of a line, or right after the word that announces the reply. One in
     /// the middle of the model's own words is none, so nothing is typed at it.
     /// </summary>

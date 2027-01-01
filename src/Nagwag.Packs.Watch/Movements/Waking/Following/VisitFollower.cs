@@ -95,7 +95,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
 
         parts.Log.WriteLook(movementAt, look);
         Beside.NoteLook(look);
-        _empty = look.IsEmptyToBoth ? look.Seen.Seen : null;
+        NoteEmpty(look);
         _turn = new TurnBeside(story, movementAt, call.Moved,
             one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word, _last));
         var steps = _steps = _turn.TellerOf(look);
@@ -129,17 +129,36 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             return;
         }
 
-        var words = parts.Host.WakeAsync(steps.TellTheAi(call, action), stop);
+        using var writing = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var words = parts.Host.WakeAsync(steps.TellTheAi(call, action), writing.Token);
         if (waitsForWords)
         {
             var wait = limits.ReadVisitActions ? limits.WordsWithin - clock.GetElapsedTime(waitStarted)
                 : limits.WordsWithin;
-            if (wait > TimeSpan.Zero) await WaitAwhileAsync(words, wait, stop);
+            if (wait > TimeSpan.Zero) await WaitAwhileAsync(story, words, wait, stop);
             if (!words.IsCompleted && !stop.IsCancellationRequested) steps.TellDue(movementAt, call.Moved);
         }
 
-        await Beside.LookWhileAsync(_turn, words, stop);
-        await words.WaitAsync(stop);
+        await Beside.LookWhileAsync(_turn, words, MakeWayAsync, stop);
+        try
+        {
+            await words.WaitAsync(writing.Token);
+        }
+        catch (OperationCanceledException) when (writing.IsCancellationRequested && !stop.IsCancellationRequested)
+        {
+            // It was called off, and what it had to tell the program told.
+            parts.Turn.TryConclude(Finding.NothingNew, "", stop);
+        }
+
+        // Somebody new goes before words that are only about who went. The program tells of that one first.
+        async Task<bool> MakeWayAsync()
+        {
+            if (!Newcomers.MayMakeWay(look)) return false;
+
+            steps.TellDue(movementAt, call.Moved);
+            await writing.CancelAsync();
+            return true;
+        }
 
         // Asked once the photo is read, and right before the visit takes it in, since packets saw what was before it.
         bool TakePacketsFirst()
@@ -158,7 +177,15 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     }
 
     /// <summary>The turn's end was told, and a look beside it that still ran is told of now.</summary>
-    public Task FinishAsync() => _turn is { } turn ? Beside.FinishAsync(turn) : Task.CompletedTask;
+    public async Task FinishAsync()
+    {
+        if (_turn is not { } turn) return;
+
+        await Beside.FinishAsync(turn);
+        if (Beside.Newest is { } newest) NoteEmpty(newest);
+    }
+
+    private void NoteEmpty(FollowedLook look) => _empty = look.IsEmptyToBoth ? look.Seen.Seen : null;
 
     /// <summary>
     /// Whether another look has to follow at once, since the last one left something open, or the AI has yet to hear of
@@ -202,11 +229,15 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         teller.Maybe.TellDue();
     }
 
-    /// <summary>Waits until the AI has ended its turn, or until the program tells by itself.</summary>
-    private async Task WaitAwhileAsync(Task words, TimeSpan wait, CancellationToken stop)
+    /// <summary>
+    /// Waits until the AI has ended its turn, or until the program tells by itself, which it does at once when somebody
+    /// new comes.
+    /// </summary>
+    private async Task WaitAwhileAsync(StoryLook story, Task words, TimeSpan wait, CancellationToken stop)
     {
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        await Task.WhenAny(words, Task.Delay(wait, clock, either.Token));
+        await Task.WhenAny(words, Task.Delay(wait, clock, either.Token),
+            Beside.WaitForANewcomerAsync(story, either.Token));
         await either.CancelAsync();
     }
 }

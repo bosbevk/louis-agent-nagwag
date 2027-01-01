@@ -943,8 +943,9 @@ loss nobody can count, as after a restart of the Eye, has the number 0 and says 
 `WatchPack.PhotoCount` reads the count of the whole chat at any moment, from any thread and without waiting: how many the
 Eye took for the watch, how many of them were lost, the last reason, and whether more may be missing that nobody could
 count. A photo on the disk isn't lost, also when no model read it. What came after quiet, what the camera didn't give
-while it was still opening, also within a movement, and photos you asked for are in neither number. An opening that failed
-lost what it owed. `NotLooked` beside them is how many are kept
+while it was still opening or rested after its last closing, also within a movement, and photos you asked for are in
+neither number. An opening that failed lost what it owed. So did a camera that owes more than 20 photos in a row while it
+is closed, twice what its rest of 5 seconds costs. `NotLooked` beside them is how many are kept
 that no look was given: those of packets that were let go and those that made way for newer ones while packets waited.
 `UnreadPhotos` counts each once, also when it is in two packets, and takes one out again when a look is given it after all.
 
@@ -986,6 +987,13 @@ their photo's time and begins with "A moment earlier:". Once you were told of th
 most such words are kept with the event and not shown. Paid side reads count once, in the enclosing turn.
 With a `WordsWithin` they begin only after that wait. One that is still being read when the AI is done is waited for and
 told, so nobody in it is lost.
+
+With the photos of every half second there are no such looks one after the other. There `LooksBeside` waits for
+`Newcomers`: RF-DETR has more people in a newer photo than the last look had, or anybody after a photo of nobody. That
+photo is read at once, while the Manager writes on, and told as soon as it is read. A wait for
+the Manager's words ends then too. When all that is new to the Manager is that somebody went, its turn is called off:
+the program tells that they went, and the words are dropped. A turn about anything else goes on, and one with a warning
+always does. `WhileTheManagerWritesTests` holds this.
 
 `VisitPhotos` keeps the photos of the visit, read or not, in memory alone, and a new visit begins with none. It has the
 same bounds as the photos you were offered, so together they may take twice `PhotoBytes`. When there are too many, the
@@ -2385,7 +2393,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Taking/` | `PhotoPace`, which has the Eye take a photo every so often; `VisitPhotos`, the visit's photos, each a `VisitPhoto`; and `AskedPhoto`, one with a model's answer |
 | `Movements/Waking/Following/Packets/` | `AwakePackets`, which leaves an ordinary look's still for a burst when it may; the `PacketOffer` it leaves; `PacketRunner`, which runs the bursts beside the watch; and `DesktopPacketWatch`, one burst with the camera's guard |
 | `Movements/Waking/Taking/Packets/` | `VisitPacketWatch`, the half-second stills and the packets; a `VisitPacket`; `PacketBurst`, one burst's two ways to end, with its `PacketEnd`, why it did, and its `PacketTally`, the counts; `BurstStills`, where a look finds the burst's next still; and in `Presence/`, `SensorPacketWatch`, which starts and ends a burst by what the detector and the sensors say, `StillObserver`, which asks the detector about one still at a time, and `DesktopPacketInput`, the detector's side, which only tests give |
-| `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, and the `TurnBeside` it belongs to |
+| `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, `Newcomers`, who may be new since a look, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
 | `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays` |
 | `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |

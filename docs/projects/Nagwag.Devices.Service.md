@@ -2285,7 +2285,9 @@ state lets a photo be asked for, from the gate's own table. A pretend camera has
 
 `HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was
 due and didn't come as missing. Until the first photo that is for `camera_opening`. A camera that fails is always told
-as `camera_failed`, as at least one photo even when the watch ends before one was due. While the camera is `slowed`
+as `camera_failed`, as at least one photo even when the watch ends before one was due. A watch that ends as it should,
+less than 1.5 seconds after its newest photo, misses none: nobody can tell whether another would have come. After a
+longer silence the photos that were due are told as `camera_failed`. While the camera is `slowed`
 there is no open camera at all: `SlowedPhotos` asks for single ones, by the same turn and the same pace as any caller,
 so a caller may be told to come back later because of it. `WatchPhotos` puts either kind in the queue with its heat and
 its movement, and keeps none once the state allows none.

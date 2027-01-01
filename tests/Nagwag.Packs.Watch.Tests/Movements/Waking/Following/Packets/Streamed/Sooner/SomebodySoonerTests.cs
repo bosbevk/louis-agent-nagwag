@@ -27,7 +27,7 @@ public sealed class SomebodySoonerTests
     [Test]
     public async Task AnEmptyPhotoBeingRead_MakesWayForSomebody()
     {
-        await using var stage = new Stage();
+        await using var stage = new SoonerStage();
         var clock = stage.Rig.Follow.Rig.Clock;
         var began = clock.GetUtcNow();
         stage.ShowDescriptions(() => stage.AfterAsync(TimeSpan.FromSeconds(11.4), FollowRig.Nobody),
@@ -56,7 +56,7 @@ public sealed class SomebodySoonerTests
     [Test]
     public async Task ThatNobodyWasThere_IsKept()
     {
-        await using var stage = new Stage();
+        await using var stage = new SoonerStage();
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.AMan()), Never, () => Task.FromResult(Woman()));
         stage.ShowSomebody();
         await stage.MoveAsync();
@@ -80,7 +80,7 @@ public sealed class SomebodySoonerTests
     [Test]
     public async Task AWarningInTheNewerPhoto_IsToldAtOnce()
     {
-        await using var stage = new Stage();
+        await using var stage = new SoonerStage();
         stage.ShowDescriptions(Never, () => Task.FromResult(FollowRig.AMan(holds: "knife")));
         stage.Rig.Follow.ShowCount(0);
         await stage.MoveAsync();
@@ -103,7 +103,7 @@ public sealed class SomebodySoonerTests
     [TestCase("a car that came")]
     public async Task WhatMayBeGoneInTheNext_IsReadToTheEnd(string what)
     {
-        await using var stage = new Stage();
+        await using var stage = new SoonerStage();
         var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stage.Finder.Vehicles = [];
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.Nobody), () => release.Task,
@@ -135,7 +135,7 @@ public sealed class SomebodySoonerTests
     [Test]
     public async Task AfterAnEmptyLook_SomebodyIsLookedAtAtOnce()
     {
-        await using var stage = new Stage();
+        await using var stage = new SoonerStage();
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.Nobody), () => Task.FromResult(Woman()));
         stage.Rig.Follow.ShowCount(0);
         await stage.MoveAsync();
@@ -154,76 +154,5 @@ public sealed class SomebodySoonerTests
     {
         await Task.Delay(Timeout.InfiniteTimeSpan);
         return "";
-    }
-
-    /// <summary>A watch with the stream, and a finder that finds nobody until the test says so.</summary>
-    private sealed class Stage : IAsyncDisposable
-    {
-        public Stage() => Rig = new StreamRig(judge: awake =>
-        {
-            Finder = new PretendSpotter(awake.Clock);
-            var book = new StillBook(Finder, new LocalTracker(new TrackLimits(), awake.Clock));
-            return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(awake.Log), awake.Clock);
-        }, asksHands: false);
-
-        public StreamRig Rig { get; }
-
-        public PretendSpotter Finder { get; private set; } = null!;
-
-        /// <summary>Somebody stands there from now on, and both see them.</summary>
-        public void ShowSomebody()
-        {
-            Finder.Boxes = [JudgeRig.Person];
-            Rig.Follow.ShowCount(1);
-        }
-
-        /// <summary>
-        /// What the descriptions of the looks are, one after the other. A question that isn't marked to go first is a
-        /// packet's, and its answer is always the same.
-        /// </summary>
-        public void ShowDescriptions(params Func<Task<string>>[] readings)
-        {
-            var next = -1;
-            Rig.Follow.ShowInTurn([.. Enumerable.Repeat(Answer, 50)]);
-
-            Task<string> Answer() => FirstInLine.Look is null
-                ? Task.FromResult(PacketBurstRig.Sits)
-                : readings[Math.Min(Interlocked.Increment(ref next), readings.Length - 1)]();
-        }
-
-        /// <summary>The sensors notice something, and the first look asks the model its two questions.</summary>
-        public Task MoveAsync()
-        {
-            Rig.Follow.Rig.Watch.Hear(SensorsNow.Notices);
-            Rig.Follow.Rig.Move();
-            return Rig.UntilAskedAsync(2);
-        }
-
-        public async Task<string> AfterAsync(TimeSpan time, string reading)
-        {
-            await Task.Delay(time, Rig.Follow.Rig.Clock);
-            return reading;
-        }
-
-        /// <summary>Waits until so many looks asked who is there, and for all there is to see.</summary>
-        public Task UntilCountedAsync(int looks) => Rig.Follow.Rig.UntilAsync(
-            () => Rig.Follow.Reader.Asks is [.., { IsACount: false }] asks && asks.Count(ask => ask.IsACount) == looks,
-            $"The questions of look {looks}");
-
-        public Task UntilToldAsync(int lines) =>
-            Rig.Follow.Rig.UntilAsync(() => Rig.Follow.Steps.Count >= lines, $"Line {lines}");
-
-        /// <summary>The photos go on coming until the person has read this many lines.</summary>
-        public async Task TakeUntilToldAsync(int lines, int photos = 8)
-        {
-            for (var photo = 0; photo < photos && Rig.Follow.Steps.Count < lines; photo++)
-            {
-                await Rig.TakeAsync(1);
-                // The finder has a thread of its own, and passes over a photo while it looks at another.
-                await Task.Delay(TimeSpan.FromMilliseconds(20));
-            }
-        }
-
-        public ValueTask DisposeAsync() => Rig.DisposeAsync();
     }
 }

@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Watching;
+using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.FastPhotos.Keeping;
@@ -122,8 +123,9 @@ internal sealed class WatchLoop(
         }
 
         var isByHeat = now.Reason is WatchReason.Heat or WatchReason.HeatUnread;
-        // Before it is let go, or nobody would hear of an opening that had just failed.
-        if (!isByHeat && camera.WhyNone is { } whyNone) held.NoteNone(whyNone);
+        // Before it is let go, or nobody would hear of an opening that had just failed. One that is closed by now did
+        // only what it should, since it closes by itself as the watch ends.
+        if (!isByHeat && camera.WhyNone is { } whyNone and not GapReason.CameraClosed) held.NoteNone(whyNone);
         camera.LetGo(now.Reason is WatchReason.DeviceState ? LetGoWhy.State : LetGoWhy.Asked);
         held.End(isByHeat);
         if (now.State is WatchState.Slowed) slowed.TakeWhenDue(ticket);

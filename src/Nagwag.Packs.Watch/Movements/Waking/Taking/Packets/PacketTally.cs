@@ -61,7 +61,7 @@ internal sealed class PacketTally
     /// <summary>Numbers of the Eye's queue that were none of this burst's.</summary>
     public long PassedOver => Volatile.Read(ref _passedOver);
 
-    /// <summary>So many numbers are from before it, from after quiet, or from the camera's opening.</summary>
+    /// <summary>So many numbers are from before it, from after quiet, or from the camera's rest or opening.</summary>
     public void NotePassedOver(long numbers) => Interlocked.Add(ref _passedOver, numbers);
 
     /// <summary>Hears of photos that go to no model in any packet; left out, nobody does.</summary>

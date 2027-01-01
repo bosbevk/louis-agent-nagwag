@@ -1332,10 +1332,11 @@ Orbi: A bag over the shoulder. I can't see the hands.
 ```
 
 The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
-`AnswerRows` sets the words in rows under it as they come, without the stars an AI puts round bold words. Which tools the agent calls and what they answer isn't shown
-there, nor what the turn cost: `AnswerReader`, which reads what the framework writes, leaves those lines out. The audit
-record has the calls and the usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a
-file, only the name is ours, and the framework writes its lines about tools and cost as always.
+`AnswerRows` sets the words in rows under it as they come, without the marks an AI puts in for bold words,
+headings and code. Which tools the agent calls and what they answer isn't shown there, nor what the turn cost:
+`AnswerReader`, which reads what the framework writes, leaves those lines out. The audit record has the calls and the
+usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a file, only the name is ours,
+and the framework writes its lines about tools and cost as always.
 
 An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
 what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
@@ -1443,8 +1444,11 @@ or takes too long is broken off. You still read who came or left, as "Somebody i
 to see it?"
 
 So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
-of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you
-wait for an answer, or have a question open, is looked at and told of all the same. `quiet` and the end of the listening
+of its own and at most one request to the model at a time. With a Manager in the cloud neither waits for the other, so
+somebody who comes while you wait for an answer, or have a question open, is looked at and told of all the same. A model
+on your own computer is asked one thing at a time, so with Gemma as the Manager a request of one lane waits until the
+other's is answered, and then goes out. A Looking agent in the cloud still reads the photos meanwhile, and the program
+tells you who is there. When Gemma is the Looking agent too, the photo waits as well. `quiet` and the end of the listening
 break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
 that call only, whatever the watchman tells you meanwhile. A line that comes while an answer is written waits for the
 answer's end. One that warns comes in between after five seconds, behind a whole sentence, and after one second more
@@ -1550,7 +1554,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
 | `Telling/Drawing/Bottom/LastRow.cs` | Keeps one line on the window's last row, under all the chat writes |
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
-| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks for bold, which `BoldMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
+| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks of Markdown, which `MarkdownMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
 | `Telling/Away/AwayOnce.cs` | Whether you know already that the Eye is away |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
@@ -1917,7 +1921,8 @@ past its bounds is broken off. `ListedSomebodyTests` beside it holds the name th
 they open, and that somebody keeps their name on a photo the person then asks for. `TwoLanesTests`, in `Lanes/` there,
 holds what the two lanes may not do to each other: that a warning reaches the chat only with the next line and in its
 order, that ending one lane leaves the other, and that no warning answers a question. `LanesOfTheProgramTests` beside it
-holds in the real program, with Haiku and with Gemma as the Manager, that neither waits for the other's model.
+holds in the real program that neither waits for the other with Haiku as the Manager, and that with Gemma the second
+waits for the first and then comes.
 `FirstSightTests`, in `Story/` there,
 holds that who is there at first sight is read before the AI's words, and never after them.
 

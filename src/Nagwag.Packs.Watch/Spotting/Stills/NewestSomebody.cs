@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Packs.Watch.Spotting.Stills;
@@ -13,16 +14,25 @@ internal sealed class NewestSomebody
     private (EyePhoto Photo, StillFinds Finds)? _newest;
     private TaskCompletionSource _came = NewSign();
 
-    /// <summary>Takes in what was found on a photo, which counts only when there is a person in it.</summary>
+    /// <summary>The newest photo that clearly has nobody in it, and the newest of those before somebody came.</summary>
+    private EyePhoto? _nobody;
+    private EyePhoto? _beforeThem;
+
+    /// <summary>Takes in what was found on a photo: somebody, or clearly nobody.</summary>
     public void Take(EyePhoto photo, StillFinds finds)
     {
-        if (!finds.Boxes.Any(box => box.Kind is SpottedKind.Person)) return;
-
+        var hasSomebody = finds.Boxes.Any(box => box.Kind is SpottedKind.Person);
         lock (_gate)
         {
+            if (!hasSomebody)
+            {
+                if (finds.Answer is Spotted { CallsForALook: false }) _nobody = photo;
+                return;
+            }
+
             if (_newest is var (newest, _) && !IsNewer(photo, newest)) return;
 
-            _newest = (photo, finds);
+            (_newest, _beforeThem) = ((photo, finds), _nobody);
             _came.TrySetResult();
             _came = NewSign();
         }
@@ -31,7 +41,7 @@ internal sealed class NewestSomebody
     /// <summary>A new visit begins.</summary>
     public void Clear()
     {
-        lock (_gate) _newest = null;
+        lock (_gate) (_newest, _nobody, _beforeThem) = (null, null, null);
     }
 
     /// <summary>The newest photo with somebody in it that was taken after this one; none while there is none.</summary>
@@ -42,7 +52,13 @@ internal sealed class NewestSomebody
         lock (_gate) return Find(before, counts);
     }
 
-    /// <summary>The same, once there is one.</summary>
+    /// <summary>Whether a photo of nobody was taken after this one, before whoever is in the newest came.</summary>
+    public bool CameAfterNobody(EyePhoto before)
+    {
+        lock (_gate) return _beforeThem is { } nobody && IsNewer(nobody, before);
+    }
+
+    /// <summary>The same as <see cref="FindAfter"/>, once there is one.</summary>
     /// <param name="before">The older photo.</param>
     /// <param name="counts">Whether those who were found count.</param>
     /// <param name="stop">What ends the waiting.</param>
