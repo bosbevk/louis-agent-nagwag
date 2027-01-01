@@ -13,7 +13,7 @@ internal sealed class PacketNewsBox
     /// <summary>Hears each time something is left, from whichever thread that was on. It never waits.</summary>
     public Action? Arrived { get; set; }
 
-    /// <summary>Done once something waits here.</summary>
+    /// <summary>Done once something waits here, or may.</summary>
     public Task Arrival
     {
         get
@@ -34,12 +34,19 @@ internal sealed class PacketNewsBox
         Arrived?.Invoke();
     }
 
+    /// <summary>Has the loop look too when something else than a packet may have news.</summary>
+    public void Ring()
+    {
+        lock (_gate) _arrival.TrySetResult();
+        Arrived?.Invoke();
+    }
+
     /// <summary>Takes all that waits, the oldest photo first.</summary>
     public IReadOnlyList<PacketNews> TakeAll()
     {
         lock (_gate)
         {
-            if (_waiting.Count == 0) return [];
+            if (!_arrival.Task.IsCompleted) return [];
 
             List<PacketNews> taken = [.. _waiting.OrderBy(one => one.At)];
             (_waiting, _arrival) = ([], NewArrival());

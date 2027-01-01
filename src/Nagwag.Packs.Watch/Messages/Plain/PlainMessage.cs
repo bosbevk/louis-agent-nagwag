@@ -25,6 +25,9 @@ internal enum PlainMessage
     [Holes(typeof(WordsHoles))]
     SomebodyElseIn,
 
+    [Description("they")]
+    They,
+
     [Description("they are")]
     TheyAre,
 

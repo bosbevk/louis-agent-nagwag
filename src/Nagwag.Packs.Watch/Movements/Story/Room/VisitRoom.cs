@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
+using Nagwag.Packs.Watch.Movements.Story.Room.Ways;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -60,6 +61,9 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
     /// <summary>What a look says of no one in particular.</summary>
     private NewsOfNobody OfNobody => field ??= new NewsOfNobody(_untold);
+
+    /// <summary>Which way each of them went.</summary>
+    internal VisitWays Ways => field ??= new VisitWays(_gate, _members, _untold);
 
     /// <summary>What tells of it in the chat.</summary>
     private StoryVoice Voice => field ??= new StoryVoice(_members);
@@ -176,7 +180,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <param name="background">The drawing of the place.</param>
     internal TakenScene TakeScene(IReadOnlyList<RoomStep> untold, DateTimeOffset now, SceneBackground background)
     {
-        lock (_gate) return _scenes.Take(_last, _members, untold, now, background);
+        lock (_gate) return _scenes.Take(_last, _members, untold, now, background, Ways.Points);
     }
 
     /// <summary>Whether this reading, which the visit didn't take in yet, has a warning that is news.</summary>
@@ -217,8 +221,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     private RoomMember? FindPerson(SeenPerson person, DateTimeOffset at)
     {
         var known = _members.Find(one => one is { Other: null, Number: { } theirs } && theirs == person.Number);
-        var waited = _members.Find(one =>
-            one is { Number: null, Stranger: { } stranger } && stranger == person.Stranger);
+        var waited = _members.Find(one => one is { Number: null, Stranger: { } theirs } && theirs == person.Stranger);
         if (waited is null || person.Number is not { } number) return known ?? waited;
 
         var called = waited.Name.What;

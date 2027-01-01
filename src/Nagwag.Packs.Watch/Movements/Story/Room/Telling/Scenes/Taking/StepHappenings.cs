@@ -15,8 +15,8 @@ internal static class StepHappenings
     /// </summary>
     public static IReadOnlyList<SceneHappening> HappeningsOf(RoomStep step, SceneId? who)
     {
-        // How long somebody is there, and how many there are, the program counted itself.
-        var source = step.Kind is StepKind.StaysLong or StepKind.Crowd or StepKind.AllGone
+        // How long somebody is there, which way they went and how many there are, the program worked out itself.
+        var source = step.Kind is StepKind.StaysLong or StepKind.Went or StepKind.Crowd or StepKind.AllGone
             ? SceneSource.Program
             : SceneSource.LookingAgent;
         if (FindFact(step) is not { } message)

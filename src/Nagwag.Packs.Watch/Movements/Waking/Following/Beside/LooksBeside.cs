@@ -36,6 +36,9 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// </summary>
     private static readonly TimeSpan LookAgainEvery = TimeSpan.FromSeconds(1);
 
+    /// <summary>A walk that ended longer ago than this is told to nobody.</summary>
+    private static readonly TimeSpan OldestWalk = TimeSpan.FromSeconds(6);
+
     /// <summary>The reading that was still on its way when the AI had ended.</summary>
     private Task<AskedPhoto>? _reading;
 
@@ -61,6 +64,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     {
         (_reading, _newest, HasNews, SawThemGone) = (null, null, false, false);
         if (isNewVisit) (_owesWords, _last) = (false, null);
+        if (story.Judge is { } judge) judge.Looked = news.Ring;
         _quietChanges = quiet.Changes;
         var changes = _quietChanges;
         story.Pace.Begin(() => new(parts.Hold, () => changes != quiet.Changes), () => SensorsNotice, quiet.Hushed,
@@ -71,14 +75,28 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     public void NoteLook(FollowedLook look) => _last = look;
 
     /// <summary>
-    /// Takes in what the packets saw since, and tells at once what has to be. The AI hears of the rest in its turn.
+    /// Takes in what the packets and the person finder saw since, and tells at once what has to be. The AI hears of the
+    /// rest in its turn.
     /// </summary>
     public void TellPackets(TurnBeside turn)
     {
-        if (TakePackets(turn.Story, turn.MovementAt) is not { } look) return;
+        var look = TakePackets(turn.Story, turn.MovementAt);
+        HasNews |= look is { HasNews: true };
+        look = TakeWays(turn.Story) ?? look;
+        if (look is not null) turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+    }
 
-        HasNews |= look.HasNews;
-        turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+    /// <summary>
+    /// The last look with what is new of which way somebody went; none when nothing is. The boxes say that alone, so no
+    /// model is asked and none is believed.
+    /// </summary>
+    private FollowedLook? TakeWays(StoryLook story)
+    {
+        if (quiet.IsNow || quiet.Changes != _quietChanges || _last is not { } last) return null;
+        if (story.Judge is not { } judge) return null;
+
+        var untold = story.Room.Ways.Take(judge.FindWays(), clock.GetUtcNow() - OldestWalk);
+        return untold is null ? null : _last = last with { InRoom = last.InRoom with { Untold = untold } };
     }
 
     /// <summary>

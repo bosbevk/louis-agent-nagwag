@@ -137,14 +137,18 @@ public sealed class StreamedWatchTests
         });
         await rig.MoveAsync();
         finder.TakesToLook = TimeSpan.FromMinutes(5);
-        var (looks, asks) = (finder.Asked.Count, rig.Follow.Reader.Asks.Count);
+        var asks = rig.Follow.Reader.Asks.Count;
         await rig.TakeAsync(7);
-        await rig.Follow.Rig.UntilAsync(() => finder.Asked.Count > looks, "The finder's look at the packet");
 
         rig.Follow.Rig.Watch.SetQuiet(isQuiet);
-        rig.Follow.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
+        // The finder already looks at the first photo, so only the time itself says when the packet has waited enough.
+        for (var passed = 0; passed < 30; passed++)
+        {
+            rig.Follow.Rig.Clock.Advance(TimeSpan.FromMilliseconds(100));
+            await Task.Delay(TimeSpan.FromMilliseconds(5));
+        }
+
         if (!isQuiet) await rig.UntilAskedAsync(asks + 1);
-        await Task.Delay(TimeSpan.FromMilliseconds(100));
 
         Assert.That(rig.Follow.Reader.Asks.Count, Is.EqualTo(isQuiet ? asks : asks + 1));
     }

@@ -57,7 +57,10 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
             _ => burst.Tally.NoteNotLooked());
         var waiting = new WaitingPackets();
         var taking = new StreamTaking(parts, offer, burst, waiting, _observer is null ? null : stills.Writer,
-            () => action.CanRead(story), clock);
+            () => action.CanRead(story), clock)
+        {
+            Find = still => story.Judge?.NoteStill(still, burst.Stop)
+        };
         var taken = taking.RunAsync(_stream, _instead);
         var all = Task.WhenAll(taken, EndWhenQuietAsync(offer, burst), ObserveAsync(stills.Reader, burst));
         return new BurstRun(taken, FinishAsync(offer, burst, waiting, taken, all));

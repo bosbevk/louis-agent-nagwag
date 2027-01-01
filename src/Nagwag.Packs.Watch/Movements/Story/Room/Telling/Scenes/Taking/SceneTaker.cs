@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -27,8 +28,9 @@ internal sealed class SceneTaker
     /// <param name="untold">What the person wasn't told of, the oldest first.</param>
     /// <param name="now">The time, in UTC.</param>
     /// <param name="background">The drawing of the place.</param>
+    /// <param name="ways">The way each of them went, as far as anything follows that.</param>
     public TakenScene Take(RoomLook? last, IReadOnlyList<RoomMember> members, IReadOnlyList<RoomStep> untold,
-        DateTimeOffset now, SceneBackground background)
+        DateTimeOffset now, SceneBackground background, IReadOnlyDictionary<RoomMember, IReadOnlyList<SeenPoint>> ways)
     {
         NoteIds(members);
         // A verdict says how many are sure in the newest photo itself, so whoever isn't in it may only be hidden.
@@ -72,6 +74,7 @@ internal sealed class SceneTaker
                     .Select(one => MemberEntries.ThingOf(_known[one], one))
             ],
             Happened = [.. happened.OrderBy(one => one.At)],
+            Moved = [.. listed.Where(ways.ContainsKey).Select(one => new SceneMove(_known[one], ways[one]))],
             KnowsWays = false,
             // What is handed over as new gets told, so a fence that only stands there isn't.
             News =

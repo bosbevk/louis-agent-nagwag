@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -32,7 +33,11 @@ internal static class OthersNews
         if (member is not { Other.Kind: OtherKind.Vehicle, Presence: Presence.Here }) return false;
 
         var wasMoving = DoingWords.IsOnTheMove(member.LastDid);
-        return wasMoving ? DoingWords.IsParked(now.Does) : DoingWords.IsOnTheMove(now.Does);
+        if (wasMoving) return DoingWords.IsParked(now.Does);
+
+        // A model says of a parked car now and then that it drives. Its place says that it does.
+        var standsThere = member.Last.Area is { } then && now.Area is { } here && Overlap.AreAlike(then, here);
+        return !standsThere && DoingWords.IsOnTheMove(now.Does);
     }
 
     /// <summary>Whether the person knows that it went, since they read that or that it was going away.</summary>

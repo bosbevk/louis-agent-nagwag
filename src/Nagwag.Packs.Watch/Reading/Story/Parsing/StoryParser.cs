@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Reading.Story.Going;
 using Nagwag.Packs.Watch.Reading.Story.Others;
 using static Nagwag.Packs.Watch.Reading.Story.StoryForm;
 
@@ -179,7 +180,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
         _fields.ReadChoice(entry, NameOf(nameof(Person.Spot)), StorySpot.CannotTell);
 
     private string ReadDoes(JsonElement entry) =>
-        _fields.FindWords(entry, NameOf(nameof(Person.Does)), limits.FewLetters) ?? "";
+        WayWords.LeaveOut(_fields.FindWords(entry, NameOf(nameof(Person.Does)), limits.FewLetters) ?? "");
 
     /// <summary>The box as it was said, and the place on the photo; none when it can't be used.</summary>
     private (SaidPlace Said, ViewArea? Area) ReadPlace(JsonElement entry)

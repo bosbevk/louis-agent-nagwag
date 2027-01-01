@@ -27,6 +27,14 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
     private readonly PassedPhotos _passed = parts.Passed;
     private readonly PacketMaker _maker = new();
 
+    /// <summary>How often the person finder gets a photo, which is enough to see which way somebody goes.</summary>
+    private static readonly TimeSpan FindEvery = TimeSpan.FromSeconds(1);
+
+    private DateTimeOffset? _foundAt;
+
+    /// <summary>Has the person finder look at a photo beside all else; none where there is no finder.</summary>
+    public Action<EyePhoto>? Find { get; init; }
+
     /// <summary>What the camera didn't give before its first photo, mostly as it was still opening.</summary>
     private readonly List<StreamPart> _opening = [];
 
@@ -115,6 +123,13 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
 
         burst.Stills.Add(photo, clock.GetUtcNow() - clock.GetElapsedTime(since));
         stills?.TryWrite(photo);
+        // Before anything is asked of a packet, whose reader waits for its newest photo alone.
+        if (_foundAt is not { } last || (takenAt - last).Duration() >= FindEvery)
+        {
+            _foundAt = takenAt;
+            Find?.Invoke(photo);
+        }
+
         if (_maker.Take(photo, takenAt) is { } packet) Leave(packet);
     }
 

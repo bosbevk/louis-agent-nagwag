@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
@@ -44,6 +45,13 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
 
     /// <summary>Hears each time an answer was weighed, from whichever thread that was on. It never waits.</summary>
     public Action? Weighed { get; set; }
+
+    /// <summary>Hears each time the finder looked at a photo, likewise.</summary>
+    public Action? Looked { get => book.Looked; set => book.Looked = value; }
+
+    /// <summary>Which way each of this visit went, as far as the finder's boxes say by now.</summary>
+    public IReadOnlyList<SeenWay> FindWays() =>
+        SeenWays.Find(book.ListFound().Select(one => new FoundAt(one.At, one.Finds)));
 
     /// <summary>A new visit begins, of which nobody is known.</summary>
     public void BeginVisit()

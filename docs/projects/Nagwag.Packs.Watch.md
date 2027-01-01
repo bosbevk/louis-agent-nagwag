@@ -1740,6 +1740,14 @@ of the packet is told. Nor is it ever told that somebody walks or stands still b
 no movement in a few photos and then says that there is none. A packet with empty slots, or with photos that came late,
 counts by the time its newest photo was taken.
 
+Which way somebody goes, no model is asked and none is believed. The person finder looks at about one photo a second as
+they come, and `StillBook` keeps its boxes for the visit. `SeenWays` works the ways out of those, of people and of
+vehicles, and `VisitWays` gives each way to whoever stood in its box in the last look. Each walk is told once, however
+many packets show it, and so is a turn: "They went to the right." A walk that ended more than six seconds ago is told
+to nobody. Where the boxes can't tell, as when two people crossed or there are fewer than three photos, nothing is said,
+which never means that they stood still. The Manager's scene has the same ways. What a model itself says of going left
+or right is taken out as its answer is read, by `WayWords`.
+
 #### A photo every half second, from the Eye's own queue
 
 With `Awake:FastPhotos` on, the watch doesn't ask for its photos one by one. A sensor wakes it, it has its ordinary
@@ -2324,6 +2332,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Taking/Packets/` | `VisitPacketWatch`, the half-second stills and the packets; a `VisitPacket`; `PacketBurst`, one burst's two ways to end, with its `PacketEnd`, why it did, and its `PacketTally`, the counts; `BurstStills`, where a look finds the burst's next still; and in `Presence/`, `SensorPacketWatch`, which starts and ends a burst by what the detector and the sensors say, `StillObserver`, which asks the detector about one still at a time, and `DesktopPacketInput`, the detector's side, which only tests give |
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
+| `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays` |
+| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
@@ -2705,6 +2715,7 @@ is let go, a slow reading holds up no burst, and a watch that ends by itself end
 holds that a burst that breaks costs only itself and that one called off leaves the next its place. That a refusal keeps
 bursts away until a look was answered is in `NoCreditTests`. `PacketNewsTests`, in `News/` beside it, holds that what a packet
 saw is told as a look is, once and never after quiet, and `PacketWordsTests` which of a model's words may be.
+`WaysToldTests` follows a walk from the Eye's photos to the chat, and `VisitWaysTests` holds who is told of, and when.
 `BurstStillsTests` holds which of the burst's stills a look
 may take, how old it may be and how long a look waits for one, and `PacketThinkingTests` that a
 model which always thinks still has its packets read. `LeastThinkingTests`, in `Reading/Efforts/`, holds that the least

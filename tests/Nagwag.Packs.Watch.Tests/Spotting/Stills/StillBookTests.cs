@@ -36,6 +36,23 @@ public sealed class StillBookTests
         Assert.That(spotter.Asked, Is.EqualTo(new[] { 1L }));
     }
 
+    /// <summary>
+    /// What was found is kept with its time for as long as the visit goes on, and whoever wants to know hears of it.
+    /// </summary>
+    [Test]
+    public async Task WhatWasFound_IsKeptForTheVisit()
+    {
+        var book = Keep(new PretendSpotter(_clock) { Boxes = [Person] });
+        var heard = 0;
+        book.Looked = () => heard++;
+        for (var photo = 1; photo <= 95; photo++) await LookAsync(book, photo);
+        var (kept, last) = (book.ListFound().Count, book.ListFound()[^1]);
+        book.BeginVisit();
+
+        Assert.That((heard, kept, last.Finds.Boxes.Count), Is.EqualTo((95, 90, 1)));
+        Assert.That(book.ListFound(), Is.Empty);
+    }
+
     /// <summary>The look of a caller who was called off is begun anew for the next.</summary>
     [Test]
     public async Task ALookThatWasCalledOff_IsBegunAnew()
@@ -198,7 +215,8 @@ public sealed class StillBookTests
         return _photos[number] = new EyePhoto(new byte[] { 1 }, "")
         {
             CaptureSequence = number,
-            AskedAt = _clock.GetTimestamp()
+            AskedAt = _clock.GetTimestamp(),
+            TakenAt = _clock.GetUtcNow()
         };
     }
 }
