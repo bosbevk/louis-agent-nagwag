@@ -18,6 +18,9 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>The most that is handed over or named at once, the newest ones.</summary>
     private const int MostAtOnce = 20;
 
+    /// <summary>How long a photo still answers who is there now.</summary>
+    private static readonly TimeSpan OfNow = TimeSpan.FromSeconds(15);
+
     private readonly Lock _gate = new();
     private readonly List<Kept> _kept = [];
 
@@ -96,6 +99,7 @@ public sealed class WatchNotes(TimeProvider clock)
             {
                 Story = isNew ? story!.Words : "",
                 LookedAt = story is null ? "" : LocalTimes.Write(story.LookedAt, clock),
+                SeenNow = story is not null && clock.GetUtcNow() - story.LookedAt <= OfNow ? story.Shown : "",
                 Now = story is null ? "" : LocalTimes.Write(clock.GetUtcNow(), clock)
             };
         }

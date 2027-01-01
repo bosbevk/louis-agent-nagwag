@@ -8,4 +8,7 @@ internal sealed record ToldStory(DateTimeOffset LookedAt, string Words)
 {
     /// <summary>Who was last seen and when, in one sentence, while somebody counts as there; empty else.</summary>
     public string LastSeen { get; init; } = "";
+
+    /// <summary>Who that look itself showed, when and where, in one sentence; empty when it showed nobody.</summary>
+    public string Shown { get; init; } = "";
 }

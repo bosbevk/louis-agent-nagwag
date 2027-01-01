@@ -96,7 +96,10 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// </summary>
     public ToldStory? Newest => _newest is var (room, at)
         ? new ToldStory(at, ReferenceEquals(room, Room) ? TellStory() : room.TellStory(TellTime))
-        { LastSeen = room.TellLastSeen(when => LocalTimes.Write(when, clock)) }
+        {
+            LastSeen = room.TellLastSeen(when => LocalTimes.Write(when, clock)),
+            Shown = room.TellShown(at, when => LocalTimes.Write(when, clock, "HH:mm:ss"))
+        }
         : null;
 
     /// <summary>

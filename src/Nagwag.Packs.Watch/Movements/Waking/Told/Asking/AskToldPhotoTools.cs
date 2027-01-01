@@ -85,13 +85,25 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
 
         cancellationToken.ThrowIfCancellationRequested();
         if (!string.IsNullOrWhiteSpace(eventName))
-            return await ReadKeptAsync(reader, eventName, number, asked, cancellationToken);
+            return await ReadKeptAsync(reader, (eventName, number), asked, question, cancellationToken);
         if (number == 0 && Opener is { HasSeveralOpen: true })
             return MessageText.Format(AskToldToolMessage.SeveralOpen);
 
         var (lastId, original) = number == 0 ? Opener?.LastOpened() ?? default : default;
+        var newest = Opener?.Newest.Last?.Photo;
         if (original is not null)
-            return await ReadAsync(reader, original, notes.TimeOfStill(original.TakenAt), asked, cancellationToken);
+        {
+            var marks = ReferenceEquals(newest?.Photo, original) ? newest.Marks : null;
+            return await ReadAsync(reader, new OfferedPhoto(original, marks), notes.TimeOfStill(original.TakenAt),
+                asked, question, cancellationToken);
+        }
+
+        // With nothing opened they mean whoever is there now, told of or not.
+        if (number == 0 && lastId is null && newest is { ShowsSomebody: true })
+        {
+            return await ReadAsync(reader, newest, notes.TimeOfStill(newest.Photo.TakenAt), asked, question,
+                cancellationToken);
+        }
 
         var (note, kept) = Find(number, lastId);
         if (note is null)
@@ -102,34 +114,36 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         }
 
         if (kept is null) return MessageText.Format(AskToldToolMessage.LetGo, new LetGoHoles(note.Number, note.At));
-        return await ReadAsync(reader, kept.Photo, note.At, asked, cancellationToken);
+        return await ReadAsync(reader, kept, note.At, asked, question, cancellationToken);
     }
 
     /// <summary>Reads one photo of a kept event, also of an earlier start, or says why there is none.</summary>
-    private async Task<string> ReadKeptAsync(PictureReader allowedReader, string eventName, int number,
-        PictureQuestion asked, CancellationToken stop)
+    private async Task<string> ReadKeptAsync(PictureReader allowedReader, (string Event, int Number) which,
+        PictureQuestion asked, string question, CancellationToken stop)
     {
         if (notes.Keeper?.Pictures is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
         // Without a number it would be every photo of that event, and only one is read.
-        if (number < 1) return MessageText.Format(KeptPhotoMessage.NoSuchPhoto);
+        if (which.Number < 1) return MessageText.Format(KeptPhotoMessage.NoSuchPhoto);
 
         // On a thread of its own, since a slow disk would hold up the chat.
-        var found = await Task.Run(() => pictures.Find(PhotoSearch.ForOne(eventName, number), stop), stop);
+        var found = await Task.Run(() => pictures.Find(PhotoSearch.ForOne(which.Event, which.Number), stop), stop);
         return found.Photos is [var one]
-            ? await ReadAsync(allowedReader, one.Photo, one.At, asked, stop)
+            ? await ReadAsync(allowedReader, new OfferedPhoto(one.Photo, one.Sight?.ToMarks()), one.At, asked,
+                question, stop)
             : KeptPhotoWords.TellNone(found, isForOne: true);
     }
 
     /// <summary>Reads one selected original under the same allowance, regardless of how it was opened.</summary>
-    private async Task<string> ReadAsync(PictureReader allowedReader, EyePhoto photo, string at, PictureQuestion asked,
-        CancellationToken cancellationToken)
+    private async Task<string> ReadAsync(PictureReader allowedReader, OfferedPhoto photo, string at,
+        PictureQuestion asked, string question, CancellationToken cancellationToken)
     {
         // From here on it counts, however it ends, as a look at a new photo does.
         if (!tryTakeReading()) return MessageText.Format(ViewToolMessage.AlreadyAsked);
 
         try
         {
-            var answer = await allowedReader.AskAsync(photo.ToPictureToRead(), asked, cancellationToken);
+            var picture = await CloserPicture.PickAsync(photo.Photo, photo.Marks, question, cancellationToken);
+            var answer = await allowedReader.AskAsync(picture, asked, cancellationToken);
             var read = new ReadAgainHoles(at,
                 IsChecked ? AnswerWords.TellUnchecked(answer, Words) : AnswerWords.Tell(answer, Words));
             return MessageText.Format(AskToldToolMessage.ReadAgain, read);

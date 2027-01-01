@@ -13,6 +13,7 @@ internal static class AskedWords
     private static readonly string Man = PersonWord.Man.Wire();
     private static readonly string Woman = PersonWord.Woman.Wire();
     private static readonly string Child = PersonWord.Child.Wire();
+    private static readonly string Person = PersonWord.Person.Wire();
 
     /// <summary>Every word for somebody that an event has.</summary>
     private static readonly string[] Kinds = [.. Enum.GetValues<PersonWord>().Select(word => word.Wire())];
@@ -91,6 +92,19 @@ internal static class AskedWords
             yield return before = looser;
         }
     }
+
+    /// <summary>Whether this entry says nothing but who somebody is and what they wear.</summary>
+    public static bool SaysLooksAlone(string entry) =>
+        entry.Split(' ').All(word => Kinds.Contains(word) || SaysClothes([word]));
+
+    /// <summary>
+    /// The words to hold against somebody of these kinds. Of one who was only ever called a person nobody knows if it
+    /// is a man or a woman, so beside clothes that word is left out.
+    /// </summary>
+    public static IReadOnlyList<string> LeaveOutUnknownKind(IReadOnlyList<string> asked,
+        IReadOnlyCollection<string> kinds) => kinds.All(Person.Equals) && SaysClothes([.. asked])
+        ? [.. asked.Where(word => !Kinds.Contains(word))]
+        : asked;
 
     /// <summary>One entry; several when it asks for anybody, whatever they were called.</summary>
     private static IEnumerable<string[]> ReadOne(IReadOnlyList<string> words)

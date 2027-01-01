@@ -55,16 +55,40 @@ internal sealed class WrittenEvents : IDisposable
     /// Plants an event of the last day of the year with a photo at each of these seconds after it began, which all
     /// show these people.
     /// </summary>
-    public void PlantPhotos(string time, IReadOnlyList<int> seconds, params KeptPerson[] people)
+    public void PlantPhotos(string time, IReadOnlyList<int> seconds, params KeptPerson[] people) =>
+        PlantVisit(time, [.. seconds.Select(at => (at, people))]);
+
+    /// <summary>Plants an event whose photos, each so many seconds after it began, show their own people.</summary>
+    public void PlantVisit(string time, params (int At, KeptPerson[] People)[] seen) =>
+        Plant(time, began => [.. seen.Select(one => ShotOf(began.AddSeconds(one.At), one.People, []))]);
+
+    /// <summary>
+    /// Plants an event with nobody in it, a photo a second: the vehicles the model names, and the finder's finds.
+    /// </summary>
+    public void PlantThings(string time,
+        params (string[] Named, KeptFind[]? Animals, KeptFind[]? Vehicles)[] seen) => Plant(time, began =>
+    [
+        .. seen.Select((one, at) => ShotOf(began.AddSeconds(at), [], one.Named) with
+        {
+            Found = one.Animals,
+            FoundVehicles = one.Vehicles
+        })
+    ]);
+
+    /// <summary>A photo these people and vehicles were read on.</summary>
+    private static KeptPhoto ShotOf(DateTimeOffset at, KeptPerson[] people, string[] vehicles)
+    {
+        var others = vehicles.Select(name => new KeptOther("vehicle", name, "cannot_tell", "large", "left", null, ""));
+        var story = new KeptStory(people, [.. others], "", "", MayBeMore: false, WordsLeftOut: false);
+        var reading = new KeptReading(WatchPhotoStage.Story, at, people.Length, "said") { Story = story };
+        return new KeptPhoto("../../x.jpg", at, AskedFor: false, [reading]);
+    }
+
+    private void Plant(string time, Func<DateTimeOffset, KeptPhoto[]> take)
     {
         var began = DateTimeOffset.ParseExact($"2026-12-31 {time} +02:00", "yyyy-MM-dd HH-mm-ss zzz",
             CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
-        var reading = new KeptReading(WatchPhotoStage.Story, began, people.Length, "said")
-        {
-            Story = new KeptStory(people, [], "", "", MayBeMore: false, WordsLeftOut: false)
-        };
-        KeptPhoto[] photos =
-            [.. seconds.Select(at => new KeptPhoto("../../x.jpg", began.AddSeconds(at), false, [reading]))];
+        var photos = take(began);
         var folder = Plant("2026-12-31", time, "");
         new KeptEvent(began, NoticingSensors.Radar, "looker", "manager", photos).Write(folder, isFirst: false);
         for (var number = 1; number <= photos.Length; number++)

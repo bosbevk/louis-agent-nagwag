@@ -168,6 +168,14 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         lock (_gate) return LastSeenWords.Tell(_members, tellTime);
     }
 
+    /// <summary>Who the look of this time showed, and where; empty when it showed nobody.</summary>
+    /// <param name="at">When its photo was taken, in UTC.</param>
+    /// <param name="tellTime">Writes a time as the person reads times.</param>
+    public string TellShown(DateTimeOffset at, Func<DateTimeOffset, string> tellTime)
+    {
+        lock (_gate) return ShownWords.Tell(_members, at, tellTime);
+    }
+
     /// <summary>The scene of the visit as it is known now, for the agent that tells the person.</summary>
     /// <param name="untold">What the person wasn't told of, the oldest first.</param>
     /// <param name="now">The time, in UTC.</param>

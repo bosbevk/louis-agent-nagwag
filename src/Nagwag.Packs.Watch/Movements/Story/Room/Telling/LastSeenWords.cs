@@ -24,26 +24,40 @@ internal static class LastSeenWords
 
         var at = here.Max(one => one.LastSeenAt);
         List<string> who = [.. here.Where(one => one.LastSeenAt == at).Select(Describe)];
-        // Two who look the same would read as one.
-        var isPlain = who.Count <= MostNamed && who.Distinct().Count() == who.Count;
-        var several = new WordsHoles($"{who.Count}");
-        var seen = new WithHoles(
-            isPlain ? string.Join(" and ", who) : MessageText.Format(PlainMessage.People, several), tellTime(at));
+        var seen = new WithHoles(Join(who), tellTime(at));
         return MessageText.Format(PlainMessage.LastSaw, seen);
     }
 
-    /// <summary>"The woman in the blue dress", or "a woman" when their clothes aren't known.</summary>
-    private static string Describe(RoomMember one)
+    /// <summary>Everybody one by one, or only how many they are. Two who look the same would read as one.</summary>
+    public static string Join(IReadOnlyList<string> who)
     {
+        if (who.Count <= MostNamed && who.Distinct().Count() == who.Count) return string.Join(" and ", who);
+
+        var several = new WordsHoles($"{who.Count}");
+        return MessageText.Format(PlainMessage.People, several);
+    }
+
+    /// <summary>"The woman in the blue dress", or "a woman" when their clothes aren't known.</summary>
+    public static string Describe(RoomMember one)
+    {
+        if (TellClothes(one) is { Length: > 0 } dressed)
+        {
+            var whole = new WithHoles(one.Name.What, dressed);
+            return MessageText.Format(PlainMessage.TheDressed, whole);
+        }
+
         var what = new WordsHoles(one.Name.What);
-        if (one.Last.Looks?.TellClothing() is not { Length: > 0 } worn) return MessageText.Format(PlainMessage.A, what);
+        return MessageText.Format(PlainMessage.A, what);
+    }
+
+    /// <summary>"In the blue dress"; empty when that isn't known.</summary>
+    public static string TellClothes(RoomMember one)
+    {
+        var worn = one.Last.Looks?.TellClothing() ?? "";
+        // "In black" says so by itself already.
+        if (worn.Length == 0 || worn.StartsWith("in ", StringComparison.Ordinal)) return worn;
 
         var clothes = new WordsHoles(worn);
-        // "In black" says so by itself already.
-        var dressed = worn.StartsWith("in ", StringComparison.Ordinal)
-            ? worn
-            : MessageText.Format(PlainMessage.InThe, clothes);
-        var whole = new WithHoles(one.Name.What, dressed);
-        return MessageText.Format(PlainMessage.TheDressed, whole);
+        return MessageText.Format(PlainMessage.InThe, clothes);
     }
 }

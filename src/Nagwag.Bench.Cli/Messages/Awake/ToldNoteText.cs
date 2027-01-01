@@ -38,6 +38,12 @@ public enum ToldNoteText
     NewestLook,
 
     [Description(
+        "That photo is only seconds old, so it answers whether anybody is there now: \"Yes. {Seen}\" You needn't " +
+        "read a sensor or take a photo for that.")]
+    [Holes(typeof(SeenNowHoles))]
+    SeenNow,
+
+    [Description(
         "The program opened the photo of note {Number}, {At}, on their screen as they asked. By \"it\" or \"that " +
         "one\" they mean that photo.")]
     [Holes(typeof(OpenedHoles))]

@@ -162,4 +162,16 @@ public sealed class ClaimGuardClientTests
 
         Assert.That(await chat.AskAsync(), Is.EqualTo(read));
     }
+
+    /// <summary>"Look closer" has the photo read again first, where the AI calls nothing itself.</summary>
+    [Test]
+    public async Task LookCloser_ReadsThePhotoFirst()
+    {
+        using var chat = new GuardedChat("I don't see any hands in the photos I have. Want a new picture?",
+            "I looked closer. The right hand hangs empty.")
+        { Line = "look closer at their hands" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("I looked closer. The right hand hangs empty."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { "ask What do you see of their hands?" }));
+    }
 }

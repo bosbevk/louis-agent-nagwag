@@ -23,7 +23,10 @@ internal static class ToldNotesWords
     public static string PutBefore(NewNotes told, string line)
     {
         // The photo they have open stands last, right before their line, since that line may well be about it.
-        string?[] ours = [TellNotes(told), TellVisit(told.Story), TellNewestLook(told), TellOpened(told.Opened)];
+        string?[] ours =
+        [
+            TellNotes(told), TellVisit(told.Story), TellNewestLook(told), TellSeenNow(told), TellOpened(told.Opened)
+        ];
         string[] before = [.. ours.OfType<string>()];
         if (before.Length == 0) return line;
 
@@ -39,6 +42,11 @@ internal static class ToldNotesWords
     private static string? TellNewestLook(NewNotes told) => told.LookedAt.Length == 0
         ? null
         : MessageText.Format(ToldNoteText.NewestLook, new NewestLookHoles(told.LookedAt, told.Now));
+
+    /// <summary>Who that look showed, while it is so new that it is of now; none else.</summary>
+    private static string? TellSeenNow(NewNotes told) => told.SeenNow.Length == 0
+        ? null
+        : MessageText.Format(ToldNoteText.SeenNow, new SeenNowHoles(told.SeenNow));
 
     /// <summary>
     /// All that was told, the oldest first, under our own words about it, with how many older ones are left out; none

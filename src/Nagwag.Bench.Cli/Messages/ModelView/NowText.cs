@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
 using Nagwag.Bench.Cli.Messages.ModelView.Holes;
 
 namespace Nagwag.Bench.Cli.Messages.ModelView;
@@ -19,6 +20,17 @@ public enum NowText
 
     [Description("The heat sensor notices warmth.")]
     HeatNotices,
+
+    [Description("Yes. {Seen}")]
+    [Holes(typeof(SeenNowHoles))]
+    YesSeen,
+
+    [Description("What do you see of {What}?")]
+    [Holes(typeof(LookedAtHoles))]
+    WhatDoYouSee,
+
+    [Description("whoever or whatever stands out")]
+    WhatStandsOut,
 
     [Description("More photos fit that I didn't open: {Count}. Name a day or a time and I'll show others.")]
     [Holes(typeof(MoreFitHoles))]

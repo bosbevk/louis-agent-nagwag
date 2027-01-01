@@ -44,6 +44,44 @@ public sealed class AnswerTests
         Assert.That(chat.Raw, Does.Contain("\e[1;38;2;146;130;255mOrbi: \e[0m\e[38;2;255;255;255mA\e[0m"));
     }
 
+    /// <summary>The marks for bold go out, however the model cuts its words, and the list stays a list.</summary>
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(200)]
+    public void MarksForBold_AreLeftOut(int letters)
+    {
+        const string said = "Two came:\n- **Person in a blue shirt:** walked by.\n- ***Black dog***, 2 ** 3 * 4.\n";
+        using var chat = new WrittenChat(width: 60);
+        chat.Ask();
+        chat.Type("what happened today");
+        chat.Answer([.. said.Chunk(letters).Select(piece => new string(piece))]);
+
+        Assert.That(chat.Rows.TrimEnd(), Is.EqualTo(
+            """
+            You: what happened today
+            Orbi: Two came:
+                  - Person in a blue shirt: walked by.
+                  - Black dog, 2 ** 3 * 4.
+            """.ReplaceLineEndings("\n")));
+    }
+
+    /// <summary>A sentence with such marks still ends where it ends, so an event comes after it.</summary>
+    [Test]
+    public void AnEvent_ComesAfterABoldSentence()
+    {
+        using var chat = new WrittenChat();
+        chat.Ask();
+        chat.Type("who?");
+        chat.Answer("**A man came.** He ");
+        chat.Show("21:05:22  It is quiet again.");
+        chat.Clock.Advance(TimeSpan.FromSeconds(15));
+        chat.Answer("**left.**\n");
+
+        Assert.That(chat.Rows,
+            Does.Contain("Orbi: A man came.\n\n").And.Contain("Orbi: He left.").And.Not.Contain("*"));
+    }
+
     /// <summary>What a tool is called, was given and answered is for the log, also where the window cuts it.</summary>
     [Test]
     public void ALineAboutATool_IsLeftOut()

@@ -59,6 +59,9 @@ internal sealed class EventWords(KeptEvent kept, TimeZoneInfo zone)
             select new SeenPiece(TellTime(photo.TakenAt), words));
     }
 
+    /// <summary>Makes a piece of words that were read on this photo.</summary>
+    public Func<string, SeenPiece> PieceOf(KeptPhoto photo) => words => new SeenPiece(TellTime(photo.TakenAt), words);
+
     /// <summary>
     /// What was read on one photo, a piece for each person and thing, so words of two people are never taken for one's.
     /// </summary>

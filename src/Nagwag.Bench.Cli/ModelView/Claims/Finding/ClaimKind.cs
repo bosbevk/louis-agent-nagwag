@@ -10,5 +10,8 @@ internal enum ClaimKind
     Health,
 
     /// <summary>What was or wasn't there earlier, which the kept events tell.</summary>
-    Record
+    Record,
+
+    /// <summary>What a photo shows from close by, which only the model that looks at it tells.</summary>
+    Photo
 }
