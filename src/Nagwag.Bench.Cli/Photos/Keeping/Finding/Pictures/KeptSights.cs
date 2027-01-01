@@ -64,6 +64,10 @@ internal static class KeptSights
         if (TryRead<AnimalKind>(find.Kind) is { } animal)
             return new SpottedBox(SpottedKind.Animal, area, find.Sure) { Animal = animal };
 
+        // The index has a vehicle by its name, and only as a vehicle where nothing gave one.
+        if (TryRead<ThingKind>(find.Kind) is { } vehicle)
+            return new SpottedBox(SpottedKind.Vehicle, area, find.Sure) { Name = vehicle.Wire() };
+
         return TryRead<SpottedKind>(find.Kind) is { } kind ? new SpottedBox(kind, area, find.Sure) : null;
     }
 

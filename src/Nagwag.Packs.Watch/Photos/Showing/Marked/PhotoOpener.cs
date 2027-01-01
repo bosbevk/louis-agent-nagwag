@@ -98,7 +98,8 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         foreach (var (photo, title) in photos)
         {
             var plain = new PagePhoto(photo.Photo, title);
-            page.Add(await TryDrawAsync(photo, stop) is { } marked ? plain with { Marked = marked } : plain);
+            page.Add(await TryDrawAsync(photo with { IsOnPage = true }, stop) is { } marked
+                ? plain with { Marked = marked } : plain);
         }
 
         if (!await screen.TryShowSeveralAsync(page, stop)) return false;

@@ -66,8 +66,9 @@ everybody, from head to feet. A box may also have fewer words, for where the who
 fewer words first, and only then the whole line where there is still room, so one person's long line never takes another's
 short one. Where there is no place for either the label stands alone.
 
-Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
-typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
+Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. A photo shown small
+among others can have both larger, by `times`. On a computer with no typeface the plate is still drawn, sized by the
+number of letters, and nothing can be read on it.
 
 ### 5. Put photos side by side
 

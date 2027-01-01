@@ -22,6 +22,9 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     /// <summary>What it is found by for as long as it is kept, so nothing else holds on to its picture.</summary>
     public Guid Id { get; } = Guid.NewGuid();
 
+    /// <summary>Whether it stands on a page with others, where it is shown small.</summary>
+    public bool IsOnPage { get; init; }
+
     /// <summary>Whether a reader saw anybody in it.</summary>
     public bool ShowsSomebody => FewestPeople > 0 || Marks is { People: > 0 };
 

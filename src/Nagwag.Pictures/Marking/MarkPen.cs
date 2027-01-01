@@ -24,14 +24,14 @@ internal sealed class MarkPen : IDisposable
     private readonly SKPaint _ink = new() { Color = SKColors.White, IsAntialias = true };
     private readonly SKFont _font;
 
-    /// <summary>A pen for this canvas, on a picture of this width.</summary>
-    public MarkPen(SKCanvas canvas, int width)
+    /// <summary>A pen for this canvas, on a picture of this width, drawing this many times as large as usual.</summary>
+    public MarkPen(SKCanvas canvas, int width, float times = 1)
     {
         _canvas = canvas;
         var scale = width / SizedFor;
-        _line = Math.Max(1, 3 * scale);
-        _edge = Math.Max(1, 2 * scale);
-        _letters = Math.Max(12, 32 * scale);
+        _line = times * Math.Max(1, 3 * scale);
+        _edge = times * Math.Max(1, 2 * scale);
+        _letters = times * Math.Max(12, 32 * scale);
         _broken = SKPathEffect.CreateDash([8 * _line, 5 * _line], 0);
         _under = Stroke(SKColors.White, _line + 2 * _edge);
         _over = Stroke(Purple, _line);

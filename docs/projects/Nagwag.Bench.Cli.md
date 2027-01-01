@@ -785,14 +785,16 @@ stays. With your consent off or in quiet the watch looks at nothing, so then onl
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
 for the documents isn't used, since that may lead to OneDrive.
 
-`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken and
-`what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once there
-is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are apart
-from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to check
-afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
-and then renamed, the index only once it is on the disk itself. Each event's folder is made closed to other people by the
-storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
-the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
+`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken
+and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
+there is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are
+apart from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to
+check afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. A photo you asked
+for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you. Photo and index are each
+written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
+folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
+photo and no empty folders. A second event in the same second gets `-2` after its name, and so does the rest of a visit
+past 500 photos.
 
 Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
 worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
@@ -837,11 +839,11 @@ of each half minute of an event, then the last of each, then those between, the 
 leaves out is counted and the program tells you how many, and so are the photos never read in full and those that were
 lost, since neither can be found by words. One photo opens as any other does. Several open together on one page in your
 browser, oldest first, each under its own day and time. Either way `KeptSights` takes RF-DETR's boxes of that photo out
-of `what-it-saw.json`, and they are drawn on a copy, so the kept file never changes. A photo RF-DETR never looked at,
-such as one of an older event, opens plain. `PhotoPage` writes that page with the pictures inside it. Its own rules let
-it load nothing, and it stands in the private folder of section 11 and goes with the chat. The agent hears the list in
-words, never a picture. It is a match by what was read of the clothes and the rest, so photos of different events may
-show different people.
+of `what-it-saw.json`, and they are drawn on a copy, so the kept file never changes. On a page lines and letters are
+twice as large, since the photos stand small there. A photo RF-DETR never looked at, such as one of an older event,
+opens plain. `PhotoPage` writes that page with the pictures inside it. Its own rules let it load nothing, and it stands
+in the private folder of section 11 and goes with the chat. The agent hears the list in words, never a picture. It is a
+match by what was read of the clothes and the rest, so photos of different events may show different people.
 
 The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever

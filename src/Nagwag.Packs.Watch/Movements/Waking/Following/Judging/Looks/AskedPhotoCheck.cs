@@ -3,6 +3,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.Finding;
 using Nagwag.Packs.Watch.Messages.Finding.Holes;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Photos;
@@ -33,6 +34,9 @@ internal sealed class AskedPhotoCheck(FittedSpotter finder, PictureReader reader
     /// <summary>The longest the finder is waited for. Somebody who asked waits for the model far longer.</summary>
     private static readonly TimeSpan LongestFind = TimeSpan.FromSeconds(3);
 
+    /// <summary>Hears what the finder found on the photo, also when its description fails.</summary>
+    public Action<WatchPhotoRead>? NoteFound { get; init; }
+
     private readonly LeastThinking _thinking = reader.Thinking ?? new LeastThinking(ReasoningEffort.None);
 
     /// <inheritdoc />
@@ -55,6 +59,8 @@ internal sealed class AskedPhotoCheck(FittedSpotter finder, PictureReader reader
         {
             // It never throws but for the caller's own stop, and isn't left running alone.
             await ((Task)counting).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (judge.ListFound(photo) is { } found)
+                NoteFound?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.Look, null, null) { Found = found });
         }
 
         var count = await counting;
@@ -63,8 +69,8 @@ internal sealed class AskedPhotoCheck(FittedSpotter finder, PictureReader reader
         var cut = JudgedLook.Cut(look, judged);
         if (!reader.GivesPlaces)
         {
-            var found = JudgedMarks.Of(judged.Look, finds.Newest ?? judge.FindDone(photo));
-            cut = cut with { Marks = found.MarkLook(cut, look.Persons.Count) };
+            var marks = JudgedMarks.Of(judged.Look, finds.Newest ?? judge.FindDone(photo));
+            cut = cut with { Marks = marks.MarkLook(cut, look.Persons.Count) };
         }
 
         return new CheckedLook(cut, Tell(finds.Newest, count, judged, look));

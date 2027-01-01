@@ -12,12 +12,15 @@ namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 /// </summary>
 internal static class PhotoMarker
 {
+    /// <summary>How much larger lines and letters are on a photo that a page shows small among others.</summary>
+    private const float TimesOnPage = 2;
+
     /// <summary>The copy with its marks. A photo that can't be drawn on is refused.</summary>
     public static byte[] Draw(OfferedPhoto offered)
     {
         var note = MessageText.Format(MarkMessage.Note);
         return PictureMarker.Mark(offered.Photo.Jpeg.ToArray(), offered.Photo.ToPictureToRead().StripRows,
-            FindBoxes(offered), note);
+            FindBoxes(offered), note, offered.IsOnPage ? TimesOnPage : 1);
     }
 
     /// <summary>Each mark as a box in the photo's own pixels, above any strip, with its words.</summary>

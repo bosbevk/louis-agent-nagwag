@@ -321,6 +321,7 @@ public sealed class WatchPack : IAgentPack
     /// <summary>What holds the people in a tool's photo against the finder; none without a finder or reader.</summary>
     private AskedPhotoCheck? CheckWith(PictureReader? reader) => reader is not null && Spotter is { } finder
         ? new AskedPhotoCheck(finder, reader, () => _photographer.Log, TimeProvider.System)
+        { NoteFound = read => _passed.NoteRead(read) }
         : null;
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
