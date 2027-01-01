@@ -1282,7 +1282,8 @@ The sensor's line waits up to ten seconds for its photo, so it is said once and 
 look that failed and a lost photo all come at once and bring the sensor's line with them. After ten seconds it comes
 alone, with the time the sensor noticed, and the helpers hang under it when they have looked. It is shown when the chat
 ends too, so what a sensor noticed isn't lost because a model hangs. When something else was said in between, the photo's own time
-stands above its next line, unless a later time is on the screen already. `PhotoBlocks` puts a photo's lines together, and
+stands before its next line, also when a later time is on the screen already. So a line about an older photo never reads
+as if it were about the newer movement above it. `PhotoBlocks` puts a photo's lines together, and
 `BlockPlace` finds their place on the screen.
 
 Once somebody is there the program goes on looking, and no sensor began those photos. Their sentence stands right behind

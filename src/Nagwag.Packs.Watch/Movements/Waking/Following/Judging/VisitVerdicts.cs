@@ -18,6 +18,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 /// <param name="clock">The steady time.</param>
 internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
 {
+    /// <summary>How many photos of nobody are remembered until the next look, the newest.</summary>
+    private const int MostNobody = 20;
+
     /// <summary>Held for each verdict, since a burst's answers come beside the looks'.</summary>
     private readonly Lock _gate = new();
 
@@ -26,6 +29,12 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
 
     /// <summary>When the newest photo with a verdict was asked for and taken; neither before the first.</summary>
     private (long? AskedAt, DateTimeOffset? TakenAt) _newest;
+
+    /// <summary>When the photos were taken that showed nobody, as far as no look came after them.</summary>
+    private readonly SortedSet<DateTimeOffset> _nobodyAt = [];
+
+    /// <summary>The time of the newest look's photo; none before the first.</summary>
+    private DateTimeOffset? _lookedAt;
 
     /// <summary>Those who may be there.</summary>
     public MaybePeople Maybes { get; } = new(limits, clock);
@@ -55,6 +64,7 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
         lock (_gate)
         {
             var judged = Weigh(finds, model);
+            if (judged.Look.Verdict is PersonVerdict.Nobody && finds.Photo.TakenAt is { } at) NoteNobody(at);
             if (IsOlder(finds.Photo)) return judged;
 
             _confirmed = CountConfirmed(judged, finds.Finder);
@@ -62,6 +72,22 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
             if (judged.Look.Verdict is not null) _newest = (finds.Photo.AskedAt, finds.Photo.TakenAt);
             TakeMaybes(judged.Look);
             return judged;
+        }
+    }
+
+    /// <summary>
+    /// Whether any photo showed nobody between the look before and this one, a packet's too. This look is the one
+    /// before from then on.
+    /// </summary>
+    /// <param name="at">When this look's photo was taken.</param>
+    public bool TakeNobodyBefore(DateTimeOffset at)
+    {
+        lock (_gate)
+        {
+            var hadNobody = _nobodyAt.Any(one => one > _lookedAt && one < at);
+            _nobodyAt.RemoveWhere(one => one <= at);
+            _lookedAt = at;
+            return hadNobody;
         }
     }
 
@@ -81,6 +107,12 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
         {
             if (!IsOlder(finds.Photo) && !IsACrowd(look)) Maybes.NoteMore(look, counted);
         }
+    }
+
+    private void NoteNobody(DateTimeOffset at)
+    {
+        _nobodyAt.Add(at);
+        if (_nobodyAt.Count > MostNobody) _nobodyAt.Remove(_nobodyAt.Min);
     }
 
     /// <summary>In a crowd nobody is told of who may be there as well, so nobody is followed.</summary>

@@ -30,7 +30,7 @@ public interface IAwakeHost
     void Tell(AwakeNews news, NewsOrigin origin);
 
     /// <summary>
-    /// Keeps words that came too late to be shown, about a moment after which everybody left, with the event of their
+    /// Keeps words that came too late to be shown, since the person knows of something newer, with the event of their
     /// photo.
     /// </summary>
     void KeepAside(AwakeNews news, EyePhoto photo)

@@ -968,9 +968,10 @@ other. A photo that can't be read costs ten seconds and never the rest of the tu
 photo share the turns of `ReadingTurns`, as many as `PacketsAtOnce`, and the new photo goes first. Photos that made way
 for a newer one count as not looked at. What has to be told of them the program tells at once, and the AI hears of the rest in a next turn that comes
 right away. Its questions stay about its own photo. When its words come after something newer was seen, their line has
-their photo's time and begins with "A moment earlier:". Paid side reads count once, in the
-enclosing turn. With a `WordsWithin` they begin only after
-that wait. One that is still being read when the AI is done is waited for and told, so nobody in it is lost.
+their photo's time and begins with "A moment earlier:". Once you were told of that newer photo, or something moved anew,
+most such words are kept with the event and not shown. Paid side reads count once, in the enclosing turn.
+With a `WordsWithin` they begin only after that wait. One that is still being read when the AI is done is waited for and
+told, so nobody in it is lost.
 
 `VisitPhotos` keeps the photos of the visit, read or not, in memory alone, and a new visit begins with none. It has the
 same bounds as the photos you were offered, so together they may take twice `PhotoBytes`. When there are too many, the
@@ -1124,6 +1125,9 @@ purple, so between those the garment has to be another one too, and a hoodie may
 stays a doubt, and what a photo doesn't show proves nothing. Of somebody who was in the photo just before you read at
 once instead that they wear something else now, and that it may be somebody else.
 
+A packet's photo counts here too. When one between two looks shows nobody, `VisitVerdicts` remembers that until the next
+look, and whoever then wears plainly another top is somebody new. Whoever wears the same again is no doubt for that.
+
 When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
 wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
 
@@ -1221,9 +1225,11 @@ on the right". `KnownSex` writes "her" for "them" in a sentence about one woman,
 somebody or something else. `LongestLine` drops whole sentences from the end while a line has over 50 words, the most the
 AI's instructions allow. It never drops the first one or a warning.
 
-When a newer photo showed that everybody left while the AI still answered, its words are about somebody who is gone. They
-are kept with the event, and you don't read them in the chat. Only what you are warned of at once is told all the same,
-with "A moment earlier:" before it.
+Sometimes you read of a newer photo while the AI still answers, or a sensor notices a new movement. Then its words are
+about before, and under the newer heading you would take them for what happens now. They are kept with the event, and
+you don't read them in the chat. Two things are told all the same: what you are warned of at once, and the first word
+about somebody you never heard of. Such a line has the time of its own photo and begins with "A moment earlier:".
+`HeardNotices` knows the newest movement, and `LooksBeside` whether you were told of a newer photo.
 
 A sure number you never read, say because it was given while you had asked for quiet, is told plainly the first time you
 do. An unsure one only looks like somebody of before to you either way.

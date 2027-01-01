@@ -31,8 +31,7 @@ internal sealed class LossWords(TimeProvider clock)
         var told = new ToldHoles(_times.Time(now, now), sentence);
         return new ChatText(MessageText.Format(AwakeUserText.Told, told))
         {
-            Voice = ChatVoice.Wrong,
-            At = now
+            Voice = ChatVoice.Wrong
         };
     }
 

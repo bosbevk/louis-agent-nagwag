@@ -83,7 +83,6 @@ internal sealed class AwakeHost(AwakeAgent agent, SayLine say, Action<string> sa
         var text = new ChatText(line)
         {
             Voice = BlockWords.VoiceOf(news),
-            At = news.Why is null ? news.At : clock.GetUtcNow(),
             Leaves = isSomebody ? WhoIsThere.Somebody : WhoIsThere.Unsaid
         };
         say(text, offer, news);

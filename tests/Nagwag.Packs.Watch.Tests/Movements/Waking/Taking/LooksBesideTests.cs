@@ -45,11 +45,11 @@ public sealed class LooksBesideTests
     }
 
     /// <summary>
-    /// Somebody who comes while the AI still answers is told of at once, and the AI's words about the photo before come
-    /// after that as what they are: older.
+    /// Somebody who comes while the AI still answers is told of at once. The AI's words about the photo before are old
+    /// by then, so they are kept with the event alone.
     /// </summary>
     [Test]
-    public async Task WhoComesWhileTheAiAnswers_IsToldOfAtOnce_AndItsWordsAreOlder()
+    public async Task WhoComesWhileTheAiAnswers_IsToldOfAtOnce_AndItsWordsAreKeptAside()
     {
         await using var visit = Follow(Pace);
         var said = new TaskCompletionSource();
@@ -66,7 +66,7 @@ public sealed class LooksBesideTests
         await visit.Rig.UntilToldAsync(2);
         var beforeItsWords = visit.Steps;
         said.SetResult();
-        await visit.Rig.UntilToldAsync(3);
+        await visit.UntilEndedAsync("nothing new", 1);
 
         Assert.Multiple(() =>
         {
@@ -75,8 +75,41 @@ public sealed class LooksBesideTests
                 "Somebody in a black hoodie is sitting on the left.",
                 "Somebody else, in a black dress, is sitting and reading, on the right."
             ]));
-            Assert.That((visit.Rig.Told[2].Said, visit.Rig.Told[2].IsOlder),
-                Is.EqualTo(("Man 1 hums a song.", true)));
+            Assert.That(visit.Rig.Told, Has.Count.EqualTo(2));
+            Assert.That(visit.Rig.KeptAside.Select(news => news.Said), Is.EqualTo((string[])["Man 1 hums a song."]));
+        });
+    }
+
+    /// <summary>
+    /// When something moves anew while the AI answers, its words are about before that. Only a warning is told all the
+    /// same, and the first word about somebody nobody told of yet.
+    /// </summary>
+    [TestCase("Man 1 hums a song.", 0, true)]
+    [TestCase("Man 1 holds a crowbar.", 0, false)]
+    [TestCase("Man 1 hums a song.", 20, false)]
+    public async Task WordsFromBeforeANewMovement_AreKeptAside(string words, int wordsWithin, bool isKeptAside)
+    {
+        await using var visit = new FollowRig(wordsWithin);
+        var said = new TaskCompletionSource();
+        visit.Show(FollowRig.AMan());
+        visit.Rig.Model = async (_, stop) =>
+        {
+            await said.Task.WaitAsync(stop);
+            if (words.Contains("crowbar")) visit.Rig.Turn.NoteAnswer("It looks like a crowbar.", stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, words, stop);
+        };
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Rig.Calls.Count == 1, "The AI's turn");
+        visit.Rig.MoveAfterSeconds(3);
+        said.SetResult();
+        await visit.Rig.UntilAsync(
+            () => visit.Rig.KeptAside.Concat(visit.Rig.Told).Any(news => news.Said == words), "What became of it");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(visit.Rig.KeptAside.Select(news => news.Said),
+                Is.EqualTo(isKeptAside ? (string[])[words] : []));
+            Assert.That(visit.Rig.Told.Any(news => news.Said == words && news.IsOlder), Is.EqualTo(!isKeptAside));
         });
     }
 
@@ -114,9 +147,9 @@ public sealed class LooksBesideTests
         });
     }
 
-    /// <summary>Once somebody is there again before the AI ends, its words are shown, as older ones.</summary>
+    /// <summary>Somebody who is there again before the AI ends makes its older words no news either.</summary>
     [Test]
-    public async Task WordsBeforeSomebodyCameBack_AreShown()
+    public async Task WordsBeforeSomebodyCameBack_AreKeptAside()
     {
         await using var visit = Follow(Pace);
         var said = new TaskCompletionSource();
@@ -136,13 +169,9 @@ public sealed class LooksBesideTests
         await PassAsync(visit, photos);
         await visit.Rig.UntilToldAsync(3);
         said.SetResult();
-        await visit.Rig.UntilAsync(() => visit.Rig.Told.Any(news => news.Said is not null), "Its words");
+        await visit.Rig.UntilAsync(() => !visit.Rig.KeptAside.IsEmpty, "Its words");
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(visit.Rig.KeptAside, Is.Empty);
-            Assert.That(visit.Rig.Told.Single(news => news.Said is not null).IsOlder, Is.True);
-        });
+        Assert.That(visit.Rig.Told.Select(news => news.Said), Is.All.Null);
     }
 
     /// <summary>

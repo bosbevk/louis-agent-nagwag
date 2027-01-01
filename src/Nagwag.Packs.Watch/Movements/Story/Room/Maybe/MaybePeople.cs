@@ -28,6 +28,9 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
     /// <summary>What waits to be read of those who are gone, each sentence once.</summary>
     private readonly HashSet<string> _gone = [];
 
+    /// <summary>When the newest photo was taken that showed one of them gone; none when that isn't known.</summary>
+    private DateTimeOffset? _goneAt;
+
     /// <summary>The line about one who turned out to be a person; none when there is none.</summary>
     private MaybeLine? _sure;
 
@@ -159,7 +162,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
 
             _gone.Clear();
             owed.ForEach(one => one.NoteTold());
-            return new MaybeLine(string.Join(' ', said), photo);
+            return new MaybeLine(string.Join(' ', said), photo) { GoneAt = _goneAt };
         }
     }
 
@@ -254,6 +257,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
         // Those it was counted with are told of as gone too, and that says it of all of them.
         if (one is { WasTold: true, IsOneMoreOfSome: true } && look.SeesNobody) return;
 
+        _goneAt = look.Photo.TakenAt;
         _gone.Add(one.WasTold
             ? MessageText.Format(RoomMessage.MaybeGone)
             : one.Tell(RoomMessage.MaybeWasThere, RoomMessage.MaybeElseWasThere));

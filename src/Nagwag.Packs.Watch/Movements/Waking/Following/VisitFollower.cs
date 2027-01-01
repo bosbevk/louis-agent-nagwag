@@ -23,9 +23,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <param name="limits">How long the program waits for the AI's words.</param>
 /// <param name="clock">The time.</param>
 /// <param name="quiet">Whether the person asked for quiet.</param>
+/// <param name="notices">What was noticed, which says whether something moved anew.</param>
 /// <param name="ending">The end of the chat.</param>
 internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitBook visit, WakeLimits limits,
-    TimeProvider clock, Quietness quiet, CancellationToken ending)
+    TimeProvider clock, Quietness quiet, HeardNotices notices, CancellationToken ending)
 {
     /// <summary>What looks on while the AI answers.</summary>
     private LooksBeside Beside =>
@@ -165,10 +166,13 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {
+        // Not every Eye says when it took a photo, and then what moved before the turn says enough.
+        var lookedAt = moved.Select(one => one.At).Append(end.Seen?.TakenAt ?? default).Max();
+        var hasMoved = notices.HasMovedSince(lookedAt);
         var older = end with
         {
-            IsOlder = Beside.HasNews,
-            IsPast = Beside.SawThemGone
+            IsOlder = hasMoved || Beside.HasNews,
+            IsPast = hasMoved || Beside.HasTold
         };
         if (_steps is { } steps) steps.TellEnd(movementAt, older, moved, refused);
         else teller.TellEnd(movementAt, end, moved, refused);

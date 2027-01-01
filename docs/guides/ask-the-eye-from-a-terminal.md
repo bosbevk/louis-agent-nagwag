@@ -330,7 +330,8 @@ three photos in a row that it took by itself show nobody and nothing new, it wai
 `Awake:LongestPause`, which is ten seconds as it comes. Whatever moves is looked at at once all the same. When
 nothing is new, it says no more than a short line now and then that it's still looking. How often the Eye takes a photo
 meanwhile is [a setting](the-settings.md), `Awake:PhotoEvery`. When you read "A moment earlier:", the watchman speaks
-of an older photo than the one you were just told of. When its photo shows nobody and it has nothing else to tell you,
+of an older photo than the newest one, and the line has that photo's time. Once you know of something newer it does so
+only for a warning, or for somebody you never heard of. When its photo shows nobody and it has nothing else to tell you,
 you get the sensors' own line with its time, so you can see that they've gone. The next movement after that is looked at
 right away.
 

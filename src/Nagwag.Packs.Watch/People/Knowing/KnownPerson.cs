@@ -28,6 +28,9 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <summary>Whether the last clear picture didn't show them, though nobody says yet that they have gone.</summary>
     private bool _isMissed;
 
+    /// <summary>Whether a photo since they were last seen showed nobody at all.</summary>
+    private bool _wasNobodyThere;
+
     /// <summary>Their number, their word, and the looks they are known by.</summary>
     public ListedPerson First { get; private set; } = first;
 
@@ -52,7 +55,7 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <param name="isDoubted">Whether it only may be them.</param>
     public void See(DescribedPerson person, ViewArea? area, bool isDoubted = false)
     {
-        (_isDoubtOpen, _isMissed) = (isDoubted, false);
+        (_isDoubtOpen, _isMissed, _wasNobodyThere) = (isDoubted, false, false);
         // Nothing was known of them until now, so nobody could be held against them.
         if (First.Looks.CountTelling() == 0) First = First with { Looks = person.Looks };
         Whereabouts = Whereabouts.Here;
@@ -108,11 +111,12 @@ internal sealed class KnownPerson(ListedPerson first)
                                                 !LeftInAnotherTop(person);
 
     /// <summary>
-    /// Whether they weren't in the last clear picture, or aren't here any more, and this one wears plainly something
-    /// else.
+    /// Whether a picture since they were last seen was without them, or they aren't here any more, and this one wears
+    /// plainly something else.
     /// </summary>
     public bool LeftInAnotherTop(DescribedPerson person) =>
-        (_isMissed || Whereabouts is not Whereabouts.Here) && person.Looks.WearsAnotherTop(First.Looks);
+        (_isMissed || _wasNobodyThere || Whereabouts is not Whereabouts.Here) &&
+        person.Looks.WearsAnotherTop(First.Looks);
 
     /// <summary>
     /// Whether they were in the last clear picture too, with no doubt the person has yet to read, and this one may
@@ -131,6 +135,11 @@ internal sealed class KnownPerson(ListedPerson first)
 
     /// <summary>A clear picture showed everybody, and not them.</summary>
     public void Miss() => _isMissed = true;
+
+    /// <summary>
+    /// A photo that no look goes by showed nobody. That alone raises no doubt of whoever wears the same again.
+    /// </summary>
+    public void NoteNobody() => _wasNobodyThere = true;
 
     /// <summary>
     /// Whether it is no news that this may be them: when it can be nobody else and they surely look so, or still wear

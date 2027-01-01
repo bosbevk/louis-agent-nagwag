@@ -1,6 +1,5 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Looking;
-using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Waking.Following.News;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
@@ -53,8 +52,8 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <summary>Whether a look beside this turn showed anything new, so the AI's words are about before.</summary>
     public bool HasNews { get; private set; }
 
-    /// <summary>Whether the newest look beside this turn has nobody left, after one that showed somebody go.</summary>
-    public bool SawThemGone { get; private set; }
+    /// <summary>Whether the person was told of a look beside this turn, so they know more by now than the AI.</summary>
+    public bool HasTold { get; private set; }
 
     /// <summary>Whether the AI has yet to hear of something that a look beside its last turn showed.</summary>
     public bool OwesWords => _owesWords;
@@ -62,7 +61,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <summary>A turn begins, and photos follow its own for as long as a sensor notices something.</summary>
     public void Begin(StoryLook story, bool isNewVisit)
     {
-        (_reading, _newest, HasNews, SawThemGone) = (null, null, false, false);
+        (_reading, _newest, HasNews, HasTold) = (null, null, false, false);
         if (isNewVisit) (_owesWords, _last) = (false, null);
         if (story.Judge is { } judge) judge.Looked = news.Ring;
         _quietChanges = quiet.Changes;
@@ -230,10 +229,9 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
             parts.Log.WriteLook(turn.MovementAt, look);
             parts.Log.WritePhoto(turn.MovementAt, look.Seen);
             if (look.HasNews) (HasNews, _owesWords) = (true, true);
-            SawThemGone = look.InRoom is { People.Count: 0, MissesSomebody: false } && (SawThemGone ||
-                look.InRoom.Untold.Any(step => step is { Kind: StepKind.AllGone } or
-                { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight }));
-            turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
+            var steps = turn.TellerOf(look);
+            steps.TellDue(turn.MovementAt, turn.Moved);
+            HasTold |= steps.HasTold;
             teller.Maybe.TellDue();
             NoteSeen(look);
             return TimeSpan.Zero;
