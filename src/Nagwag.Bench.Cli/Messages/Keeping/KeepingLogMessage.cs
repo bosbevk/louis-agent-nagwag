@@ -11,6 +11,10 @@ public enum KeepingLogMessage
     [Holes(typeof(KeepingFaultHoles))]
     NotWritten,
 
+    [Description("A strip couldn't be written beside the kept photos ({Fault}). The photos themselves are kept.")]
+    [Holes(typeof(KeepingFaultHoles))]
+    NotBeside,
+
     [Description("The oldest kept photos couldn't be cleared away ({Fault}). It is tried again in an hour.")]
     [Holes(typeof(KeepingFaultHoles))]
     NotCleared,

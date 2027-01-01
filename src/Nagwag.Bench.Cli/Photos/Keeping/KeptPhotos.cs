@@ -4,6 +4,7 @@ using LouisAgent.Core.Logging;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Keeping;
 using Nagwag.Bench.Cli.Messages.Keeping.Holes;
+using Nagwag.Bench.Cli.Photos.Keeping.Beside;
 using Nagwag.Bench.Cli.Photos.Keeping.Failures;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
@@ -11,6 +12,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Keeping.Late;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
+using Nagwag.Bench.Cli.Photos.Keeping.Writing;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
@@ -47,17 +49,17 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 
     private readonly KeptPhotosOptions _options;
     private readonly string _root;
-    private readonly (string Looking, string Manager) _models;
     private readonly TimeProvider _clock;
     private readonly EventShelf _shelf;
+    private readonly EventCopies _copies;
     private readonly ITimer _cleaning;
     private readonly Task _working;
 
     private readonly Channel<Action> _waiting =
         Channel.CreateBounded<Action>(new BoundedChannelOptions(MostWaiting) { SingleReader = true });
 
-    /// <summary>The event that is being written, and its folder. Only the worker touches either.</summary>
-    private (DateTimeOffset At, EventFolder Folder)? _open;
+    /// <summary>The event that is being written. Only the worker touches it.</summary>
+    private readonly OpenEvent _open;
 
     private readonly FaultLines _faults;
     private readonly JudgedEvents _judged;
@@ -76,11 +78,13 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public KeptPhotos(KeptPhotosOptions options, string personsFolder, (string Looking, string Manager) models,
         TimeProvider clock)
     {
-        (_options, _models, _clock) = (options, models, clock);
+        (_options, _clock) = (options, clock);
         _root = options.FindFolder(personsFolder);
         _shelf = new EventShelf(_root, TimeSpan.FromDays(options.Days), options.Gigabytes * Gigabyte, clock);
         (_faults, _judged) = (new FaultLines(_root, () => FindLog()),
             new JudgedEvents(options.OnlyPeopleCarsAnimals, clock, () => FindLog()));
+        _open = new OpenEvent(_root, _shelf, models, clock);
+        _copies = new EventCopies(_shelf, failure => _faults.Log(KeepingLogMessage.NotBeside, failure));
         _working = Task.Run(WorkAsync);
         _cleaning = clock.CreateTimer(_ => _waiting.Writer.TryWrite(Clean), null, TimeSpan.Zero, CleanEvery);
         _judging = clock.CreateTimer(_ => _waiting.Writer.TryWrite(() => JudgeOver(isTheEnd: false)), null,
@@ -108,7 +112,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public string? FindFile(EyePhoto photo) => _files.Find(photo);
+    public string? FindFile(EyePhoto photo) => _files.Find(photo)?.FullName;
 
     /// <inheritdoc />
     public void NoteFound(EyePhoto photo, FoundInPhoto found)
@@ -126,20 +130,30 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses) => Queue(() =>
     {
         // An event with no photo on the disk has no folder either, and then only the log and the chat tell.
-        if (_open is { } open && open.At == during.At) open.Folder.NoteLost(losses);
+        if (_open.At == during.At) _open.Folder?.NoteLost(losses);
     });
 
     /// <inheritdoc />
     public void NoteRead(WatchPhotoRead read)
     {
         // The photo itself isn't held on to while this waits.
-        var capture = read.Photo.CaptureSequence;
+        var (still, strip, found) = (read.Photo with { Jpeg = default }, read.Action?.Collage, read.Found);
         var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
         // Each photo of a set hears of it in its own event.
         if (LookerSays.Of(read) is { } says)
             foreach (var photo in (read.Action?.Prior ?? []).Select(frame => frame.Photo).Append(read.Photo))
                 _files.Add(photo, new LateNote(Found: null, says));
-        Queue(() => _open?.Folder.Note(capture, reading, read.Found));
+        Queue(() =>
+        {
+            // By now the photo is on the disk, or it never will be and has no strip either.
+            if (strip is { } sent && _files.Find(still) is { } file)
+            {
+                _copies.KeepStrip(file, sent);
+                reading = reading! with { StripFile = EventPaths.NameOfStrip(file.Number) };
+            }
+
+            _open.Folder?.Note(still.CaptureSequence, reading, found);
+        });
     }
 
     /// <inheritdoc />
@@ -150,12 +164,12 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         Queue(() =>
         {
             // Without a photo only its time says which event it is about.
-            if (_open is { } open && (capture is not null || line.At >= open.At)) open.Folder.NoteTold(told, capture);
+            if (capture is not null || line.At >= _open.At) _open.Folder?.NoteTold(told, capture);
         });
     }
 
     /// <inheritdoc />
-    public void KeepScene(PhotoScene scene) => Queue(() => _open?.Folder.KeepScene(scene));
+    public void KeepScene(PhotoScene scene) => Queue(() => _open.Folder?.KeepScene(scene));
 
     /// <inheritdoc />
     public IKeptEvents Events => new KeptEvents(_root, _clock);
@@ -163,7 +177,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <inheritdoc />
     public IKeptPictures Pictures => new KeptPictures(_root, _clock)
     {
-        KeepNote = (place, number, note) => Queue(() => Change(place.Path, kept => kept.With([(number, note)])))
+        KeepNote = (place, number, note) => Queue(() => _open.NoteLater(place.Path, [(number, note)]))
     };
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
@@ -171,17 +185,6 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         var kept = new KeptInHoles(_root, _options.Days == 1 ? "1 day" : $"{_options.Days} days", _options.Gigabytes);
         return MessageText.Format(KeepingUserText.KeptIn, kept);
-    }
-
-    /// <summary>
-    /// Changes the index of an earlier event, or of the one that goes on, whose folder writes its own. One that was
-    /// cleared away gets nothing.
-    /// </summary>
-    private void Change(string folder, Func<KeptEvent, KeptEvent?> change)
-    {
-        if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(folder))
-            open.Folder.Change(change);
-        else EventFolder.ChangeEarlier(folder, change);
     }
 
     /// <summary>Writes what still waits, for a few seconds at most.</summary>
@@ -193,6 +196,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         await _judging.DisposeAsync();
         _waiting.Writer.TryComplete();
         await Task.WhenAny(_working, Task.Delay(LongestEnd));
+        await _copies.DisposeAsync();
     }
 
     /// <summary>Leaves this for the worker. False when too much waits already.</summary>
@@ -213,7 +217,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
             foreach (var notes in _files.TakeReady())
             {
                 _judged.NoteChange(notes.Key);
-                if (!Try(() => Change(notes.Key, kept => kept.With(notes)))) _files.PutBack(notes);
+                if (!Try(() => _open.NoteLater(notes.Key, notes))) _files.PutBack(notes);
             }
         }
 
@@ -242,7 +246,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         try
         {
-            Write(during, photo);
+            var file = _open.Write(during, photo);
+            _files.NoteWritten(photo, file);
+            _judged.NoteChange(file.Folder);
             kept.SetResult(null);
         }
         catch (Exception failure)
@@ -253,30 +259,12 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
     }
 
-    private void Write(PhotoEvent during, EyePhoto photo)
-    {
-        if (_open is not { } open || open.At != during.At || open.Folder.IsOver) _open = null;
-        // A visit that fills all the room by itself goes on in a new folder, and its oldest photos make way.
-        if (!_shelf.TryMakeRoom(photo.Jpeg.Length, _open?.Folder.Path))
-        {
-            _open = null;
-            if (!_shelf.TryMakeRoom(photo.Jpeg.Length, open: null)) throw DiskFault.MakeFull();
-        }
-
-        _open ??= (during.At, EventFolder.Create(_root,
-            new KeptEvent(during.At, during.By, _models.Looking, _models.Manager, []) { Told = [] },
-            _clock));
-        var folder = _open.Value.Folder;
-        _files.NoteWritten(photo, folder.Path, folder.Add(photo, during));
-        _judged.NoteChange(folder.Path);
-    }
-
     /// <summary>Clears the oldest away. One that can't be now is tried again in an hour.</summary>
     private void Clean()
     {
         try
         {
-            _shelf.Clean(_open?.Folder.Path);
+            _shelf.Clean(_open.Folder?.Path);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
@@ -287,5 +275,5 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 
     /// <summary>Has the events that are over judged, each in its own folder.</summary>
     private void JudgeOver(bool isTheEnd) =>
-        _judged.JudgeOver(isTheEnd, (folder, judge) => Try(() => Change(folder, judge)));
+        _judged.JudgeOver(isTheEnd, (folder, judge) => Try(() => _open.Change(folder, judge)));
 }

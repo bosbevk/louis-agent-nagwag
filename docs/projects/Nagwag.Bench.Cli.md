@@ -885,6 +885,13 @@ from 0.2, and only when it moves: `VehicleWays` holds its box against the photo 
 within two seconds. A parked car is at the same place on each of them, and keeps no photo. When a parked car isn't found
 on one of those photos, it looks as if it had gone, and then the photos round that stay too.
 
+The film strip the agent got is kept too, the very bytes that were sent, as `strip-12.jpg` in `strips` when photo 12 was
+its newest. The reading says under `stripFile` which one it read. A look that got its photos one by one had no strip, so
+it has none here. `EventCopies` writes them with a worker of its own, below everything else on the computer, so none
+takes a place in the queue of photos. The photos go first: with less than 1 GB free on the disk no strip is written, and
+with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
+`KeptPhotos:Gigabytes`, and it goes with its event.
+
 The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
 faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
 box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
@@ -1650,6 +1657,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
 | `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
+| `Photos/Keeping/Writing/OpenEvent.cs` | The event that goes on: when it needs a folder, and what is written into an earlier one |
+| `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips |
 | `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
 | `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `EndedEvents.cs`, `JudgedEvents.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, `VehicleWays`, which tells a car that drives from a parked one, `EndedEvents`, which events are over, and `JudgedEvents`, which has it written and counted; and the reasons |
@@ -1660,7 +1669,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
-| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the three lines for the log, with their holes in `Holes/` |
+| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the four lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
 | `Photos/Viewing/PhotoPage.cs` | The page that shows several kept photos together, each under its day and time |
@@ -2001,7 +2010,8 @@ can open it, and that a disk that fails or hangs holds up no look, `EventFolderT
 behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
 what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
 `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
-is written, and that every photo is still there after it. In
+is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
+it was sent and never costs a photo. In
 `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up

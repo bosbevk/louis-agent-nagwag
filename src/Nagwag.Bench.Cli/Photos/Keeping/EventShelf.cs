@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
@@ -15,12 +16,37 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
     /// <summary>What all of them took when they were last counted, and what was added since.</summary>
     private long? _taken;
 
+    /// <summary>What was put beside the photos since, by another thread.</summary>
+    private long _beside;
+
+    /// <summary>Held while an event is deleted, and while a file gets its place in one.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>
+    /// Gives this file its name beside its photo and counts it. When the photo was cleared away it gets none.
+    /// </summary>
+    /// <param name="saving">Where it was written.</param>
+    /// <param name="path">What it is to be called.</param>
+    /// <param name="photo">The photo it belongs to.</param>
+    public void TryPut(string saving, string path, string photo)
+    {
+        lock (_gate)
+        {
+            if (!File.Exists(photo)) return;
+
+            File.Move(saving, path, overwrite: true);
+        }
+
+        Interlocked.Add(ref _beside, new FileInfo(path).Length);
+    }
+
     /// <summary>
     /// Makes room for this many bytes more, and says whether there is. It never touches the event that is open.
     /// </summary>
     public bool TryMakeRoom(long bytes, string? open)
     {
         // Counting them all takes a while, so it is done only when the room may be too small.
+        _taken += Interlocked.Exchange(ref _beside, 0);
         if (_taken is not { } taken || taken + bytes > room) taken = Clean(open, bytes);
         if (taken + bytes > room) return false;
 
@@ -33,6 +59,8 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
     /// <param name="wanted">How many bytes have to fit besides.</param>
     public long Clean(string? open, long wanted = 0)
     {
+        // What comes in while they are counted may count twice, until the next time.
+        Interlocked.Exchange(ref _beside, 0);
         var events = List();
         var taken = events.Sum(one => one.Bytes);
         var oldest = clock.GetLocalNow().DateTime - stay;
@@ -60,21 +88,30 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
     /// Deletes this event's own files, and its folder once that is empty. One that somebody has open stays until a
     /// later time.
     /// </summary>
-    private static bool TryDelete(FoundEvent one)
+    private bool TryDelete(FoundEvent one)
     {
-        try
+        lock (_gate)
         {
-            foreach (var file in one.Files) File.Delete(file);
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
+            try
+            {
+                // Looked at once more, since a strip may have come in since all were counted.
+                var files = FoundEvent.Read(one.Name, one.Paths.Folder)?.Files ?? [];
+                foreach (var file in files) File.Delete(file);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
 
-        foreach (var folder in one.Paths.Folders) EmptyFolder.TryRemove(folder);
-        // The day goes with its last event.
-        if (EmptyFolder.TryRemove(one.Paths.Folder))
-            EmptyFolder.TryRemove(Path.GetDirectoryName(one.Paths.Folder)!);
-        return true;
+            RemoveEmpty(one.Paths);
+            return true;
+        }
+    }
+
+    /// <summary>Takes away those folders of this event that nothing is in, and its day with its last event.</summary>
+    public static void RemoveEmpty(EventPaths paths)
+    {
+        foreach (var folder in paths.Folders) EmptyFolder.TryRemove(folder);
+        if (EmptyFolder.TryRemove(paths.Folder)) EmptyFolder.TryRemove(Path.GetDirectoryName(paths.Folder)!);
     }
 }

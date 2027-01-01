@@ -71,7 +71,10 @@ internal sealed record EventPaths(string Folder, bool IsOfBefore)
     public string WithBoxes(int number) => Path.Combine(Boxed, NameOf("photo", number));
 
     /// <summary>The film strip the Looking agent got, by the number of its newest photo.</summary>
-    public string Strip(int number) => Path.Combine(Strips, NameOf("strip", number));
+    public string Strip(int number) => Path.Combine(Strips, NameOfStrip(number));
+
+    /// <summary>What that strip is called.</summary>
+    public static string NameOfStrip(int number) => NameOf("strip", number);
 
     /// <summary>Where this file of the event is written first, so none has its name before it is whole.</summary>
     public string SavingOf(string file)

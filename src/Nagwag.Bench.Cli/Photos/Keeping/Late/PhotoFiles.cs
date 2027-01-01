@@ -20,11 +20,11 @@ internal sealed class PhotoFiles
     /// <summary>This photo was handed over and will be written.</summary>
     public void Expect(EyePhoto photo) => _places.AddOrUpdate(photo.Identity, new Place());
 
-    /// <summary>This photo is on the disk, in this folder under this number.</summary>
-    public void NoteWritten(EyePhoto photo, string folder, int number)
+    /// <summary>This photo is on the disk, in this file.</summary>
+    public void NoteWritten(EyePhoto photo, PhotoFile file)
     {
         if (_places.TryGetValue(photo.Identity, out var place))
-            lock (_gate) place.Written = new PhotoFile(folder, number);
+            lock (_gate) place.Written = file;
     }
 
     /// <summary>This photo never gets to the disk, and nothing that was found on it either.</summary>
@@ -37,11 +37,11 @@ internal sealed class PhotoFiles
     }
 
     /// <summary>The photo's file, for any copy of it; none while it isn't there.</summary>
-    public string? Find(EyePhoto photo)
+    public PhotoFile? Find(EyePhoto photo)
     {
         if (!_places.TryGetValue(photo.Identity, out var place)) return null;
 
-        lock (_gate) return place.Written?.FullName;
+        lock (_gate) return place.Written;
     }
 
     /// <summary>This became known of that photo. Of one that isn't kept it is let go.</summary>
