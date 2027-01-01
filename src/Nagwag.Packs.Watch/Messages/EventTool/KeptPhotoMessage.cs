@@ -14,7 +14,7 @@ public enum KeptPhotoMessage
     [Description("""
         These photos were handed to the person's screen, each under its day and time, so don't ask if they want to see
         them. Whether they have isn't known. They were found by what was read then, never by a face:
-        say "somebody in a blue shirt", and that it may be different people when the events differ.
+        say "somebody" with those clothes, and that it may be different people when the events differ.
         {Framed}
         """)]
     [Holes(typeof(OpenedPhotosHoles))]
@@ -42,16 +42,16 @@ public enum KeptPhotoMessage
     SomebodyUnmarked,
 
     [Description("""
-        Photos that fit too and weren't opened: {Count}. Moments of theirs that aren't shown: {Moments}. Say so. Another
-        day or time shows others.
+        Photos that fit too and weren't opened: {Count}. Moments of theirs that aren't shown: {Moments}. The program
+        tells the person so itself, so don't. Another day or time shows others.
         """)]
     [Holes(typeof(MorePhotosHoles))]
     More,
 
     [Description("""
         No kept photo fits all that they asked for, so none was opened. These have the clothes or the colour alone. Say
-        that you found nobody like that, then who you did find and when, such as "I found nobody like that, but a woman
-        in a blue jacket at 04:32." Ask if they want to see it, and open it by its event and number when they do.
+        that you found nobody like that, then who you did find, with their clothes and the time from the list. Ask if
+        they want to see it, and open it by its event and number when they do.
         {Framed}
         """)]
     [Holes(typeof(OpenedPhotosHoles))]
@@ -63,11 +63,13 @@ public enum KeptPhotoMessage
     [Description("No kept photo has that event and number. ReadEvent gives the numbers there are.")]
     NoSuchPhoto,
 
-    [Description("Photos of that time that were never read in full, so they can't be found by words: {Count}. Say so.")]
+    [Description("""
+        Tell the person too how many photos of that time were never read in full and can't be found by words: {Count}.
+        """)]
     [Holes(typeof(HowManyHoles))]
     NotRead,
 
-    [Description("Photos of that time that were lost: {Count} or more. Say so.")]
+    [Description("Tell the person too how many photos of that time were lost: {Count} or more.")]
     [Holes(typeof(HowManyHoles))]
     Lost,
 

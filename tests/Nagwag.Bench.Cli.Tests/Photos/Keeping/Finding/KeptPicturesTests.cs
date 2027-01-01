@@ -68,11 +68,29 @@ public sealed class KeptPicturesTests : IDisposable
         Assert.That(titles, Is.EqualTo(new[]
         {
             "2026-12-31 21:00:01, event 2026-12-31 21-00-00, photo 1",
+            "2026-12-31 21:00:02, event 2026-12-31 21-00-00, photo 2",
+            "2026-12-31 21:00:03, event 2026-12-31 21-00-00, photo 3",
             "2026-12-31 21:00:20, event 2026-12-31 21-00-00, photo 4",
             "2026-12-31 22:00:01, event 2026-12-31 22-00-00, photo 1"
         }));
         Assert.That(titles, Has.All.Matches<string>(title => told.Contains($"{title}: man, blue shirt")));
-        Assert.That(told, Does.Contain("weren't opened: 2.").And.Contain("aren't shown: 0."));
+        Assert.That(told, Does.Not.Contain("weren't opened"));
+    }
+
+    /// <summary>
+    /// Twelve are all shown, even those of one second. Of more, the first and the last of the moment are among them.
+    /// </summary>
+    [TestCase(12, 0)]
+    [TestCase(13, 1)]
+    [TestCase(20, 8)]
+    public void UpToTwelve_AllAreShown(int fitting, int more)
+    {
+        _written.PlantPhotos("21-00-00", [.. Enumerable.Range(0, fitting)], WrittenEvents.Wearing("blue", "shirt"));
+
+        var found = Find(["blue shirt"]);
+
+        Assert.That((found.Photos.Count, found.More, found.MoreMoments), Is.EqualTo((12, more, 0)));
+        Assert.That((found.Photos[0].Number, found.Photos[^1].Number), Is.EqualTo((1, fitting)));
     }
 
     /// <summary>A long visit gives twelve photos at most, of its newest moments, and the rest is counted.</summary>

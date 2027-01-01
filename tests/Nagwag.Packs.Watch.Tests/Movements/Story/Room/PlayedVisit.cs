@@ -49,6 +49,9 @@ internal sealed class PlayedVisit
     /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
     public string Story => _room.TellStory(TimeOf);
 
+    /// <summary>Who was last seen and when, by the same clock.</summary>
+    public string LastSeen => _room.TellLastSeen(TimeOf);
+
     /// <summary>The scene of the visit as text, with all that the last look left untold as new.</summary>
     public string Scene => new SceneSetup([SceneForm.Text]).Write(TakeScene().Scene, TimeOf);
 

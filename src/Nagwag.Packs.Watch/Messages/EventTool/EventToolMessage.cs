@@ -29,7 +29,7 @@ photo was read.
 
     [Description("""
 Nothing fits all that they asked for. These have the clothes or the colour alone. Say that you found nobody like that,
-then who you did find and when, such as "I found nobody like that, but a woman in a blue jacket at 04:32."
+then who you did find, with their clothes and the time from the list.
 {Framed}
 """)]
     [Holes(typeof(NearHoles))]

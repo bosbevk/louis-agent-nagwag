@@ -44,9 +44,6 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
     /// <summary>Whether one of the chat's own questions is open. Only the framework may touch its rows.</summary>
     public bool IsAsking { get; set; }
 
-    /// <summary>Whether the line that is written is about a tool.</summary>
-    public bool IsOfTool { get; set; }
-
     /// <summary>The framework's sign that it waits for the AI.</summary>
     public TurningSign Sign { get; } = new(screen, colours);
 
@@ -80,7 +77,7 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
     /// <summary>An answer begins, straight under the person's line or with an empty row before it.</summary>
     public void Open(bool hasGap)
     {
-        (IsOpen, IsAsking, IsOfTool, _needsLabel, _isBroken) = (true, false, false, true, false);
+        (IsOpen, IsAsking, _needsLabel, _isBroken) = (true, false, true, false);
         (_gap, _column, _spaces) = ((hasGap, hasGap), 0, 0);
         Sign.KeepGap();
         _word.Clear();
@@ -164,7 +161,7 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
             return;
         }
 
-        (_spaces, _isBroken, IsOfTool) = (0, false, false);
+        (_spaces, _isBroken) = (0, false);
         _sentence.Take();
         if (_column == 0) _gap.IsDue = true;
         EndRow();
@@ -194,7 +191,7 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
 
         var word = _word.ToString();
         _word.Clear();
-        WriteWord(word, IsOfTool ? ChatColours.Quiet : Ink);
+        WriteWord(word, Ink);
     }
 
     /// <summary>Writes this word, in the next row when this one has no room for it.</summary>

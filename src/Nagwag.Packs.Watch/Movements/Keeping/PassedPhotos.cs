@@ -73,13 +73,22 @@ internal sealed class PassedPhotos
         photographer.FindStore = () => new SinglePhoto(this, Quiet.Changes);
     }
 
-    /// <summary>A turn begins for this. A turn that goes on with a visit belongs to the event that began it.</summary>
+    /// <summary>
+    /// A turn begins for this. A turn that goes on with a visit belongs to the event that began it, until it is quiet
+    /// again.
+    /// </summary>
     public void BeginTurn(bool isNewVisit, PhotoEvent now)
     {
-        if (isNewVisit) Losses.TellNow();
+        if (isNewVisit || _latest is null) Losses.TellNow();
         Volatile.Write(ref _quietChanges, Quiet.Changes);
         NoteSign(isNewVisit || _latest is not { During: var first } ? now : first with { By = first.By | now.By });
     }
+
+    /// <summary>
+    /// It is quiet again, so whatever comes from now on is of another event, also while the watch still remembers the
+    /// visit and who was in it.
+    /// </summary>
+    public void EndEvent() => _latest = null;
 
     /// <summary>
     /// Stores a photo that has just come in, before anybody looks at it, and waits for the disk while that isn't too

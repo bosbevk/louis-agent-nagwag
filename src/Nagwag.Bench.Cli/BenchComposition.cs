@@ -270,6 +270,7 @@ public static class BenchComposition
             agent.Provider(new UnshownThinkingProvider(provider.Provider)
             {
                 ManagerEffort = managerEffort,
+                TellLastSeen = pack.Notes.TellLastSeen,
                 HasOwnServer = provider.NeedsAddress
             });
         agent

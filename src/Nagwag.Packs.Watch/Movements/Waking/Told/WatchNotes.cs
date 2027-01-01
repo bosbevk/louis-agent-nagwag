@@ -43,6 +43,12 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>What gives the visit's story as the newest look left it; none where no look is read for one.</summary>
     internal Func<ToldStory?>? Story { get; set; }
 
+    /// <summary>
+    /// Who the watch saw last and when, in one sentence of the program's own, while somebody counts as there; empty
+    /// else. It never says that they are there now.
+    /// </summary>
+    public string TellLastSeen() => Story?.Invoke()?.LastSeen ?? "";
+
     /// <summary>Keeps one thing told, as the person reads it.</summary>
     /// <param name="origin">Which sensors noticed it, and which kept photo it speaks of.</param>
     /// <param name="at">The time the person read with it: its photo's, and without one the movement's.</param>

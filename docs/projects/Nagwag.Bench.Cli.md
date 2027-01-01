@@ -217,17 +217,30 @@ before you are asked for a yes, and leaves alone what could mean two things. Whe
 `BrokenCalls` gives the model one plain sentence, since it passes on what it reads, and the log has the fault. What the
 Eye says of its own faults stays as it is.
 
-Who is there now is never made up. In the chat `NowGuardClient` passes an answer on a sentence at a time. When one says
-what a sensor notices or who is there, and neither the sensors nor a picture was read since your message, that sentence
-and all behind it is held back. The sensors are read in its place, and the agent answers from that. Where they can't be
-read you get one sentence that says so. `NowClaims` knows such a sentence by its words, so one it doesn't know may pass,
+Who is there now, how the Eye is and what was earlier are never made up. In the chat `ClaimGuardClient` passes an answer
+on a sentence at a time. When one says what a sensor notices, that the camera works or how warm it is, or that there is
+no record of something, and no tool told that since your message, that sentence and all behind it is held back. The
+program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`, or `ShowKeptPhotos` with the words and
+the day from your own line. The agent then answers from that. Where the sensors can't be read you get one sentence that
+says so.
+
+A question such as "anybody there now?", "how are you?", "what happened today?" or "show me all pics of the man in
+blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in
+a long chat answers from what was said before, and doesn't look again. The guard knows plain English by its words, in
+the folder `ModelView/Claims/Finding/`. So a question or a sentence it doesn't know may pass, as one in Afrikaans does,
 and a question about how the radar works may cost a read.
+
+The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
+that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
+adds who that was and when, such as "I last saw the woman in the blue dress at 07:29.", before a question at the end. On
+an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how many
+more fit. `TrimmedWords` takes out and `OwedWords` adds.
 
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
 vehicle, writing meant for somebody, or something open or lying about, or that nothing does. Last comes an offer, such
-as "Do you want the rest of what I saw at 18:17?" Whatever else couldn't be told is part of that rest.
+as "Do you want the rest of what I saw in it?" Whatever else couldn't be told is part of that rest.
 Ask about one thing, and it is told to answer that one thing.
 
 The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
@@ -801,19 +814,24 @@ written or removed through it.
 Ask "what happened today?" and the agent looks before it answers: its prompt says that it keeps such a record, and that
 the chat holds only a part of it. In the answer nobody has a number, since "man 1" of one evening isn't "man 1" of another.
 
-Each event comes in one line: how many photos were kept, read and lost, and the most people on one of them. That nobody
+An event ends once you were told that it is quiet again, and whoever comes after that is in an event of their own. Each
+event comes in one line: how many photos were kept, read and lost, and the most people on one of them. After that stands
+everybody who came in it, each once, with their clothes, what they did and when they were first and last seen, so a long
+event leaves out nobody. That nobody
 was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
 known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its words
 with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't make a
 match. When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells
-you who it did find and when, and asks if you want to see that. `PhotoPick` then takes the newest twelve at most, and one or two for each half minute of an event. What it leaves
-out is counted, and so are the photos never read in full and those that were lost, since neither can be found by words.
-One photo opens as any other does, with its marks. Several open together on one page in your browser, oldest first, each
-under its own day and time. `PhotoPage` writes that page with the pictures inside it. Its own rules let it load nothing,
-and it stands in the private folder of section 11 and goes with the chat. The agent hears the list in words, never a
-picture. It is a match by what was read of the clothes and the rest, so photos of different events may show different people.
+you who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick`
+takes twelve: the first of each half minute of an event, then the last of each, then those between, the newest half
+minutes first. What it leaves out is counted and the program tells you how many, and so are the photos never read in
+full and those that were lost, since neither can be found by words. One photo opens as any other does, with its marks.
+Several open together on one page in your browser, oldest first, each under its own day and time. `PhotoPage` writes that
+page with the pictures inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and
+goes with the chat. The agent hears the list in words, never a picture. It is a match by what was read of the clothes
+and the rest, so photos of different events may show different people.
 
 The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
@@ -1136,9 +1154,9 @@ says "I saw more than this. Ask me." and your chat's agent has all of it, so you
 It has four tools and no others: `LookNow`, which answers its questions about the photo the program took, and takes one
 when there is none yet, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
-what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
-Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
-looks are apart from your chat, and your chat's agent hears nothing of them but what you were told.
+what, it asks or looks closer, and tells you where he is and what he has in his hand. It can't turn the Eye, speak,
+light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its looks
+are apart from your chat, and your chat's agent hears nothing of them but what you were told.
 
 Every time it is woken it begins a new conversation, so a long night never piles up in one that is sent again and again.
 It gets its notes, which are what it told you last and whether its last turn came to nothing, and then
@@ -1218,9 +1236,10 @@ Orbi: A bag over the shoulder. I can't see the hands.
 ```
 
 The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
-`AnswerRows` sets the words in rows under it as they come. What the agent does stands there too, in grey. What the turn
-cost isn't shown there: `AnswerReader`, which reads what the framework writes, leaves that line out, and the usage log
-keeps it. With `NO_COLOR`, or in a file, only the name is ours, and the framework writes its cost line as always.
+`AnswerRows` sets the words in rows under it as they come. Which tools the agent calls and what they answer isn't shown
+there, nor what the turn cost: `AnswerReader`, which reads what the framework writes, leaves those lines out. The audit
+record has the calls and the usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a
+file, only the name is ours, and the framework writes its lines about tools and cost as always.
 
 An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
 what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
@@ -1293,11 +1312,11 @@ in that time: "I looked: I can't tell from the photo whether anybody is there."
 Once somebody was there and is gone, and nobody came for five minutes, one line says "09:11  It is quiet again. Nobody
 came back." It waits until every sensor is quiet, but a sensor that noticed something with nobody there doesn't start
 the five minutes again. It comes once, and not at all when somebody comes back within those minutes, while somebody may
-be there, or before you read that they are gone. A sensor that can't be heard is no quiet. The program writes both from
-the look's own reading. They offer no photo, so `yes` still opens
-the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
-them, and the log gets their kind and time alone. Each is a new line, since the framework's chat can't change a line
-that is on the screen already.
+be there, or before you read that they are gone. A sensor that can't be heard is no quiet. With that line the event in
+the folder of photos ends too, so whoever comes next is kept as a new one. The program writes both from the
+look's own reading. They offer no photo, so `yes` still opens the one offered before, the next one takes the place of
+one you haven't seen yet, the agent you talk to doesn't hear of them, and the log gets their kind and time alone. Each
+is a new line, since the framework's chat can't change a line that is on the screen already.
 
 While the sensors notice something and look after look fails, he says why once, as above, and then "10:25:46  I still
 can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once the

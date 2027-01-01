@@ -146,6 +146,13 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             return new StoryTeller(tellTime, limits.StoryLetters).Tell(_last, _members, OfNobody.Changed, _told);
     }
 
+    /// <summary>Who was last seen and when, while somebody counts as there; empty else.</summary>
+    /// <param name="tellTime">Writes a time as the person reads times.</param>
+    public string TellLastSeen(Func<DateTimeOffset, string> tellTime)
+    {
+        lock (_gate) return LastSeenWords.Tell(_members, tellTime);
+    }
+
     /// <summary>The scene of the visit as it is known now, for the agent that tells the person.</summary>
     /// <param name="untold">What the person wasn't told of, the oldest first.</param>
     /// <param name="now">The time, in UTC.</param>

@@ -3,8 +3,8 @@ using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 namespace Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 
 /// <summary>
-/// Which of many fitting photos are shown: one or two of each moment, the newest moments first, so a person never gets
-/// twenty of the same second.
+/// Which of the fitting photos are shown: all of them while one page holds them. Of more, each moment has one before
+/// any has another, the newest moments first, so a person never gets twelve of the same second.
 /// </summary>
 /// <param name="Photos">They, the oldest first.</param>
 /// <param name="MoreMoments">How many moments none of them shows.</param>
@@ -13,19 +13,25 @@ internal sealed record PhotoPick(IReadOnlyList<FittingPhoto> Photos, int MoreMom
     /// <summary>How long one moment lasts, from its first photo.</summary>
     private static readonly TimeSpan Moment = TimeSpan.FromSeconds(30);
 
-    /// <summary>How far apart two photos of one moment are at least, or they show the same.</summary>
-    private static readonly TimeSpan Apart = TimeSpan.FromSeconds(5);
-
     /// <summary>Picks from these.</summary>
     public static PhotoPick Of(IEnumerable<FittingPhoto> fitting)
     {
         var moments = Split(fitting);
         var shown = moments.TakeLast(PhotoSearch.MostPhotos).ToList();
-        // Each moment has one before any has two.
-        var seconds = shown.AsEnumerable().Reverse().Where(moment => moment[^1].At - moment[0].At >= Apart)
-            .Take(PhotoSearch.MostPhotos - shown.Count).Select(moment => moment[^1]);
-        return new PhotoPick([.. shown.Select(moment => moment[0]).Concat(seconds).OrderBy(photo => photo.At)],
-            moments.Count - shown.Count);
+        var inTurn = shown.AsEnumerable().Reverse()
+            .SelectMany(moment => moment.Select((photo, at) => (Photo: photo, Turn: FindTurn(at, moment.Count))))
+            .OrderBy(one => one.Turn).Take(PhotoSearch.MostPhotos).Select(one => one.Photo);
+        return new PhotoPick([.. inTurn.OrderBy(photo => photo.At)], moments.Count - shown.Count);
+    }
+
+    /// <summary>
+    /// When the photo at this place of its moment is picked: the first, then the last, which differs most from it, and
+    /// then those between.
+    /// </summary>
+    private static int FindTurn(int at, int count)
+    {
+        if (at == 0) return 0;
+        return at == count - 1 ? 1 : at + 1;
     }
 
     /// <summary>The photos by moment, each of one event, the oldest first.</summary>

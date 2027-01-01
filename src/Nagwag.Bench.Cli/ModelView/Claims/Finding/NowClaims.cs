@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Nagwag.Bench.Cli.ModelView.Now;
+namespace Nagwag.Bench.Cli.ModelView.Claims.Finding;
 
 /// <summary>
 /// Finds the sentences that say how it is at the Eye now: what a sensor notices, how far off somebody is, or who is
@@ -22,6 +22,10 @@ internal static partial class NowClaims
         return SensorSays.IsMatch(said) || Away.IsMatch(said) || (Who.IsMatch(said) && AtPresent.IsMatch(said)) ||
                (!hasLookedUp && !Clock.IsMatch(said) && IsThere.IsMatch(said));
     }
+
+    /// <summary>Whether this sentence says that somebody or nobody is there, with no time it is of.</summary>
+    public static bool SaysWhoIsThere(string sentence) =>
+        Question.Replace(sentence.Trim(), "") is { Length: > 0 } said && !Clock.IsMatch(said) && IsThere.IsMatch(said);
 
     /// <summary>A question to the person, also behind something that is said.</summary>
     [GeneratedRegex(@"(?:\b(?:do|would|shall|should|can|could|may)\s+(?:you|I)\b[^?]*|^[^,;]*)\?$",

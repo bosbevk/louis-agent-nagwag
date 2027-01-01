@@ -75,4 +75,17 @@ public sealed class WatchNotesTests
 
         Assert.That((later.Story, later.LookedAt, later.Now), Is.EqualTo(("", "19:00", "19:04")));
     }
+
+    /// <summary>Who was last seen is the newest look's to say, and with no look there is nobody.</summary>
+    [Test]
+    public void WhoWasLastSeen_IsOfTheNewestLook()
+    {
+        const string seen = "I last saw the woman in the blue dress at 19:00.";
+        var notes = new WatchNotes(TimeProvider.System);
+        var before = notes.TellLastSeen();
+
+        notes.Story = () => new ToldStory(DateTimeOffset.UnixEpoch, "") { LastSeen = seen };
+
+        Assert.That((before, notes.TellLastSeen()), Is.EqualTo(("", seen)));
+    }
 }
