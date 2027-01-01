@@ -19,6 +19,15 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
     /// <summary>Whether an entry asked for somebody's skin or origin, by which nobody is looked for.</summary>
     public bool LeftOutOrigin { get; init; }
 
+    /// <summary>The longest that still says which photo is meant, whatever the words.</summary>
+    private static readonly TimeSpan ShortTime = TimeSpan.FromHours(1);
+
+    /// <summary>The one time of day that was asked for, with no later end; none for a stretch or a day.</summary>
+    public TimeOnly? Moment { get; init; }
+
+    /// <summary>Whether it is a short time with both its ends, so what was taken then is most likely meant.</summary>
+    public bool IsShort => From is { } from && To is { } to && to - from <= ShortTime;
+
     /// <summary>Whether that was all there was to look for.</summary>
     public bool IsOnlyOfOrigin => LeftOutOrigin && Words.Count == 0;
 
@@ -40,9 +49,19 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
         var looked = AskedWords.Read(given.Where(word => !SaysOrigin(word)).Select(SplitWords));
         search = new EventSearch(asked?.Day, asked?.From, asked?.To, looked, people)
         {
-            LeftOutOrigin = given.Exists(SaysOrigin)
+            LeftOutOrigin = given.Exists(SaysOrigin),
+            Moment = asked?.Moment
         };
         return asked is not null;
+    }
+
+    /// <summary>The same, and where one time of day was asked for alone, only the minute it is in.</summary>
+    public EventSearch InItsMinute()
+    {
+        if (Moment is not { } at) return this;
+
+        var minute = new TimeOnly(at.Hour, at.Minute);
+        return this with { From = minute, To = minute };
     }
 
     /// <summary>The same time with looser words, the nearest first; none when there is none.</summary>

@@ -445,7 +445,8 @@ Tuesday evening?" It looks them up and reads the words that were kept. It gets n
 Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
 kept then.
 
-Ask to see them too, such as "show me all photos of the one with the blue shirt". One photo opens in your picture
+Ask to see them too, such as "show me all photos of the one with the blue shirt", or name a time, such as "show me the
+person at 23:00:36". Then you get the photos of that minute, the nearest first. One photo opens in your picture
 viewer. Several open together in your browser, each under its day and time, twelve at most, and the chat says how many
 more there are. Each has the same boxes as a photo of now, such as "blue shirt", and the kept photo itself stays as it
 was. A photo of an older event may have none. They are found by what was read of the clothes and the rest, never by a

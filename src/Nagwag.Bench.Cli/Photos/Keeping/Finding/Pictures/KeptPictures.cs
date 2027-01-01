@@ -70,7 +70,7 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
             if (search.Number == 0) losses.AddRange(kept.Lost.Where(loss => Covers(search, loss.At)));
         }
 
-        var pick = PhotoPick.Of(fitting);
+        var pick = search.What.Moment is { } moment ? PhotoPick.Near(fitting, moment) : PhotoPick.Of(fitting);
         FoundPhoto[] read = [.. pick.Photos.Select(TryRead).OfType<FoundPhoto>()];
         return new FoundPhotos(EventLookUp.Read, read)
         {

@@ -21,6 +21,15 @@ public enum KeptPhotoMessage
     Opened,
 
     [Description("""
+        The words asked for fit no photo of that time, so the photos of the time alone were handed to the person's
+        screen, each under its day and time. Say that these are of that time, and what was read on them. Don't say that
+        they show who was asked for, and don't ask if they want to see them.
+        {Framed}
+        """)]
+    [Holes(typeof(OpenedPhotosHoles))]
+    OpenedByTime,
+
+    [Description("""
         These photos were opened for this message already, so they weren't opened again.
         {Framed}
         """)]

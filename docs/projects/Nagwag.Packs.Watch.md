@@ -1068,7 +1068,9 @@ The same words go out of every free word a model writes about a photo as its for
 scene nor a kept event has them. They go out of the Manager agent's question about a photo and of what it says too.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all
-that fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
+that fit some words, twelve at most, and only above twelve does the host choose among them. One time of day alone is its
+own minute, the nearest photo first. When the words fit nothing in a time of an hour or less, the photos of that time
+open, and the AI hears that the words didn't fit. The host finds them through
 `IKeptPictures`. One opens as a told photo does, and several go to the screen together through `TryShowSeveralAsync`,
 each with the copy that has its marks. Those are the finder's own boxes of that photo, which the host hands over in a
 `KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. Its `DrawOn` gives

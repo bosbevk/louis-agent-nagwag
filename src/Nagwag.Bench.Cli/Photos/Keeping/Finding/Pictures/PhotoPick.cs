@@ -7,7 +7,7 @@ namespace Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 /// any has another, the newest moments first, so a person never gets twelve of the same second. Of a car or an animal
 /// only one of every few seconds is shown.
 /// </summary>
-/// <param name="Photos">They, the oldest first.</param>
+/// <param name="Photos">They, the oldest first, or the nearest to the one time asked for.</param>
 /// <param name="MoreMoments">How many moments none of them shows.</param>
 internal sealed record PhotoPick(IReadOnlyList<FittingPhoto> Photos, int MoreMoments)
 {
@@ -26,6 +26,14 @@ internal sealed record PhotoPick(IReadOnlyList<FittingPhoto> Photos, int MoreMom
             .SelectMany(moment => moment.Select((photo, at) => (Photo: photo, Turn: FindTurn(at, moment.Count))))
             .OrderBy(one => one.Turn).Take(PhotoSearch.MostPhotos).Select(one => one.Photo);
         return new PhotoPick([.. inTurn.OrderBy(photo => photo.At)], moments.Count - shown.Count);
+    }
+
+    /// <summary>Picks those taken nearest to this time of day, the nearest first, of two alike the newest.</summary>
+    public static PhotoPick Near(IEnumerable<FittingPhoto> fitting, TimeOnly moment)
+    {
+        var nearest = fitting.OrderBy(photo => (photo.At.TimeOfDay - moment.ToTimeSpan()).Duration())
+            .ThenByDescending(photo => photo.At).Take(PhotoSearch.MostPhotos);
+        return new PhotoPick([.. nearest], MoreMoments: 0);
     }
 
     /// <summary>

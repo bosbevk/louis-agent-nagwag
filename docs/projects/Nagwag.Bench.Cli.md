@@ -989,8 +989,13 @@ your own word to its search, so every car is found. A line that points at somebo
 left to the model. The answer never says that a car is parked, since one photo can't tell that from a car driving in.
 `ParkedCars` takes that word out of what the model reads, and keeps the rest, such as an open door.
 
-When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you
-who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
+Ask for one time, as in "show me the person at 23:00:36", and the search is that one minute, the photo nearest to your
+second first. Words that fit there leave only the photos they fit. When they fit none, the photos of that minute open all
+the same, twelve at most, and the agent hears that your words didn't fit, so it doesn't say that this is who you meant.
+The same goes for a time of an hour or less with a beginning and an end. Only a time without any photo gives none.
+
+When nobody fits all of it over a longer time, say a woman wore the blue jacket and you asked for a guy, nothing opens.
+The agent tells you who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
 twelve: the first of each half minute of an event, then the last of each, then those between, the newest half minutes
 first. Those between go by halves, the middle one before the quarters. Of a vehicle or an animal only one photo of every
 2.5 seconds or more is shown, also when fewer than twelve fit. What it leaves out is counted and the program tells you
