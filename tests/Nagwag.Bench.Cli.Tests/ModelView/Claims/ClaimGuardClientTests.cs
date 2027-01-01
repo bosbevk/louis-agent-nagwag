@@ -42,6 +42,7 @@ public sealed class ClaimGuardClientTests
     /// vehicle a line names goes along, and no other word, since "small white dog" fits no kept find.
     /// </summary>
     [TestCase("show the dog", "I didn't find any record of a dog in the events.", "events dog")]
+    [TestCase("no small white dog?", "I did not see a small white dog during my most recent look.", "events dog")]
     [TestCase("what did the animal do on the road?", "I have no information about animals on the road.",
         "events animal")]
     [TestCase("did you see the small white dogs or a car?", "I have no record of that.", "events dog car")]

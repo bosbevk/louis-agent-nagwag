@@ -224,8 +224,9 @@ on a sentence at a time. When one says what a sensor notices, that the camera wo
 no record of something, and no tool told that since your message, that sentence and all behind it is held back. The
 program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`, or `ShowKeptPhotos` with the words and
 the day from your own line. `FindEvents` gets the day too, and of your words only a vehicle or an animal you named, by
-the finder's word for it: "dog" for "the small white dogs". The agent then answers from that. Where
-the sensors can't be read you get one sentence that says so.
+the finder's word for it: "dog" for "the small white dogs". When your line names one, "I did not see
+it" counts as no record too, also where you asked nothing of earlier. The agent then answers from that. Where the
+sensors can't be read you get one sentence that says so.
 
 Claude signs each thought with all that stood before it, and refuses a request in which that is not the same any more. A
 yes the program said before the model thought is therefore sent back behind that thought, by `ThoughtsFirst`.

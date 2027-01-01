@@ -15,8 +15,10 @@ internal static partial class RecordClaims
         if (said.EndsWith('?') || Myself.IsMatch(said)) return false;
         if (NoRecord.IsMatch(said)) return true;
 
+        // "No small white dog?" has no word of earlier, and still asks what was seen.
+        var isOfSeen = asked.IsOfPhotos || asked.IsOfEarlier || asked.Things.Count > 0;
         return (asked.IsOfPhotos && Shown.IsMatch(said)) ||
-               ((asked.IsOfPhotos || asked.IsOfEarlier) && No.IsMatch(said) && Kept.IsMatch(said));
+               (isOfSeen && No.IsMatch(said) && Kept.IsMatch(said));
     }
 
     [GeneratedRegex(@"\b(?:no|any|not in my|not have a)\s+(?:kept\s+|such\s+)?records?\b",
