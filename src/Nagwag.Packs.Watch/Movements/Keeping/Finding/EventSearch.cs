@@ -69,13 +69,38 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
 
     /// <summary>
     /// Whether one of the words looked for is in this text: each whole word of it, in any order, and a garment by any
-    /// of its everyday names.
+    /// of its everyday names. More than one car is a car too.
     /// </summary>
     public bool Fits(string text)
     {
-        var there = GarmentWords.PutAlike(SplitWords(text)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return Words.Any(phrase => GarmentWords.PutAlike(SplitWords(phrase)).All(there.Contains));
+        var there = PutAlike(SplitWords(text)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Words.Any(phrase => PutAlike(SplitWords(phrase)).All(there.Contains));
     }
+
+    /// <summary>The same of one person, who was called each of these kinds on some photo of their visit.</summary>
+    /// <param name="text">What was read of them on one photo.</param>
+    /// <param name="kinds">A man, a woman, a child or a person, each that they were ever called.</param>
+    public bool FitsSomebody(string text, IReadOnlyCollection<string> kinds) => Words.Any(Fits(text, kinds));
+
+    /// <summary>Whether they fit by an entry that says only who they are and what they wear.</summary>
+    /// <param name="text">What was read of them on one photo.</param>
+    /// <param name="kinds">Likewise.</param>
+    public bool FitsLooks(string text, IReadOnlyCollection<string> kinds) =>
+        Words.Where(AskedWords.SaysLooksAlone).Any(Fits(text, kinds));
+
+    private static Func<string, bool> Fits(string text, IReadOnlyCollection<string> kinds)
+    {
+        var there = PutAlike([.. SplitWords(text), .. kinds]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return phrase =>
+        {
+            var asked = AskedWords.LeaveOutUnknownKind(SplitWords(phrase), kinds);
+            return PutAlike(asked).All(there.Contains);
+        };
+    }
+
+    /// <summary>These words with one name for each garment, vehicle and animal, whatever it was called.</summary>
+    private static IEnumerable<string> PutAlike(IReadOnlyList<string> words) =>
+        GarmentWords.PutAlike(words).Select(ThingWords.NameOf);
 
     private static bool SaysOrigin(string entry)
     {

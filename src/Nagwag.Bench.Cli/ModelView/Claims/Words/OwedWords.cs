@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
 using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.Messages.ModelView.Holes;
 using Nagwag.Packs.Watch.Health;
@@ -53,7 +54,8 @@ internal sealed partial class OwedWords(Func<string> tellLastSeen)
     private IEnumerable<string> List(ChatTurn turn, string said)
     {
         // All it said may have been that somebody is there, which was taken out.
-        if (turn.KnowsSensorsAlone && string.IsNullOrWhiteSpace(said)) yield return SensorWords.Tell(turn.SensorAnswer);
+        if (turn is { KnowsSensorsAlone: true, SeenNow: "" } && string.IsNullOrWhiteSpace(said))
+            yield return SensorWords.Tell(turn.SensorAnswer);
 
         // What they read before the call needn't be said again.
         said = $"{turn.Said}\n{said}";
@@ -67,7 +69,15 @@ internal sealed partial class OwedWords(Func<string> tellLastSeen)
             yield return MessageText.Format(NowText.MoreFit, count);
         }
 
-        if (turn.HasReadSensors && tellLastSeen() is { Length: > 0 } seen && !TellsLastSeen(said, seen))
+        if (turn.SeenNow.Length > 0)
+        {
+            var answer = new SeenNowHoles(turn.SeenNow);
+            if (!said.Contains(Clock.Match(turn.SeenNow).Value, StringComparison.Ordinal))
+                yield return string.IsNullOrWhiteSpace(said)
+                    ? MessageText.Format(NowText.YesSeen, answer)
+                    : turn.SeenNow;
+        }
+        else if (turn.HasReadSensors && tellLastSeen() is { Length: > 0 } seen && !TellsLastSeen(said, seen))
             yield return seen;
     }
 

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli.ModelView.Claims;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Cli.Tests.ModelView.Claims;
@@ -44,6 +45,9 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     /// <summary>What a look for kept photos gives.</summary>
     public string Photos { get; init; } = "No kept photo fits.";
 
+    /// <summary>What the model that looks says of the photo.</summary>
+    public string Looked { get; init; } = "The right hand hangs empty.";
+
     /// <summary>Who the watch saw last.</summary>
     public string LastSeen { get; init; } = "";
 
@@ -60,6 +64,8 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
             [
                 AIFunctionFactory.Create(() => Note("photo", "taken"), nameof(PhotoTools.ShowPhoto)),
                 AIFunctionFactory.Create(() => Note("health", Health), nameof(HealthTools.ReadEyeHealth)),
+                AIFunctionFactory.Create((string question) => Note($"ask {question}", Looked),
+                    nameof(AskToldPhotoTools.AskToldPhoto)),
                 AIFunctionFactory.Create((string day = "") => Note($"events {day}", "one event"),
                     nameof(EventTools.FindEvents)),
                 AIFunctionFactory.Create((string[]? words = null, string day = "") =>

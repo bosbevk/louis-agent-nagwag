@@ -20,9 +20,6 @@ namespace Nagwag.Packs.Watch.Movements.Recording.Finds;
 /// </param>
 internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IReadOnlyList<SpottedBox>? things)
 {
-    /// <summary>The least score of a vehicle that gets a box. Fainter ones only bear out a model's word.</summary>
-    private const double LeastScore = 0.3;
-
     /// <summary>The most boxes on one photo, so a crowd still has one each.</summary>
     private const int MostBoxes = 20;
 
@@ -66,7 +63,8 @@ internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IRe
         if (things is null) return null;
 
         var drawn = things.Where(box => box.Kind is not SpottedKind.Person &&
-                                        (box.Kind is not SpottedKind.Vehicle || box.Score >= LeastScore));
+                                        (box.Kind is not SpottedKind.Vehicle ||
+                                         box.Score >= PhotoFind.LeastVehicleScore));
         List<PhotoMark> marks = [.. somebody];
         // Two pieces of the photo may show one thing, whole and cut off, and the larger box is the whole.
         foreach (var box in drawn.OrderByDescending(box => box.Area.Width * box.Area.Height))

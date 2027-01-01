@@ -78,10 +78,20 @@ internal sealed class ChatTurn
         // First, since "I don't see anybody" is of earlier when they asked of that.
         if (Lacks(ClaimKind.Record) && RecordClaims.IsIn(sentence, _asked)) return ClaimKind.Record;
         if (Lacks(ClaimKind.Health) && HealthClaims.IsIn(sentence)) return ClaimKind.Health;
-        if (Lacks(ClaimKind.Now) && NowClaims.IsIn(sentence, hasLookedUp: _answers.Count > 0)) return ClaimKind.Now;
+        if (Lacks(ClaimKind.Now) && ClaimsNow(sentence)) return ClaimKind.Now;
 
-        return _asked.Wants is { } wanted && Lacks(wanted) ? wanted : null;
+        return _asked.Wants is { } wanted && Lacks(wanted) && SeenNow.Length == 0 ? wanted : null;
     }
+
+    /// <summary>A photo of a moment ago tells who is there, though never what a sensor notices.</summary>
+    private bool ClaimsNow(string sentence) => _asked.SeenNow.Length > 0
+        ? NowClaims.IsOfSensors(sentence)
+        : NowClaims.IsIn(sentence, hasLookedUp: _answers.Count > 0);
+
+    /// <summary>
+    /// Who a photo of a moment ago showed, when the line asks who is there now, and so the answer to it; empty else.
+    /// </summary>
+    public string SeenNow => _asked.Wants is ClaimKind.Now ? _asked.SeenNow : "";
 
     /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
     public FunctionCallContent? FindCall(ClaimKind claim)
@@ -90,6 +100,10 @@ internal sealed class ChatTurn
         {
             ClaimKind.Now => (Sensors, []),
             ClaimKind.Health => (nameof(HealthTools.ReadEyeHealth), []),
+            ClaimKind.Photo => (nameof(AskToldPhotoTools.AskToldPhoto), new Dictionary<string, object?>
+            {
+                ["question"] = _asked.PhotoQuestion
+            }),
             _ => LookUp()
         };
         return _offered.Contains(tool) ? new FunctionCallContent($"call_{Guid.NewGuid():N}", tool, given) : null;
@@ -118,6 +132,7 @@ internal sealed class ChatTurn
     {
         ClaimKind.Now => !HasAnswered(Seeing),
         ClaimKind.Health => IsOffered(nameof(HealthTools.ReadEyeHealth)),
+        ClaimKind.Photo => IsOffered(nameof(AskToldPhotoTools.AskToldPhoto)) && !HasAnswered(Taking),
         _ => IsOffered(nameof(EventTools.FindEvents)) && !HasAnswered(_asked.WantsPhotos ? Opening : LookingUp)
     };
 

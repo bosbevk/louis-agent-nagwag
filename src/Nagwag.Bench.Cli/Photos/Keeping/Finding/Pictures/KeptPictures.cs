@@ -71,12 +71,16 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     {
         List<FittingPhoto> fits = [];
         var notRead = 0;
+        var visitors = new KeptVisitors(kept, search.What, search.OnlySure);
         foreach (var (at, photo) in kept.Photos.Index())
         {
             var number = at + 1;
             if (search.Number != 0 && search.Number != number || !Covers(search, photo.TakenAt)) continue;
 
-            string[] pieces = [.. EventWords.ListPieces(photo, search.OnlySure).Where(Fits).Distinct().Take(MostTold)];
+            string[] read = [.. EventWords.ListPieces(photo, search.OnlySure).Where(Fits)];
+            // Where the model's own words fit already, the finder's would only say the same again.
+            var found = read.Length > 0 ? [] : FoundThings.ListOn(photo).Where(Fits);
+            string[] pieces = [.. read.Concat(found).Concat(visitors.ListOn(photo)).Distinct().Take(MostTold)];
             if (pieces.Length > 0 || search.What.Words.Count == 0)
                 fits.Add(new FittingPhoto(place, number, ToLocal(photo.TakenAt), photo, string.Join("; ", pieces)));
             else if (!photo.IsReadInFull()) notRead++;

@@ -40,7 +40,10 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
             var words = new EventWords(kept, clock.LocalTimeZone);
             if (!search.Covers(place.Name.Began, words.Until)) continue;
 
-            var fitting = words.ListPieces().Where(piece => search.Words.Count == 0 || search.Fits(piece.Words));
+            var visitors = new KeptVisitors(kept, search);
+            var fitting = words.ListPieces().Where(piece => search.Words.Count == 0 || search.Fits(piece.Words))
+                .Concat(kept.Photos.SelectMany(photo => FoundThings.ListOn(photo).Where(search.Fits)
+                    .Concat(visitors.ListOn(photo)).Select(words.PieceOf(photo)))).Distinct();
             string[] shown = [.. fitting.Take(MostShown).Select(piece => piece.Tell())];
             if (search.Words.Count > 0 && shown.Length == 0) continue;
 

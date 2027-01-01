@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
+using Nagwag.Bench.Cli.Messages.ModelView;
+using Nagwag.Bench.Cli.Messages.ModelView.Holes;
 
 namespace Nagwag.Bench.Cli.ModelView.Claims.Finding;
 
@@ -15,6 +17,10 @@ internal sealed partial record AskedLine(string Line)
     /// <summary>What stands between our notes and the person's own line.</summary>
     private static readonly string Before = MessageText.Format(ToldNoteText.TheirLine, new TheirLineHoles(""));
 
+    /// <summary>What stands before and behind who a photo of a moment ago showed, in our note of it.</summary>
+    private static readonly string[] SeenNote =
+        MessageText.Format(ToldNoteText.SeenNow, new SeenNowHoles("\0")).Split('\0');
+
     /// <summary>Words of a question that say nothing of what was seen.</summary>
     private static readonly HashSet<string> Empty = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -27,11 +33,29 @@ internal sealed partial record AskedLine(string Line)
         "who", "whole", "with", "you", "your"
     };
 
+    /// <summary>
+    /// Who the watch's newest photo showed a moment ago, as the notes before the line have it; empty for nobody.
+    /// </summary>
+    public string SeenNow { get; private init; } = "";
+
     /// <summary>The line in this message of the person's, which may hold notes of ours before it.</summary>
     public static AskedLine In(string message)
     {
         var at = message.LastIndexOf(Before, StringComparison.Ordinal);
-        return new AskedLine(at < 0 ? message : message[(at + Before.Length)..]);
+        return at < 0
+            ? new AskedLine(message)
+            : new AskedLine(message[(at + Before.Length)..]) { SeenNow = ReadSeenNow(message[..at]) };
+    }
+
+    /// <summary>Who is in our own note of a photo of a moment ago; empty when there is no such note.</summary>
+    private static string ReadSeenNow(string notes)
+    {
+        var from = notes.LastIndexOf(SeenNote[0], StringComparison.Ordinal);
+        if (from < 0) return "";
+
+        var seen = notes[(from + SeenNote[0].Length)..];
+        var until = seen.IndexOf(SeenNote[1], StringComparison.Ordinal);
+        return until < 0 ? "" : seen[..until];
     }
 
     /// <summary>What only a tool can tell them; none when it asks for nothing of that kind.</summary>
@@ -39,9 +63,29 @@ internal sealed partial record AskedLine(string Line)
     {
         get
         {
+            if (!IsOfEarlier && (Closer.IsMatch(Line) || InHand.IsMatch(Line))) return ClaimKind.Photo;
             if ((WantsPhotos && Several.IsMatch(Line)) || Visitors.IsMatch(Line)) return ClaimKind.Record;
             if (Health.IsMatch(Line)) return ClaimKind.Health;
             return Now.IsMatch(Line) && !IsOfEarlier && !Look.IsMatch(Line) ? ClaimKind.Now : null;
+        }
+    }
+
+    /// <summary>
+    /// What the model that looks at a photo is asked: their own question, or what it sees of what they name.
+    /// </summary>
+    public string PhotoQuestion
+    {
+        get
+        {
+            if (Closer.Match(Line) is not { Success: true } closer) return Line.Trim();
+
+            var rest = Line[(closer.Index + closer.Length)..].Trim(' ', ',', '.', '!');
+            if (rest.Length > 1 && rest.EndsWith('?')) return rest;
+
+            var what = new LookedAtHoles(rest.Any(char.IsLetter) && !Please.IsMatch(rest)
+                ? rest
+                : MessageText.Format(NowText.WhatStandsOut));
+            return MessageText.Format(NowText.WhatDoYouSee, what);
         }
     }
 
@@ -73,6 +117,22 @@ internal sealed partial record AskedLine(string Line)
         @"\btake\b|\b(?:in|on|about)\s+(?:the|this|that|it|your)\s+(?:\w+\s+)?(?:pic|picture|photo|image)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NotOfKept { get; }
+
+    /// <summary>"Look closer at", "look again" and "take a closer look at", with the word that leads on.</summary>
+    [GeneratedRegex(
+        @"\b(?:look(?:ing)?\s+(?:closer|closely|again|more closely)|closer look|second look|zoom in)\b" +
+        @"(?:\s+(?:at|on|into)\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Closer { get; }
+
+    /// <summary>"What is in their hands?" and "what are they holding?".</summary>
+    [GeneratedRegex(
+        @"\bwhat(?:'s|\s+is|\s+are|\s+does|\s+do)?\b.*" +
+        @"\b(?:(?:in|on)\s+(?:\w+\s+)?hands?|hold(?:s|ing)?|carry(?:ing)?)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex InHand { get; }
+
+    [GeneratedRegex(@"^(?:please|pls|now)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Please { get; }
 
     /// <summary>"What happened today?", "who was here?" and "did anybody come by?".</summary>
     [GeneratedRegex(
