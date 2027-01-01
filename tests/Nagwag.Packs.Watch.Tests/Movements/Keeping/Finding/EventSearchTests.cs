@@ -119,12 +119,24 @@ public sealed class EventSearchTests
     [TestCase("blue shirt", "blue")]
     [TestCase("man shirt", "shirt")]
     [TestCase("blue", "")]
-    [TestCase("dog", "")]
+    [TestCase("car", "")]
     public void AskedMoreLoosely_TheNearestComesFirst(string words, string looser)
     {
         EventSearch.TryParse(("", "", ""), [words], PeopleWanted.Any, Now, out var search);
 
         Assert.That(string.Join('|', search.Loosen().SelectMany(one => one.Words)), Is.EqualTo(looser));
+    }
+
+    /// <summary>The finder may take a small dog for a cat, so an animal more loosely is any animal it found.</summary>
+    [TestCase("dog")]
+    [TestCase("small white dogs")]
+    public void AnAnimalMoreLoosely_IsAnyAnimal(string words)
+    {
+        EventSearch.TryParse(("", "", ""), [words], PeopleWanted.Any, Now, out var search);
+
+        var looser = search.Loosen().First();
+
+        Assert.That((looser.Fits("cat animal"), looser.Fits("a white car")), Is.EqualTo((true, false)));
     }
 
     /// <summary>One of the entries is enough, with all of its words, whole ones, in any order.</summary>

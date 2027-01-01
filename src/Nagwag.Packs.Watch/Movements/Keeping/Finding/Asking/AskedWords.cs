@@ -1,6 +1,7 @@
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Asking;
 
@@ -17,6 +18,8 @@ internal static class AskedWords
 
     /// <summary>Every word for somebody that an event has.</summary>
     private static readonly string[] Kinds = [.. Enum.GetValues<PersonWord>().Select(word => word.Wire())];
+
+    private static readonly string[] Animals = [.. Enum.GetValues<AnimalKind>().Select(kind => kind.Wire())];
 
     private static readonly string[] Colours =
     [
@@ -79,10 +82,15 @@ internal static class AskedWords
     }
 
     /// <summary>
-    /// The same asked for more loosely, the nearest first: the clothes whoever wore them, and then only their colour.
+    /// The same asked for more loosely, the nearest first: any animal for one that is named, the clothes whoever wore
+    /// them, and then only their colour.
     /// </summary>
     public static IEnumerable<IReadOnlyList<string>> Loosen(IReadOnlyList<string> asked)
     {
+        // The finder may call one dog a cat. Its own two words are looked for, so the answer says which kind was kept.
+        if (ThingWords.ListIn(asked.SelectMany(entry => entry.Split(' '))).Any(Animals.Contains))
+            yield return [.. Animals.Select(kind => $"{kind} {SpottedKind.Animal.Wire()}")];
+
         var before = asked;
         foreach (var keeps in new Func<string, bool>[] { word => !Kinds.Contains(word), Colours.Contains })
         {

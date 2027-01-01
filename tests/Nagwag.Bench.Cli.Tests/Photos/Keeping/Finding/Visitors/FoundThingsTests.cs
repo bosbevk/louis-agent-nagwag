@@ -2,6 +2,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Finding.Visitors;
 
@@ -138,6 +139,22 @@ public sealed class FoundThingsTests : IDisposable
     [TestCase("bus", 0)]
     public void TheEvent_IsFoundLikewise(string words, int events) =>
         Assert.That(_written.Events.Find(Search(words), CancellationToken.None).Lines, Has.Count.EqualTo(events));
+
+    /// <summary>
+    /// An animal the finder found and the model never named is found by its word. One kept as another kind is too, and
+    /// the answer then says that it doesn't fit and which kind it is.
+    /// </summary>
+    [TestCase("dog", "dog", "Kept events that fit: 1")]
+    [TestCase("dog", "cat", "Nothing fits all that they asked for.")]
+    public async Task AnAnimalOnlyTheFinderSaw_IsFound(string asked, string kept, string head)
+    {
+        using var written = new WrittenEvents();
+        written.PlantThings("20-17-50", ([], [Find(kept, 0.5)], []));
+
+        var told = await new EventTools(() => written.Events).FindEvents(words: [asked]);
+
+        Assert.That(told, Does.Contain(head).And.Contain($"{kept} animal"));
+    }
 
     private static EventSearch Search(string words)
     {
