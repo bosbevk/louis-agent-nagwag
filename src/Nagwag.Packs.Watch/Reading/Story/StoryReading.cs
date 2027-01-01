@@ -21,6 +21,11 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// <summary>The places that can be drawn on the picture; none at all when the model wasn't asked for any.</summary>
     public PhotoMarks? Marks { get; init; }
 
+    /// <summary>
+    /// Whether the newest picture was taken before the camera settled on the light, so its colours may be wrong.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
     /// <summary>What the model says of people beside its count.</summary>
     public SecondOpinion Opinion { get; init; } = SecondOpinion.None;
 
@@ -66,7 +71,11 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
         IReadOnlyList<SeenLine> seen = Changed.Length == 0 ? [] : [new SeenLine(Changed, [1])];
         IReadOnlyList<string> cannotTell = CannotSee.Length == 0 ? [] : [CannotSee];
         var reading = new PictureReading(seen, cannotTell, CountForALook(), WritingToYou) { Faults = Faults };
-        return new LookReading(reading, [.. Persons.Select(person => person.Seen)]) { Marks = Marks };
+        return new LookReading(reading, [.. Persons.Select(person => person.Seen)])
+        {
+            Marks = Marks,
+            IsLightUnsettled = IsLightUnsettled
+        };
     }
 
     /// <summary>How many entries there are, for a log say, and nothing the model said.</summary>

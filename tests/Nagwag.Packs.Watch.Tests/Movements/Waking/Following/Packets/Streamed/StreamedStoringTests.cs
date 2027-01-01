@@ -182,6 +182,65 @@ public sealed class StreamedStoringTests
             Is.EqualTo(new[] { (LossCause.Camera, 5L) }));
     }
 
+    /// <summary>
+    /// The camera opens once more within one movement, as after a cooling rest. What was due meanwhile is no loss.
+    /// </summary>
+    [Test]
+    public async Task ACameraThatOpensAgainWithinAMovement_LostNothing()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.ShowInTurn(Nobody, Sits, Sits);
+        await rig.MoveAsync();
+        await rig.PassAsync(() => rig.Queue.Miss(2, GapReason.CameraOpening));
+        await rig.TakeAsync(2);
+        await rig.PassAsync(() => rig.Queue.Miss(4, GapReason.CameraOpening));
+        await rig.TakeAsync(2);
+        await rig.EndBySensorsAsync();
+        await rig.UntilEndsAsync(1);
+
+        Assert.That(rig.Follow.Rig.Lost, Is.Empty);
+        Assert.That(rig.Follow.Rig.Passed.Losses.Count.Lost, Is.Zero);
+    }
+
+    /// <summary>
+    /// The photos break off for another reason while the camera still opens. No photo was lost by that, though one
+    /// that a closed camera owed is.
+    /// </summary>
+    [TestCase(GapReason.CameraOpening, 0)]
+    [TestCase(GapReason.CameraClosed, 3)]
+    public async Task BrokenOffWhileItOpens_OnlyAClosedCameraLost(GapReason why, int lost)
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.Show(FollowRig.Nobody);
+        await rig.MoveAsync();
+        await rig.PassAsync(() => rig.Queue.Miss(3, why));
+        rig.Queue.Says = StreamTrouble.TooWarm;
+        await rig.PassUntilOverAsync();
+
+        Assert.That(rig.Follow.Rig.Passed.Losses.Count.Lost, Is.EqualTo(lost));
+    }
+
+    /// <summary>
+    /// A camera that fails to open is a fault, so what was told as its opening before that is lost too. A photo that
+    /// came in between shows that the opening before it was one.
+    /// </summary>
+    [Test]
+    public async Task AnOpeningThatFails_IsToldWithAllItOwed()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.ShowInTurn(Nobody, Sits, Sits);
+        await rig.MoveAsync();
+        await rig.PassAsync(() => rig.Queue.Miss(7, GapReason.CameraOpening));
+        await rig.TakeAsync(2);
+        await rig.PassAsync(() => rig.Queue.Miss(3, GapReason.CameraOpening));
+        await rig.PassAsync(() => rig.Queue.Miss(1, GapReason.CameraFailed));
+        await rig.EndBySensorsAsync();
+        await rig.Follow.Rig.UntilAsync(() => !rig.Follow.Rig.Lost.IsEmpty, "The word about lost photos");
+
+        Assert.That(rig.Follow.Rig.Lost.Select(loss => (loss.Cause, loss.Photos)),
+            Is.EqualTo(new[] { (LossCause.Camera, 4L) }));
+    }
+
     /// <summary>Has a disk that takes everything note what it gets.</summary>
     private static NotedPhotos KeepIn(StreamRig rig)
     {

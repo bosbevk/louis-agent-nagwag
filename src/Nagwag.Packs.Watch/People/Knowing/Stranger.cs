@@ -15,8 +15,10 @@ namespace Nagwag.Packs.Watch.People.Knowing;
 /// <param name="fitsNobody">
 /// Whether they wait since they fit nobody, though the reader never said that they are somebody else.
 /// </param>
+/// <param name="isLightUnsettled">Whether that picture's light hadn't settled.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed class Stranger(DescribedPerson first, IReadOnlyList<KnownPerson> mayBe, bool fitsNobody = false)
+internal sealed class Stranger(DescribedPerson first, IReadOnlyList<KnownPerson> mayBe, bool fitsNobody = false,
+    bool isLightUnsettled = false)
 {
     /// <summary>Whether they are new once a second picture shows nobody whom they fit either.</summary>
     public bool FitsNobody { get; } = fitsNobody;
@@ -25,7 +27,7 @@ internal sealed class Stranger(DescribedPerson first, IReadOnlyList<KnownPerson>
     public PersonWord Word => first.Word;
 
     /// <summary>How they looked and where they were, to find them again. The number in it is nobody's.</summary>
-    public KnownPerson Seen { get; } = new(new ListedPerson(0, first.Word, first.Looks));
+    public KnownPerson Seen { get; } = new(new ListedPerson(0, first.Word, first.Looks), isLightUnsettled);
 
     /// <summary>Whom they may be.</summary>
     public IReadOnlyList<KnownPerson> MayBe { get; } = mayBe;

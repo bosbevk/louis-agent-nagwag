@@ -55,7 +55,7 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, Cou
 
         // Words that writing in the photo may have given aren't passed on.
         IReadOnlyList<StoryPerson> others = story.WritingToYou ? [] : notSure;
-        var maybes = places.PlaceAlike(others).Select(Sighting.SightingOf).ToList();
+        var maybes = places.PlaceAlike(others).Select(one => Sighting.SightingOf(one)).ToList();
         return new JudgedReading(cut, judged, new CountedPeople(look.Sure, CountMost(story, judged), maybes)
         {
             Undescribed = [.. places.Left.Skip(Math.Max(0, look.Sure - persons.Count))],

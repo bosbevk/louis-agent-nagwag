@@ -274,6 +274,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public FollowedLook Take(AskedPhoto asked, bool isQuiet)
     {
         var (photo, at, listed, others, reading, skipped) = asked;
+        // Its light is the photo's own, which no reader can tell.
+        reading = reading with { IsLightUnsettled = photo.IsLightUnsettled };
         var look = Room.Take(reading, at, listed, others, isQuiet, asked.Counted);
         _sizes.NoteRead(reading, Room.MissesSomebody);
         _newest = Tuple.Create(Room, at);

@@ -192,7 +192,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         foreach (var (index, person) in seen.Index())
         {
             var known = FindPerson(person, at);
-            var now = Sighting.SightingOf(reading.Persons[index]);
+            var now = Sighting.SightingOf(reading.Persons[index], reading.IsLightUnsettled);
             var member = See(known, () => RoomMember.Of(person, now, at), now, at,
                 isUnsure: person is { OnlyLooksAlike: true, IsStillHere: false }, isNewDoubt: person.IsUnsure);
             here.Add(member);

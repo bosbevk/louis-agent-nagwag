@@ -231,9 +231,7 @@ internal sealed class FedCameraState(ICameraFeedPort port, ICameraHardware still
             if (KeepOrClose(run, warmth.Judge(picture.SensorCelsius)))
             {
                 // Only now, since a picture whose time is broken still said how warm the camera is.
-                var arrived = new ArrivedPicture(picture, StillOf(picture));
-                var givenOut = settled.Take(arrived);
-                bool isOpen = run.Take(settled.MarkUnlessSettled(arrived), givenOut);
+                bool isOpen = run.Take(settled.Judge(new ArrivedPicture(picture, StillOf(picture))));
                 if (isOpen) _lost = null;
                 return isOpen;
             }

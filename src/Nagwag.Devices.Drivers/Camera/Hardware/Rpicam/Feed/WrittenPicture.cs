@@ -23,7 +23,7 @@ internal sealed record WrittenPicture(byte[] Jpeg, byte[] Text)
         {
             SensorCelsius = said.SensorCelsius,
             HasLightSettled = said.HasLightSettled,
-            Light = said.Light
+            Brightness = said.Brightness
         };
 
         CaptureFailedException FailureFor(CameraCause cause) => new(cause) { SensorCelsius = said.SensorCelsius };

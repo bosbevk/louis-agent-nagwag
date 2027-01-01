@@ -34,7 +34,7 @@ public sealed record PhotoLoss(
         GapReason.QueueFull or GapReason.TooOld => wasAway ? LossCause.Network : LossCause.EyeFull,
         GapReason.TooLarge => LossCause.TooLarge,
         GapReason.StripFailed or GapReason.StripsBehind => LossCause.EyeSlow,
-        GapReason.CameraClosed or GapReason.CameraFailed => LossCause.Camera,
+        GapReason.CameraClosed or GapReason.CameraOpening or GapReason.CameraFailed => LossCause.Camera,
         GapReason.Heat => LossCause.TooWarm,
         null => LossCause.Damaged,
         _ => LossCause.Unknown

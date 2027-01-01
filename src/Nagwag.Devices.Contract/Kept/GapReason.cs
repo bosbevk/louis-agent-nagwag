@@ -26,7 +26,10 @@ public enum GapReason
     /// <summary>The camera was closed when it was due.</summary>
     [WireName("camera_closed")] CameraClosed,
 
-    /// <summary>The camera was open or opening, and gave none.</summary>
+    /// <summary>The camera was still opening when it was due, which is no fault and no loss.</summary>
+    [WireName("camera_opening")] CameraOpening,
+
+    /// <summary>The camera wouldn't open, or was open and gave none.</summary>
     [WireName("camera_failed")] CameraFailed,
 
     /// <summary>The camera was too warm, or nobody could tell how warm it was.</summary>

@@ -73,7 +73,7 @@ public sealed class CameraDriver : ICamera, IStaysOpen, IQualifies, IProvesAgain
         _search = new AnotherProgramSearch(_hardware, heat, _state, _notes);
         _taker = new StillTaker(_hardware, heat, _state, _notes, _search, _stopping.Token);
         if (hardware.CanStayOpen && hardware is IOpensForAHolder opens)
-            _holding = new CameraHolding(opens, _taker, _state, _stamps, clock);
+            _holding = new CameraHolding(opens, _taker, _state, _stamps, _notes, clock);
         _clock = clock;
     }
 

@@ -1,16 +1,21 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Devices.Contract.Camera;
+using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures.Camera;
+using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Contract.Presence;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.FastPhotos;
 using Nagwag.Devices.Service.FastPhotos.Keeping;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
+using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Kept;
 
 namespace Nagwag.Devices.Service.Tests.FastPhotos;
 
@@ -28,12 +33,7 @@ public sealed class WatchLoopTests
         using var rig = new WatchedRig();
         var clock = new BreakableClock(rig.Clock);
         var lease = new WatchLease(clock);
-        var register = new HealthRegister(DeviceProfile.Camera, [], NullLogger<HealthRegister>.Instance);
-        var conditions = new EyeConditions(new ShownWarmth(WarmthStage.Normal), register, rig.States,
-            CallPermissions.Camera);
-        var photos = new WatchPhotos(rig.Kept.Pictures, new WatchSenses(lease), conditions, rig.Worker);
-        using var loop = new WatchLoop(lease, conditions, rig.States, rig.Watched, new HeldPhotos(photos, clock),
-            new SlowedPhotos(null!, photos, clock), rig.Signal, rig.Clock, new BrokenLogger());
+        using var loop = LoopOver(rig, lease, clock);
         rig.Signal.Open();
         await loop.StartAsync(CancellationToken.None);
         await AskUntilOpenedAsync(times: 1);
@@ -52,11 +52,69 @@ public sealed class WatchLoopTests
 
         Task AskUntilOpenedAsync(int times) => ControllerRig.UntilAsync(() =>
         {
-            lease.Read(new PresenceReply(new RadarReading(true, 3), new HeatReading(true), [], [], []));
-            lease.Renew();
+            Ask(lease);
             rig.Pass(0.5);
             return rig.Camera.Openings == times && rig.Watched.WhyNone is null;
         }, "the open camera");
+    }
+
+    /// <summary>
+    /// The camera fails to open, and the Eye's state ends the watch before the next look. The failure is told all the
+    /// same, and as one.
+    /// </summary>
+    [Test]
+    public async Task AnOpeningThatFailsJustBeforeTheWatchEnds_IsToldAsAFailure()
+    {
+        using var rig = new WatchedRig(new BrokenCamera());
+        var lease = new WatchLease(rig.Clock);
+        using var loop = LoopOver(rig, lease, rig.Clock);
+        rig.Signal.Open();
+        await loop.StartAsync(CancellationToken.None);
+        await ControllerRig.UntilAsync(() =>
+        {
+            Ask(lease);
+            if (rig.Watched.WhyNone is GapReason.CameraClosed) rig.Pass(0.5);
+            return rig.Watched.WhyNone is GapReason.CameraFailed;
+        }, "the failed opening");
+
+        rig.States.TryChange(StateInput.RequiredLost(afterFirstCheck: true), out _);
+        rig.States.TryChange(StateInput.FaultCleared(), out _);
+        await ControllerRig.UntilAsync(() => Gaps().Count > 0, "the failure told");
+        await loop.StopAsync(CancellationToken.None);
+
+        Assert.That(Gaps().Select(gap => gap.Reason), Is.All.EqualTo(GapReason.CameraFailed));
+
+        IReadOnlyList<(long First, long Last, GapReason Reason)> Gaps() =>
+            [.. KeptScene.GapsIn(rig.Kept.Pictures.ReadAfter(null, 4))];
+    }
+
+    /// <summary>The loop over this rig's camera, with this lease and the time as this clock has it.</summary>
+    private static WatchLoop LoopOver(WatchedRig rig, WatchLease lease, TimeProvider clock)
+    {
+        var register = new HealthRegister(DeviceProfile.Camera, [], NullLogger<HealthRegister>.Instance);
+        var conditions = new EyeConditions(new ShownWarmth(WarmthStage.Normal), register, rig.States,
+            CallPermissions.Camera);
+        var photos = new WatchPhotos(rig.Kept.Pictures, new WatchSenses(lease), conditions, rig.Worker);
+        return new WatchLoop(lease, conditions, rig.States, rig.Watched, new HeldPhotos(photos, clock),
+            new SlowedPhotos(null!, photos, clock), rig.Signal, rig.Clock, new BrokenLogger());
+    }
+
+    /// <summary>Somebody moves, and a program asks for the watch.</summary>
+    private static void Ask(WatchLease lease)
+    {
+        lease.Read(new PresenceReply(new RadarReading(true, 3), new HeatReading(true), [], [], []));
+        lease.Renew();
+    }
+
+    /// <summary>A camera that never opens.</summary>
+    private sealed class BrokenCamera : IStaysOpen
+    {
+        /// <inheritdoc />
+        public bool CanStayOpen => true;
+
+        /// <inheritdoc />
+        public Task<IOpenCamera> OpenAsync(SteadyMoment until, CancellationToken cancellationToken) =>
+            throw new PartFailedException(DevicePart.CameraModule, PartReason.NoResponse);
     }
 
     /// <summary>The steady time of another clock, which a test can break.</summary>

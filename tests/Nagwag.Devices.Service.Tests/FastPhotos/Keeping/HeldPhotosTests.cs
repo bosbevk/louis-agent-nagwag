@@ -63,6 +63,48 @@ public sealed class HeldPhotosTests
         AssertKept([], (1, missing, GapReason.CameraClosed));
     }
 
+    /// <summary>
+    /// The first photo may come before anybody looked again. What was due until then is the camera's opening.
+    /// </summary>
+    [Test]
+    public void WhatWasDueBeforeTheFirstPhoto_IsTheOpening()
+    {
+        _rig.Pass(1.5);
+        Take();
+
+        AssertKept([3], (1, 2, GapReason.CameraOpening));
+    }
+
+    /// <summary>
+    /// A watch that ends while the camera still opens lost nothing by a fault, and one whose camera failed since the
+    /// last telling says so, though no whole photo was due by then.
+    /// </summary>
+    [TestCase(null, 1.0, 2, GapReason.CameraOpening)]
+    [TestCase(GapReason.CameraOpening, 1.0, 2, GapReason.CameraOpening)]
+    [TestCase(GapReason.CameraFailed, 0.1, 1, GapReason.CameraFailed)]
+    public void AnEndWithoutAPhoto_IsToldByWhatTheCameraDid(GapReason? noted, double seconds, int missing,
+        GapReason told)
+    {
+        _rig.Pass(seconds);
+        if (noted is { } why) _rig.Held.NoteNone(why);
+
+        _rig.Held.End(isByHeat: false);
+
+        AssertKept([], (1, missing, told));
+    }
+
+    /// <summary>A failure that was told already isn't told once more at the end.</summary>
+    [Test]
+    public void AFailureThatWasTold_IsNotToldAgainAtTheEnd()
+    {
+        _rig.Pass(0.5);
+        _rig.Held.NoteNone(GapReason.CameraFailed);
+
+        _rig.Held.End(isByHeat: false);
+
+        AssertKept([], (1, 1, GapReason.CameraFailed));
+    }
+
     /// <summary>An end by the heat is told though no photo was due yet, and nothing after it is kept.</summary>
     [Test]
     public void AnEndByHeat_IsAlwaysTold()

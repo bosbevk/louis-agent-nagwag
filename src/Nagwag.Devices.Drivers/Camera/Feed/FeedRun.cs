@@ -58,10 +58,10 @@ internal sealed class FeedRun
     }
 
     /// <summary>
-    /// Takes a good picture that has just come, with those whose light lets them go out now, and gives each caller the
-    /// first that counts for it. It answers whether the camera is open, which it isn't until one came that counts.
+    /// Takes a good picture that has just come, and gives it to each caller it counts for and whose purpose its light
+    /// fits. It answers whether the camera is open, which it isn't until one came that counts.
     /// </summary>
-    public bool Take(ArrivedPicture arrived, IReadOnlyList<ArrivedPicture> givenOut)
+    public bool Take(ArrivedPicture arrived)
     {
         if (IsClosing) return false;
 
@@ -69,24 +69,19 @@ internal sealed class FeedRun
         bool opensNow = !IsOpen && _waits.Exists(wait => wait.Counts(arrived.Picture));
         IsOpen |= opensNow;
 
-        // A proof asks only whether the camera works, so it takes any picture. Everyone else gets one in good light.
-        GiveTo(wait => wait.Purpose is WaitPurpose.Proof, arrived);
-        foreach (var good in givenOut)
-        {
-            // The one that opens it for a holder is that holder's first.
-            GiveTo(_ => true, good);
-            Holder?.Take(good.Still);
-        }
+        // The one that opens it for a holder is that holder's first.
+        GiveOut(arrived);
+        if (arrived.Fit is not PictureFit.NearlyBlack) Holder?.Take(arrived.Still);
 
         // This picture came too early for whoever is left. One who may open waits on an open camera from now on.
         if (opensNow) _waits.FindAll(wait => wait.MayOpen).ForEach(wait => wait.BeginLongestWait());
         return IsOpen;
     }
 
-    /// <summary>Gives this picture to each of these callers it counts for, who then wait no longer.</summary>
-    private void GiveTo(Func<PictureWait, bool> isMeant, ArrivedPicture picture)
+    /// <summary>Gives this picture to each caller it is for and counts for, who then waits no longer.</summary>
+    private void GiveOut(ArrivedPicture picture)
     {
-        var given = _waits.FindAll(wait => isMeant(wait) && wait.Counts(picture.Picture));
+        var given = _waits.FindAll(wait => wait.Takes(picture.Fit) && wait.Counts(picture.Picture));
         _held |= given.Exists(wait => wait.Purpose is WaitPurpose.Opening);
         Holder ??= given.Find(wait => wait.Holder is not null)?.Holder;
         foreach (var wait in given) wait.Give(picture.Still);

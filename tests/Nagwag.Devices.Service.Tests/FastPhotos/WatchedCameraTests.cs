@@ -107,6 +107,7 @@ public sealed class WatchedCameraTests
         using var rig = new WatchedRig(deaf);
         rig.Watched.Keep(rig.In(10));
         await ControllerRig.UntilAsync(() => deaf.Openings == 1, "the opening");
+        Assert.That(rig.Watched.WhyNone, Is.EqualTo(GapReason.CameraOpening), "an opening was taken for a fault");
 
         rig.Watched.LetGo(LetGoWhy.State);
         opening.SetResult();

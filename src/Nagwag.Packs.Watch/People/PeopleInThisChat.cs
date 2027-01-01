@@ -44,7 +44,8 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         lock (_gate)
             return
             [
-                .. _known.Select(person => person.First).Where(person => person.Looks.CountTelling() > 0)
+                .. _known.Where(person => !person.AreLooksUnsettled).Select(person => person.First)
+                    .Where(person => person.Looks.CountTelling() > 0)
                     .OrderBy(person => person.Number)
             ];
     }
@@ -155,15 +156,15 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
 
                 if (placing.Waits)
                 {
-                    placing.Stranger!.Seen.See(described, area);
+                    placing.Stranger!.Seen.See(described, area, isInUnsettledLight: look.IsLightUnsettled);
                     seen.Add(ShowWaiting(placing.Stranger, described) with { Where = WhereIs(area) });
                     continue;
                 }
 
-                var person = placing.Known ?? GiveNew(described, placing.Stranger);
+                var person = placing.Known ?? GiveNew(described, placing.Stranger, look.IsLightUnsettled);
                 if (hadPeople && placing.Known is not { Whereabouts: Whereabouts.Here })
                     _cameUnheard.Add(person.First.Number);
-                person.See(described, area, placing.IsUnsure);
+                person.See(described, area, placing.IsUnsure, look.IsLightUnsettled);
                 inPicture.Add(person);
                 seen.Add(Show(person, described, placing));
             }
@@ -257,11 +258,11 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         };
 
     /// <summary>Gives somebody the next number. Whoever waited for it keeps the clearer word of the two.</summary>
-    private KnownPerson GiveNew(DescribedPerson person, Stranger? waited)
+    private KnownPerson GiveNew(DescribedPerson person, Stranger? waited, bool isLightUnsettled)
     {
         var word = person.Word is PersonWord.Person && waited is not null ? waited.Word : person.Word;
         _given.Add(word);
-        return new KnownPerson(new ListedPerson(_given.Count, word, person.Looks));
+        return new KnownPerson(new ListedPerson(_given.Count, word, person.Looks), isLightUnsettled);
     }
 
     /// <summary>

@@ -40,7 +40,7 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     {
         KeepNamed();
         // Whoever is here is somebody of this picture however they were read, unless they are clearly not.
-        KeepBest(Whereabouts.Here, (person, before) => !before.IsClearlyNot(person));
+        KeepBest(Whereabouts.Here, (person, before) => look.IsLightUnsettled || !before.IsClearlyNot(person));
         KeepBest(Whereabouts.Gone, (person, before) => before.Allows(person));
         KeepBest(Whereabouts.Earlier, (person, before) => before.Fits(person));
         return [.. look.Persons.Select((person, at) => (_kept[at], IsUnsure(person, at)))];
@@ -50,9 +50,11 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     public bool IsNamed(int at) => _isNamed[at];
 
     /// <summary>
-    /// Whether the picture shows enough of this person to go by, with no writing in it that is meant for the reader.
+    /// Whether the picture shows enough of this person to go by, in settled light and with no writing in it that is
+    /// meant for the reader.
     /// </summary>
-    public bool IsClear(int at) => !look.Reading.WritingToYou && !KnownPerson.IsPoor(look.Persons[at]);
+    public bool IsClear(int at) =>
+        !look.IsLightUnsettled && !look.Reading.WritingToYou && !KnownPerson.IsPoor(look.Persons[at]);
 
     /// <summary>
     /// Whether the reader clearly saw that this person is nobody on its list. It isn't believed of one who was alone in
@@ -145,9 +147,10 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
 
     /// <summary>
     /// Whether the person has to hear that it may be this one: always when the reader said it is somebody else and
-    /// couldn't know.
+    /// couldn't know. Looks in a light that hadn't settled, now or of before, leave no doubt.
     /// </summary>
-    private bool IsUnsure(DescribedPerson person, int at) => !_staysAlone && _kept[at] is { } before &&
+    private bool IsUnsure(DescribedPerson person, int at) => !_staysAlone && !look.IsLightUnsettled &&
+        _kept[at] is { AreLooksUnsettled: false } before &&
         (person.IsSomebodyElse ||
          !(before.IsNoNews(person, _isNamed[at] || IsNobodyElseThere) || IsMisnamed(person, before)));
 

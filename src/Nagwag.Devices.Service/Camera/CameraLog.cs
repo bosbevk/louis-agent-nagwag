@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Notes;
+using Nagwag.Devices.Service.Camera.Openings;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
@@ -12,8 +13,8 @@ namespace Nagwag.Devices.Service.Camera;
 
 /// <summary>
 /// Writes each note of the camera's driver on the device's log, one line in the program's own words, at its level: a
-/// child that may still hold the camera an error, as a camera that stays on is, a camera proved again information, and
-/// the rest a warning.
+/// child that may still hold the camera an error, as a camera that stays on is, a camera proved again and an opening
+/// information, and the rest a warning.
 /// </summary>
 public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
 {
@@ -69,7 +70,9 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
     private static string InWords(long? bytes) =>
         bytes?.ToString(CultureInfo.InvariantCulture) ?? MessageText.Template(CameraMessage.MemoryUnknown);
 
-    /// <summary>The message in words, with the sensor's time or the cause of a loss in the one that tells it.</summary>
+    /// <summary>
+    /// The message in words, with the times of an opening, the sensor's time or the cause of a loss in it.
+    /// </summary>
     private static string TextOf(CameraMessage message, CameraNote note)
     {
         if (message is CameraMessage.SensorTimeOutsideCall && note.SensorTimeUtc is { } sensorTime)
@@ -77,6 +80,8 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
             var outside = SensorTimeOutsideCallHoles.Of(sensorTime);
             return MessageText.Format(message, outside);
         }
+
+        if (note.Opening is { } opening) return OpeningLine.Tell(opening);
 
         if (message is CameraMessage.CameraLost && note.Failure is { } failure)
         {
@@ -111,6 +116,7 @@ public sealed class CameraLog(ILogger<CameraLog> logger) : ICameraJournal
         CameraFinding.AnotherProgram => (CameraMessage.CameraHeldElsewhere, LogLevel.Warning),
         CameraFinding.CoolingPhotoTaken => (CameraMessage.CoolingPhotoTaken, LogLevel.Information),
         CameraFinding.RoundBroke => (CameraMessage.RoundBroke, LogLevel.Warning),
+        CameraFinding.Opened => (CameraMessage.CameraOpened, LogLevel.Information),
         _ => throw new ArgumentOutOfRangeException(nameof(note))
     };
 

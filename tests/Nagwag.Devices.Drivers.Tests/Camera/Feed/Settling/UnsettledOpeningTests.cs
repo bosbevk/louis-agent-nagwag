@@ -7,48 +7,56 @@ using Nagwag.Devices.Drivers.Camera.Heat;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Settling;
 
 /// <summary>
-/// A camera that has just been opened gives its callers no picture until the light has settled, but it counts as open
-/// from its first, and a proof is content with that one.
+/// A camera that has just been opened gives whoever holds it open its first picture that isn't black, and a single
+/// photo only once the light has settled. It counts as open from its first, and a proof is content with that one.
 /// </summary>
 public sealed class UnsettledOpeningTests
 {
-    /// <summary>An opening waits for the first picture in settled light, and a proof that joined it doesn't.</summary>
+    /// <summary>
+    /// A nearly black picture proves the camera and opens nothing for anybody. The next one goes to whoever opens it,
+    /// marked, and a single photo that was asked for meanwhile waits until the light has settled.
+    /// </summary>
     [Test]
-    public async Task AnOpening_WaitsForTheLight_AndAProofDoesNot()
+    public async Task AnOpening_TakesTheFirstThatIsNotBlack_AndASinglePhotoWaitsForTheLight()
     {
         var bench = new FeedBench();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
         var feed = await bench.FeedAsync(1);
-        feed.SetLight(hasSettled: false, light: 1);
+        feed.SetLight(hasSettled: false, brightness: 0.001);
         var proof = bench.Hardware.ProveAsync(CancellationToken.None);
 
         await bench.RunOnAsync(FeedBench.Pace);
         var proved = await FeedBench.StillOfAsync(proof);
-        bool waited = await CameraBench.IsStillWaitingAsync(opening);
-        feed.SetLight(hasSettled: true, light: 1000);
+        var asked = bench.AskAsync();
+        bool isPassedOver = await CameraBench.IsStillWaitingAsync(opening);
+        feed.SetLight(hasSettled: false, brightness: 0.1);
         await bench.RunOnAsync(FeedBench.Pace);
         var still = await FeedBench.StillOfAsync(opening);
+        bool waits = await CameraBench.IsStillWaitingAsync(asked);
+        feed.SetLight(hasSettled: true, brightness: 0.1);
+        await bench.RunOnAsync(FeedBench.Pace);
 
-        Assert.Multiple(() =>
+        Assert.Multiple(async () =>
         {
-            Assert.That(waited, Is.True, "the opening was given a picture in the wrong light");
-            Assert.That(still.IsLightUnsettled, Is.False);
-            Assert.That(still.SensorTimeUtc, Is.EqualTo(bench.Clock.GetUtcNow()));
+            Assert.That(isPassedOver, Is.True, "the opening was given a black picture");
+            Assert.That(still.IsLightUnsettled, Is.True);
             Assert.That(proved.IsLightUnsettled, Is.True);
+            Assert.That(waits, Is.True, "a single photo was given in the wrong light");
+            Assert.That((await FeedBench.StillOfAsync(asked)).IsLightUnsettled, Is.False);
             Assert.That(bench.Port.Openings, Is.EqualTo(1));
         });
     }
 
     /// <summary>
-    /// A light that never settles gives the opening its picture 2 s after the first, marked, and nobody loses the
-    /// camera over it.
+    /// A place so dark that every picture stays black gives the opening its picture 2 s after the first, marked, and
+    /// nobody loses the camera over it.
     /// </summary>
     [Test]
-    public async Task ALightThatNeverSettles_StillGivesAPicture_Marked()
+    public async Task ADarkPlace_StillGivesAPicture_Marked()
     {
         var bench = new FeedBench();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
-        (await bench.FeedAsync(1)).SetLight(hasSettled: false, light: 1);
+        (await bench.FeedAsync(1)).SetLight(hasSettled: false, brightness: 0);
 
         await bench.RunOnAsync(TimeSpan.FromSeconds(2));
         bool waited = await CameraBench.IsStillWaitingAsync(opening);
@@ -71,7 +79,7 @@ public sealed class UnsettledOpeningTests
     {
         var bench = new FeedBench();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
-        (await bench.FeedAsync(1)).SetLight(settles, light: 1);
+        (await bench.FeedAsync(1)).SetLight(settles, brightness: 0);
         var qualifying = bench.Driver.QualifyAsync(CancellationToken.None);
         await bench.RunOnAsync(TimeSpan.FromSeconds(2));
         await bench.RunOnAsync(FeedBench.Pace);
@@ -84,7 +92,7 @@ public sealed class UnsettledOpeningTests
     }
 
     /// <summary>
-    /// A picture in the wrong light goes to nobody, and still says how warm the camera is. One that is too hot closes
+    /// A black picture goes to nobody, and still says how warm the camera is. One that is too hot closes
     /// the camera as too hot at once, and not only once the light has settled.
     /// </summary>
     [Test]
@@ -93,7 +101,7 @@ public sealed class UnsettledOpeningTests
         var bench = new FeedBench();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
         var feed = await bench.FeedAsync(1);
-        feed.SetLight(hasSettled: false, light: 1);
+        feed.SetLight(hasSettled: false, brightness: 0);
         feed.SetSensorCelsius(60);
 
         bench.Clock.Advance(FeedBench.Pace);
@@ -112,7 +120,7 @@ public sealed class UnsettledOpeningTests
         var bench = new FeedBench();
         var opening = bench.Hardware.OpenAsync(CancellationToken.None);
         var feed = await bench.FeedAsync(1);
-        feed.SetLight(hasSettled: false, light: 1);
+        feed.SetLight(hasSettled: false, brightness: 0);
         await bench.RunOnAsync(FeedBench.Pace);
         feed.GoQuiet();
 

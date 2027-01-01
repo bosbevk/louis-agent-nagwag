@@ -7,11 +7,13 @@ using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 namespace Nagwag.Devices.Drivers.Tests.Camera.Feed.Settling;
 
 /// <summary>
-/// The first pictures of an opening are held back until the camera says that the light has settled, and then only those
-/// in that same light go out. After 2 s without that word each goes out as it comes, marked.
+/// Whom each of an opening's pictures is for: until the light has settled only whoever holds the camera open gets them,
+/// marked, and a nearly black one goes to nobody. That lasts 2 s at most.
 /// </summary>
 public sealed class SettledPicturesTests
 {
+    private const double Ordinary = 0.1;
+
     private FakeTimeProvider _clock = null!;
     private SettledPictures _settled = null!;
 
@@ -24,91 +26,58 @@ public sealed class SettledPicturesTests
     }
 
     /// <summary>
-    /// The held pictures within a quarter of the settled light go out before the settled one, oldest first, and those
-    /// darker, brighter or without a number go to nobody.
+    /// Below one percent of white a picture is nearly black. One that doesn't say how bright it is isn't known to be.
     /// </summary>
-    [Test]
-    public void OnceTheLightSettles_ThePicturesInThatLight_GoOutInOrder()
+    [TestCase(0.0, true)]
+    [TestCase(0.0099, true)]
+    [TestCase(0.01, false)]
+    [TestCase(1.0, false)]
+    [TestCase(null, false)]
+    public void TheFirstPicture_IsForAHolder_UnlessItIsNearlyBlack(double? brightness, bool isBlack)
     {
-        foreach (double? light in new double?[] { 749, 750, null, 1250, 1251 })
-            Assert.That(Send(light), Is.Empty);
+        var first = Send(brightness);
 
-        var given = Send(1000, hasSettled: true);
-
-        Assert.That(given.Select(one => one.Picture.Light), Is.EqualTo(new double?[] { 750, 1250, 1000 }));
-        Assert.That(given.Select(one => one.Still.IsLightUnsettled), Is.All.False);
+        Assert.That(first.Fit, Is.EqualTo(isBlack ? PictureFit.NearlyBlack : PictureFit.Settling));
+        Assert.That(first.Still.IsLightUnsettled, Is.True);
     }
 
-    /// <summary>A settled light that the camera gave no number of lets only its own picture out.</summary>
+    /// <summary>Once settled, every picture is for everybody and unmarked, however dark the place becomes.</summary>
     [Test]
-    public void ASettledLightWithNoNumber_LetsOnlyItsOwnPictureOut()
+    public void OnceSettled_EveryPictureIsGood()
     {
-        Send(1000);
+        PictureFit[] fits = [Send(0, hasSettled: true).Fit, Send(0).Fit];
 
-        Assert.That(Send(null, hasSettled: true), Has.Count.EqualTo(1));
-    }
-
-    /// <summary>
-    /// Once settled, every picture goes out as it comes and unmarked, also when the camera looks for the light again.
-    /// </summary>
-    [Test]
-    public void OnceSettled_NothingIsHeldBackAgain()
-    {
-        Send(1000, hasSettled: true);
-        _clock.Advance(TimeSpan.FromMinutes(1));
-
-        var given = Send(5);
-
-        Assert.That(given.Single().Still.IsLightUnsettled, Is.False);
+        Assert.That(fits, Is.All.EqualTo(PictureFit.Good));
+        Assert.That(Send(0).Still.IsLightUnsettled, Is.False);
     }
 
     /// <summary>
-    /// At 2 s from the first picture and not a tick sooner the newest goes out marked, and so does each after it, until
-    /// the camera's word comes. None of the older ones ever does.
+    /// At 2 s from the first picture, black as that was, and not a tick sooner, each is for everybody, and stays marked
+    /// until the camera's word comes.
     /// </summary>
     [Test]
-    public void AfterTwoSeconds_TheNewestGoesOutMarked_UntilTheLightSettles()
+    public void AfterTwoSeconds_EachIsGood_AndMarkedUntilTheLightSettles()
     {
-        Send(1);
+        Send(0);
         _clock.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
-        Assert.That(Send(2), Is.Empty);
+        var early = Send(0);
         _clock.Advance(TimeSpan.FromTicks(1));
 
-        var late = Send(3);
-        var later = Send(4);
-        var settled = Send(4, hasSettled: true);
+        ArrivedPicture[] late = [Send(0), Send(Ordinary), Send(Ordinary, hasSettled: true)];
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(late.Select(one => (one.Picture.Light, one.Still.IsLightUnsettled)),
-                Is.EqualTo(new[] { ((double?)3, true) }));
-            Assert.That(later.Single().Still.IsLightUnsettled, Is.True);
-            Assert.That(settled.Single().Still.IsLightUnsettled, Is.False);
-        });
+        Assert.That(early.Fit, Is.EqualTo(PictureFit.NearlyBlack));
+        Assert.That(late.Select(one => (one.Fit, one.Still.IsLightUnsettled)),
+            Is.EqualTo(new[] { (PictureFit.Good, true), (PictureFit.Good, true), (PictureFit.Good, false) }));
     }
 
-    /// <summary>At most ten pictures are held, and at most 8 MiB of them, the newest ones.</summary>
-    [TestCase(1, 10)]
-    [TestCase(3 * 1024 * 1024, 2)]
-    [TestCase(4 * 1024 * 1024, 2)]
-    public void NoMoreAreHeld_ThanFit(int bytes, int most)
+    /// <summary>A picture this bright comes now, and is judged.</summary>
+    private ArrivedPicture Send(double? brightness, bool hasSettled = false)
     {
-        for (int number = 0; number < 30; number++) Send(1000 + number, bytes: bytes);
-
-        var given = Send(1000, hasSettled: true);
-
-        Assert.That(given, Has.Count.EqualTo(most + 1));
-        Assert.That(given[0].Picture.Light, Is.EqualTo(1000 + 30 - most), "an older one was kept over a newer");
-    }
-
-    /// <summary>A picture of this light comes now, and these go out.</summary>
-    private IReadOnlyList<ArrivedPicture> Send(double? light, bool hasSettled = false, int bytes = 1)
-    {
-        var picture = new FeedPicture(new byte[bytes], _clock.GetTimestamp())
+        var picture = new FeedPicture([1], _clock.GetTimestamp())
         {
-            Light = light,
+            Brightness = brightness,
             HasLightSettled = hasSettled
         };
-        return _settled.Take(new ArrivedPicture(picture, new CameraStill(picture.Jpeg, null, PictureReading.NotSaid)));
+        return _settled.Judge(new ArrivedPicture(picture, new CameraStill(picture.Jpeg, null, PictureReading.NotSaid)));
     }
 }

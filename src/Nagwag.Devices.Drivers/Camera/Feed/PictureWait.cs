@@ -1,3 +1,4 @@
+using Nagwag.Devices.Drivers.Camera.Feed.State;
 using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed;
 using Nagwag.Devices.Drivers.Camera.Hardware.Feed.Holding;
@@ -44,6 +45,16 @@ internal sealed class PictureWait(WaitPurpose purpose, bool foundOpen, long aske
     /// </summary>
     public bool Counts(FeedPicture picture) =>
         clock.GetElapsedTime(asked, picture.SensorTimestamp) >= limits.LongestExposure;
+
+    /// <summary>
+    /// Whether its caller takes a picture in this light. A proof asks only whether the camera works, so it takes any.
+    /// </summary>
+    public bool Takes(PictureFit fit) => purpose switch
+    {
+        WaitPurpose.Proof => true,
+        WaitPurpose.Opening => fit is not PictureFit.NearlyBlack,
+        _ => fit is PictureFit.Good
+    };
 
     /// <summary>
     /// Waits until its still is there, its caller leaves or it has waited its longest, and answers whether it was the

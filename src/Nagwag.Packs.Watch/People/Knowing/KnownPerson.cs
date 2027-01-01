@@ -7,8 +7,9 @@ namespace Nagwag.Packs.Watch.People.Knowing;
 /// Somebody with a number, as far as they are remembered: how they looked, and whether they are here now.
 /// </summary>
 /// <param name="first">How they were first read, with their number and the word it goes with.</param>
+/// <param name="isLightUnsettled">Whether that picture's light hadn't settled, so its colours may be wrong.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed class KnownPerson(ListedPerson first)
+internal sealed class KnownPerson(ListedPerson first, bool isLightUnsettled = false)
 {
     /// <summary>
     /// How many choices of a picture have to say something to know somebody by it, or they could be taken for almost
@@ -31,6 +32,12 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <summary>Their number, their word, and the looks they are known by.</summary>
     public ListedPerson First { get; private set; } = first;
 
+    /// <summary>
+    /// Whether all that is known of their looks comes from a light that hadn't settled. It speaks against nobody, and
+    /// the first clear picture in settled light takes its place.
+    /// </summary>
+    public bool AreLooksUnsettled { get; private set; } = isLightUnsettled;
+
     /// <summary>Where they are, as far as the last clear picture says.</summary>
     public Whereabouts Whereabouts { get; private set; }
 
@@ -50,13 +57,21 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <param name="person">How they are in it.</param>
     /// <param name="area">Where they are in it; none when no place was given.</param>
     /// <param name="isDoubted">Whether it only may be them.</param>
-    public void See(DescribedPerson person, ViewArea? area, bool isDoubted = false)
+    /// <param name="isInUnsettledLight">
+    /// Whether the picture's light hadn't settled, so it says only where they are.
+    /// </param>
+    public void See(DescribedPerson person, ViewArea? area, bool isDoubted = false, bool isInUnsettledLight = false)
     {
-        (_isDoubtOpen, _isMissed) = (isDoubted, false);
-        // Nothing was known of them until now, so nobody could be held against them.
-        if (First.Looks.CountTelling() == 0) First = First with { Looks = person.Looks };
         Whereabouts = Whereabouts.Here;
         Area = area ?? Area;
+        if (isInUnsettledLight) return;
+
+        (_isDoubtOpen, _isMissed) = (isDoubted, false);
+        // Nothing sure was known of them until now, so nobody could be held against them.
+        if (First.Looks.CountTelling() > 0 && (!AreLooksUnsettled || IsPoor(person))) return;
+
+        First = First with { Looks = person.Looks };
+        AreLooksUnsettled = false;
     }
 
     /// <summary>
@@ -97,10 +112,10 @@ internal sealed class KnownPerson(ListedPerson first)
 
     /// <summary>
     /// Whether both the word and the looks speak against it, each read clearly, or whether they went and this one came
-    /// in another top. A word or a look alone may be read wrong.
+    /// in another top. A word or a look alone may be read wrong, and so may any look in a light that hadn't settled.
     /// </summary>
-    public bool IsClearlyNot(DescribedPerson person) =>
-        (!MayBeCalled(person.Word) && person.Looks.SpeakAgainst(First.Looks)) || LeftInAnotherTop(person);
+    public bool IsClearlyNot(DescribedPerson person) => !AreLooksUnsettled &&
+        ((!MayBeCalled(person.Word) && person.Looks.SpeakAgainst(First.Looks)) || LeftInAnotherTop(person));
 
     /// <summary>Whether their looks alone know them again, by the easier rules.</summary>
     public bool Fits(DescribedPerson person) => !IsPoor(person) && MayBeCalled(person.Word) &&

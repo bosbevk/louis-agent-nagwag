@@ -134,7 +134,7 @@ public class KeptFactsTests
     public void EveryReason_HasItsName() =>
         Assert.That(JsonSerializer.Serialize(Enum.GetValues<GapReason>(), KeptWire.Options), Is.EqualTo(
             """
-            ["queue_full","too_old","too_large","strip_failed","strips_behind","camera_closed","camera_failed","heat",
-            "reason_forgotten"]
+            ["queue_full","too_old","too_large","strip_failed","strips_behind","camera_closed","camera_opening",
+            "camera_failed","heat","reason_forgotten"]
             """.ReplaceLineEndings("")));
 }

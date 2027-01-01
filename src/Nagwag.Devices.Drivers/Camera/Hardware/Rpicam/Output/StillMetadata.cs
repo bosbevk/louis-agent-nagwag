@@ -37,8 +37,15 @@ internal sealed class StillMetadata
     /// <summary>The start of the line that names how many times the sensor raised its signal.</summary>
     private const string GainKey = "AnalogueGain=";
 
-    /// <summary>The start of the line that names how many times the picture was brightened after the sensor.</summary>
-    private const string DigitalGainKey = "DigitalGain=";
+    /// <summary>The start of the line that names how much light the camera worked out that there is, in lux.</summary>
+    private const string LuxKey = "Lux=";
+
+    /// <summary>
+    /// The mean of a picture, as a share of white, for each microsecond, gain and lux that made it. It is worked out
+    /// from the reference picture in the tuning file of this camera (imx708.json, rpi.lux): a mean of 8627 out of 65536
+    /// at 10672 µs, a gain of 1.12 and 977 lux.
+    /// </summary>
+    private const double BrightnessForEach = 8627.0 / 65536 / (10672 * 1.12 * 977);
 
     /// <summary>The start of the line that names the sensor's time, in nanoseconds since the board started.</summary>
     private const string SensorTimeKey = "SensorTimestamp=";
@@ -101,10 +108,11 @@ internal sealed class StillMetadata
     public bool HasLightSettled => ValueOf(LightStateKey) is LightSettled;
 
     /// <summary>
-    /// How much the camera made of the light: the exposure in microseconds times both gains, or none when one of them
-    /// is missing. It only says something beside the number of another picture.
+    /// About how bright the picture is on the whole, as a share of white, or none when one of its numbers is missing.
+    /// The camera worked its lux out from that very brightness, the exposure and the gain, so this turns that round.
     /// </summary>
-    public double? Light => ReadWholeNumber(ExposureKey) * ReadNumber(GainKey) * ReadNumber(DigitalGainKey);
+    public double? Brightness =>
+        ReadWholeNumber(ExposureKey) * ReadNumber(GainKey) * ReadNumber(LuxKey) * BrightnessForEach;
 
     /// <summary>
     /// What the camera says of its lens, read beside the focus this picture was asked for with, and of the part it

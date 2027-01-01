@@ -20,12 +20,16 @@ public sealed class KeptGroupTests
     private static readonly DateTimeOffset TakenAt = new(2027, 1, 10, 18, 0, 0, TimeSpan.Zero);
     private static readonly StripReply NoStrip = new(StripOutcome.NotPutOn, 0, 0);
 
-    /// <summary>Photos and gaps come in the order of their numbers, each photo with the time the Eye took it.</summary>
+    /// <summary>
+    /// Photos and gaps come in the order of their numbers, each photo with the time the Eye took it and whether its
+    /// light had settled.
+    /// </summary>
     [Test]
     public void AGroup_IsReadInOrder()
     {
         var gap = new KeptGap(Number(2), Number(3), GapReason.StripFailed);
-        var group = Read(Reply([Facts(1), Facts(4)], [gap], upTo: 4), after: null, Picture(1), Picture(4));
+        var group = Read(Reply([Facts(1, isLightSettled: false), Facts(4)], [gap], upTo: 4), after: null,
+            Picture(1), Picture(4));
 
         Assert.Multiple(() =>
         {
@@ -33,6 +37,8 @@ public sealed class KeptGroupTests
                 Is.EqualTo(new (long, GapReason?, long)[]
                     { (1, null, 0), (2, GapReason.StripFailed, 2), (4, null, 0) }));
             Assert.That(group.Parts[0].Photo!.TakenAt, Is.EqualTo(TakenAt));
+            Assert.That(group.Parts.Select(part => part.Photo?.IsLightUnsettled),
+                Is.EqualTo(new bool?[] { true, null, false }));
             Assert.That(group.ReadUpTo, Is.EqualTo(Number(4)));
         });
     }
@@ -135,8 +141,8 @@ public sealed class KeptGroupTests
     private static KeptGroupReply Reply(KeptFacts[] pictures, KeptGap[] gaps, long upTo) =>
         new(Start, pictures, gaps, Number(upTo), firstHeld: null);
 
-    private static KeptFacts Facts(long place) => new(Number(place), TakenAt, 250, StagedCamera.Picture.Length,
-        new MeasurementReply(false, null), movement: null, isLightSettled: true, NoStrip);
+    private static KeptFacts Facts(long place, bool isLightSettled = true) => new(Number(place), TakenAt, 250,
+        StagedCamera.Picture.Length, new MeasurementReply(false, null), movement: null, isLightSettled, NoStrip);
 
     private static ResourceContents Picture(long place) =>
         BlobResourceContents.FromBytes(StagedCamera.Picture, Name(place), "image/jpeg");
