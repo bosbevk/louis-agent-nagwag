@@ -1,6 +1,7 @@
 using System.Globalization;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
@@ -65,6 +66,9 @@ internal sealed class PlayedVisit
     /// <summary>Whether every sensor is quiet while the next looks are read; not, until a test says so.</summary>
     public bool IsQuiet { get; set; }
 
+    /// <summary>Whether a person finder looks at each photo, so who has no box is only guessed to be there.</summary>
+    public bool HasAFinder { get; init; }
+
     /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
     public bool MissesSomebody => _room.MissesSomebody;
 
@@ -87,7 +91,8 @@ internal sealed class PlayedVisit
     public string See(StoryReading reading, bool isTold = true)
     {
         var at = Start.AddSeconds(3 * _looks++) + _waited;
-        Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
+        Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet,
+            HasAFinder ? new CountedPeople(reading.Persons.Count, reading.Persons.Count, []) : null);
         var said = StepWords.Tell(Last.Untold);
         InTheChat = _room.TellPlainly([.. Last.Untold.Where(step => step.MustBeTold)]);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);

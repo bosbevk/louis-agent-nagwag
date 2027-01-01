@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 using Nagwag.Packs.Watch.People;
@@ -111,6 +112,7 @@ internal sealed partial class ToldLook
         var what = ComparedWords.StemsOf(place.Groups["what"].Value).LastOrDefault("");
         // Whoever still stands on the left was there before. A thing on a side that didn't move is in the scene.
         if (side.Length > 0 && (goesOn || !isOfSomebody)) return true;
+        if (side.Length > 0 && HasAFinder && !HasNewSide(side, who)) return true;
         // The boxes follow somebody after the photo that the AI looked at, so where they were in it is old by then.
         if (side.Length > 0 && !IsSomebodyNew(clause) &&
             _told.Any(told => WentAway.IsMatch(told) && IsOf(told, clause, isOfSomebody, who)))
@@ -123,6 +125,17 @@ internal sealed partial class ToldLook
                 : Is(one.Groups["by"].Value, by) &&
                   ComparedWords.StemsOf(one.Groups["what"].Value).LastOrDefault("") == what));
     }
+
+    /// <summary>Whether a person finder looks at the photos. Without one an AI's word is all there is.</summary>
+    private bool HasAFinder => _look.Counted is not null || _look.Reading.Persons.Any(person => person.IsInABox);
+
+    /// <summary>
+    /// Whether the visit has somebody on this side who came or moved there. It goes by the person finder's boxes, where
+    /// an AI may say another side of whoever stands still.
+    /// </summary>
+    private bool HasNewSide(string side, string? who) => _look.Untold.Any(step =>
+        step is { IsOfAPerson: true, How: { } how, Kind: StepKind.Came or StepKind.CameBack or StepKind.Moved
+            or StepKind.Went } && Is(how.Spot.Wire(), side) && (who is null || $"{step.Of?.Number}" == who));
 
     /// <summary>
     /// Whether this was told of the same one. With more people in the look that is only sure by their number, and
@@ -168,7 +181,7 @@ internal sealed partial class ToldLook
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Ids { get; }
 
-    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|person|people|some(?:body|one)|one|he|she|they|them)\b",
+    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|adult|person|people|some(?:body|one)|one|he|she|they|them)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Somebody { get; }
 

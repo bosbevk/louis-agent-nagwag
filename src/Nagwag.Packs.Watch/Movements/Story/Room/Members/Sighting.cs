@@ -41,6 +41,11 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>Whether the place is a box the person finder drew, and no model's guess.</summary>
     public bool IsInABox { get; init; }
 
+    /// <summary>
+    /// Whether the person finder should have drawn a box and gave none, so only a model says where they are.
+    /// </summary>
+    public bool IsGuessed { get; init; }
+
     /// <summary>What bears out that it is a vehicle; it says nothing of anything else.</summary>
     public VehicleProof Proof { get; init; }
 
@@ -61,14 +66,16 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>How a person was.</summary>
     /// <param name="person">What the reader said of them.</param>
     /// <param name="isLightUnsettled">Whether the camera hadn't settled on the light.</param>
-    public static Sighting SightingOf(StoryPerson person, bool isLightUnsettled = false) =>
+    /// <param name="hasAFinder">Whether a person finder was to look at the photo.</param>
+    public static Sighting SightingOf(StoryPerson person, bool isLightUnsettled = false, bool hasAFinder = false) =>
         new(person.Spot, person.Area, person.Posture, person.Does, person.Holds)
         {
             Looks = person.Seen.Looks,
             IsLightUnsettled = isLightUnsettled,
             Details = person.Details,
             HoldsAtFirst = person.HoldsAtFirst,
-            IsInABox = person.IsInABox
+            IsInABox = person.IsInABox,
+            IsGuessed = hasAFinder && !person.IsInABox
         };
 
     /// <summary>How an animal or a thing was.</summary>
@@ -81,23 +88,28 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
 
     /// <summary>
     /// Whether this is another place than before. One at the border of two spots is read as either, so where both
-    /// looks gave a place, the places decide.
+    /// looks gave a place, the places decide. What is only guessed moves nobody.
     /// </summary>
     public bool IsElsewhere(Sighting before) =>
-        Spot is not StorySpot.CannotTell && before.Spot is not StorySpot.CannotTell && Spot != before.Spot &&
+        !IsGuessed && Spot is not StorySpot.CannotTell &&
+        before.Spot is not StorySpot.CannotTell && Spot != before.Spot &&
         !(Area is { } now && before.Area is { } then && Overlap.CountShare(now, then) > MostSharedOfTwo);
 
     /// <summary>
-    /// This one, with what it can't tell as it was before. What somebody did then is no word of what they do now.
+    /// This one, with what it can't tell as it was before, and in the box of before when its place is only guessed.
+    /// What somebody did then is no word of what they do now.
     /// </summary>
     public Sighting FillFrom(Sighting before) => this with
     {
-        Spot = Spot is StorySpot.CannotTell ? before.Spot : Spot,
-        Area = Area ?? before.Area,
-        IsInABox = Area is null ? before.IsInABox : IsInABox,
+        Spot = Spot is StorySpot.CannotTell || KeepsTheBoxOf(before) ? before.Spot : Spot,
+        Area = KeepsTheBoxOf(before) ? before.Area : Area ?? before.Area,
+        IsInABox = Area is null || KeepsTheBoxOf(before) ? before.IsInABox : IsInABox,
         Posture = Posture is PersonPosture.CannotTell ? before.Posture : Posture,
         Holds = Holds ?? before.Holds,
         HoldsAsBefore = Holds is null,
         Details = Details.FillFrom(before.Details)
     };
+
+    /// <summary>Whether their place is only guessed now, where the person finder drew a box before.</summary>
+    private bool KeepsTheBoxOf(Sighting before) => IsGuessed && before.IsInABox;
 }

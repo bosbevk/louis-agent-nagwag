@@ -1214,8 +1214,12 @@ whole sentence that only says it again, with the clothes or the things that are 
 told. With nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone
 stays until the program told just that of that very person, by the number when there are more of them. A thing that came
 or moved stays too. Once the program told which way somebody went, the side they were on is no news any more: the boxes
-follow them after the photo that the AI looked at. "The middle of the area" counts as the middle. So in doubt you read
-something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
+follow them after the photo that the AI looked at. "The middle of the area" counts as the middle.
+
+Where a person finder looks, its box alone says on which side somebody is. `Sighting` takes the side from the box, and in
+a photo without one they stay where the last box had them, so what the Looking agent guesses there moves nobody.
+`ToldLook` leaves out a side in the AI's words unless the visit has that very person coming or moving there. What they do
+and a warning are told all the same. In doubt about anything else you read something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
 can't make out what."
 
 Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That
