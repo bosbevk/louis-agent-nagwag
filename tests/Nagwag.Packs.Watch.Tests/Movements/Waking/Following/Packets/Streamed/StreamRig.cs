@@ -27,14 +27,16 @@ internal sealed class StreamRig : IAsyncDisposable
     /// <param name="detector">What looks at each photo as it comes; left out, nothing does.</param>
     /// <param name="readsAll">Whether the packets that waited are read after the photos too.</param>
     /// <param name="judge">What has a person finder look before the model; left out, the model looks alone.</param>
+    /// <param name="asksHands">Whether a look may ask about somebody's hands as well.</param>
     public StreamRig(bool isFast = true, int atOnce = 1, DesktopPacketInput? detector = null,
-        Func<AwakeRig, PhotoJudge>? judge = null, bool readsAll = false)
+        Func<AwakeRig, PhotoJudge>? judge = null, bool readsAll = false, bool asksHands = true)
     {
         var limits = WakeLimits.Default with
         {
             FastPhotos = isFast,
             PacketsAtOnce = atOnce,
             ReadsEveryPacket = readsAll,
+            HandsEvery = asksHands ? WakeLimits.Default.HandsEvery : TimeSpan.Zero,
             NextLookAfter = TimeSpan.FromSeconds(LaterSeconds)
         };
         Follow = new FollowRig(most: limits, realPhoto: true, recordTestRead: _records.Enqueue, packetInput: detector,

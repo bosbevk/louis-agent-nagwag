@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Messages.Finding;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
@@ -24,6 +25,11 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, CountedPeople? Counted)
 {
+    /// <summary>
+    /// The newer photo with somebody in it for which the rest of this empty one wasn't read; none as a rule.
+    /// </summary>
+    public EyePhoto? Sooner { get; init; }
+
     /// <summary>The description as far as this verdict bears it out.</summary>
     /// <param name="story">What the model said when it was asked for everything.</param>
     /// <param name="judged">The verdict.</param>

@@ -66,6 +66,26 @@ public sealed class UnclearOnceTests
         Assert.That(rig.Follow.Rig.Signs, Has.Count.EqualTo(1));
     }
 
+    /// <summary>
+    /// A clearly empty photo after somebody left is no line of doubt, and the next one tells that they are gone.
+    /// </summary>
+    [Test]
+    public async Task AnEmptyPhotoAfterSomebody_IsNoLine_AndThenTheyAreGone()
+    {
+        await using var rig = new JudgeRig(Limits, JudgeRig.Person);
+        rig.Follow.Show(FollowRig.AMan());
+        await StartAsync(rig);
+
+        rig.Finder.Boxes = [];
+        rig.Follow.Show(FollowRig.Nobody);
+        await NextLookAsync(rig, 2);
+        Assert.That(rig.Follow.Rig.Signs, Is.Empty);
+
+        await NextLookAsync(rig, 3);
+        Assert.That(rig.Follow.Steps[^1], Does.Contain("gone").IgnoreCase);
+        Assert.That(rig.Follow.Rig.Signs, Is.Empty);
+    }
+
     /// <summary>The sensors notice something, and the visit's first look.</summary>
     private static Task StartAsync(JudgeRig rig)
     {

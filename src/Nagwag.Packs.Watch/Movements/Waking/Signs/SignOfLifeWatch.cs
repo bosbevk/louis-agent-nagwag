@@ -46,8 +46,11 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private bool _saidInThisLook;
     private bool _owesQuiet;
 
-    /// <summary>Whether only the reader couldn't tell, right after a photo with nobody, which is no news.</summary>
-    private bool _isUnclearOnce;
+    /// <summary>
+    /// Whether the last photo is no news though it doesn't say how it is now: the finder and the reader both saw nobody
+    /// while somebody is still missed, or only the reader couldn't tell, right after a photo with nobody.
+    /// </summary>
+    private bool _isNoNews;
 
     /// <summary>The visit as code knows it; none where the AI alone looks.</summary>
     private Func<VisitRoom?> FindRoom { get; init; } = () => null;
@@ -144,8 +147,9 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         var seen = new Sight(photoAt, clock.GetTimestamp(), CountIn(end), end.MissesSomebody ? [] : Place(end));
         lock (_gate)
         {
-            _isUnclearOnce = seen.People is PeopleSeen.CannotTell && _latest is { People: PeopleSeen.None } &&
-                             end is { IsEmptyToTheFinder: true, MissesSomebody: false };
+            _isNoNews = seen.People is PeopleSeen.CannotTell && end.IsEmptyToTheFinder && (end.MissesSomebody
+                ? end.MostPeople is PeopleSeen.None
+                : _latest is { People: PeopleSeen.None });
             (_latest, _sawInThisLook, _owesQuiet, _failedInThisLook) = (seen, true, true, false);
             // Somebody missed for now is in the clear photo before, when that shows more people than this one.
             if (end.MissesSomebody && seen.People is PeopleSeen.One && _clear is { People: PeopleSeen.MoreThanOne })
@@ -197,7 +201,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
             if (_sensors is not SensorsNow.Notices || _saidInThisLook || isQuiet()) return;
 
             // While code follows the visit, that somebody is still there is no news until the sensors go quiet.
-            var isNews = !_isUnclearOnce && !(isClear && FindRoom() is not null);
+            var isNews = !_isNoNews && !(isClear && FindRoom() is not null);
             if (_sawInThisLook && isNews && IsDue(limits.StillLookingEvery))
                 Tell(SignKind.StillLooking, _latest!, _latest!.PhotoAt);
             if (_failedInThisLook && IsDue(limits.StillTryingEvery)) TellCannotSee();

@@ -29,13 +29,17 @@ internal sealed class NextLook(bool canLook, AwakeTeller teller, VisitFollower f
         follower.PauseWithTheLooks();
     }
 
+    /// <summary>Whether the finder has somebody in a photo after the last look, which showed nobody.</summary>
+    private bool MissedSomebody => SeesSomebodyStay && follower.OwesSomebodyALook;
+
     /// <summary>
     /// Once every sensor is quiet, has one more look come by itself when somebody was there in the last photo, so no
-    /// visit ends with somebody nobody looked for again. It is asked only while no look is due at once.
+    /// visit ends with somebody nobody looked for again. While they notice something it has one come at once when the
+    /// person finder has somebody whom the last look didn't show. It is asked only while no look is due at once.
     /// </summary>
     public void SetTheLast()
     {
-        if (!canLook || teller.Money.IsOutOfCredit || !teller.Signs.OwesALook) return;
+        if (!canLook || teller.Money.IsOutOfCredit || !(teller.Signs.OwesALook || MissedSomebody)) return;
 
         teller.Money.LookOn(clock.GetUtcNow(), teller.LastFailed, atOnce: true, sawNothing: false);
     }

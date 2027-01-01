@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -22,6 +23,12 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 internal sealed class LookReader(PictureReader reader, LeastThinking thinking, PhotoJudge judge)
 {
     /// <summary>
+    /// Whether the full description of a photo that is clearly empty may be let go as soon as the finder has somebody
+    /// in a newer one.
+    /// </summary>
+    public bool MayLetGo { get; init; }
+
+    /// <summary>
     /// The description as far as the verdict bears it out. It fails as a reading does when neither answer came to
     /// anything, or when the model's credit is used up.
     /// </summary>
@@ -35,17 +42,28 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         Action<string, HelperSight, int?> hear, Action<WatchVerdict> raised, Action thinksNow, CancellationToken stop)
     {
         var picture = question.Pictures[^1].Picture;
+        using var describing = CancellationTokenSource.CreateLinkedTokenSource(stop);
         // Side by side, so the short one costs no time and the photo after this one waits no longer.
         var counting = TryAsync(thinking.ReadAsync(hard =>
             reader.ReadCountAsync(picture, finds.CloseUps, question.IsSmaller, hard, stop), thinksNow));
         var telling = TryAsync(thinking.ReadAsync(hard =>
-            reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, stop), thinksNow));
+            reader.ReadStoryAsync(question with { Effort = hard }, StoryLimits.Default, describing.Token), thinksNow));
 
         var (count, _) = await counting;
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
         var judged = count is null ? null : judge.Judge(finds, ModelOpinion.Of(count), raised, stop);
         hear(FindingWords.Tell(count, judged?.Verdict.Verdict), FindingWords.SightOf(count), count?.Count);
+
+        if (MayLetGo && judged is not null && judge.IsClearlyEmpty(finds.Photo, judged.Verdict) &&
+            await WaitForSomebodyAsync(telling, finds.Photo, stop) is { } sooner)
+        {
+            // Whoever came is in the newer photo, with all else that still stands there. Of this one it stays known
+            // that nobody was in it.
+            await describing.CancelAsync();
+            var nobody = JudgedReading.StandIn(count!) with { MayBeMore = false };
+            return JudgedReading.Of(nobody, judged, finds.Visit.Maybes.HasOpen) with { Sooner = sooner };
+        }
 
         var (story, failure) = await telling;
         stop.ThrowIfCancellationRequested();
@@ -79,6 +97,17 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
 
         var marks = JudgedMarks.Of(judged.Look, found).MarkStory(read.Reading);
         return read with { Reading = read.Reading with { Marks = marks } };
+    }
+
+    /// <summary>The newer photo with somebody in it, unless this description is there first.</summary>
+    private async Task<EyePhoto?> WaitForSomebodyAsync(Task telling, EyePhoto photo, CancellationToken stop)
+    {
+        using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var coming = judge.WaitForSomebodyAsync(photo, over.Token);
+        await Task.WhenAny(telling, coming);
+        var sooner = !telling.IsCompleted && coming.IsCompletedSuccessfully ? await coming : null;
+        await over.CancelAsync();
+        return sooner;
     }
 
     /// <summary>What was read, or why nothing was, so one answer that fails takes nothing from the other.</summary>
