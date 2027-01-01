@@ -57,6 +57,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);
         _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _quiet, _stop.Token);
         _next = new NextLook(parts.CanLook, _teller, _follower, clock);
+        _follower.Action.News.Arrived = _notices.Nudge;
         _packets = new AwakePackets(parts, limits, clock, _quiet, _teller, _follower.Action, _stop.Token);
         if (parts.Story?.Judge is { } judge) judge.Weighed = _notices.Nudge;
         if (parts.CanLook) parts.Lines.LookAfter();
@@ -129,6 +130,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             {
                 TakeInNotices();
                 _teller.Maybe.TellDue();
+                _follower.TellPackets();
                 if (!_quiet.IsNow && _visit.MayLookSooner()) _next.SetTheLast();
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {

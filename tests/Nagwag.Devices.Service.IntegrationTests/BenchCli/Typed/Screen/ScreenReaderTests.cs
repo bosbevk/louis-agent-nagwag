@@ -180,9 +180,16 @@ public class ScreenReaderTests
         });
     }
 
-    /// <summary>A turn the chat broke off is told from one in which the model only writes about an error.</summary>
+    /// <summary>
+    /// A turn the chat broke off, with an error or in its own plain sentence, is told from one in which the model only
+    /// writes about that.
+    /// </summary>
     [TestCase($"\nOrbi: \nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
     [TestCase($"\nOrbi: Error: that is what it said.\n\n{Prompt}", false)]
+    [TestCase($"\nOrbi: I couldn't reach my AI, so I can't answer now.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: I couldn't reach my AI, so I can't answer now. The watch goes on.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: Let me look.\n\nI couldn't reach my AI, so I can't answer now.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: I couldn't reach my AI earlier, but it is fine now.\n\n{Prompt}", false)]
     public async Task ATurnThatBrokeOff_IsKnown(string screen, bool failed) =>
         Assert.That((await ReadAsync(screen)).HasFailed, Is.EqualTo(failed));
 

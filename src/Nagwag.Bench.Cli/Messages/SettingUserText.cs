@@ -185,6 +185,12 @@ public enum SettingUserText
     PlacesUnread,
 
     [Description("""
+        {Key} can't be read. It is collage, separate or film-strip. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    PacketWayUnread,
+
+    [Description("""
         {Key} can't be read. It is a list of one to three of text, json and svg, each once. Mend it, or take it away.
         """)]
     [Holes(typeof(SettingKeyHoles))]

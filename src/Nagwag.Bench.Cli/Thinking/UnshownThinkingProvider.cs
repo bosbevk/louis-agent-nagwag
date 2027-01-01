@@ -24,8 +24,8 @@ namespace Nagwag.Bench.Cli.Thinking;
 /// A model provider whose thinking a person doesn't see: it asks for none of its text and passes none on, so the chat
 /// shows the answer alone. No failure says the key, a woken AI's turn thinks as its own setting says, and the model is
 /// given the tools and their answers as <see cref="ModelViewClient"/> has them, and says nothing that no tool told it,
-/// as <see cref="ClaimGuardClient"/> sees to. A chat whose model can't be reached gets a plain sentence. In all else it
-/// is the provider it holds.
+/// as <see cref="ClaimGuardClient"/> sees to. A person whose model can't be reached gets a plain sentence. In all else
+/// it is the provider it holds.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four) over the framework's strategy. The framework has no setting that hides a thought it asks
@@ -52,6 +52,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Who the watch saw last and when, while somebody counts as there; empty else.</summary>
     public Func<string> TellLastSeen { get; init; } = () => "";
 
+    /// <summary>Who the watch's newest look showed, when that was lately; empty else.</summary>
+    public Func<string> TellShownLately { get; init; } = () => "";
+
     /// <summary>Whether the Eye can't be heard, so that the kept events alone answer the person's line.</summary>
     public Func<bool> IsOfKeptAlone { get; init; } = () => false;
 
@@ -60,6 +63,11 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
 
     /// <summary>Whether the watch goes on, which a person is told when the model can't be reached.</summary>
     public Func<bool> IsWatching { get; init; } = () => false;
+
+    /// <summary>
+    /// Whether a program measures the answers. A model that can't be reached is then a failure, never an answer.
+    /// </summary>
+    public bool IsMeasured { get; init; }
 
     /// <summary>Where it is said that a model gave no answer, and why.</summary>
     internal Func<ILogger> FindLog { get; init; } = AgentLogging.For<UnshownThinkingProvider>;
@@ -72,11 +80,18 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     {
         var answering = new SilentModelClient(inner.Create(options), Clock);
         var view = new ModelViewClient(WatchForThinking(answering, options), Clock);
-        var guarded = new ClaimGuardClient(view, TellLastSeen) { IsOfKeptAlone = IsOfKeptAlone };
+        var guarded = new ClaimGuardClient(view, TellLastSeen)
+        {
+            IsOfKeptAlone = IsOfKeptAlone,
+            TellShownLately = TellShownLately
+        };
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         var client = new UnshownThinkingClient(
             new TurnThinkingClient(new UnshownKeyClient(guarded, options.ApiKey), usual));
+        // The framework asks a busy model again by itself, and whoever measures reads the failure.
+        if (IsMeasured) return client;
+
         var patient = new RetryingChatClient(client, inner.CreateFailures(options), options.MaxRetries);
         return new PlainFailureClient(client, patient, options.Model, IsWatching, FindLog);
     }

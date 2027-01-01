@@ -32,6 +32,10 @@ public enum NowText
     [Description("whoever or whatever stands out")]
     WhatStandsOut,
 
+    [Description("I also opened what I had noted as {Garments}.")]
+    [Holes(typeof(NotedAsHoles))]
+    NotedAs,
+
     [Description("More photos fit that I didn't open: {Count}. Name a day or a time and I'll show others.")]
     [Holes(typeof(MoreFitHoles))]
     MoreFit,

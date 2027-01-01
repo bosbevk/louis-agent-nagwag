@@ -41,8 +41,11 @@ internal sealed record BoxPoint(DateTimeOffset At, ViewArea Area)
     /// <summary>Whether it ends at the right edge.</summary>
     public bool IsAtRight => Area.Left + Area.Width >= 1 - Edge;
 
-    /// <summary>Whether the top or the bottom is cut off, so its height says nothing of how near they are.</summary>
-    private bool IsHeightCut => Area.Top <= Edge || Feet >= 1 - Edge;
+    /// <summary>
+    /// Whether an edge of the picture cuts it, so its size says nothing of how near they are. At a side that holds too:
+    /// of whoever comes in, an arm is in view before the rest.
+    /// </summary>
+    public bool IsCut => Area.Top <= Edge || Feet >= 1 - Edge || IsAtLeft || IsAtRight;
 
     /// <summary>Which way across they went from here to there.</summary>
     public MoveAcross FindAcross(BoxPoint next)
@@ -57,7 +60,7 @@ internal sealed record BoxPoint(DateTimeOffset At, ViewArea Area)
     /// <summary>Whether they came nearer or went further from here to there.</summary>
     public MoveDepth FindDepth(BoxPoint next)
     {
-        if (IsHeightCut || next.IsHeightCut) return MoveDepth.None;
+        if (IsCut || next.IsCut) return MoveDepth.None;
 
         var down = next.Feet - Feet;
         if (next.Area.Height >= Area.Height * LeastGrowth && down >= LeastOfFeet) return MoveDepth.Nearer;

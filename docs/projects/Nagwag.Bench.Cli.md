@@ -242,12 +242,14 @@ left out the second time. One that says the same in other words isn't known as a
 
 The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
 that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
-adds who that was and when, such as "I last saw the woman in the blue dress at 07:29.", before a question at the end.
+adds who that was and when, such as "I last saw the woman in the blue dress at 07:29:10.", before a question at the end.
 
 When the newest photo the watch has read is at most 15 seconds old and shows somebody, that photo is the answer to
 "anybody there now?": "Yes. The one in the blue shirt was there at 11:49:39, in the middle." `ToldNotesWords` puts it
 before your line, and the AI may say so with no read of the sensors. A "no" is taken out then, and an answer without the
-photo's time gets the sentence from the program. What a sensor notices still needs a read.
+photo's time gets the sentence from the program. What a sensor notices still needs a read. When a sensor notices
+something, the newest look answers in the same way for five minutes, so a slow model costs you no yes:
+`WatchNotes.TellShownLately` gives it. The yes and who it is then come before all else the AI says.
 
 On an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how
 many more fit. `TrimmedWords` takes out and `OwedWords` adds.
@@ -312,6 +314,11 @@ again first. An answer of which nothing at all came in 60 seconds ends the same 
 begun to come in is never cut off, and a thought you don't see counts as a beginning. Two failures still come in the
 framework's own words: a limit of your account with the provider, and a line that broke after the model had called a
 tool, since that call must not run as if the answer were whole.
+
+The sentence is for a person. Where a program measures the chat, it would read as a wrong answer, and a broken key would
+count as a miss. So the evals make the agent with `isMeasured`, and there the failure itself comes through and stops the
+run. The typed lines go into the real command line, which does say the sentence, so their run knows it on the screen and
+stops there too.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -863,7 +870,10 @@ known", and a search for events without people counts that event apart. Somebody
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
 words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
-make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once.
+make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. A model calls the
+same garment a top on one photo and a dress on the next, so a top, a dress and a jumper of one colour open each other.
+The answer then ends with "I also opened what I had noted as a dress.", which the program adds. Trousers, shoes and
+coats stay apart.
 
 A model may call the same visitor a person on five photos and a woman on two. `KeptVisitors` therefore takes each
 visitor by the number the chat gave them, over all their photos of the event. Whoever was a woman on any of them fits
@@ -1016,15 +1026,18 @@ the photos open without any. `sonnet` can point at things too, but it ships with
 would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
 `LookSide` is the longest side of the photo the model reads for a look that begins by itself. It ships as `1152` for
-`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo as
-it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as
-[the watch pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of
-them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
-stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
-such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-`PacketEarlierSide` makes all of those but the newest smaller still: they only show how somebody moved, and a model on
-your own graphics card has read them sooner. All three are blank for the paid models and `ollama`, which changes nothing
-for them. `PacketsAtOnce` is how many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
+`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo
+as it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as [the watch
+pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of them: every
+photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576 stops the start. The
+collage and every photo of an action reading keep to it too. `PacketPhotos` has such a reading get that many whole
+photos instead of a collage, and `PacketAnswerTokens` bounds its answer. `PacketWay` says how they go: `separate` is one
+by one, as a blank has it too once `PacketPhotos` is set, and `film-strip` is all of them on one picture, which ships
+for `gemma` and goes only when there is a close-up of somebody beside it. Neither `LookSide` nor `PacketEarlierSide`
+holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all of those but the
+newest smaller still: they only show how somebody moved, and a model on your own graphics card has read them sooner. All
+four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
+the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
 side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
 Manager agent.
 
@@ -1625,7 +1638,8 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there for the others | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there for the others | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
-| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
+| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many whole photos an action reading gets, 1 to 6, the newest always among them; blank is a collage and the newest, or six where `PacketWay` is set to another way |
+| `ModelPictures:<profile>:PacketWay` | blank, `film-strip` for `gemma` | How they go: `collage`, `separate` or `film-strip`; blank is one by one with `PacketPhotos` set, and else a collage |
 | `ModelPictures:<profile>:PacketEarlierSide` | blank, `576` for `gemma` | The longest side, in pixels, of each photo an action reading gets one by one but the newest, 512 to 2576; blank is as large as `LookSide` |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `300` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
 | `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |

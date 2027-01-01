@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
+using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 
 namespace Nagwag.Bench.Cli.ModelView.Claims.Words;
@@ -14,7 +17,7 @@ internal static partial class TrimmedWords
     {
         if (turn.HasShownKept && IsWrongOfPhotos(sentence, turn)) return "";
         // Somebody was there a moment ago, so "no" is wrong, and "yes" rests on more than the sensors.
-        if (turn.SeenNow.Length > 0) return NowClaims.Denies(sentence) ? "" : sentence;
+        if (turn.SeenNow.Length > 0) return NowClaims.Denies(sentence) || LastSaw.IsMatch(sentence) ? "" : sentence;
         if (!turn.KnowsSensorsAlone) return sentence;
         if (NowClaims.SaysWhoIsThere(sentence)) return "";
 
@@ -29,7 +32,26 @@ internal static partial class TrimmedWords
     /// </summary>
     private static bool IsWrongOfPhotos(string sentence, ChatTurn turn) =>
         MorePhotos.IsMatch(sentence) || NameADay.IsMatch(sentence) ||
-        (OwedWords.HasMore(turn) && (AllPhotos.IsMatch(sentence) || NoPhotos.IsMatch(sentence)));
+        (OwedWords.HasMore(turn) && AllPhotos.IsMatch(sentence)) ||
+        ((OwedWords.HasMore(turn) || OwedWords.HasOtherNames(turn)) && NoPhotos.IsMatch(sentence));
+
+    /// <summary>
+    /// The first sentence of an answer to who is there, with the yes and who it is before it unless it says yes.
+    /// </summary>
+    public static string PutYesFirst(string sentence, ChatTurn turn)
+    {
+        if (turn.SeenNow.Length == 0 || Yes.IsMatch(sentence) || string.IsNullOrWhiteSpace(sentence)) return sentence;
+
+        var seen = new SeenNowHoles(turn.SeenNow);
+        return $"{MessageText.Format(NowText.YesSeen, seen)} {sentence}";
+    }
+
+    [GeneratedRegex(@"^yes\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Yes { get; }
+
+    /// <summary>"I last saw her at 13:12", which the program's own sentence says already.</summary>
+    [GeneratedRegex(@"\blast saw\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LastSaw { get; }
 
     [GeneratedRegex(@"^(?:yes|no)[,.]?\s+(?=\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex YesOrNo { get; }

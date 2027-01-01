@@ -59,6 +59,7 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
                 AtOnce = WarnAtOnceOptions.ReadFrom(settings).ToList(),
                 Scene = ScenesOptions.ReadFrom(settings, agents.Manager.Profile),
                 PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
+                PacketWay = ModelPictures.PacketWayOf(settings, agents.Looking.Profile),
                 PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile),
                 ReadsEveryPacket = reading.KeepsToLookSide,
                 PacketsAtOnce = ModelPictures.PacketsAtOnceOf(settings, agents.Looking.Profile) ??

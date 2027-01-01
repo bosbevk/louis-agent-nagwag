@@ -16,6 +16,7 @@ internal static class GarmentWords
             "jacket", "jackets", "coat", "coats", "hoodie", "hoodies", "jersey", "jerseys", "jumper", "jumpers",
             "sweater", "sweaters"
         ],
+        ["dress", "dresses"],
         ["trousers", "pants", "jeans"]
     ];
 
@@ -23,20 +24,44 @@ internal static class GarmentWords
         .SelectMany(names => names.Select(name => (Name: name, Stands: names[0])))
         .ToDictionary(one => one.Name, one => one.Stands, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// What covers the upper body, which a model calls a top on one photo and a dress or a jumper on the next.
+    /// </summary>
+    private static readonly string[] Upper =
+        [.. Alike[0], "dress", "dresses", "jersey", "jerseys", "jumper", "jumpers", "sweater", "sweaters"];
+
+    /// <summary>The same as an event has them, where a jumper is a hoodie.</summary>
+    private static readonly string[] UpperAsKept = [.. Upper, "hoodie", "hoodies"];
+
+    /// <summary>Whether this word is among the words of a kept event, by any name the garment goes by.</summary>
+    /// <param name="asked">The word as it was asked for.</param>
+    /// <param name="kept">The words of the event.</param>
+    public static bool IsAmong(string asked, IReadOnlyCollection<string> kept) => Has(asked, Upper) &&
+        kept.Any(word => Has(word, UpperAsKept));
+
+    /// <summary>The garments among these words that only fit by another name than they were asked for.</summary>
+    public static IEnumerable<string> ListByOtherNames(IReadOnlyCollection<string> asked, IEnumerable<string> kept)
+    {
+        List<string> wanted = [.. asked.Where(word => Has(word, Upper))];
+        if (wanted.Count == 0) return [];
+
+        var names = PutAlike(asked).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return kept.Where(word => Has(word, UpperAsKept) && !names.Contains(Names.GetValueOrDefault(word, word)));
+    }
+
     /// <summary>Whether this word names one of these garments.</summary>
     public static bool Has(string word) => Names.ContainsKey(word);
 
-    /// <summary>These words with one name for each garment, whatever it was called.</summary>
-    public static IEnumerable<string> PutAlike(IReadOnlyList<string> words)
-    {
-        foreach (var (at, word) in words.Index())
-        {
-            var name = Names.GetValueOrDefault(word, word);
-            // A "T-shirt" comes as two words.
-            var next = at + 1 < words.Count ? Names.GetValueOrDefault(words[at + 1]) : null;
-            if (next is Shirt && word.Equals("t", StringComparison.OrdinalIgnoreCase)) continue;
+    private static bool Has(string word, string[] names) => names.Contains(word, StringComparer.OrdinalIgnoreCase);
 
-            yield return name;
-        }
-    }
+    /// <summary>These words with one name for each garment, whatever it was called.</summary>
+    public static IEnumerable<string> PutAlike(IEnumerable<string> words) =>
+        words.Select(word => Names.GetValueOrDefault(word, word));
+
+    /// <summary>These words with a "T-shirt", which comes as two, as one.</summary>
+    public static IReadOnlyList<string> JoinTShirt(IReadOnlyList<string> words) =>
+    [
+        .. words.Where((word, at) => !word.Equals("t", StringComparison.OrdinalIgnoreCase) ||
+                                     at + 1 == words.Count || Names.GetValueOrDefault(words[at + 1]) is not Shirt)
+    ];
 }

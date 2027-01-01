@@ -120,14 +120,14 @@ public sealed class KeptPicturesTests : IDisposable
     }
 
     /// <summary>The words have to be one person's, and somebody who may be an animal is left out when asked.</summary>
-    [TestCase("blue dress", false, 0)]
-    [TestCase("red dress", false, 1)]
-    [TestCase("red dress", true, 0)]
+    [TestCase("blue coat", false, 0)]
+    [TestCase("red coat", false, 1)]
+    [TestCase("red coat", true, 0)]
     [TestCase("blue shirt", true, 1)]
     public void TheWords_AreOfOnePerson(string words, bool onlySure, int photos)
     {
         _written.PlantPhotos("21-00-00", [1], WrittenEvents.Wearing("blue", "shirt"),
-            WrittenEvents.Wearing("red", "dress", mayBeAnimal: true));
+            WrittenEvents.Wearing("red", "coat", mayBeAnimal: true));
 
         Assert.That(Find([words], onlySure).Photos, Has.Count.EqualTo(photos));
     }

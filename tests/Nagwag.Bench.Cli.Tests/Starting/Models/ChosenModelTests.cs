@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Models;
@@ -151,6 +152,24 @@ public sealed class ChosenModelTests
 
         Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens, limits.PacketsAtOnce),
             Is.EqualTo((photos, tokens, atOnce)));
+    }
+
+    /// <summary>
+    /// The model on this computer gets a packet as a film strip, and the others keep what they have. A word that is no
+    /// way stops the start.
+    /// </summary>
+    [Test]
+    public void TheWayAPacketGoes_IsTheProfilesOwn()
+    {
+        var ways = new[] { "anthropic", "sonnet", "ollama", "gemma" }
+            .Select(profile => ModelPictures.PacketWayOf(Settings(), profile));
+        Assert.That(ways, Is.EqualTo(new DoingWay?[] { null, null, null, DoingWay.FilmStrip }));
+        Assert.That(ChatLimits.ReadFrom(Settings(("Agents:LookingAgent:Profile", "gemma"))).Waking.PacketWay,
+            Is.EqualTo(DoingWay.FilmStrip));
+
+        var refused = Assert.Throws<DamagedSettingsException>(() =>
+            ModelPictures.RequireReadable(Settings(("ModelPictures:gemma:PacketWay", "movie"))));
+        Assert.That(refused!.Message, Does.StartWith("ModelPictures:gemma:PacketWay can't be read. It is collage,"));
     }
 
     /// <summary>

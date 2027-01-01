@@ -50,7 +50,8 @@ public sealed class KeptVisitorsTests : IDisposable
     /// </summary>
     [TestCase("woman in a green hoodie", "1")]
     [TestCase("green hoodie", "1")]
-    [TestCase("woman in a green shirt", "")]
+    [TestCase("woman in a green shirt", "1")]
+    [TestCase("green trousers", "")]
     [TestCase("child", "")]
     public void WhoWasOnlyEverAPerson_IsFoundByTheirClothes(string words, string photos)
     {
@@ -69,6 +70,28 @@ public sealed class KeptVisitorsTests : IDisposable
 
         Assert.That(Numbers("woman in the blue top"), Is.EqualTo("1,2,3,4,2,3"));
         Assert.That(Numbers(["woman in the blue top"], onlySure: true), Is.EqualTo("1,2,3,4,2"));
+    }
+
+    /// <summary>
+    /// A model calls one garment a top now and a dress then, so either opens both, in the colour asked for alone.
+    /// Trousers and a coat are no such garment.
+    /// </summary>
+    [TestCase("woman in the red top", "1,2,3")]
+    [TestCase("red dress", "1,2,3")]
+    [TestCase("red jumper", "1,2,3,4")]
+    [TestCase("blue dress", "")]
+    [TestCase("red trousers", "")]
+    [TestCase("red coat", "3,4")]
+    public void ATopADressAndAJumper_OpenEachOther(string words, string photos)
+    {
+        using var written = new WrittenEvents();
+        written.PlantVisit("22-00-00", (0, [Read("woman 1", "woman", "red", "dress")]),
+            (5, [Read("woman 2", "woman", "red", "shirt")]), (10, [Read("woman 3", "woman", "red", "hoodie")]),
+            (15, [Read("man 4", "man", "red", "coat")]));
+
+        var found = written.Pictures.Find(new PhotoSearch(Search([words]), OnlySure: false), CancellationToken.None);
+
+        Assert.That(string.Join(',', found.Photos.Select(photo => photo.Number)), Is.EqualTo(photos));
     }
 
     /// <summary>The look-up of events finds the visit by the same words.</summary>

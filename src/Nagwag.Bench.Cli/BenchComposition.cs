@@ -172,6 +172,9 @@ public static class BenchComposition
     /// <param name="recordTestRead">Where to record reads for the test a person started, if they started one.</param>
     /// <param name="spotter">What finds people before a model looks; none, and the model looks alone.</param>
     /// <param name="keeper">What keeps the watch's photos and those a person asks for; none keeps none.</param>
+    /// <param name="isMeasured">
+    /// Whether a program measures the chat, so a model that can't be reached ends it. Left out, a person reads so.
+    /// </param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -180,7 +183,7 @@ public static class BenchComposition
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
         bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null,
-        IPhotoKeeper? keeper = null)
+        IPhotoKeeper? keeper = null, bool isMeasured = false)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -207,7 +210,7 @@ public static class BenchComposition
         };
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, pack, limits.ManagerEffort);
+            Compose(agent, pack, limits.ManagerEffort, isMeasured);
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
@@ -265,15 +268,18 @@ public static class BenchComposition
     /// <c>agent.Anthropic()</c>, <c>Ollama()</c> and <c>OpenAi()</c> name, since the framework finds a provider by its
     /// name and takes one a name.
     /// </summary>
-    private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort)
+    private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort,
+        bool isMeasured)
     {
         foreach (var provider in ChatProvider.All)
             agent.Provider(new UnshownThinkingProvider(provider.Provider)
             {
                 ManagerEffort = managerEffort,
                 TellLastSeen = pack.Notes.TellLastSeen,
+                TellShownLately = pack.Notes.TellShownLately,
                 IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
                 IsWatching = () => pack.Watching is WatchCondition.On,
+                IsMeasured = isMeasured,
                 HasOwnServer = provider.NeedsAddress
             });
         agent

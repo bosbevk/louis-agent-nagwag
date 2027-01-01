@@ -105,7 +105,7 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
             agent =>
         {
             if (standIn is not null) agent.Provider(standIn);
-        });
+        }, isMeasured: true);
         return builder.Build();
     }
 }

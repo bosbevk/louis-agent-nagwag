@@ -23,9 +23,13 @@ internal static class Questions
             .. Enumerable.Range(1, photos)
                 .Select(number => new DoingPhoto(number, $"14:00:0{number}", IsWhole: number == 2))
         ];
-        return way == DoingWay.Collage
-            ? new DoingQuestion(way, small, ReadingTry.Jpegs(1), new PictureToRead(ReadingTry.Jpeg(9), null))
-            : new DoingQuestion(way, small, ReadingTry.Jpegs(photos), Newest: null);
+        return way switch
+        {
+            DoingWay.Collage =>
+                new DoingQuestion(way, small, ReadingTry.Jpegs(1), new PictureToRead(ReadingTry.Jpeg(9), null)),
+            DoingWay.FilmStrip => new DoingQuestion(way, small, ReadingTry.Jpegs(1), Newest: null),
+            _ => new DoingQuestion(way, small, ReadingTry.Jpegs(photos), Newest: null)
+        };
     }
 
     /// <summary>What the model is read to say of six photos.</summary>

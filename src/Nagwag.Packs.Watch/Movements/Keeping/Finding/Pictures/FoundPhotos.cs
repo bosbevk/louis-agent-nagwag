@@ -12,6 +12,9 @@ public sealed record FoundPhotos(EventLookUp How, IReadOnlyList<FoundPhoto> Phot
     /// <summary>How many moments none of them shows, though a photo of it fits.</summary>
     public int MoreMoments { get; init; }
 
+    /// <summary>The garments on them that were asked for by another name, such as the dress for a top.</summary>
+    public IReadOnlyList<string> OtherNames { get; init; } = [];
+
     /// <summary>How many photos of that time were never read in full, so nobody can tell whether they fit.</summary>
     public int NotRead { get; init; }
 

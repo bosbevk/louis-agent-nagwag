@@ -51,6 +51,9 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     /// <summary>Who the watch saw last.</summary>
     public string LastSeen { get; init; } = "";
 
+    /// <summary>Who the watch's newest look showed, some time ago.</summary>
+    public string ShownLately { get; init; } = "";
+
     /// <summary>Whether the Eye can't be heard, so that only the kept events are offered.</summary>
     public bool IsOfKeptAlone { get; init; }
 
@@ -61,7 +64,7 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     public async Task<string> AskAsync(bool isStreamed = true)
     {
         using var loop = new ChatClientBuilder(new ClaimGuardClient(this, () => LastSeen, () => NullLogger.Instance)
-        { IsOfKeptAlone = () => IsOfKeptAlone })
+        { IsOfKeptAlone = () => IsOfKeptAlone, TellShownLately = () => ShownLately })
             .UseFunctionInvocation(NullLoggerFactory.Instance).Build();
         List<AITool> tools = [];
         if (HasSensors) tools.Add(AIFunctionFactory.Create(() => Note(Presence, Sensed), Presence));

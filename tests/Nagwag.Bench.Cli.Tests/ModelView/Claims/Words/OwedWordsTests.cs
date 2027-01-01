@@ -54,6 +54,22 @@ public sealed class OwedWordsTests
         Assert.That(await chat.AskAsync(), Is.EqualTo(read));
     }
 
+    /// <summary>That a dress was opened for a top is the program's to say, and "I found none" is wrong then.</summary>
+    [TestCase("I did not find any photos of a woman in a blue top. I opened two photos.")]
+    [TestCase("I opened two photos.")]
+    public async Task AGarmentTakenAlong_IsToldByTheProgram(string answer)
+    {
+        using var chat = new GuardedChat("None.", answer)
+        {
+            Line = "all pics of the woman in the blue top",
+            Photos = "These photos were handed over.\nGarments with another name that were taken along: dress. The " +
+                     "program tells the person so itself, so don't."
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(
+            "I opened two photos. I also opened what I had noted as a dress."));
+    }
+
     /// <summary>How many photos more fit is the program's to say, and never the model's.</summary>
     [TestCase("I found a man. There are no more photos of him.")]
     [TestCase("I found a man.")]

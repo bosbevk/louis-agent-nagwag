@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing.Asking;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -146,10 +147,18 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int 
     public bool FastPhotos { get; init; }
 
     /// <summary>
-    /// How many photos go to the model to say what somebody does, each on its own, spread evenly and with the newest
-    /// among them. None: the earlier ones go as one collage, and the newest whole after it.
+    /// How many photos go to the model whole to say what somebody does, spread evenly and with the newest among them.
     /// </summary>
     public int? PacketPhotos { get; init; }
+
+    /// <summary>How they go; none leaves it to <see cref="PacketPhotos"/>.</summary>
+    public DoingWay? PacketWay { get; init; }
+
+    /// <summary>
+    /// The way a packet's photos go: the one a person set, else one by one where they set a number of photos, and else
+    /// as a collage.
+    /// </summary>
+    internal DoingWay WayOfAPacket => PacketWay ?? (PacketPhotos is null ? DoingWay.Collage : DoingWay.Separate);
 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<int> PacketPhotosRange { get; } = new(1, 6);

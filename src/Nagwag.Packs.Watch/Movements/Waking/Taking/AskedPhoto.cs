@@ -23,4 +23,7 @@ internal sealed record AskedPhoto(EyePhoto Photo, DateTimeOffset At, IReadOnlyLi
 
     /// <summary>How many people that is for sure and for maybe; none likewise, or when nobody could tell.</summary>
     public CountedPeople? Counted { get; init; }
+
+    /// <summary>Whether a packet's answer stands behind it, which was written down as such already.</summary>
+    public bool IsOfAPacket { get; init; }
 }

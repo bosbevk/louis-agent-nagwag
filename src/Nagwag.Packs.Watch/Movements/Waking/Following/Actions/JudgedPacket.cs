@@ -1,4 +1,6 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Photos;
@@ -36,7 +38,7 @@ internal sealed class JudgedPacket
         var photos = earlier.ToDictionary(photo => (long)photo.Number, photo => photo.Photo);
         var sent = question.Photos.Where(photo => photos.ContainsKey(photo.Number))
             .Select(photo => new SentPhoto(photo.Number, photos[photo.Number])).ToList();
-        sent.Add(new SentPhoto(question.Way is DoingWay.Separate ? question.Photos[^1].Number : null, current));
+        sent.Add(new SentPhoto(question.Newest is null ? question.Photos[^1].Number : null, current));
 
         var finds = story.Judge is { } judge
             ? await judge.FindInPacketAsync(sent, visit ?? judge.Visit, stop)
@@ -50,6 +52,9 @@ internal sealed class JudgedPacket
                 Found = story.Judge?.ListFound(current)
             });
     }
+
+    /// <summary>Where the one person in its newest photo is; none with no box of them, or with more than one.</summary>
+    public ViewArea? Place => FoundPerson.ListIn(_finds?.Newest) is [{ MayBeAnimal: false } one] ? one.Area : null;
 
     /// <summary>The verdict on this answer, or on none; nothing where no person finder looks.</summary>
     public WatchVerdict? Judge(DoingReading? answer) => _finds is { } finds

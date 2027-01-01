@@ -138,6 +138,21 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
         Assert.That(async () => await AskAsync(new ChatOptions()), Throws.TypeOf<IOException>());
     }
 
+    /// <summary>
+    /// Where a program measures, the failure itself comes through at once, so it never counts as a wrong answer and the
+    /// framework's own tries aren't multiplied.
+    /// </summary>
+    [Test]
+    public void AMeasuredLine_Fails()
+    {
+        var refused = new HttpRequestException("busy", null, HttpStatusCode.ServiceUnavailable);
+        _answers = [_ => Break(refused)];
+
+        Assert.That(async () => await AskAsync(Chat, isMeasured: true), Throws.Exception.SameAs(refused));
+        Assert.That(_asked, Is.EqualTo(1));
+        Assert.That(_log, Is.Empty);
+    }
+
     /// <inheritdoc />
     public IChatClient Create(LlmOptions options) => this;
 
@@ -174,14 +189,16 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter) => _log.Add($"{logLevel}: {formatter(state, exception)}");
 
-    private async Task<string> AskAsync(ChatOptions options, CancellationToken stop = default, bool isWatching = false)
+    private async Task<string> AskAsync(ChatOptions options, CancellationToken stop = default, bool isWatching = false,
+        bool isMeasured = false)
     {
         _asked = 0;
         var provider = new UnshownThinkingProvider(this)
         {
             FindLog = () => this,
             Clock = _clock,
-            IsWatching = () => isWatching
+            IsWatching = () => isWatching,
+            IsMeasured = isMeasured
         };
         var client = provider.Create(new LlmOptions { Model = "any", MaxRetries = 1 });
         var updates = await client.GetStreamingResponseAsync("who?", options, stop).ToListAsync(CancellationToken.None);

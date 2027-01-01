@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks.Telling;
 using Nagwag.Packs.Watch.Messages.Doing;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Following.News;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Streamed;
@@ -13,6 +14,7 @@ using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Pictures.Collages;
 using Nagwag.Pictures.Opening;
 
@@ -25,6 +27,9 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     private const int LeastEarlier = 2;
 
     private volatile bool _unsupported;
+
+    /// <summary>What the packets saw, until the watch takes it in.</summary>
+    public PacketNewsBox News { get; } = new();
 
     /// <summary>What somebody was doing, or none when an optional reading cannot be made or used.</summary>
     public async Task<DoingReading?> ReadAsync(StoryLook story, EyePhoto current, CancellationToken stop)
@@ -79,7 +84,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     public Task<DoingReading?> ReadPacketAsync(StoryLook story, VisitPacket packet, DoingQuestion question,
         CancellationToken stop, int? quietChanges = null, VisitVerdicts? visit = null) =>
         ReadQuestionAsync(story, [.. packet.Earlier.OfType<VisitPhoto>()], packet.Current.Photo, question,
-            AnswerRoomOf(story, PacketsHoldUpWords), stop, quietChanges, visit);
+            AnswerRoomOf(story, PacketsHoldUpWords), stop, quietChanges, visit, packet.Current.At);
 
     /// <summary>
     /// The room for an answer, thinking counted in. One that holds up the person's words is never longer than those
@@ -102,12 +107,12 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// <summary>Reads a prepared question and pairs the answer with the exact frames sent.</summary>
     private async Task<DoingReading?> ReadQuestionAsync(StoryLook story, IReadOnlyList<VisitPhoto> earlier,
         EyePhoto current, DoingQuestion made, DoingLimits answer, CancellationToken stop, int? quietChanges = null,
-        VisitVerdicts? visit = null)
+        VisitVerdicts? visit = null, DateTimeOffset? packetAt = null)
     {
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
         var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop, visit);
-        var question = story.MakeSmaller(made) with { CloseUps = judged.CloseUps };
+        var question = story.MakeSmaller(made.WithCloseUps(judged.CloseUps));
         // A question that is too big never goes out, so none of its photos counts as given to the Looking agent.
         if (!story.Allows(question)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
@@ -119,18 +124,32 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         {
             var said = await story.ReadActionAsync(question, answer, stop);
             var whole = KeepClear(said);
-            Record(story, current, question, earlier, whole, null, judged.Judge(said), stop);
+            var verdict = judged.Judge(said);
+            Record(story, current, question, earlier, whole, null, verdict, stop);
+            if (packetAt is { } at && said.Count is 1 && !stop.IsCancellationRequested)
+                LeaveNews(new PacketNews(current, at, PacketWords.TellDoes(whole), judged.Place, verdict)
+                { Visit = visit ?? story.Judge?.Visit, QuietChanges = quietChanges });
             return OneObservation(whole);
         }
         catch (ReadingFailedException failure)
         {
             // A provider that rejected this request shape is not asked the same way next time, by anybody here.
             if (failure.Why is ReadingFailure.BadRequest) _unsupported = true;
-            var verdict = judged.Judge(null);
+            var unread = judged.Judge(null);
             if (failure.Why is not (ReadingFailure.TooBig or ReadingFailure.BudgetReached))
-                Record(story, current, question, earlier, null, failure.Why, verdict, stop);
+                Record(story, current, question, earlier, null, failure.Why, unread, stop);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Leaves what a packet saw of one person for the watch, unless the verdict isn't sure of them or it saw nothing.
+    /// </summary>
+    private void LeaveNews(PacketNews news)
+    {
+        if (news.Verdict is not (null or { Verdict: PersonVerdict.Person, Maybes: 0 })) return;
+
+        if (news is not { Does: "", Area: null }) News.Put(news);
     }
 
     /// <summary>Pairs the exact collage, if any, and the included prior captures with this request's outcome.</summary>
@@ -144,7 +163,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
             (tile, photo) => new WatchActionFrame(photo.Photo, tile.Number)).ToArray();
         var words = OneObservation(whole) is { } observation ? LookWords.TellAction(observation) : null;
         // A plain null would become an empty picture here, not none.
-        var collage = question.Way is DoingWay.Collage ? question.Small[0].Jpeg : default(ReadOnlyMemory<byte>?);
+        var collage = question.Way is DoingWay.Separate ? default(ReadOnlyMemory<byte>?) : question.Small[0].Jpeg;
         record(new WatchPhotoRead(current, WatchPhotoStage.Action, null, words)
         {
             Action = new WatchActionRead(collage, prior, failure) { Answer = whole },
@@ -180,22 +199,29 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
         var zone = clock.LocalTimeZone;
         var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
-        return limits.PacketPhotos is { } most
-            ? AskOneByOne(earlier, newest, most, now, zone)
-            : AskWithCollage(earlier, newest.Photo, now, zone);
+        return limits.WayOfAPacket is DoingWay.Collage
+            ? AskWithCollage(earlier, newest.Photo, now, zone)
+            : AskWithWholePhotos(earlier, newest, now, zone);
     }
 
-    /// <summary>At most this many of the photos that can be opened, spread evenly, the newest as the last.</summary>
-    private static DoingQuestion? AskOneByOne(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest, int most,
+    /// <summary>
+    /// At most as many as the limits give of the photos that can be opened, spread evenly, the newest as the last. They
+    /// go on one film strip where that is the way and it can be drawn, and else one by one.
+    /// </summary>
+    private DoingQuestion? AskWithWholePhotos(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest,
         DateTimeOffset now, TimeZoneInfo zone)
     {
+        var most = limits.PacketPhotos ?? WakeLimits.PacketPhotosRange.Most;
         var opened = earlier.Where(one => PictureSize.TryRead(one.Photo.Jpeg.Span) is not null).ToArray();
         if (opened.Length < Math.Min(LeastEarlier, most - 1)) return null;
 
         var sent = EvenPick.Of([.. opened, newest], most);
-        return new DoingQuestion(DoingWay.Separate,
+        var oneByOne = new DoingQuestion(DoingWay.Separate,
             [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
             [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
+        return limits.WayOfAPacket is DoingWay.FilmStrip && FilmStripQuestion.Of(sent, zone) is { } strip
+            ? strip with { OneByOne = oneByOne }
+            : oneByOne;
     }
 
     /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>

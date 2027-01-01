@@ -21,52 +21,8 @@ public static class CollageMaker
     /// Fewer than two photos can be read, or the drawing library can't be used.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">There are more than six photos.</exception>
-    public static Collage Make(IReadOnlyList<CollagePhoto> photos, CollageWords words)
-    {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(photos.Count, CollageSizes.MostPhotos, nameof(photos));
-        try
-        {
-            return MakeFrom(photos, words);
-        }
-        catch (Exception fault) when (OpenedPicture.IsMissingLibrary(fault))
-        {
-            throw new PictureRefusedException(PictureFault.DrawingLibraryMissing);
-        }
-    }
-
-    /// <summary>Opens what can be opened, draws it and lets every picture go again.</summary>
-    private static Collage MakeFrom(IReadOnlyList<CollagePhoto> photos, CollageWords words)
-    {
-        var opened = new List<Opened>();
-        var leftOut = new List<long>();
-        try
-        {
-            foreach (var photo in photos.OrderBy(photo => photo.Number))
-                Open(photo, opened, leftOut);
-            if (opened.Count < CollageSizes.FewestPhotos)
-                throw new PictureRefusedException(PictureFault.TooFewPhotos);
-
-            return Draw(opened, words, leftOut);
-        }
-        finally
-        {
-            foreach (var (_, picture) in opened)
-                picture.Dispose();
-        }
-    }
-
-    /// <summary>Takes a photo in without its strip, or notes that it can't be read.</summary>
-    private static void Open(CollagePhoto photo, List<Opened> opened, List<long> leftOut)
-    {
-        try
-        {
-            opened.Add((photo, OpenedPicture.Open(photo.Jpeg, photo.StripHeight)));
-        }
-        catch (PictureRefusedException)
-        {
-            leftOut.Add(photo.Number);
-        }
-    }
+    public static Collage Make(IReadOnlyList<CollagePhoto> photos, CollageWords words) =>
+        OpenedPhotos.Draw(photos, CollageSizes.FewestPhotos, opened => Draw(opened.Photos, words, opened.LeftOut));
 
     /// <summary>
     /// The one square for all of them. There is none when the photos differ in size, when more than half of them have
@@ -107,10 +63,7 @@ public static class CollageMaker
             }
         }
 
-        using var image = SKImage.FromBitmap(sheet);
-        using var data = image.Encode(SKEncodedImageFormat.Jpeg, OpeningLimits.Quality);
-        if (data is null) throw new PictureRefusedException(PictureFault.Unreadable);
-        return new Collage(data.ToArray(), grid.Size, whole, leftOut);
+        return Collage.Of(sheet, whole, leftOut);
     }
 
     /// <summary>
