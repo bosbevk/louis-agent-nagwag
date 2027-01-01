@@ -15,10 +15,14 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Following;
 /// </remarks>
 /// <param name="source">Opens the line to the Eye, and numbers its photos.</param>
 /// <param name="limits">How often it asks, and what it puts up with.</param>
+/// <param name="tell">Hears of each read of the queue, and how long it took. It must be quick and never throw.</param>
 /// <param name="clock">The steady time.</param>
-internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, TimeProvider clock)
+internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, Action<KeptGroup, TimeSpan> tell,
+    TimeProvider clock)
 {
     private readonly OpenWatch _open = new(source, limits, clock);
+    private readonly TimedCalls _calls = new(limits, clock);
+    private readonly QueueReader _reader = new(limits, new TimedCalls(limits, clock), tell, clock);
 
     /// <summary>The start of the Eye that was read last, and the last number handed on, kept between runs.</summary>
     private (StartName? Start, KeptNumber? Last) _cursor;
@@ -88,7 +92,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
     private async Task<StreamTrouble?> FollowAsync(StreamRun run, Progress progress, CancellationToken enough,
         CancellationToken stop)
     {
-        await using var line = await InTimeAsync(source.OpenAsync, stop).ConfigureAwait(false);
+        await using var line = await _calls.AskAsync(source.OpenAsync, stop).ConfigureAwait(false);
         // Behind another line may be another Eye, so it is looked at before anything is asked or read.
         if (await CheckAsync(run, stop).ConfigureAwait(false) is { } against)
         {
@@ -114,7 +118,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
                 var mayWait = trouble is null;
                 if (mayWait)
                 {
-                    trouble = await InTimeAsync(line.AskAsync, stop).ConfigureAwait(false);
+                    trouble = await _calls.AskAsync(line.AskAsync, stop).ConfigureAwait(false);
                     _open.NoteAnswer(askedAt, isAllowed: trouble is null);
                 }
 
@@ -143,16 +147,18 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
 
     /// <summary>What stands against asking the Eye. That it can't be reached is a lost line.</summary>
     private async Task<StreamTrouble?> CheckAsync(StreamRun run, CancellationToken stop) =>
-        await InTimeAsync(run.CheckAsync, stop).ConfigureAwait(false) is { } against
+        await _calls.AskAsync(run.CheckAsync, stop).ConfigureAwait(false) is { } against
             ? against is StreamTrouble.EyeLost ? throw Lost() : against
             : null;
 
     /// <summary>Takes in one read of the queue. Whether more may be waiting right behind it.</summary>
     private async Task<bool> TakeInAsync(IWatchLine line, StreamRun run, Progress progress, CancellationToken stop)
     {
-        var began = clock.GetTimestamp();
-        var before = _cursor.Last;
-        var group = await InTimeAsync(ending => line.ReadAsync(before, ending), stop).ConfigureAwait(false);
+        var last = _cursor.Last;
+        var isFirst = last is not null && progress is { IsPastTheOld: false, HasLeftOutTheOld: false };
+        var (group, before, began) = isFirst
+            ? await _reader.ReadFirstAsync(line, last!, progress.Since, stop).ConfigureAwait(false)
+            : await _reader.ReadOnAsync(line, last, stop).ConfigureAwait(false);
         if (_cursor.Start is { } start && group.Start != start)
         {
             // It was started again, or is another Eye. The next line looks which before anything of it is taken in.
@@ -164,6 +170,13 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
         _cursor.Start = group.Start;
         var isStartedAgain = progress.NoteGoodRead(began, clock);
         if (isStartedAgain) run.MayMiss(LossCause.EyeRestarted);
+        if (isFirst)
+        {
+            // Those in between are all from before this began, and were left at the Eye.
+            if (before!.Place > last!.Place) run.PassOver(before.Place - last.Place);
+            (progress.HasLeftOutTheOld, _cursor.Last) = (true, before);
+        }
+
         foreach (var part in group.Parts)
         {
             stop.ThrowIfCancellationRequested();
@@ -197,16 +210,6 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
         // What comes after an empty read is new, whatever its reason.
         if (group.Parts.Count == 0) (progress.IsPastTheOld, progress.Away) = (true, TimeSpan.Zero);
         return false;
-    }
-
-    /// <summary>One word with the Eye, given up when it takes too long. After the stop nothing of it counts.</summary>
-    private async Task<T> InTimeAsync<T>(Func<CancellationToken, Task<T>> ask, CancellationToken stop)
-    {
-        using var time = new CancellationTokenSource(limits.CallTime, clock);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, time.Token);
-        var answer = await ask(either.Token).ConfigureAwait(false);
-        stop.ThrowIfCancellationRequested();
-        return answer;
     }
 
     /// <summary>The photo with its place among all asks. It counts as asked for when it was taken.</summary>

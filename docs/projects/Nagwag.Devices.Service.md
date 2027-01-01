@@ -3147,7 +3147,8 @@ gives. `StripWarmUpTests`, in `Frames/Strip/Warming/`, holds when the warm-up en
 the real painter. `FastPhotosSettingTests` holds each refusal by its own words, that the real camera passes only with
 both settings and its own sensors, and how long a watch's photos stay. `WatchAnswerTests`, in the integration tests'
 `Guards/`, has a reader on a real socket who doesn't take the photos: the next one is told to ask again, until the first
-leaves or 30 seconds are over.
+leaves or 30 seconds are over. It also has the watch's own line ask where the queue ends, which gives the last number and
+no photo.
 
 `PhotoOfAnEndedStateTests`, in `Camera/Endings/`, uses the same rig for a photo whose state ends while its program runs
 on for 3 seconds. The Eye's own look at how lit the scene is waits until that program has gone, and starts none of its

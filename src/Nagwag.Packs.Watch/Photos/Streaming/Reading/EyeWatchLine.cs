@@ -68,6 +68,17 @@ internal sealed class EyeWatchLine : IWatchLine
     }
 
     /// <inheritdoc />
+    public async Task<KeptGroup> FindEndAsync(StartName start, CancellationToken ending)
+    {
+        if (_queue is not { } queue) throw new PhotoFailedException(PhotoFailure.EyeLost);
+
+        // Nothing comes after a number this far on, so the Eye only says which one it gave last.
+        var farPastTheEnd = new KeptNumber(start, long.MaxValue);
+        var answer = await _eye.Client.ReadResourceAsync(queue.WriteAfter(farPastTheEnd), cancellationToken: ending);
+        return KeptGroup.EndOf(answer, queue, start);
+    }
+
+    /// <inheritdoc />
     public ValueTask DisposeAsync() => _eye.DisposeAsync();
 
     /// <summary>Why this answer isn't an open camera; none when it is one.</summary>

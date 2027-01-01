@@ -898,9 +898,9 @@ address stops the start, naming it. `Guards/ReloadTests` holds that an address o
 while the service runs is never bound. `Guards/CallSizeTests` holds that a call of 64 KB is carried out and one a byte
 larger is answered 413 with no tool asked, and that the longest text there is to say is under half of that.
 `Guards/WatchAnswerTests` holds that one answer with a watch's photos is on its way out at a time, and that a reader who
-doesn't take it loses the connection after 30 seconds. They
-bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a running copy
-of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
+doesn't take it loses the connection after 30 seconds, and that the watch can ask where the queue ends without getting a
+photo. They bind port 5100, or the port a test sets, on loopback like the service, so they never run in parallel, and a
+running copy of the service makes them fail. Run them with `dotnet test tests/Nagwag.Devices.Service.IntegrationTests`.
 
 Its `BenchCli/` tests are the bench's command line against a pretend Eye, and none of them asks a real model.
 `BenchReadsTests` asks a running Eye over the real connection, `BenchOrdersTests` holds what becomes of an order once

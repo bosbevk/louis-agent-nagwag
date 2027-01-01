@@ -7,10 +7,12 @@ using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Photos.Streaming.Reading;
 using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
@@ -71,6 +73,23 @@ internal sealed class BurstLog(ILogger log)
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.RowLook, holes));
 
         static string Tell(TimeSpan time) => time.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Writes what one read of the Eye's queue brought, its time and how old its newest photo was.</summary>
+    public void WriteRead(KeptGroup group, TimeSpan took)
+    {
+        var photos = group.Parts.Where(part => part.Photo is not null).ToList();
+        var newest = MessageText.Template(AwakeLogMessage.NoneCame);
+        if (photos is [.., var last])
+        {
+            // The Eye said its age as the read went out, so the way here comes on top.
+            var age = new SilenceHoles((long)(last.Age + took).TotalMilliseconds);
+            newest = MessageText.Format(AwakeLogMessage.NewestAge, age);
+        }
+
+        var read = new QueueReadHoles(photos.Count, photos.Sum(part => (long)part.Photo!.Jpeg.Length),
+            (long)took.TotalMilliseconds, newest);
+        AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.QueueRead, read));
     }
 
     /// <summary>How many seconds after the last photo none waited any more, to a tenth.</summary>

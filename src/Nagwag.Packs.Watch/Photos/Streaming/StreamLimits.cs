@@ -20,6 +20,12 @@ internal sealed record StreamLimits
     /// <summary>How often the queue is looked at, as often as the Eye takes a photo.</summary>
     public TimeSpan ReadEvery { get; init; } = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>
+    /// How many more photos a movement's first read goes back than the Eye should have taken since. They are two
+    /// seconds' worth, so the first is surely an old one though the read itself took nearly that long.
+    /// </summary>
+    public int MoreToBeSafe { get; init; } = 5;
+
     /// <summary>The longest one word with the Eye may take before the line counts as lost.</summary>
     public TimeSpan CallTime { get; init; } = TimeSpan.FromSeconds(5);
 

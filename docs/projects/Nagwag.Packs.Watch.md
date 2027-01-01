@@ -1869,6 +1869,17 @@ ten seconds after the last time. There is no way to say "stop now" to the Eye. S
 to ten seconds more, and none of those is ever stored or read. The Eye says how old each photo is, so the watch knows by
 its own steady clock which were taken before it began, and passes over just those. A slow line changes nothing in that.
 
+Those old photos mostly stay at the Eye, since each one that is fetched holds up the movement's own. When something moves,
+`QueueReader` first asks what comes after a number far past the end. The Eye answers that with no photo and with its last
+number. From there the reader goes back two photos for each second since the movement began, and five more to be safe,
+and reads on. The first photo that comes must surely be from before the movement. If it isn't, the Eye took them faster,
+or there is a gap, and the reader goes back twice as far and looks again, at most to where it had stopped the last time.
+So a few old photos still come along, and none of the movement is skipped. After the program starts, one ordinary read
+comes first, since the reader doesn't know the name of the Eye's start yet.
+
+Each read has a line in the log, with how many photos it brought, their bytes, how long it took, and how old the newest
+was once it was here.
+
 Once its camera has closed, the Eye leaves it alone for 5 seconds, and nobody has half-second photos then. So whoever
 comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn
 before it, so the watch doesn't wait for that look. When a sensor notices something while the camera is still open,
@@ -2409,7 +2420,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
-| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask; `Progress` is how far it is; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
+| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask; `Progress` is how far it is; `QueueReader` does each read and leaves the old photos at the Eye, and `TimedCalls` gives up on a word that takes too long; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
 | `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |

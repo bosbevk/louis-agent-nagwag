@@ -31,7 +31,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     /// <summary>How long after a movement's photos what waited may still be read, beside its last packets.</summary>
     private static readonly TimeSpan CatchUpWithin = TimeSpan.FromMinutes(2);
 
-    private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, clock);
+    private readonly EyePhotoStream _stream = new(source, StreamLimits.Default, parts.Log.Bursts.WriteRead, clock);
     private readonly SinglePhotosInstead _instead = new(parts, clock);
     private readonly ReadingTurns _turns = parts.PacketTurns ?? new ReadingTurns(limits.PacketsAtOnce);
     private int _movements;

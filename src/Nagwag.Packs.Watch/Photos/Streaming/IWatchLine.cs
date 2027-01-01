@@ -14,4 +14,10 @@ internal interface IWatchLine : IAsyncDisposable
 
     /// <summary>The next photos after this number, or from the first the Eye holds. It takes nothing away.</summary>
     Task<KeptGroup> ReadAsync(KeptNumber? after, CancellationToken ending);
+
+    /// <summary>
+    /// Where the queue of this start ends now, with none of its photos. An Eye that was started again since answers
+    /// with its new start.
+    /// </summary>
+    Task<KeptGroup> FindEndAsync(StartName start, CancellationToken ending);
 }

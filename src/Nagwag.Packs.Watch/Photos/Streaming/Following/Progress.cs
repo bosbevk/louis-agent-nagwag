@@ -13,6 +13,9 @@ internal sealed class Progress
     /// <summary>Whether numbers without a photo are of this run too, and not left from before.</summary>
     public bool IsPastTheOld { get; set; }
 
+    /// <summary>Whether the older photos before its first were left out already, which is done once.</summary>
+    public bool HasLeftOutTheOld { get; set; }
+
     /// <summary>Whether the Eye opened its camera for it, so photos may be in the queue.</summary>
     public bool WasOpen { get; set; }
 

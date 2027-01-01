@@ -174,6 +174,17 @@ public enum AwakeLogMessage
     [Holes(typeof(FirstLineHoles))]
     FirstLine,
 
+    [Description("One read of the Eye's queue: {Photos} photos, {Bytes} bytes, {Milliseconds} ms. Age of the newest: " +
+                 "{Newest}.")]
+    [Holes(typeof(QueueReadHoles))]
+    QueueRead,
+
+    [Description("{Milliseconds} ms")]
+    [Holes(typeof(SilenceHoles))]
+    NewestAge,
+
+    [Description("none came")] NoneCame,
+
     [Description("not done")] NotDone,
 
     [Description("nothing")] NoNews,
