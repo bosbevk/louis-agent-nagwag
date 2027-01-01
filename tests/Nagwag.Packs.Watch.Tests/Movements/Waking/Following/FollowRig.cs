@@ -141,6 +141,11 @@ internal sealed class FollowRig : IAsyncDisposable
         return Picture(man, man);
     }
 
+    /// <summary>One person who walks, written down in a dress and again in a shirt, where they do this.</summary>
+    public static string OneDressedTwice(string second) => Picture(
+        Somebody("person", "dress", "walks", "walking", null, "left", colour: "blue"),
+        Somebody("person", "shirt", second, "walking", null, "left", colour: "blue"));
+
     /// <summary>The man of <see cref="AMan"/> at his typing, and beside him another in other clothes.</summary>
     public static string TwoMen() => Picture(
         Somebody("man", "hoodie", "types", "sitting", 1, "left"),

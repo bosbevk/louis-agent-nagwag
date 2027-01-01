@@ -1682,6 +1682,9 @@ differs from the collage and the whole photo. A packet of the burst below is ask
 
 `WakeLimits.PacketWay` says how those whole photos go, and left out they go one by one. As a [film
 strip](Nagwag.Pictures.md#6-or-lay-them-on-a-film-strip) they are one picture, which such a model reads sooner than six.
+The newest photos in a row go on it, as many as `PacketPhotos` allows. A whole packet of the burst has seven, whose
+oldest was mostly in the packet before, so with six they are truly half a second apart.
+
 Over each photo stands its number and its own time, the whole date with it, in the place's time zone. The words before
 it say how many photos there really are, which is the oldest and which the newest, and that they are half a second apart
 only where all of them are. The strip goes out at the size it was drawn, so neither `LookSide` nor `EarlierSide` holds
@@ -2181,6 +2184,10 @@ is dropped.
 When a person is there, how many can still be in doubt. The sure ones are those the spotter and the model agree on. If
 any of the three counts more, you read "I see 1 person, maybe 2.", and the Manager's scene has the others as maybes.
 Whoever is beyond the sure ones gets no number.
+
+A model also writes one person down twice. `CopiedPeople` leaves the second out while the short answer counts one. With
+one box of the spotter at most, all that is said of both has to be the same. While the spotter has no answer, the same
+place and the same deed are enough, since a model easily takes a dress for a shirt.
 
 With more than three people there is one number and nothing more, such as "I see about 11 people, most of them in the
 middle." `WeighedLook.About` is that number: the model's count, or the spotter's boxes that are more likely somebody than
@@ -2908,16 +2915,17 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
 `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
-raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
-that a second one only it counts is a doubt. `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo
-somebody asks for, in `DescribeView`, `ShowPhoto` and `LookNow`, and that the finder's boxes follow on a copy.
-`FoundMarksTests`, in `Movements/Recording/Finds/`, holds which of the finder's boxes become marks, and whose clothes
-stand there. `FoundMarksOnPhotosTests` follows them to the photo that is offered, and from the watchman's `LookCloser`
-to the cut the reader gets. `FoundLabelsTests`, in `Marks/Found/`, holds their plates and labels. `MaybePeopleTests`
-holds who may be there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is whose.
-`JudgedKeepingTests`, beside them, holds that a photo is kept before the finder or the model gets it, also with a finder
-that is broken or never answers, and that your line, the scene and the kept file count the same people.
-`CloseUpRequestTests` holds the words that go out, letter for letter.
+raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere,
+that a second one only it counts is a doubt, and that one person listed in two kinds of clothes is told as one.
+`CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo somebody asks for, in `DescribeView`,
+`ShowPhoto` and `LookNow`, and that the finder's boxes follow on a copy. `FoundMarksTests`, in
+`Movements/Recording/Finds/`, holds which of the finder's boxes become marks, and whose clothes stand there.
+`FoundMarksOnPhotosTests` follows them to the photo that is offered, and from the watchman's `LookCloser` to the cut the
+reader gets. `FoundLabelsTests`, in `Marks/Found/`, holds their plates and labels. `MaybePeopleTests` holds who may be
+there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is whose. `JudgedKeepingTests`, beside
+them, holds that a photo is kept before the finder or the model gets it, also with a finder that is broken or never
+answers, and that your line, the scene and the kept file count the same people. `CloseUpRequestTests` holds the words
+that go out, letter for letter.
 
 The tracker's tests are in `Spotting/Tracks/`, over boxes and seconds a test writes down, with no spotter and no picture.
 `LocalTrackerTests` holds who keeps a number, who gets a new one and who is doubted. `LocalTrackerTimeTests` holds what time

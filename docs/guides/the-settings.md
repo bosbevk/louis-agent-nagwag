@@ -268,7 +268,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
 | `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
-| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. They are spread evenly over the packet, always with the newest, and go together on one film strip or one by one | `6` | `1` to `6` |
+| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. The newest in a row go, together on one film strip or one by one | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketEarlierSide` | The longest side, in pixels, of each of those photos but the newest, which keeps the size of `LookSide`. Smaller ones are read sooner, and show well enough how somebody moved. Blank is as large as the newest | `576` | `512` to `2576` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `300` | `80` to `1000` |
 | `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
