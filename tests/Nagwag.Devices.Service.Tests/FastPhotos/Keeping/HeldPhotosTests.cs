@@ -49,6 +49,38 @@ public sealed class HeldPhotosTests
     }
 
     /// <summary>
+    /// A photo came too early to be the next one and was passed over, and then the one that was due didn't come. The
+    /// early one takes its place, so nothing is told as lost that the camera gave.
+    /// </summary>
+    [TestCase(0.37, 0.5)]
+    [TestCase(0.25, 0.5)]
+    public void AnEarlyPhoto_TakesThePlaceOfOneThatDidntCome(double early, double thenNone)
+    {
+        Take();
+        _rig.Pass(early);
+        Take();
+        _rig.Pass(thenNone);
+        Take();
+        _rig.Kept.DrawNext();
+
+        AssertKept([1, 2, 3]);
+    }
+
+    /// <summary>An early photo fills one place and no more, and what else didn't come is told.</summary>
+    [Test]
+    public void AnEarlyPhoto_FillsOnePlaceOnly()
+    {
+        Take();
+        _rig.Pass(0.25);
+        Take();
+        _rig.Pass(1.25);
+        Take();
+        _rig.Kept.DrawNext();
+
+        AssertKept([1, 2, 4], (3, 3, GapReason.CameraFailed));
+    }
+
+    /// <summary>
     /// A camera that gives none is told by its reason for each photo that was due, and an hour's sleep never as an
     /// hour of them.
     /// </summary>
