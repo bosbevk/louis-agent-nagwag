@@ -2098,8 +2098,9 @@ it.
 A look that hangs in somebody else's library never ends, and then the watch would be blind until the program starts again.
 `RecoveringSpotter` is for that, with the wrapper above inside it. You give it a spotter, a way to make another, and
 somebody to tell. When a look is `Stuck` it leaves that spotter behind and makes a new one beside the looks. Until that
-one is there each look is answered `Remaking`, at once. Making one may take 30 seconds, and one that fails is tried again
-after 10.
+one is there each look is answered `Remaking`, at once. Making one may take a minute, and one that fails is tried again
+after 10 seconds. A program that waits for the first one calls `PrepareAsync`, which says how it ended and makes the
+next one without that pause.
 
 What hangs can't be ended, so its thread and about half a gigabyte stay behind. That is why it stops: with three hanging it
 makes no other, and every look is answered `GivenUp`. If one of them ends after all, it is let go and there is room for a

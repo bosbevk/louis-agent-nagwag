@@ -45,6 +45,8 @@ public class BarBesideChatTests
             await using var bar = new ShownBar(chat);
             await UntilAsync(() => disk.Came >= 7, "The seventh photo");
             woken.Type("quiet");
+            // A photo already on its way still comes, and counts.
+            await Task.Delay(TimeSpan.FromSeconds(1));
             var came = disk.Came;
             await UntilAsync(() => bar.Line.Contains(LostOf(came)), "The count at quiet", () => bar.Line);
             await Task.Delay(TimeSpan.FromSeconds(4));

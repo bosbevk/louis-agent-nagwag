@@ -77,23 +77,22 @@ public sealed class RfDetrSpotterMakerTests
         Assert.That(first.CallsForALook, Is.True);
     }
 
-    /// <summary>A look at the empty picture that fails is told, and the spotter is there all the same.</summary>
+    /// <summary>A look at the empty picture that fails is told, and makes no spotter.</summary>
     [Test]
-    public async Task AFailedFirstLook_IsTold_AndTheSpotterLooks()
+    public async Task AFailedFirstLook_IsTold_AndMakesNoSpotter()
     {
         _calls.OnInfer = () => _calls.FailsAt = _calls.Log.Count(call => call == "Infer") == 2 ? "Infer" : null;
 
-        await using var spotter = await MakeAsync(new RfDetrLimits());
-        var answer = await spotter.LookAsync(new PhotoToSpot(1, SpotterRig.Photo, null), CancellationToken.None);
+        Assert.That(async () => await MakeAsync(new RfDetrLimits()), Throws.Exception);
 
         Assert.That(_heard.Single(), Has.Property("Why").EqualTo(SpotterFailure.Failed)
             .And.Property("Cause").Not.Null);
-        Assert.That(answer, Is.InstanceOf<Spotted>());
+        Assert.That(_calls.Log, Does.Contain("FreeCore"));
     }
 
-    /// <summary>One that takes too long is waited for no longer, and the spotter is there all the same.</summary>
+    /// <summary>One that takes too long is waited for no longer, and makes no spotter.</summary>
     [Test]
-    public async Task AFirstLookThatHangs_IsLeft_AndTheSpotterIsThere()
+    public async Task AFirstLookThatHangs_IsLeft_AndMakesNoSpotter()
     {
         using var hangs = new ManualResetEventSlim();
         var isOn = new TaskCompletionSource();
@@ -114,9 +113,9 @@ public sealed class RfDetrSpotterMakerTests
         }
 
         hangs.Set();
-        await using var spotter = await making;
+        Assert.That(async () => await making, Throws.TypeOf<TimeoutException>());
         Assert.That(_heard.Single().Why, Is.EqualTo(SpotterFailure.TooSlow));
-        Assert.That(_heard.Single().Took, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(5)));
+        Assert.That(_heard.Single().Took, Is.GreaterThanOrEqualTo(WarmUp.Longest));
     }
 
     /// <summary>A second spotter loads no library again.</summary>
