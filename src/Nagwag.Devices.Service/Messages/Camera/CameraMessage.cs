@@ -163,5 +163,12 @@ public enum CameraMessage
         after a rest. This is said once, until the camera was held open and closed again without that.
         """)]
     [Holes(typeof(WatchHoldBrokeHoles))]
-    WatchHoldBroke
+    WatchHoldBroke,
+
+    [Description("""
+        A watch wants the camera open, but it has only just closed, and its rest ends in {Seconds} s. There are
+        no half-second photos until then. This is said once for each rest.
+        """)]
+    [Holes(typeof(WatchWaitsForRestHoles))]
+    WatchWaitsForRest
 }
