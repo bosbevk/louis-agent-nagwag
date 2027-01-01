@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli;
 using Nagwag.Bench.Cli.Bar;
 using Nagwag.Bench.Cli.Launching;
+using Nagwag.Bench.Cli.Launching.Alone;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Eye;
@@ -98,6 +99,13 @@ if (laid is not null) ConsoleWindow.Name(AgentModels.NameWindow(builder.Configur
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
+
+// Two windows would each have the Eye take its photos and a model read them, and tell everything twice. A single
+// question watches nothing, so it may be asked beside one.
+using var only = eye is null || SingleQuestion.IsIn(args)
+    ? null
+    : OnlyWindow.Take(Environment.GetEnvironmentVariable("LOCALAPPDATA"), eye);
+if (only is { IsSecond: true }) return Stop(MessageText.Format(BenchUserText.OpenInAnotherWindow));
 
 // With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends. Somebody at the
 // keyboard with no question typed yet waits for an Eye that isn't on, and stops waiting with Ctrl+C.

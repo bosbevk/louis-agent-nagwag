@@ -71,6 +71,32 @@ public class LanesOfTheProgramTests
         Assert.That(Stopwatch.GetElapsedTime(left), Is.LessThan(TimeSpan.FromSeconds(10)));
     }
 
+    /// <summary>
+    /// While the woken Manager hangs, the main setup goes on taking photos and has each read by the Looking agent.
+    /// </summary>
+    [Test]
+    public async Task WhileTheWokenManagerHangs_TheNextPhotosAreRead()
+    {
+        await using var eye = await StartInAnAlertAsync();
+        using var program = new ChatProgram();
+        using var haiku = Stand(body => IsWoken(body) ? new TaskCompletionSource().Task : Task.CompletedTask);
+        using var gemma = Stand(_ => Task.CompletedTask);
+
+        await RunToItsEndAsync(await PrepareAsync(program, "haiku-gemma.json", haiku, gemma), exitCode: 0,
+            async typing =>
+            {
+                await PassAsksAsync(eye, 2);
+                eye.Presence.Sense(Reading(someone: true));
+                await UntilAsync(() => Has(haiku, gemma, IsWoken), "A wake", program.ReadLog);
+                var before = gemma.Bodies.Count();
+                await UntilAsync(() => gemma.Bodies.Count() >= before + 4, "Two more photos at the Looking agent",
+                    program.ReadLog);
+                await typing.WriteLineAsync("exit");
+            });
+
+        Assert.That(haiku.Bodies.Count(IsWoken), Is.EqualTo(1), "the Manager never answered its one turn");
+    }
+
     /// <summary>A model's server that says of each photo that it shows one man.</summary>
     private static ModelStandIn Stand(Func<string, Task> before) => new()
     {

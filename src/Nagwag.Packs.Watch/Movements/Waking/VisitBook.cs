@@ -56,6 +56,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <summary>Whether this visit had no turn yet.</summary>
     public bool IsNew => _turns == 0;
 
+    /// <summary>Whether look after look showed nothing, so the looks by themselves pause.</summary>
+    public bool IsPausing => _empty.Pause > TimeSpan.Zero;
+
     /// <summary>Whether something moved that no turn took yet, beside a look that is due by itself.</summary>
     public bool HasMoved => _moved.Count > 0;
 
@@ -195,6 +198,12 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     {
         if (ShowsMore(people)) _toldOf = people;
     }
+
+    /// <summary>A photo came beside a turn, so the camera works.</summary>
+    public void NotePhoto() => _troubles.NotePhoto();
+
+    /// <summary>Whether this is one photo that didn't come, of which the person isn't told yet.</summary>
+    public bool IsFirstMiss(NoLook why) => _troubles.IsFirstMiss(why);
 
     /// <summary>Whether the person is told why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
     public bool TryTell(NoLook why) => _troubles.TryTell(why);

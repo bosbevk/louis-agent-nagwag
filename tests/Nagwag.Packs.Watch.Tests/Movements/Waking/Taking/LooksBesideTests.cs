@@ -314,11 +314,5 @@ public sealed class LooksBesideTests
     }
 
     /// <summary>Lets the pace's next wait pass, and waits until that many more photos came after the first.</summary>
-    private static async Task PassAsync(FollowRig visit, int photos)
-    {
-        await visit.Rig.UntilAsync(() => visit.Story.Photos.ListLast(100).Count >= photos &&
-                                         visit.Rig.Clock.Runs(Pace), $"The wait for photo {photos + 1}");
-        visit.Rig.Clock.Advance(Pace);
-        await visit.Rig.UntilAsync(() => visit.Story.Photos.ListLast(100).Count > photos, $"Photo {photos + 1}");
-    }
+    private static Task PassAsync(FollowRig visit, int photos) => visit.PassThePaceAsync(Pace, photos);
 }

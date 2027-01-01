@@ -68,15 +68,17 @@ internal sealed class FormFields
             string.Equals(TextFrom(said)?.Trim(), "true", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The words by this name, cleaned for a screen and cut to so many letters. They are empty for nothing, and none
-    /// when the model can't tell or gave none.
+    /// The words by this name, cleaned for a screen, with nothing of origin and cut to so many letters. They are
+    /// empty for nothing, and none when the model can't tell or gave none.
     /// </summary>
     public string? FindWords(JsonElement entry, string name, int letters)
     {
         if (FindText(entry, name) is not { } text) return null;
 
         if (OutsideWords.CountLetters(text) > letters) Note(FormFault.LineTooLong);
-        var words = OutsideWords.Clean(text, letters).Trim().TrimEnd('.');
+        // Before the cut, which could leave half of such a word.
+        var free = OriginWords.TakeOut(OutsideWords.Clean(text, int.MaxValue));
+        var words = OutsideWords.Clean(free, letters).Trim().TrimEnd('.');
         var plain = words.Replace(' ', '_').ToLowerInvariant();
         if (plain is CannotTell or "can't_tell") return null;
 

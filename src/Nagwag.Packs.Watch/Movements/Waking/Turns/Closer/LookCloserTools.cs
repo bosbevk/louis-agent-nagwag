@@ -96,7 +96,8 @@ internal sealed class LookCloserTools(AwakeTurn turn, PictureReader reader,
             // Quiet may have been asked for while it was cut, and then it goes to no model.
             if (turn.IsHushed) return MessageText.Format(AwakeToolMessage.LooksUsedUp);
             var picture = new PictureToRead(part.Jpeg, Strip: null, IsPart: true, IsLightened: part.Brighter);
-            var answer = await reader.AskAsync(picture, question, either.Token);
+            var answer = await turn.Readings.ReadAsync(AwakeTurn.ForAQuestion,
+                () => reader.AskAsync(picture, question, either.Token), either.Token);
             // With a finder, one close look of the model's alone makes nobody sure whom the check left in doubt.
             if (!IsChecked) turn.NoteMorePeople(answer.People, stop);
             turn.NoteAnswer(question.TellWith(answer.Answer), stop);

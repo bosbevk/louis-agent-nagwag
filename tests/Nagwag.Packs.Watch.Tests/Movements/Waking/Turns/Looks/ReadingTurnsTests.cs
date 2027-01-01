@@ -1,6 +1,6 @@
-using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 
-namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
+namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Turns.Looks;
 
 /// <summary>Whose packet is read next, when several movements wait for the one model.</summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]

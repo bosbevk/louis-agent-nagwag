@@ -10,16 +10,29 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 /// <param name="clock">The time, by its steady clock.</param>
 internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
 {
+    /// <summary>How many photos in a row don't come before the camera is said to need a look.</summary>
+    private const int MissesThatCount = 2;
+
     private readonly Dictionary<NoLook, long> _toldAt = [];
+    private int _missedInARow;
 
     private long? _saidAgainAt;
 
     /// <summary>Whether they were told that it couldn't see, and not yet that it can again.</summary>
     private bool _couldNotSee;
 
-    /// <summary>Whether the person is told this reason now.</summary>
+    /// <summary>
+    /// Whether the person is told this reason now. That no photo came they hear at the second one in a row, since the
+    /// camera may have missed just one.
+    /// </summary>
     public bool TryTell(NoLook why)
     {
+        if (why is NoLook.NoPhoto)
+        {
+            if (++_missedInARow < MissesThatCount) return false;
+        }
+        else if (HadAPhoto(why)) NotePhoto();
+
         var reads = SameWordsAs(why);
         if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return false;
 
@@ -34,6 +47,7 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
     /// </summary>
     public bool NoteLooked(bool saw)
     {
+        if (saw) NotePhoto();
         if (!saw || !_couldNotSee) return false;
 
         _couldNotSee = false;
@@ -43,12 +57,21 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
         return true;
     }
 
+    /// <summary>Whether this is the first photo in a row that didn't come, asked before it is told.</summary>
+    public bool IsFirstMiss(NoLook why) => why is NoLook.NoPhoto && _missedInARow == 0;
+
+    /// <summary>A photo came, so the camera works, whatever became of the photo.</summary>
+    public void NotePhoto() => _missedInARow = 0;
+
     /// <summary>The visit is over, so the next one hears its reason afresh.</summary>
     public void Forget()
     {
         _toldAt.Clear();
         _saidAgainAt = null;
     }
+
+    private static bool HadAPhoto(NoLook why) => why is NoLook.NotRead or NoLook.AnswerNotTheForm
+        or NoLook.AnswerCutShort or NoLook.AnswerRefused or NoLook.ReaderTooSlow;
 
     private bool IsLately(long at) => clock.GetElapsedTime(at) < toldAgainAfter;
 

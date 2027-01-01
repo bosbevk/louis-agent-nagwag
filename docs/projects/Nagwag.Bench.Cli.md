@@ -1414,6 +1414,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
 | `Launching/ChatTerminal.cs` | The terminal while the chat is open: our lines drawn as ours and the window's background, put back at the end |
+| `Launching/Alone/OnlyWindow.cs` | Keeps a second window from watching the same Eye, by a file in `%LOCALAPPDATA%\louis-agent Eye` that the first holds open until it ends, in a crash too |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
 | `Launching/LoopbackBypassProxy.cs` | Has this computer's own addresses asked straight, and every other one by the computer's own proxy |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
@@ -1606,7 +1607,7 @@ same command when the key is missing.
 | `WarnAtOnce:Weapon`, `:GettingIn`, `:Climbing`, `:CoveredFaceAtNight`, `:StayingLong` | `true` | What you are warned of at once: what looks like a weapon or a break-in tool, somebody who tries a gate, a door or a car, who climbs a wall or a fence, whose face is covered at night, or who stays long |
 | `WarnAtOnce:StaysLongAfter` | 2 minutes | How long somebody may be there before that is long, 1 minute to 1 hour |
 | `WarnAtOnce:NightFrom`, `:NightUntil` | `18:00:00`, `06:00:00` | When the night begins, from noon on, and when it ends, up to noon, by your computer's clock |
-| `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
+| `Awake:PhotoEvery` | `00:00:05` | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
 | `Awake:FastPhotos` | `false` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |

@@ -136,6 +136,12 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         return _isExtra = !wasExtra && (story.OwesALook || _beside.OwesWords);
     }
 
+    /// <summary>While the looks by themselves pause, the Eye takes no photos in between.</summary>
+    public void PauseWithTheLooks()
+    {
+        if (visit.IsPausing) parts.Story?.Pace.Pause();
+    }
+
     /// <summary>Tells how the turn ended. A turn that saw nothing is told as any other.</summary>
     public void TellEnd(DateTimeOffset movementAt, TurnEnd end, IReadOnlyList<Moved> moved, ModelRefusal? refused)
     {

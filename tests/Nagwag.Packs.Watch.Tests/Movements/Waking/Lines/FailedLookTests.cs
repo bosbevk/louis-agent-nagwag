@@ -190,6 +190,32 @@ public sealed class FailedLookTests
     }
 
     /// <summary>
+    /// One photo that didn't come says nothing of the camera. Only a second miss in a row does, in whichever visit it
+    /// is, and any photo that came between them begins the count again.
+    /// </summary>
+    [Test]
+    public void OnlyASecondMissInARow_SaysToCheckTheCamera()
+    {
+        var book = new TroubleBook(TimeSpan.FromMinutes(10), new FakeTimeProvider());
+
+        var isFirst = book.IsFirstMiss(NoLook.NoPhoto);
+        var first = book.TryTell(NoLook.NoPhoto);
+        var seesAgain = book.NoteLooked(saw: true);
+        var afterAPhoto = book.TryTell(NoLook.NoPhoto);
+        book.NotePhoto();
+        var afterOneBeside = book.TryTell(NoLook.NoPhoto);
+        book.TryTell(NoLook.ReaderTooSlow);
+        var afterOneNobodyRead = book.TryTell(NoLook.NoPhoto);
+        book.Forget();
+        var isSecondFirst = book.IsFirstMiss(NoLook.NoPhoto);
+        var nextVisit = book.TryTell(NoLook.NoPhoto);
+
+        Assert.That((isFirst, isSecondFirst), Is.EqualTo((true, false)));
+        Assert.That((first, seesAgain, afterAPhoto, afterOneBeside, afterOneNobodyRead, nextVisit),
+            Is.EqualTo((false, false, false, false, false, true)));
+    }
+
+    /// <summary>
     /// Once the first word said who is there, a turn that ends with no reading says nothing: that it couldn't tell
     /// would take that line back. The log keeps the cause, and the sensors' line is shown.
     /// </summary>

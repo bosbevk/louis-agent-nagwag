@@ -154,11 +154,14 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
 
     /// <summary>Nobody could say what moved, and the words for that stand alone.</summary>
     /// <param name="why">Why, which says whether it goes on trying.</param>
-    public void NoteFailed(NoLook why)
+    /// <param name="isKnown">
+    /// Whether the person may hear that it still can't see, which means nothing to them before they heard why.
+    /// </param>
+    public void NoteFailed(NoLook why, bool isKnown = true)
     {
         lock (_gate)
             (_clear, _owesQuiet, _sawInThisLook, _failedInThisLook) =
-                (null, false, false, Troubles.IsTriedAgain(why));
+                (null, false, false, isKnown && Troubles.IsTriedAgain(why));
     }
 
     /// <summary>A look begins, which has seen and said nothing yet.</summary>
