@@ -68,7 +68,8 @@ public sealed class VisitTests
     [Test]
     public async Task WithTheCreditUsedUp_ItSaysSoOnce_AndWhenItCanLookAgain()
     {
-        await using var rig = new AwakeRig();
+        // A turn may take longer than the rest of a used-up credit, so their waits can be told apart.
+        await using var rig = new AwakeRig(WakeLimits.Default with { TurnTime = TimeSpan.FromSeconds(90) });
         var hasCredit = false;
         rig.Model = async (_, _) =>
         {
@@ -78,22 +79,23 @@ public sealed class VisitTests
         };
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
-        await TurnsAsync(2);
+        await rig.UntilWokenAsync(1);
+        await RestAsync();
+        await rig.UntilWokenAsync(2);
         Volatile.Write(ref hasCredit, true);
-        await TurnsAsync(3);
+        await RestAsync();
         await rig.UntilAsync(() => rig.Told.Any(news => news.Said is not null), "What was seen");
 
         Assert.That(rig.Told.Take(3).Select(news => news.Why),
             Is.EqualTo(new NoLook?[] { NoLook.NoCredit, NoLook.CreditBack, null }));
         return;
 
-        // The time goes by in small steps until the next try has come, however the threads fall.
-        Task TurnsAsync(int turns) => rig.UntilAsync(() =>
+        // The time goes by only once the next try is waited for, so it never runs out on a turn that is still at work.
+        async Task RestAsync()
         {
-            if (rig.Calls.Count >= turns) return true;
-            rig.Clock.Advance(TimeSpan.FromSeconds(5));
-            return false;
-        }, $"Turn {turns}");
+            await rig.UntilAsync(() => rig.Clock.Runs(WakeLimits.AfterNoCredit), "The wait for the next try");
+            rig.Clock.Advance(WakeLimits.AfterNoCredit);
+        }
     }
 
     /// <summary>

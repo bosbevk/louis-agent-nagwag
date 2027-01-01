@@ -53,6 +53,10 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     private readonly IReadOnlyList<DevicePart> _pretend;
 
     private readonly ConcurrentQueue<(DateTimeOffset From, DateTimeOffset Until)> _withdrawn = new();
+
+    /// <summary>What cuts off the turn that the model at work was woken for.</summary>
+    private readonly AsyncLocal<CancellationToken> _asked = new();
+
     private int _turnsCounted;
 
     /// <summary>One that waits for movements already.</summary>
@@ -156,6 +160,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public async Task WakeAsync(WakeCall call, CancellationToken cancellationToken)
     {
         _calls.Enqueue(call);
+        _asked.Value = cancellationToken;
         // No real model answers on its caller's thread. Here that may be the test's own, in the middle of moving the
         // clock, and look after look would follow there without end.
         await Task.Yield();
@@ -262,17 +267,35 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     }
 
     /// <summary>
-    /// A turn that takes its photo, has it read and says this. The reader sees one person until a test says otherwise.
+    /// Lets this much time pass, but none while a turn is at work, or a slow computer would use that turn's time up.
+    /// The limits need a turn's time that no other wait has.
+    /// </summary>
+    public void PassBetweenTurns(TimeSpan time)
+    {
+        if (!Clock.Runs(Limits.TurnTime)) Clock.Advance(time);
+    }
+
+    /// <summary>
+    /// A turn that takes its photo,has it read and says this. The reader sees one person until a test says otherwise.
     /// </summary>
     public async Task SayAsync(string words, Finding finding = Finding.SomethingNew,
         PeopleSeen people = PeopleSeen.One, bool writing = false)
     {
         var photo = Turn.TakePhoto(CancellationToken.None);
-        Assert.That(photo, Is.Not.Null, "the turn has a photo");
-        Assert.That(await photo!.MayAskAsync(CancellationToken.None), Is.True, "the lock lets it through");
+        HoldsUnlessCutOff(photo is not null, "the turn has a photo");
+        HoldsUnlessCutOff(await photo!.MayAskAsync(CancellationToken.None), "the lock lets it through");
         photo.NoteAsked();
         Turn.NoteSeen(EventPhotosRig.APhoto, new PictureReading([], [], people, writing), CancellationToken.None);
-        Assert.That(Turn.TryConclude(finding, words, CancellationToken.None), Is.True, "the end of the turn is taken");
+        HoldsUnlessCutOff(Turn.TryConclude(finding, words, CancellationToken.None), "the end of the turn is taken");
+    }
+
+    /// <summary>
+    /// A turn that is over, as when a test lets its rig go, takes nothing more. The model stops there, as a real one.
+    /// </summary>
+    private void HoldsUnlessCutOff(bool holds, string what)
+    {
+        if (!holds) _asked.Value.ThrowIfCancellationRequested();
+        Assert.That(holds, Is.True, what);
     }
 
     /// <summary>Has each later turn find nothing worth telling in a photo that shows these people.</summary>
