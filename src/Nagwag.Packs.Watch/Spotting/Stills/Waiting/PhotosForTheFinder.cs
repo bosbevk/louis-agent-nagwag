@@ -41,6 +41,12 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// <summary>Hears how each photo fared, once its last look is over. It never waits.</summary>
     public Action<RowLook>? Ended { get; init; }
 
+    /// <summary>Keeps what was found on a photo, also nothing, as its look ends. It never waits.</summary>
+    public Action<EyePhoto, Spotted>? Keep { get; set; }
+
+    /// <summary>Hears of each look of the row that ended, after that is kept. It never waits.</summary>
+    public Action<EyePhoto, StillFinds>? Looked { get; init; }
+
     /// <summary>Takes in a photo that has just come, and never waits. Each comes here once.</summary>
     /// <param name="photo">The photo.</param>
     /// <param name="isNews">Whether what is found on it says who is there in the visit that goes on.</param>
@@ -101,10 +107,11 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     {
         while (TakeNewest() is { } next)
         {
-            var finds = await LookAsync(next).ConfigureAwait(false);
+            var (photo, finds) = await LookAsync(next).ConfigureAwait(false);
             var answer = finds?.Answer;
             if (!MayStillBeLookedAt(answer, next))
             {
+                if (finds is { Answer: Spotted spotted }) HandOn(photo, finds, spotted);
                 if (finds?.Time is { } time) Tell(next, time, finds);
                 End(next, answer is Spotted);
                 continue;
@@ -120,18 +127,32 @@ internal sealed class PhotosForTheFinder(StillBook book, TimeProvider clock)
     /// What the finder says of this photo; nothing when its file is gone. A fault costs this photo a try and the others
     /// nothing.
     /// </summary>
-    private async Task<StillFinds?> LookAsync(WaitingPhoto one)
+    private async Task<(EyePhoto Photo, StillFinds? Finds)> LookAsync(WaitingPhoto one)
     {
         try
         {
-            if (await one.ReadAsync().ConfigureAwait(false) is not { } photo) return null;
+            if (await one.ReadAsync().ConfigureAwait(false) is not { } photo) return (one.Photo, null);
 
-            return await book.LookForTheRowAsync(photo, one.Visit).ConfigureAwait(false);
+            return (photo, await book.LookForTheRowAsync(photo, one.Visit).ConfigureAwait(false));
         }
         catch (Exception fault)
         {
             var failed = new NotSpotted(one.Photo.CaptureSequence, one.Photo.TakenAt, SpotterFailure.Failed, fault);
-            return new StillFinds(failed, null);
+            return (one.Photo, new StillFinds(failed, null));
+        }
+    }
+
+    /// <summary>Tells what was found. A fault in whoever hears it costs the other photos nothing.</summary>
+    private void HandOn(EyePhoto photo, StillFinds finds, Spotted spotted)
+    {
+        try
+        {
+            Keep?.Invoke(photo, spotted);
+            Looked?.Invoke(photo, finds);
+        }
+        catch (Exception)
+        {
+            // The photo was looked at all the same, and the row goes on.
         }
     }
 

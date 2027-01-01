@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -30,6 +31,12 @@ internal sealed class NotedPhotos : IPhotoKeeper
         Kept.Enqueue(photo);
         return Write();
     }
+
+    /// <summary>What the person finder made of them.</summary>
+    public ConcurrentQueue<(EyePhoto Photo, FoundInPhoto Found)> Found { get; } = new();
+
+    /// <inheritdoc />
+    public void NoteFound(EyePhoto photo, FoundInPhoto found) => Found.Enqueue((photo, found));
 
     /// <summary>What was read in them.</summary>
     public ConcurrentQueue<WatchPhotoRead> Reads { get; } = new();

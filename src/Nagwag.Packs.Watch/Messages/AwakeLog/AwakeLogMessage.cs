@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Rows;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Sets;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
@@ -79,6 +80,11 @@ public enum AwakeLogMessage
     FinderRest,
 
     [Description("some still wait")] StillWaiting,
+
+    [Description("Only the row of waiting photos found somebody in the photo of {PhotoAtUtc}: people {People}, " +
+                 "animals {Animals}. That was {Seconds} seconds after it came in.")]
+    [Holes(typeof(OnlyInTheRowHoles))]
+    OnlyInTheRow,
 
     [Description("The person finder and the photo of {PhotoAtUtc}: waited {Waited} s, took {Took} s, {Outcome}. " +
                  "Stopped and done again: {Stopped}. Animals that are part of the view: {PartOfView}.")]

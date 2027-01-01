@@ -118,7 +118,11 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     }
 
     /// <summary>Has the finder look at every photo that comes in, whoever else wants it.</summary>
-    public PhotosForTheFinder Photos { get; } = new(book, clock) { Ended = log.Bursts.WriteLook };
+    public PhotosForTheFinder Photos { get; } = new(book, clock)
+    {
+        Ended = log.Bursts.WriteLook,
+        Looked = (photo, finds) => log.Bursts.WriteOnlyInTheRow(photo, finds, clock)
+    };
 
     /// <summary>
     /// Whether the newest photo has a car where the last look had none. Of one place it says so once.

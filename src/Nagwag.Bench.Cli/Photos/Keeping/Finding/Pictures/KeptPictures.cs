@@ -24,16 +24,17 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     private const long MostBytes = 8 * 1024 * 1024;
 
     /// <summary>Gets what was found on a photo of this event after it was kept, to write it there.</summary>
-    public Action<EventPlace, int, FoundInPhoto>? KeepFound { get; init; }
+    public Action<EventPlace, int, LateNote>? KeepNote { get; init; }
 
     /// <inheritdoc />
     public FoundPhoto NoteFound(FoundPhoto photo, FoundInPhoto found)
     {
         var place = EventPlace.Try(() => EventPlace.ListIn(root))?.FirstOrDefault(one =>
             one.Name.Tell() == photo.Event);
-        if (place?.ReadIndex()?.WithFound(photo.Number, found) is not { } kept) return photo;
+        var note = new LateNote(found, Looker: null);
+        if (place?.ReadIndex()?.With([(photo.Number, note)]) is not { } kept) return photo;
 
-        KeepFound?.Invoke(place, photo.Number, found);
+        KeepNote?.Invoke(place, photo.Number, note);
         return photo with { Sight = KeptSights.Of(kept.Photos[photo.Number - 1]) };
     }
 

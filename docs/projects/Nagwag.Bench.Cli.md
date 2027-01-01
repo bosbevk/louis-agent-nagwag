@@ -847,12 +847,21 @@ for the documents isn't used, since that may lead to OneDrive.
 
 `EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken
 and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
-there is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are
-apart from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to
-check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
+there is one. What RF-DETR found stands there too, under `found`, of every photo it looked at, also one that nobody read
+or whose reading failed. An empty list means that it looked and found nothing, and `null` that it hasn't looked yet.
+Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
+also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
+
+The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo of such a
+set says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when its answer
+contradicts itself. A photo in more than one set keeps the most that was seen. When the reading failed or the agent
+couldn't tell, nothing is written there, so `null` never means that nobody was there.
+
+The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
+faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
 box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
 `foundThings` with their box and score. Each has its box and name on an opened photo, and is never told of in the chat by
-itself. A photo you asked for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you.
+itself. A photo you asked for has `askedFor` there.
 Photo and index are each
 written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
 folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
@@ -1609,7 +1618,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
 | `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
+| `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
@@ -1950,7 +1960,8 @@ answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when
-the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` holds what an event on the disk looks like, who
+the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
+stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk looks like, who
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
 behind, and `EventShelfTests` what is cleared away and what
 never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,

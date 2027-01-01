@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Keeping.Counting;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
@@ -75,6 +76,7 @@ internal sealed class PassedPhotos
         {
             field = value;
             value?.FindFile = photo => Keeper?.FindFile(photo);
+            value?.Keep = (photo, spotted) => Keeper?.NoteFound(photo, FoundInPhoto.Of(spotted));
         }
     }
 

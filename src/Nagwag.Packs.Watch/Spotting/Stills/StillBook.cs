@@ -30,6 +30,9 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
     /// </summary>
     private readonly ConditionalWeakTable<object, Task<StillFinds>> _looks = [];
 
+    /// <summary>How many wait for each of those looks now, apart from the row.</summary>
+    private readonly ConditionalWeakTable<object, StrongBox<int>> _waiters = [];
+
     /// <summary>The most photos whose boxes are kept, which is a minute and a half at two a second.</summary>
     private const int MostKept = 180;
 
@@ -80,7 +83,23 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
     /// <summary>
     /// What is found on this photo. A spotter that can't look says so in the answer; only the caller's own stop throws.
     /// </summary>
-    public Task<StillFinds> LookAsync(EyePhoto photo, CancellationToken stop) => LookAsync(photo, null, stop);
+    public Task<StillFinds> LookAsync(EyePhoto photo, CancellationToken stop) =>
+        WaitAsync(photo, () => LookAsync(photo, null, stop));
+
+    /// <summary>Counts whoever waits for a look at this photo, for as long as they do.</summary>
+    private async Task<T> WaitAsync<T>(EyePhoto photo, Func<Task<T>> wait)
+    {
+        var waiters = _waiters.GetValue(photo.Identity, static _ => new StrongBox<int>());
+        Interlocked.Increment(ref waiters.Value);
+        try
+        {
+            return await wait();
+        }
+        finally
+        {
+            Interlocked.Decrement(ref waiters.Value);
+        }
+    }
 
     /// <summary>
     /// A photo has come and will be looked at, maybe only after newer ones. Gives the visit it belongs to.
@@ -141,10 +160,10 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
     /// <param name="longest">The longest it is waited for. The look itself goes on.</param>
     /// <param name="clock">The time.</param>
     /// <param name="stop">What calls the look off.</param>
-    public async Task<StillFinds?> LookWithinAsync(EyePhoto photo, TimeSpan longest, TimeProvider clock,
-        CancellationToken stop)
+    public Task<StillFinds?> LookWithinAsync(EyePhoto photo, TimeSpan longest, TimeProvider clock,
+        CancellationToken stop) => WaitAsync(photo, async () =>
     {
-        var look = LookAsync(photo, stop);
+        var look = LookAsync(photo, null, stop);
         try
         {
             return await look.WaitAsync(longest, clock, stop);
@@ -153,7 +172,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
         {
             return null;
         }
-    }
+    });
 
     /// <summary>The look at this photo that runs or is over, or a new one.</summary>
     private Task<StillFinds> FindOrStart(EyePhoto photo, int? itsVisit, CancellationToken stop)
@@ -217,11 +236,14 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker, TimeProv
     /// <summary>Has the tracker follow this answer, unless it is of a visit that is over.</summary>
     private StillFinds Note(SpotterAnswer answer, EyePhoto photo, int visit)
     {
+        var isOnlyTheRows = !_waiters.TryGetValue(photo.Identity, out var waiters) ||
+                            Volatile.Read(ref waiters.Value) == 0;
         lock (_gate)
         {
-            if (visit != _visit) return new StillFinds(answer, null);
+            if (visit != _visit) return new StillFinds(answer, null) { IsOnlyTheRows = isOnlyTheRows };
 
-            var finds = new StillFinds(answer, photo.AskedAt is { } at ? tracker.Follow(answer, at) : null);
+            var finds = new StillFinds(answer, photo.AskedAt is { } at ? tracker.Follow(answer, at) : null)
+            { IsOnlyTheRows = isOnlyTheRows };
             if (answer.TakenAt is { } takenAt) _found.Add((takenAt, finds));
             if (_found.Count > MostKept) _found.RemoveAt(0);
             Somebody.Take(photo, finds);

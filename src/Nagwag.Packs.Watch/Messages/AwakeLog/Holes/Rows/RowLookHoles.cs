@@ -1,4 +1,4 @@
-namespace Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
+namespace Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Rows;
 
 /// <summary>
 /// How long one photo waited for the person finder and how long its look took, in seconds, and what came of it.

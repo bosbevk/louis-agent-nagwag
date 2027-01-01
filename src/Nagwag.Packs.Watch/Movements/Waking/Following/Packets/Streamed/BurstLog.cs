@@ -8,11 +8,15 @@ using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Rows;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Noticing.Logging;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Photos.Streaming.Reading;
+using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
@@ -96,10 +100,28 @@ internal sealed class BurstLog(ILogger log)
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.QueueRead, read));
     }
 
+    /// <summary>
+    /// Writes whom only the row of waiting photos found in this one, and how late; nothing when nobody is in it or a
+    /// look waited for it.
+    /// </summary>
+    public void WriteOnlyInTheRow(EyePhoto photo, StillFinds finds, TimeProvider clock)
+    {
+        if (finds is not { IsOnlyTheRows: true, Boxes.Count: > 0 }) return;
+
+        // The steady clock where it can be, since the Eye's own may be off.
+        var at = photo.TakenAt ?? clock.GetUtcNow();
+        var late = photo.CameAt is { } came ? clock.GetElapsedTime(came) : clock.GetUtcNow() - at;
+        var people = finds.Boxes.Count(box => box.Kind is SpottedKind.Person);
+        var found = new OnlyInTheRowHoles(UtcLogTime.Write(at), people, finds.Boxes.Count - people, ToATenth(late));
+        AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.OnlyInTheRow, found));
+    }
+
     /// <summary>How many seconds after the last photo none waited any more, to a tenth.</summary>
     private static string TellEmptyAfter(FinderCount finder) => finder.EmptyAfter is { } after
-        ? after.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)
+        ? ToATenth(after)
         : MessageText.Template(AwakeLogMessage.StillWaiting);
+
+    private static string ToATenth(TimeSpan time) => time.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
 
     /// <summary>Writes how many photos of an event were lost, each reason once.</summary>
     public void WriteLost(DateTimeOffset eventAt, IReadOnlyList<PhotoLoss> losses)

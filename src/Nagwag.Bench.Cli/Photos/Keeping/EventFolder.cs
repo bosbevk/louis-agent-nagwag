@@ -72,10 +72,12 @@ internal sealed class EventFolder
         return new EventFolder(path, about, clock);
     }
 
-    /// <summary>Keeps this photo as it was taken and gives its file. When it can't be, nothing of it is left.</summary>
+    /// <summary>
+    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left.
+    /// </summary>
     /// <param name="photo">The photo.</param>
     /// <param name="during">The event as it is known by now, and whether the person asked for this photo.</param>
-    public string Add(EyePhoto photo, PhotoEvent during)
+    public int Add(EyePhoto photo, PhotoEvent during)
     {
         var number = _index.Photos.Count + 1;
         var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, [])
@@ -96,7 +98,7 @@ internal sealed class EventFolder
         }
 
         _places[photo.CaptureSequence] = number - 1;
-        return System.IO.Path.Combine(Path, NameOf(number));
+        return number;
     }
 
     /// <summary>Makes this photo's file, which has its own name only once it is whole.</summary>
@@ -146,10 +148,10 @@ internal sealed class EventFolder
         Write(_index with { Photos = photos });
     }
 
-    /// <summary>Writes what was found on a photo only as the person opened it, by its number here.</summary>
-    public void NoteFoundLater(int number, FoundInPhoto found)
+    /// <summary>Writes what became known of photos after they were kept, each by its number here.</summary>
+    public void NoteLater(IEnumerable<(int Number, LateNote Note)> notes)
     {
-        if (_index.WithFound(number, found) is { } next) Write(next);
+        if (_index.With(notes) is { } next) Write(next);
     }
 
     /// <summary>

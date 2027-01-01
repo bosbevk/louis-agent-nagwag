@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nagwag.Devices.Contract.Time;
-using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -54,18 +53,25 @@ internal sealed record KeptEvent(
     };
 
     /// <summary>
-    /// This event with what was found on a photo after it was kept; none when no photo waits for that, since one
-    /// without this number isn't here and the others have their answer.
+    /// This event with what became known of photos after they were kept; none when that changes nothing, since a photo
+    /// without such a number isn't here and the others have their answer.
     /// </summary>
-    /// <param name="number">The photo's number, from 1.</param>
-    /// <param name="found">What was found.</param>
-    public KeptEvent? WithFound(int number, FoundInPhoto found)
+    /// <param name="notes">What became known, each with the photo's number, from 1.</param>
+    public KeptEvent? With(IEnumerable<(int Number, LateNote Note)> notes)
     {
-        if (Photos.ElementAtOrDefault(number - 1) is not { Found: null } photo) return null;
+        KeptPhoto[]? photos = null;
+        foreach (var (number, note) in notes)
+        {
+            if ((photos ?? Photos).ElementAtOrDefault(number - 1) is not { } photo) continue;
 
-        var photos = Photos.ToArray();
-        photos[number - 1] = photo.With(found);
-        return this with { Photos = photos };
+            var next = photo.With(note);
+            if (ReferenceEquals(next, photo)) continue;
+
+            photos ??= [.. Photos];
+            photos[number - 1] = next;
+        }
+
+        return photos is null ? null : this with { Photos = photos };
     }
 
     /// <summary>Writes it into this folder.</summary>

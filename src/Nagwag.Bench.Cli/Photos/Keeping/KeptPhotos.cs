@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
@@ -11,6 +10,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Late;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
@@ -19,6 +19,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
@@ -60,8 +61,10 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 
     private int _hasFailed;
 
-    /// <summary>The file of each photo that somebody still holds, and it holds on to none itself.</summary>
-    private readonly ConditionalWeakTable<EyePhoto, string> _files = [];
+    /// <summary>1 while the queue has a place that only wakes the worker.</summary>
+    private int _isWoken;
+
+    private readonly PhotoFiles _files = new();
 
     /// <summary>Opens it and clears away what is too old. No folder is made before the first photo.</summary>
     /// <param name="options">Where they are kept, how long and how much.</param>
@@ -88,11 +91,27 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
     {
         var kept = new TaskCompletionSource<LossCause?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        return Queue(() => Write(during, photo, kept)) ? kept.Task : Task.FromResult<LossCause?>(LossCause.DiskSlow);
+        _files.Expect(photo);
+        if (Queue(() => Write(during, photo, kept))) return kept.Task;
+
+        _files.NoteLost(photo);
+        return Task.FromResult<LossCause?>(LossCause.DiskSlow);
     }
 
     /// <inheritdoc />
-    public string? FindFile(EyePhoto photo) => _files.TryGetValue(photo, out var file) ? file : null;
+    public string? FindFile(EyePhoto photo) => _files.Find(photo);
+
+    /// <inheritdoc />
+    public void NoteFound(EyePhoto photo, FoundInPhoto found)
+    {
+        _files.Add(photo, new LateNote(found, Looker: null));
+        // Many at once take one place in the queue together, so they push no photo out. With a full one the worker is
+        // awake anyway.
+        if (Interlocked.Exchange(ref _isWoken, 1) == 0 && !_waiting.Writer.TryWrite(NoteAwake)) NoteAwake();
+    }
+
+    /// <summary>The worker is awake, and takes what is ready after this. What comes later wakes it again.</summary>
+    private void NoteAwake() => Interlocked.Exchange(ref _isWoken, 0);
 
     /// <inheritdoc />
     public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses) => Queue(() =>
@@ -107,6 +126,10 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         // The photo itself isn't held on to while this waits.
         var capture = read.Photo.CaptureSequence;
         var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
+        // Each photo of a set hears of it in its own event. One it couldn't tell of wasn't looked at.
+        if (read.Action is { Said: not ModelSaid.CannotTell } set)
+            foreach (var photo in set.Prior.Select(frame => frame.Photo).Append(read.Photo))
+                _files.Add(photo, new LateNote(Found: null, set.Said));
         Queue(() => _open?.Folder.Note(capture, reading, read.Found));
     }
 
@@ -130,7 +153,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <inheritdoc />
     public IKeptPictures Pictures => new KeptPictures(_root, _clock)
     {
-        KeepFound = (place, number, found) => Queue(() => NoteFoundLater(place, number, found))
+        KeepNote = (place, number, note) => Queue(() => NoteLater(place.Path, [(number, note)]))
     };
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
@@ -140,13 +163,15 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         return MessageText.Format(KeepingUserText.KeptIn, kept);
     }
 
-    /// <summary>Writes this into an earlier event, or into the one that goes on, whose folder writes its own index.
+    /// <summary>
+    /// Writes this into an earlier event, or into the one that goes on, whose folder writes its own index. One that was
+    /// cleared away gets nothing.
     /// </summary>
-    private void NoteFoundLater(EventPlace place, int number, FoundInPhoto found)
+    private void NoteLater(string folder, IEnumerable<(int Number, LateNote Note)> notes)
     {
-        if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(place.Path))
-            open.Folder.NoteFoundLater(number, found);
-        else place.ReadIndex()?.WithFound(number, found)?.Write(place.Path, isFirst: false);
+        if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(folder))
+            open.Folder.NoteLater(notes);
+        else EventPlace.Try(() => KeptEvent.Read(folder))?.With(notes)?.Write(folder, isFirst: false);
     }
 
     /// <summary>Writes what still waits, for a few seconds at most.</summary>
@@ -173,15 +198,26 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         await foreach (var work in _waiting.Reader.ReadAllAsync())
         {
-            try
-            {
-                work();
-            }
-            catch (Exception failure)
-            {
-                Log(KeepingLogMessage.NotWritten, failure);
-                TellOnce();
-            }
+            Try(work);
+            foreach (var notes in _files.TakeReady())
+                if (!Try(() => NoteLater(notes.Key, notes)))
+                    _files.PutBack(notes);
+        }
+    }
+
+    /// <summary>Does this, and says whether it went well.</summary>
+    private bool Try(Action work)
+    {
+        try
+        {
+            work();
+            return true;
+        }
+        catch (Exception failure)
+        {
+            Log(KeepingLogMessage.NotWritten, failure);
+            TellOnce();
+            return false;
         }
     }
 
@@ -195,6 +231,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
         catch (Exception failure)
         {
+            _files.NoteLost(photo);
             kept.SetResult(DiskFault.FindCause(failure));
             throw;
         }
@@ -213,7 +250,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         _open ??= (during.At, EventFolder.Create(_root,
             new KeptEvent(during.At, during.By, _models.Looking, _models.Manager, []) { Told = [] },
             _clock));
-        _files.AddOrUpdate(photo, _open.Value.Folder.Add(photo, during));
+        var folder = _open.Value.Folder;
+        _files.NoteWritten(photo, folder.Path, folder.Add(photo, during));
     }
 
     /// <summary>Clears the oldest away. One that can't be now is tried again in an hour.</summary>

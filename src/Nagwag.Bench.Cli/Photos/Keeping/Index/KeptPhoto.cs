@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 
@@ -32,6 +33,19 @@ internal sealed record KeptPhoto(
 
     /// <summary>The strip under it; none when it has none, and in an older event, which doesn't say.</summary>
     public KeptStrip? Strip { get; init; }
+
+    /// <summary>
+    /// What the Looking agent made of people in the few photos it got together, of which this is one; the most it ever
+    /// did. None when it got this one in no such reading, or none that could tell.
+    /// </summary>
+    public ModelSaid? Looker { get; init; }
+
+    /// <summary>This photo with what became known later. An answer that is there already is never made less.</summary>
+    public KeptPhoto With(LateNote note)
+    {
+        var photo = Found is null && note.Found is { } found ? With(found) : this;
+        return note.Looker is { } said && !(Looker >= said) ? photo with { Looker = said } : photo;
+    }
 
     /// <summary>This photo with what was found in it. What these finds say nothing of stays as it was.</summary>
     public KeptPhoto With(FoundInPhoto? found) => this with

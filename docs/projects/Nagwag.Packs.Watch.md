@@ -1819,8 +1819,10 @@ A burst of the stream waits with its line until the person finder is done with i
 A second line then says how many photos came in since the burst before, how many the finder looked at, how many it
 didn't, and the most that waited for it at once, with how many seconds after the last photo none waited any more. When
 the chat closes first, those that still wait count as not looked at. Photos that came after the last burst, or in a chat
-where the AI is never woken, have such a line at the end of the chat. `PhotoSetLog` writes one line for each set of
-photos that was read: the time of its newest photo, whether it went as "one strip, 2 rows of 3", as "one strip, no
+where the AI is never woken, have such a line at the end of the chat. Each photo of the watch in which the row alone
+found a person or an animal has a line too, with its time, how many, and how many seconds after it came in that was.
+The row alone means that no look and no packet waited for that answer as it came. `PhotoSetLog` writes one line for each
+set of photos that was read: the time of its newest photo, whether it went as "one strip, 2 rows of 3", as "one strip, no
 close-up (the person finder saw nobody), 2 rows of 3" or as "6 pictures (no strip was made of them)", and how long the
 reading took, with the wait for its turn. The other reasons for no close-up are that none came in time, that the person
 finder failed or isn't there, and that somebody was found and none was cut.
@@ -2249,6 +2251,8 @@ the newest first, also once its movement or its visit is over. An older visit's 
 A spotter that is busy, hung or not there yet is asked again until it looks. A photo that took too long goes behind the
 others and is tried until it is looked at or the chat ends, so a busy computer makes it later and never missed. One that
 the spotter breaks on is tried three times, and then counts as not looked at, never as empty.
+
+What the row finds goes to the keeper as each look ends, also that it found nothing, and then stands with its photo.
 
 An animal found at the same place for a minute is part of the view and doesn't count until it moves, such as a tree that
 looks like a giraffe. `FixedAnimals` goes by place and time alone, however sure the spotter is: the same animal, with
@@ -3069,6 +3073,7 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `StillBookTests` holds one look for each photo, that a hanging one is left, and that an answer stays with its photo.
 `FixedAnimalsTests` holds which animals are part of the view, with the boxes of a tree that was found as giraffes.
 `PhotosForTheFinderTests` and `EveryPhotoLookedAtTests` hold that no photo is left out and that each miss is counted.
+`RowFindsTests` holds that each find of the row is kept, and that the log has whom it alone found.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
 `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
