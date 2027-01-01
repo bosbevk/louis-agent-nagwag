@@ -25,7 +25,7 @@ Louis, 6 December 2026, on why the brain gains from it: the brain "can decide wh
 - On the computer the watch runs on, RF-DETR, a program that only finds where people, animals and things are, may look at the same photos. It sends no photo anywhere and keeps none. On the graphics card, Microsoft's parts may send Microsoft facts about the program and the card, and what can be switched off is off. When Louis turns photos off it gets none. An animal that RF-DETR finds at the same place for a minute is part of the view and doesn't count until it moves; one that arrives or moves counts, and a person always counts.
 - **It is on by default.** No tool of ours can change it, and the program says at its start which model it is and where it runs.
 - The chat's own AI gets the answer, and it may look up the words and the simple drawing kept with an event, never the photo. Never a name, and never who somebody is by their face. It may hear that somebody wears glasses or has the face covered.
-- While a watch runs, its photos go to Louis's PC as they come. The brain stores each one on the PC's disk the moment it comes in, before any agent looks at it, in a folder only Louis's account can open. Louis sets how long they stay and how much room they may take, and the oldest go first. The Eye keeps them in its own memory only so that none is lost on the way, at most 12 MiB and never longer than ten minutes. None is written to the Eye's card. Photos Louis asks for in the chat are kept in the same folder, under the same limits.
+- While a watch runs, its photos go to Louis's PC as they come. The brain stores each one on the PC's disk the moment it comes in, before any agent looks at it, in a folder only Louis's account can open. Louis sets how long they stay and how much room they may take, and the oldest go first. The Eye keeps them in its own memory only so that none is lost on the way, at most 12 MiB and never longer than ten minutes. None is written to the Eye's card. Photos Louis asks for in the chat are kept in the same folder, under the same limits. When Louis turns on 'only people, cars and animals', a photo in which neither RF-DETR nor the Looking agent found a person, an animal or a moving car goes to a separate folder after both have looked, and is deleted after one day. A photo that was not checked, or that Louis asked for, stays.
 
 Reading each picture alone for "an animal" in an armed area stays as [record 0006](0006-what-nagwag-may-do-alone.md) has it.
 
@@ -56,6 +56,8 @@ Reading each picture alone for "an animal" in an armed area stays as [record 000
 *Amended 2027-01-01 (Louis, 1 January 2027, "yes build it and add the sentence"):* an animal that stays at one place came in as part of the view.
 
 *Amended 2027-01-01 (Louis, 1 January 2027, "yes to both", shown the sentence word for word):* RF-DETR sends no photo anywhere, and what Microsoft's parts may send on the graphics card came in, where the rule said it sends nothing anywhere.
+
+*Amended 2027-01-01 (Louis, 1 January 2027, having approved the two sentences word for word):* with 'only people, cars and animals' on, a photo with nothing on it goes after one day.
 
 ## What it costs
 

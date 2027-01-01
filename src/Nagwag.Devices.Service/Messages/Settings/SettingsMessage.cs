@@ -89,6 +89,12 @@ public enum SettingsMessage
     FastPhotosWithoutKeepOpen,
 
     [Description("""
+        The setting CameraFeed:AlwaysOn is on, and it needs fast photos, but CameraFeed:FastPhotos is off, so the device
+        service did not start. Turn CameraFeed:FastPhotos and CameraFeed:KeepOpen on too, or CameraFeed:AlwaysOn off.
+        """)]
+    AlwaysOnWithoutFastPhotos,
+
+    [Description("""
         The setting CameraFeed:FastPhotos is on, with a camera the device service doesn't know. A watch opens only the
         device's own camera or the pretend one, so the device service did not start. Turn CameraFeed:FastPhotos off, or
         set Composition:Camera to Real or Pretend.

@@ -25,9 +25,13 @@ public enum WatchReason
     [WireName("no_sign")] NoSign,
 
     /// <summary>
-    /// Only one sensor still notices something, and alone it had its time. Nobody can tell whether somebody is there.
+    /// Only one sensor still notices something, and nothing new for too long. Nobody can tell whether somebody is
+    /// there.
     /// </summary>
     [WireName("one_sensor_alone")] OneSensorAlone,
+
+    /// <summary>Only one sensor noticed a new movement, and what one alone may have in an hour is used up.</summary>
+    [WireName("one_sensor_used_up")] OneSensorUsedUp,
 
     /// <summary>
     /// None of them noticed anything lately, and the radar's word doesn't count, so somebody may be there unnoticed.

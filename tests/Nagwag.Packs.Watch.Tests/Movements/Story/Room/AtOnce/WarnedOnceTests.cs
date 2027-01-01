@@ -99,10 +99,12 @@ public sealed class WarnedOnceTests
         var night = AtOnceList.Default with { NightFrom = TimeSpan.FromHours(13) };
         var visit = new PlayedVisit(RoomLimits.Default with { AtOnce = night });
         visit.See(Who(Man) with { Details = hidden });
+        visit.See(Who(Man) with { Details = hidden });
         visit.See();
         visit.See();
         visit.Wait(TimeSpan.FromMinutes(minutes));
 
+        visit.See(Who(Woman) with { Details = hidden });
         visit.See(Who(Woman) with { Details = hidden });
 
         Assert.That(visit.Last.Untold.Count(step => step.IsWarning), Is.EqualTo(warnings));

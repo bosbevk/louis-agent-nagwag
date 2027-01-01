@@ -63,6 +63,12 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>Whether the last look showed nobody and the finder has somebody in a newer photo.</summary>
     public bool OwesSomebodyALook => _empty is { } photo && parts.Story?.Judge?.SeesSomebodySince(photo) is true;
 
+    /// <summary>
+    /// Whether the sets of photos say enough for now: the last turn had a look, and the finder has nobody new since.
+    /// </summary>
+    public bool LeavesItToTheSets => _turn is not null && parts.Story is { } story &&
+        Beside.NewestRead is { } newest && !Newcomers.HasOne(story, newest);
+
     /// <summary>One turn: a look, and the AI's own turn when that is needed.</summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="call">What the AI would be told, but for the look.</param>

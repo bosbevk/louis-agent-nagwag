@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Kept;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
@@ -99,11 +100,17 @@ internal sealed class CameraScenario : IAsyncDisposable
     /// <summary>
     /// A scenario with fast photos on, whose pretend camera runs on the device's own clock, with these arguments too.
     /// </summary>
-    public static CameraScenario WithFastPhotos(params string[] args)
+    public static CameraScenario WithFastPhotos(params string[] args) => WithFastPhotos(static _ => { }, args);
+
+    /// <summary>The same, whose every log these logs keep.</summary>
+    public static CameraScenario WithFastPhotos(ILoggerProvider logs) =>
+        WithFastPhotos(services => services.AddSingleton(logs), []);
+
+    private static CameraScenario WithFastPhotos(Action<IServiceCollection> fit, string[] args)
     {
         var clock = CreateClock();
         string[] all = ["--CameraFeed:KeepOpen=True", "--CameraFeed:FastPhotos=True", .. args];
-        return new CameraScenario(new PretendCamera { Clock = clock }, null, static _ => { }, all, clock);
+        return new CameraScenario(new PretendCamera { Clock = clock }, null, fit, all, clock);
     }
 
     /// <summary>The clock the whole device runs on, which knows the calls still at work.</summary>
@@ -147,6 +154,9 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The pictures the device keeps.</summary>
     public FrameStore Frames => _service.Services.GetRequiredService<FrameStore>();
+
+    /// <summary>The photos the device keeps for a watch, on a device with fast photos.</summary>
+    public KeptPictures KeptPhotos => _service.Services.GetRequiredService<KeptPictures>();
 
     /// <summary>Where the device's pictures are read, to find a picture's id in its link.</summary>
     public FrameAddress FrameAddress => _service.Services.GetRequiredService<FrameAddress>();

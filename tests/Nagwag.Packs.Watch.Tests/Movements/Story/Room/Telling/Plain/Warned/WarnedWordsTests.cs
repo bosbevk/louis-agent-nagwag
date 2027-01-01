@@ -38,10 +38,12 @@ public sealed class WarnedWordsTests
     public void AFaceAndALongStay_AreTold()
     {
         var visit = AtNight();
-        var hidden = visit.Tell(Who(One) with { Details = PersonDetails.NotSeen with { Face = FaceKind.CoveredFace } });
+        var covered = Who(One) with { Details = PersonDetails.NotSeen with { Face = FaceKind.CoveredFace } };
+        visit.Tell(covered);
+        var hidden = visit.Tell(covered);
         List<string> later = [.. Enumerable.Range(0, 41).Select(_ => visit.Tell(Who(One)))];
 
-        Assert.That(hidden, Does.EndWith(" Their face seems to be covered."));
+        Assert.That(hidden, Is.EqualTo("Their face seems to be covered."));
         Assert.That(later.Where(told => told.Length > 0),
             Is.EqualTo(new[] { "They have been here for more than 2 minutes." }));
     }
@@ -55,9 +57,9 @@ public sealed class WarnedWordsTests
     public void WithTwo_ItSaysWhoItIs(string does, string holds, FaceKind face, string told)
     {
         var visit = AtNight();
-        visit.Tell(Who(One), Who(Another));
-
         var warned = Who(One, does: does, holds: holds) with { Details = PersonDetails.NotSeen with { Face = face } };
+        var before = Who(One) with { Details = warned.Details };
+        visit.Tell(before, Who(Another));
 
         Assert.That(visit.Tell(warned, Who(Another)), Is.EqualTo(told));
     }

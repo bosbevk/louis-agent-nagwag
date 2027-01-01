@@ -106,7 +106,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
             foreach (var one in before.Except(seen))
             {
                 if (sure.Any(one.IsAt) || one.IsAmong(look)) EndAsAPerson(one, look);
-                else if (!look.Found.Any(one.IsAt) && one.Miss(look)) EndAsGone(one, look);
+                else if (!look.Found.Concat(look.Faint).Any(one.IsAt) && one.Miss(look)) EndAsGone(one, look);
             }
         }
     }

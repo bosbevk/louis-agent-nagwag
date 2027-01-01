@@ -135,6 +135,10 @@ test sets that nobody is. The real driver goes on saying it for 2 seconds after 
 part 18 of [the drivers' page](Nagwag.Devices.Drivers.md) tells. So a test on this pretend sensor can't show what those
 2 seconds do to a visit. A test that needs them runs the real driver over the pretend lines.
 
+Like the real driver it counts the heat sensor's new movements itself, in the reading's `HeatMovements`, whatever count
+the test's own reading has. Each yes after a no is one. It keeps no time, so a no is a rest however short it was. A test
+can therefore set no and yes one after the other, and nobody reads the no, but the count has gone up.
+
 `PretendThermalSensor` keeps `IThermalSensor`. At first it finds no hotspots. A test calls `Sense` with a list of
 hotspots, and from then on `FindHotspotsAsync` answers those, in the same order. It keeps a read-only copy of the
 list, so a test that changes its own list afterwards doesn't change what the sensor answers.
@@ -619,6 +623,12 @@ sensor. Every other read still senses someone by the good one, and the health ch
 not ok. A driver that threw at every read would lose the good sensor's half too, which is what this rules out.
 `PresenceFaultContractTests`, beside the first fixture, runs the list on both rigs. It has no bench case, since nobody
 can break a real sensor on cue.
+
+A third list, `PresenceMovementContract`, is about the count of the heat sensor's new movements. Its rig is an
+`IPresenceMovementRig`, which can make the heat sensor feel somebody and let it rest, and both rigs of an empty room are
+of that kind. Two movements with a rest between them count as two, though nobody read the sensor in the rest, and one
+that goes on counts once. The pretend sensor takes every no as a rest. The driver's line has to be low for a real second
+first. `PresenceMovementContractTests` runs the list on both, and it has no bench case either.
 
 The camera has a contract of its own, written against the contract's `ICamera` and `IAimMount` alone, and its checks
 live in the same library. It is split into six, `CameraContract`, `CameraFaultContract`, `CameraFocusContract`,

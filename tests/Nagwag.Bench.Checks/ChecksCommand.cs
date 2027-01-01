@@ -26,5 +26,11 @@ public enum ChecksCommand
     Replay,
 
     /// <summary>Puts the spotter's runtime files out of their wheel, with no model asked.</summary>
-    Runtime
+    Runtime,
+
+    /// <summary>Times the person finder's looks at a folder's photos, on this computer alone.</summary>
+    Timing,
+
+    /// <summary>Reads for a while how warm the real Eye gets, with no model asked.</summary>
+    Warming
 }

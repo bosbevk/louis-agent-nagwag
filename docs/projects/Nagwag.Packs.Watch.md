@@ -1068,7 +1068,9 @@ The same words go out of every free word a model writes about a photo as its for
 scene nor a kept event has them. They go out of the Manager agent's question about a photo and of what it says too.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all
-that fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
+that fit some words, twelve at most, and only above twelve does the host choose among them. One time of day alone is its
+own minute, the nearest photo first. When the words fit nothing in a time of an hour or less, the photos of that time
+open, and the AI hears that the words didn't fit. The host finds them through
 `IKeptPictures`. One opens as a told photo does, and several go to the screen together through `TryShowSeveralAsync`,
 each with the copy that has its marks. Those are the finder's own boxes of that photo, which the host hands over in a
 `KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. Its `DrawOn` gives
@@ -1423,6 +1425,11 @@ the room counts the minutes from when they came. Those begin again when no look 
 nobody can say then that they stayed. In doubt it warns, so a hammer or a family member who opens the door gives
 a warning too. A pram that is pushed past the gate, or a glue gun, gives none. `AtOnceList` can turn each off. The minutes
 are looked at when a look ends, so somebody whom no sensor notices any more is told of at the next look.
+
+A small model that can't see a face in the dark may call it covered. So the question says to answer "can't tell" unless
+the face is turned to the camera and large enough to see, and the program doesn't trust one answer. A face counts as
+covered, for the warning and for the scene, only once two readings in a row of the same person said so. When their
+words or their posture say that they go away from the camera, `StoryParser` reads a covered face as "can't tell".
 
 `ToldWarnings` keeps the same warning from coming over and over. It remembers what each was for, so after a screwdriver
 you still hear of a knife. Of one person the same thing is told once in a visit, also when they go and come back. Somebody
@@ -1939,6 +1946,20 @@ At most twenty packets of a movement wait, which is a minute of photos. When one
 the newest photo of both, and six spread by their time over all that went before. The photos that found no place are
 counted. So of what waited longest a slow model reads less closely.
 
+With `WakeLimits.ReadsEveryPacket` and a person finder, far fewer wait. `StripRoom` knows how many photos a strip has
+room for, and which of them may show somebody: those the finder found somebody or an animal on, and those it didn't look
+at yet. As soon as more than two packets wait, the two oldest become one that fits on a strip. The photos that may show
+somebody all stay on it, and the others only fill the room that is left. If the two oldest have too many of those, the
+next two are tried, and if no two fit, they all wait as they are. The newest packet is never joined. So a photo with
+somebody on it is only left out when more than twenty packets wait and no two of them fit. It can be read late, though,
+since the newest still goes first.
+
+Such a model answers one question at a time, so an ordinary look would hold the packets up, and often for a photo that
+is in a packet anyway. So while a packet is read or waits, `NextLook` has a look that is due wait, as long as photos
+still come. It goes ahead at once when the person finder may have somebody new, or a car, that the last look didn't
+show, and when the packets are read. The first look of a visit and the one after a failed look never wait, and none
+waits longer than five seconds.
+
 Taking the photos and reading them each have a life of their own. A new movement gets its photos at once, also while a
 model still reads packets of the one before. `ReadingTurns` holds a turn for each that may be read at once, and
 gives the next to the newest movement that has one, so an older movement's packets wait until the newer one has none left. What waits is
@@ -1959,6 +1980,11 @@ as it comes, the newest when it is slow. What it says holds no packet back.
 The Eye may say no, because it is too warm, can't tell how warm it is, doesn't have this switched on or is in a state
 that doesn't allow it. Then the watch goes on with single photos, as it does without the setting, and says why once in a
 chat. It asks again at a later look, a minute on when it was the warmth or the setting, else after ten seconds.
+
+One no has words of its own. When only one of the Eye's sensors notices movement, the Eye allows that so many minutes of
+fast photos an hour and no more. Once they are used up you read so, though the sensor may be quiet again by then: there
+was a movement, and you have only single photos of it. You read it again when it happens in a later hour, and not at
+each movement of the same one. `SinglePhotosInstead` keeps that.
 
 An Eye with an older program than the PC's may leave out a fact of its photos that the watch needs, such as their age.
 Then none of them can be read. The watch stops asking at the first such answer, tells you to update the Eye, and goes on
@@ -2276,9 +2302,18 @@ Somebody the row is sure of is never dropped for being late. When nobody was see
 set's verdict is raised with that photo, once. They are told of with it too, also when a newer look saw nobody or another
 visit has begun: "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see it?" Nobody can
 say whether two photos show the same person, so a visit goes by how many people it knows of, and only a photo with more
-of them than that is told. Of two people in it the line tells of the one the spotter is surest of. While the visit goes
-on and no look is newer, its next look tells of them as of anybody. After you asked for quiet, no photo from before it is
-told of.
+of them than that is told. The line names who is new: whoever stands where somebody you were told of stood is taken for
+that one, then whoever the spotter is surest of, and the rest are new. Of two new ones it tells of the surest. While the
+visit goes on and no look is newer, its next look tells of them as of anybody. After you asked for quiet, no photo from
+before it is told of.
+
+Beside somebody the spotter sometimes has a faint second box where nobody is, such as 0.34 next to 0.86. Such a box is
+in one photo alone, so nobody is told of a second person under 0.5 beside a surer one until `FaintPeople` has them in
+the photo half a second before or after as well, no farther than 0.15 of the picture away, or the model counts them too.
+Each person of one photo takes the nearest of the other, the surest first, so a box round somebody who walks doesn't
+pass for a second one. Somebody alone is told of however faint, and so is somebody beside one who never moved, such as a
+statue. The faint box stays in the log and with the kept photo. What it costs is that a faint real second person is told
+of half a second later, and not at all when only one photo has them and the model doesn't count them.
 
 An animal found at the same place for a minute is part of the view and doesn't count until it moves, such as a tree that
 looks like a giraffe. `FixedAnimals` goes by place and time alone, however sure the spotter is: the same animal, with
@@ -2468,7 +2503,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
 | `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask, and `AskAheadAsync` has a closed one opened for a run that is likely to begin; `Progress` is how far it is; `QueueReader` does each read and leaves the old photos at the Eye, and `TimedCalls` gives up on a word that takes too long; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, with `WatchLog`, which writes each refusal in the log, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
-| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
+| `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined when they are too many: by `StripRoom` so that nobody is left out, else by `EvenPick` |
 | `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, of one that is on its way, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `IsLightUnsettled`, whether its colours may be wrong; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
@@ -2536,7 +2571,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, `Newcomers`, who may be new since a look, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
 | `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays`; and the cars that no look showed, `PassingCars` |
-| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |
+| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out, and whether they go away: `WayWords` |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
@@ -2631,6 +2666,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along; in `Looks/Placing/`, `FoundVehicles`, whether the finder bears a vehicle out, and `VehiclesBefore`, whether it came |
 | `Movements/Waking/Following/Judging/Newest/` | `FoundNow`, who the person finder has in the newest photo, for "is anybody there now?" |
+| `Movements/Waking/Following/Judging/Faint/` | `FaintPeople`, which knows who is too faint to be told of beside somebody surer |
 | `Movements/Waking/Following/Judging/Late/` | `LatePeople`, whoever was found too late for the look their photo was in, and `JudgedSet`, the photos of a question with nobody that it then raises |
 | `Movements/Story/Room/Maybe/Late/` | `LatePerson`, whom it has in which photo, and `LateWords`, the one place for the line about them |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
@@ -2836,7 +2872,9 @@ in `Movements/Keeping/`, which photos are handed over to be kept and which never
 each is stored once as it comes in and never after quiet, and that each lost one is counted and told once,
 `StreamedStoringTests` the same for a whole movement with photos of the Eye's queue, `CatchUpTests` that what waited is
 read afterwards, the newest first, and not at all after a stop, `ReadTogetherTests` that two are read at once only where
-the model may and that a late answer stays with its own photo, and
+the model may and that a late answer stays with its own photo, in `Slow/` `SlowModelTests`, which plays a minute of
+people walking past to a model as slow as one on a laptop, that no packet is answered very late and nobody on a photo is
+left out, and `LooksThatWaitTests` when an ordinary look waits for a packet, and
 `SensorLineTests` when the sensors' line is shown. `LookAgainTests` holds the questions about the photo, how many there
 may be, that one that fails spoils nothing, that none goes out in quiet, and that an answer's people only ever add.
 `PictureQuestionTests`, in `Reading/Asking/`, holds what the reader is sent for one, with its two notes, and what of an
@@ -3104,6 +3142,8 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `PhotosForTheFinderTests` and `EveryPhotoLookedAtTests` hold that no photo is left out and that each miss is counted.
 `RowFindsTests` holds that each find of the row is kept, and that the log has whom it alone found.
 `LatePeopleTests` and `LateLineTests` hold that whoever it finds late is told of once, with their photo.
+`FaintPeopleTests` holds who is too faint to be told of beside somebody, and `FaintTellingTests` that nobody is, in a
+look or late, and that a late line names the new one.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
 `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only

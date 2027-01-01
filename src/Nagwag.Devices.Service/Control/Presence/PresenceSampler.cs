@@ -47,6 +47,9 @@ public sealed class PresenceSampler(
     // Whether the streak under way has its line, so it is said once and ended once. Only the sampler's loop touches it.
     private bool _isSaid;
 
+    // The heat sensor's count as its half last counted, none before the first.
+    private long? _heatMovements;
+
     /// <summary>Samples until it is stopped.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -57,7 +60,7 @@ public sealed class PresenceSampler(
             // The ticket is read before the sensors, so what the reading says is stamped with the state it was taken
             // in.
             var ticket = states.Ticket;
-            var kept = await SampleAsync(cancellationToken);
+            var (kept, heatMovements) = await SampleAsync(cancellationToken);
 
             // Before anything is queued, so the pace of the callers' pictures knows of a movement before they can.
             signs.Read(kept);
@@ -67,7 +70,8 @@ public sealed class PresenceSampler(
 
             // The edges read it first, so the sighting carries the number of its own visit.
             var changes = edges.Observe(ticket, takenAt, kept);
-            watch?.Read(kept, edges.Visit);
+            watch?.Read(kept, heatMovements, edges.Visit);
+            NoteNewMovement(kept, heatMovements);
             var sighting = Sighting.SightingOf(kept, takenAt, edges.Visit);
             foreach (var change in changes)
             {
@@ -89,8 +93,27 @@ public sealed class PresenceSampler(
         logger.LogInformation("{Changed}", MessageText.Format(ControllerMessage.PresenceChanged, changed));
     }
 
-    /// <summary>The halves of one reading that count, or nothing read when the reading failed.</summary>
-    private async Task<PresenceReply> SampleAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes one line when the heat sensor counted a new movement, on an Eye whose watch is given its time by them.
+    /// </summary>
+    private void NoteNewMovement(PresenceReply kept, long heatMovements)
+    {
+        if (watch is null || kept.Heat is null) return;
+
+        if (heatMovements > _heatMovements)
+        {
+            var counted = new HeatMovementHoles(heatMovements);
+            logger.LogInformation("{Counted}", MessageText.Format(ControllerMessage.HeatMovement, counted));
+        }
+
+        _heatMovements = heatMovements;
+    }
+
+    /// <summary>
+    /// The halves of one reading that count, or nothing read when the reading failed, and how many new movements the
+    /// heat sensor had counted, which says nothing unless its half counts.
+    /// </summary>
+    private async Task<(PresenceReply Kept, long HeatMovements)> SampleAsync(CancellationToken cancellationToken)
     {
         // The sensors' trust before the read, so a half whose trust changes while it is read never counts.
         var before = evidence.TrustNow();
@@ -111,13 +134,13 @@ public sealed class PresenceSampler(
             // Whatever went wrong, neither half was read: a part's own fault and a read past its deadline cost the
             // sample too.
             NoteFailure(failure);
-            return NothingRead;
+            return (NothingRead, 0);
         }
 
         NoteRead();
 
         // A half not trusted from before the read to after it is no evidence, whatever it still says.
-        return evidence.KeepTrustedHalves(before, reading);
+        return (evidence.KeepTrustedHalves(before, reading), reading.HeatMovements);
     }
 
     /// <summary>

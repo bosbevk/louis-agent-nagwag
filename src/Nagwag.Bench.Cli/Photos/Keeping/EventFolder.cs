@@ -1,10 +1,10 @@
 using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Late;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Packs.Watch.Movements.Keeping;
-using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Storage.Closing;
@@ -76,12 +76,15 @@ internal sealed class EventFolder
     }
 
     /// <summary>
-    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left.
+    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left, and one
+    /// that came before is kept once.
     /// </summary>
     /// <param name="photo">The photo.</param>
     /// <param name="during">The event as it is known by now, and whether the person asked for this photo.</param>
     public int Add(EyePhoto photo, PhotoEvent during)
     {
+        if (TryJoin(photo, during) is { } same) return same;
+
         var number = _index.Photos.Count + 1;
         var file = _paths.Photo(number);
         var kept = new KeptPhoto(System.IO.Path.GetFileName(file), photo.TakenAt ?? _clock.GetUtcNow(),
@@ -106,6 +109,28 @@ internal sealed class EventFolder
         // The story comes after the photo, so on a full disk it takes no photo's room.
         if (!_isStoryWhole || _index.NoticedBy != before.NoticedBy) WriteStory();
         return number;
+    }
+
+    /// <summary>
+    /// The number of the same picture that is here already, which then stands for this one too; none when it is new.
+    /// </summary>
+    private int? TryJoin(EyePhoto photo, PhotoEvent during)
+    {
+        // An open camera answers an ask with a picture that is among its own of every half second too, and no two
+        // pictures of one camera have the same time.
+        var place = photo.TakenAt is { } at ? _index.Photos.ToList().FindLastIndex(one => one.TakenAt == at) : -1;
+        if (place < 0) return null;
+
+        _places[photo.CaptureSequence] = place;
+        var here = _index.Photos[place];
+        if (during.IsAskedFor && !here.AskedFor)
+        {
+            KeptPhoto[] photos = [.. _index.Photos];
+            photos[place] = here with { AskedFor = true };
+            Write(_index with { Photos = photos });
+        }
+
+        return place + 1;
     }
 
     /// <summary>Makes this photo's file, which has its own name only once it is whole.</summary>
@@ -139,25 +164,9 @@ internal sealed class EventFolder
         }
     }
 
-    /// <summary>
-    /// Writes what was read beside its photo, and gives the photo as it is known now, with its number here. A reading
-    /// of a photo that isn't here is left out.
-    /// </summary>
-    /// <param name="capture">The photo's number in the camera's order.</param>
-    /// <param name="reading">What was read; none when it was only searched for people.</param>
-    /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
-    public (int Number, KeptPhoto Photo)? Note(long capture, KeptReading? reading, FoundInPhoto? found)
-    {
-        if (!_places.TryGetValue(capture, out var place)) return null;
-
-        var photos = _index.Photos.ToArray();
-        photos[place] = photos[place].With(found) with
-        {
-            Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading]
-        };
-        Write(_index with { Photos = photos });
-        return (place + 1, photos[place]);
-    }
+    /// <summary>The photo with this number in the camera's order; none when it isn't here.</summary>
+    public PhotoFile? Find(long capture) =>
+        _places.TryGetValue(capture, out var place) ? new PhotoFile(Path, place + 1) : null;
 
     /// <summary>Writes the index as this makes it, and leaves it as it is when this gives none.</summary>
     public void Change(Func<KeptEvent, KeptEvent?> change)
@@ -193,10 +202,13 @@ internal sealed class EventFolder
     public void NoteLost(IReadOnlyList<PhotoLoss> losses) =>
         Write(_index with { Lost = [.. _index.Lost, .. losses] });
 
-    /// <summary>Writes the scene of a look beside its photo. One of a photo that isn't here is left out.</summary>
+    /// <summary>
+    /// Writes the scene of a look beside its photo. One of a photo that isn't here, or of an event that was cleared
+    /// away, is left out.
+    /// </summary>
     public void KeepScene(PhotoScene scene)
     {
-        if (_places.TryGetValue(scene.CaptureSequence, out var place))
+        if (_places.TryGetValue(scene.CaptureSequence, out var place) && KeptEvent.LiesIn(_paths.Agents))
             _scenes.Add(scene, _index.Photos[place].File);
     }
 

@@ -77,12 +77,13 @@ internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOn
     public WeighedLook Weigh(PersonVerdict? verdict, ModelOpinion model, int sure)
     {
         IReadOnlyList<(EyePhoto Photo, StillFinds? Finds)> all = [.. Earlier, (Photo, Newest)];
-        var (photo, people) = all.Select(one => (one.Photo, People: FoundPerson.ListIn(one.Finds)))
-            .LastOrDefault(one => one.People.Count > 0, (Photo, []));
+        foreach (var one in all) Visit.Faint.Note(one.Finds);
+        var (photo, finds) = all.LastOrDefault(one => FoundPerson.ListIn(one.Finds).Count > 0, (Photo, null));
         return new WeighedLook(photo, verdict, model.Said, model.People, sure)
         {
             HasLooked = Finder.Said is not SpotterSaid.NotLooked,
-            Found = people,
+            Found = Visit.Faint.ListTold(finds, model.People),
+            Faint = Visit.Faint.List(finds, model.People),
             Followed = [.. (Newest?.Tracks?.Tracks ?? []).Select(track => track.Id)],
             IsUnclear = model.Beside.CloseUps.Any(one => one is CloseUpSeen.Person or CloseUpSeen.Unclear),
             IsInTheStory = IsALook

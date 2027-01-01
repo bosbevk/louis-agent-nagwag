@@ -70,7 +70,7 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
             if (search.Number == 0) losses.AddRange(kept.Lost.Where(loss => Covers(search, loss.At)));
         }
 
-        var pick = PhotoPick.Of(fitting);
+        var pick = search.What.Moment is { } moment ? PhotoPick.Near(fitting, moment) : PhotoPick.Of(fitting);
         FoundPhoto[] read = [.. pick.Photos.Select(TryRead).OfType<FoundPhoto>()];
         return new FoundPhotos(EventLookUp.Read, read)
         {
@@ -92,6 +92,8 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
         {
             var number = at + 1;
             if (search.Number != 0 && search.Number != number || !Covers(search, photo.TakenAt)) continue;
+            // Nothing is on one that was put away, and its picture isn't here to show.
+            if (photo.PutAwayAt is not null) continue;
 
             string[] read =
                 [.. EventWords.ListPieces(photo, search.OnlySure).Except(FoundThings.ListMadeUp(photo)).Where(Fits)];

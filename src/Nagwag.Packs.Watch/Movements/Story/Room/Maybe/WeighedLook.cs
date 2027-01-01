@@ -12,21 +12,20 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 internal sealed record WeighedLook(EyePhoto Photo, PersonVerdict? Verdict, ModelSaid Model, int Counted, int Sure)
 {
-    /// <summary>The score from which a box is more likely somebody than not.</summary>
-    private const double LikelySomebody = 0.5;
-
     /// <summary>Whether the finder looked at it. If not, no place here says nothing of who is there.</summary>
     public bool HasLooked { get; init; }
 
-    /// <summary>The people it found.</summary>
+    /// <summary>The people it found, without the faint ones beside somebody surer.</summary>
     public IReadOnlyList<FoundPerson> Found { get; init; } = [];
+
+    /// <summary>Those faint ones, of whom nobody is told.</summary>
+    public IReadOnlyList<FoundPerson> Faint { get; init; } = [];
 
     /// <summary>
     /// How many people there are when only one number can be told: the larger of the model's count and the finder's
     /// boxes that are more likely somebody than not.
     /// </summary>
-    public int About => Math.Max(Math.Max(Counted, Sure),
-        Found.Count(one => one is { MayBeAnimal: false, Score: >= LikelySomebody }));
+    public int About => Math.Max(Math.Max(Counted, Sure), Found.Count(one => one.IsLikely));
 
     /// <summary>The numbers of those who are still followed, found in this photo or not.</summary>
     public IReadOnlyList<long> Followed { get; init; } = [];

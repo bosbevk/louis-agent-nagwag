@@ -2,7 +2,7 @@ namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 
 /// <summary>What looking for kept photos gives.</summary>
 /// <param name="How">How that went.</param>
-/// <param name="Photos">The photos to open, the oldest first.</param>
+/// <param name="Photos">The photos to open, the oldest first, or the nearest to the one time asked for.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record FoundPhotos(EventLookUp How, IReadOnlyList<FoundPhoto> Photos)
 {

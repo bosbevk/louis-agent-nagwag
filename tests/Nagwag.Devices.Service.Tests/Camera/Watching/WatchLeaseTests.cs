@@ -124,12 +124,12 @@ public class WatchLeaseTests
     }
 
     /// <summary>
-    /// While it is renewed it stays open long after the last sign, and ends at five minutes without one.
+    /// While it is renewed it stays open long after the last sign of both, and ends at five minutes without one.
     /// </summary>
     [Test]
     public void FiveMinutesWithoutASign_EndIt_ThoughItIsRenewed()
     {
-        _scene.Notice();
+        _scene.NoticeByBoth();
         _scene.AskFor(FiveMinutes - TwoSeconds);
         _scene.Clock.Advance(TwoSeconds - Tick);
         var justBefore = _scene.Ask(Cool);
@@ -249,7 +249,7 @@ public class WatchLeaseTests
     public void ACameraThatTurnsWarm_GoesOnSlowed_AndNeedsANewSignToOpen()
     {
         _scene.Notice();
-        _scene.AskFor(TimeSpan.FromMinutes(1));
+        _scene.AskFor(TimeSpan.FromSeconds(30));
 
         var slowed = _scene.Ask(Warm);
         var stillSlowed = _scene.Ask(Warm);
@@ -345,6 +345,7 @@ public class WatchLeaseTests
     [TestCase(null, true)]
     public void OneSensorThatCounts_IsEnoughToOpen(bool? radar, bool? heat)
     {
+        _scene.See(radar is null ? null : false, heat is null ? null : false);
         _scene.See(radar, heat);
 
         Assert.That(_scene.Ask(Cool).State, Is.EqualTo(WatchState.Open));
@@ -382,7 +383,7 @@ public class WatchLeaseTests
     public void AWatchWithoutASign_SaysWhenItEnded()
     {
         var noticed = _scene.Clock.GetUtcNow();
-        _scene.Notice();
+        _scene.NoticeByBoth();
         _scene.AskFor(FiveMinutes - TwoSeconds);
         _scene.Clock.Advance(TimeSpan.FromSeconds(5));
 
@@ -420,7 +421,7 @@ public class WatchLeaseTests
         {
             ["look"] = () => lease.Look(Cool),
             ["ask"] = () => lease.Renew(),
-            ["read"] = () => lease.Read(new(null, null, [], [], []))
+            ["read"] = () => lease.Read(new(null, null, [], [], []), heatMovements: 0)
         };
 
         Assert.That(clock.MakesWait(calls[first], calls[second]), Is.True);

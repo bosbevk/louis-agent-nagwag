@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Faint;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
@@ -36,10 +37,18 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     /// <summary>The most people any photo showed that somebody is told of.</summary>
     private int _known;
 
+    /// <summary>Where the finder last had those they are told of.</summary>
+    private IReadOnlyList<FoundPerson> _knownAt = [];
+
     private bool _isOver;
+
+    private FaintPeople? _faint;
 
     /// <summary>Those who may be there.</summary>
     public MaybePeople Maybes { get; } = new(limits, clock);
+
+    /// <summary>What knows who is too faint to be told of.</summary>
+    public FaintPeople Faint => LazyInitializer.EnsureInitialized(ref _faint, () => new FaintPeople(Maybes));
 
     /// <summary>
     /// The verdict on a model's answer: how many are sure, and how many more only one of the two saw. It says from
@@ -102,15 +111,24 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
         lock (_gate) return _isOver || IsOlder(photo);
     }
 
-    /// <summary>Whether so many people are more than anybody is told of by now. From then on they are known.</summary>
-    public bool TryKnow(int people)
+    /// <summary>
+    /// Who of these is news: as many as there are more of them than anybody is told of by now. From then on all of them
+    /// are known.
+    /// </summary>
+    public IReadOnlyList<FoundPerson> TakeNew(IReadOnlyList<FoundPerson> people)
     {
         lock (_gate)
         {
-            if (people <= _known) return false;
+            if (people.Count <= _known) return [];
 
-            _known = people;
-            return true;
+            // Whoever stands where somebody they know of stood is that one, and then whoever the finder is surest of.
+            FoundPerson[] news =
+            [
+                .. people.OrderByDescending(one => _knownAt.Any(known => known.IsLike(one)))
+                    .ThenByDescending(one => one.Score).Skip(_known)
+            ];
+            (_known, _knownAt) = (people.Count, people);
+            return news;
         }
     }
 
@@ -126,8 +144,10 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
     /// <summary>Whoever a look came to is told of by the visit itself, unless that is over.</summary>
     private void NoteKnown(WeighedLook look)
     {
-        if (!_isOver && look.Verdict is PersonVerdict.Person or PersonVerdict.Maybe)
-            _known = Math.Max(_known, Math.Max(1, look.About));
+        if (_isOver || look.Verdict is not (PersonVerdict.Person or PersonVerdict.Maybe)) return;
+
+        _known = Math.Max(_known, Math.Max(1, look.About));
+        if (look.Found.Count > 0) _knownAt = look.Found;
     }
 
     private void NoteNobody(DateTimeOffset at)

@@ -36,6 +36,9 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
     /// <summary>What was found in the photo before any model read it; none where nothing looked for that.</summary>
     public FoundInPhoto? Found { get; init; }
 
+    /// <summary>Every photo it was based on, in the order they were taken.</summary>
+    public IEnumerable<EyePhoto> ListPhotos() => [.. (Action?.Prior ?? []).Select(frame => frame.Photo), Photo];
+
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()
     {

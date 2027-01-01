@@ -308,11 +308,15 @@ does nothing then. The Eye has to allow it as well, with `CameraFeed:KeepOpen` a
 settings. When it doesn't, or is too warm or runs an older program, the chat says why once and goes on with single
 photos. At `false` the Eye gives single photos only, as often as `Awake:PhotoEvery` says.
 
+Either sensor is enough for these photos. When only one of them notices something, each new movement has them for a
+minute, and an hour has 15 minutes of that at most. The chat says so when they are used up. While both notice something
+the Eye goes on for as long as they do. These numbers are in the Eye's own code, and no setting changes them.
+
 The watch warns you at once of five things, and each has a switch that is `true` by default. `WarnAtOnce:Weapon` is for
 what looks like a weapon or a break-in tool, `WarnAtOnce:GettingIn` for somebody who tries a gate, a door or a car,
 `WarnAtOnce:Climbing` for somebody who climbs a wall or a fence, `WarnAtOnce:CoveredFaceAtNight` for a covered face at
-night, and `WarnAtOnce:StayingLong` for somebody who stays longer than `WarnAtOnce:StaysLongAfter`. Set one to `false` and
-that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
+night, once two looks in a row show it, and `WarnAtOnce:StayingLong` for somebody who stays longer than
+`WarnAtOnce:StaysLongAfter`. Set one to `false` and that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
 the door gives a warning too. The same warning about one person comes once in a visit.
 
 ### What looking may cost
@@ -582,19 +586,27 @@ else it doesn't start, and says how to write your no under the new name.
 Each photo the Eye takes for the watch is kept on your PC the moment it comes in, before any AI looks at it, a folder for
 each event. So is each photo you ask for. When some don't make it to your disk, the chat says how many and why.
 [Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what is in
-such a folder. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
-`KeptPhotos:Gigabytes`, the oldest first. Both are among [the chat's numbers](#the-chats-numbers). Clearing only happens
-while the program runs.
+such a folder. An event goes once it is older than `KeptPhotos:Days`. When all of them together would take more than
+`KeptPhotos:Gigabytes`, the copies with boxes and the strips of the oldest events go first. You can still ask for such a
+photo, and it opens with its boxes. Only when that isn't enough do whole events go, the oldest first. Both are among
+[the chat's numbers](#the-chats-numbers). Clearing only happens while the program runs.
 
 They are kept in `Documents\louis-agent Eye\events` in your own user folder. Write another folder in `KeptPhotos:Folder`
 to have them there. Half a path counts from the program's folder. A folder that is there already keeps its own rights,
 and each event in it is closed to other people. So the disk must be one that keeps rights, such as NTFS. On an exFAT
 disk, as many USB sticks are, no photo is kept and the chat says so once.
 
-`KeptPhotos:OnlyPeopleCarsAnimals` is `false` by default. Set it to `true` to see which photos have nobody and nothing on
-them. No photo is moved or deleted for it: it only makes the list. A minute after the last news of an event, and when the
-program ends, `what-it-saw.json` in the event's folder says under `stays` why each photo stays, and the log counts the
-photos that nothing keeps. A photo stays for a person, and also for the weakest sign of one, for an animal, for a car that
+`KeptPhotos:OnlyPeopleCarsAnimals` is `false` by default. Set it to `true` to keep only the photos with a person, an
+animal or a moving car on them. A minute after the last news of an event, and when the program ends, each empty photo
+moves to `empty-photos` in the same folder, under the same day and time. There you can still look through them for a day,
+and then they are deleted. They count in `KeptPhotos:Gigabytes`, and when room is short they go before any event does. To
+keep one, copy it out of there. `what-it-saw.json` in the event's folder keeps the line of each photo, with under `stays`
+why it stays and under `putAwayAt` when it was put away. Events from before you turned this on keep all their photos, and
+when you turn it off no more photos go, but those put away already are still deleted after their day.
+
+RF-DETR has to have gone through an empty photo with the whole view and five pieces, as it does on
+[the graphics card](#the-chats-numbers). On the processor it looks at two pieces, so there every photo with nothing on it
+counts as not checked and stays. A photo stays for a person, and also for the weakest sign of one, for an animal, for a car that
 comes, drives or goes, when you asked for it, and when it wasn't checked. A parked car keeps none, and neither does an
 animal that has been at the same place for a minute, until it moves. `nothing` is for a photo that RF-DETR and the
 Looking agent both looked at, with none of this on it.

@@ -16,10 +16,16 @@ public sealed record FoundInPhoto(
     /// </summary>
     public bool? HasFaintPerson { get; init; }
 
+    /// <summary>How many places it went through, the whole view among them; none when nobody says.</summary>
+    public int? PlacesLooked { get; init; }
+
     /// <summary>What is kept of this answer.</summary>
     public static FoundInPhoto Of(Spotted spotted) => new(
         [.. spotted.Boxes.Select(PhotoFind.Of)],
         spotted.Vehicles is { } vehicles ? [.. vehicles.Select(PhotoFind.Of)] : null,
         [.. spotted.ListLooseThings().Select(PhotoFind.Of)])
-    { HasFaintPerson = spotted.HasFaintPerson };
+    {
+        HasFaintPerson = spotted.HasFaintPerson,
+        PlacesLooked = spotted.Looked.Count
+    };
 }

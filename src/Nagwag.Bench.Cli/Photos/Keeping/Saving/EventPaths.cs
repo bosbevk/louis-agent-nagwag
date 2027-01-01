@@ -46,6 +46,12 @@ internal sealed record EventPaths(string Folder, bool IsOfBefore)
     /// <summary>The folders in it that are ours; none in an event of before.</summary>
     public IReadOnlyList<string> Folders => IsOfBefore ? [] : [Boxed, Strips, Photos, Agents];
 
+    /// <summary>
+    /// Those of them whose files the photos can do without, in the order they go when room is short; none in an event
+    /// of before.
+    /// </summary>
+    public IReadOnlyList<string> Spare => IsOfBefore ? [] : [Boxed, Strips];
+
     /// <summary>Whether a photo can still be kept here, since nobody took away what it needs.</summary>
     public bool CanTakePhotos => Directory.Exists(Photos) && Directory.Exists(Agents);
 
@@ -75,6 +81,10 @@ internal sealed record EventPaths(string Folder, bool IsOfBefore)
 
     /// <summary>What that strip is called.</summary>
     public static string NameOfStrip(int number) => NameOf("strip", number);
+
+    /// <summary>Whether a file is named exactly as a whole photo or strip of ours is.</summary>
+    public static bool IsPhotoOrStrip(string name) =>
+        ReadNumber(name) is { } number && (name == NameOf("photo", number) || name == NameOfStrip(number));
 
     /// <summary>Where this file of the event is written first, so none has its name before it is whole.</summary>
     public string SavingOf(string file)

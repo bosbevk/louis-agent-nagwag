@@ -17,7 +17,7 @@ public sealed class HeldPhotosTests
     public void SetUp()
     {
         _rig = new WatchedRig();
-        _rig.Held.Begin();
+        _rig.Held.Begin(_rig.In(7200));
     }
 
     /// <summary>Lets the rig go.</summary>
@@ -179,6 +179,26 @@ public sealed class HeldPhotosTests
         Take();
 
         AssertKept([], (1, 1, GapReason.Heat));
+    }
+
+    /// <summary>
+    /// The camera may stay open after a watch. A photo taken once the watch was over is kept by nobody, though no look
+    /// has ended it yet, and one that was taken before and only had to wait is kept.
+    /// </summary>
+    [Test]
+    public void APhotoTakenAfterTheWatch_IsKeptByNobody()
+    {
+        _rig.Held.Begin(_rig.In(1));
+        _rig.Pass(0.9);
+        var before = _rig.Photo();
+        _rig.Pass(0.3);
+
+        _rig.Held.Keep(before);
+        _rig.Kept.DrawNext();
+        _rig.Pass(0.5);
+        Take();
+
+        AssertKept([2], (1, 1, GapReason.CameraOpening));
     }
 
     /// <summary>A photo that comes just after the Eye's state stopped allowing any is kept by nobody.</summary>

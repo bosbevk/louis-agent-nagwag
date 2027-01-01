@@ -2,6 +2,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Beside;
 using Nagwag.Bench.Cli.Photos.Keeping.Failures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Late;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
@@ -17,6 +18,12 @@ namespace Nagwag.Bench.Cli.Photos.Keeping.Writing;
 internal sealed class OpenEvent(string root, EventShelf shelf, EventCopies copies,
     (string Looking, string Manager) models, TimeProvider clock)
 {
+    /// <summary>The event before it, which knows the scenes it has, so a late one joins them.</summary>
+    private EventFolder? _before;
+
+    /// <summary>Whether the person wants only people, cars and animals kept, which each event says of itself.</summary>
+    public bool KeepsOnlyFinds { get; init; }
+
     /// <summary>Its folder; none before the first photo.</summary>
     public EventFolder? Folder { get; private set; }
 
@@ -35,21 +42,60 @@ internal sealed class OpenEvent(string root, EventShelf shelf, EventCopies copie
             if (!shelf.TryMakeRoom(photo.Jpeg.Length, open: null)) throw DiskFault.MakeFull();
         }
 
-        var about = new KeptEvent(during.At, during.By, models.Looking, models.Manager, []) { Told = [] };
+        var about = new KeptEvent(during.At, during.By, models.Looking, models.Manager, [])
+        {
+            Told = [],
+            KeepsOnlyFinds = KeepsOnlyFinds
+        };
         Folder ??= EventFolder.Create(root, about, clock);
         At = during.At;
         return new PhotoFile(Folder.Path, Folder.Add(photo, during));
     }
 
-    /// <summary>Writes what was read beside its photo, and has its boxes drawn if that may change them.</summary>
+    /// <summary>
+    /// Writes what was read beside its photo, in whichever event that lies, and has its boxes drawn if that may change
+    /// them.
+    /// </summary>
     /// <param name="capture">The photo's number in the camera's order.</param>
+    /// <param name="file">Where the photo lies; none when only its number can say so.</param>
     /// <param name="reading">What was read; none when it was only searched for people.</param>
     /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
-    public void Note(long capture, KeptReading? reading, FoundInPhoto? found)
+    public void Note(long capture, PhotoFile? file, KeptReading? reading, FoundInPhoto? found)
     {
-        if (Folder is not { } open || open.Note(capture, reading, found) is not var (number, photo)) return;
+        if ((file ?? Folder?.Find(capture)) is not { } its) return;
 
-        if (found is not null || reading?.Story is not null) copies.Draw(new PhotoFile(open.Path, number), photo);
+        KeptEvent? written = null;
+        Change(its.Folder, kept => written = kept.With(its.Number, reading, found));
+        if (written is not null && (found is not null || reading?.Story is not null))
+            copies.Draw(its, written.Photos[its.Number - 1]);
+    }
+
+    /// <summary>Writes a line the person read about this photo, in the index and the story of its own event.</summary>
+    /// <param name="line">The line, with no photo's number yet.</param>
+    /// <param name="capture">The photo's number in the camera's order.</param>
+    /// <param name="file">Where the photo lies; none when only its number can say so.</param>
+    public void NoteTold(KeptLine line, long capture, PhotoFile? file)
+    {
+        if (file is null || IsOpen(file.Folder))
+        {
+            Folder?.NoteTold(line, capture);
+            return;
+        }
+
+        KeptEvent? written = null;
+        var its = line with { Photo = file.Number };
+        Change(file.Folder, kept => written = kept with { Told = [.. kept.Told ?? [], its] });
+        // Nothing was written into an event that was cleared away, so it gets no story either.
+        if (written is not null) StoryFile.TryWrite(EventPaths.OfNew(file.Folder), written, clock.LocalTimeZone);
+    }
+
+    /// <summary>
+    /// Writes the scene of a look into the event of its photo: the one that goes on, or the one just before it.
+    /// </summary>
+    public void KeepScene(PhotoScene scene)
+    {
+        var its = Folder?.Find(scene.CaptureSequence) is null ? _before : Folder;
+        its?.KeepScene(scene);
     }
 
     /// <summary>
@@ -72,9 +118,12 @@ internal sealed class OpenEvent(string root, EventShelf shelf, EventCopies copie
     /// </summary>
     public void Change(string folder, Func<KeptEvent, KeptEvent?> change)
     {
-        if (Folder is { } open && Path.GetFullPath(open.Path) == Path.GetFullPath(folder)) open.Change(change);
+        if (IsOpen(folder)) Folder!.Change(change);
         else EventFolder.ChangeEarlier(folder, change);
     }
 
-    private void Close() => (Folder, At) = (null, null);
+    private bool IsOpen(string folder) =>
+        Folder is { } open && Path.GetFullPath(open.Path) == Path.GetFullPath(folder);
+
+    private void Close() => (_before, Folder, At) = (Folder ?? _before, null, null);
 }

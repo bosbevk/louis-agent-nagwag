@@ -423,7 +423,8 @@ the words you saw in the chat, with the times. When the chat said nothing, it sa
 photos as they were taken are in `photos`, `photo-1.jpg` and on. In `with-boxes` are only those with somebody or something
 on them, under the same name, with the boxes and words you see when you ask for such a photo. They come a moment after
 the photo. In `strips` are the film strips the watchman's AI looked at, a few photos on one picture. With less than 1 GB
-free on your disk no copy with boxes and no strip is kept, so the photos have that room.
+free on your disk no copy with boxes and no strip is kept, so the photos have that room. When all events together get too
+large, the oldest lose those two first, so an older event may have only its photos.
 
 The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
 which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in
@@ -444,13 +445,18 @@ Tuesday evening?" It looks them up and reads the words that were kept. It gets n
 Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
 kept then.
 
-Ask to see them too, such as "show me all photos of the one with the blue shirt". One photo opens in your picture
+Ask to see them too, such as "show me all photos of the one with the blue shirt", or name a time, such as "show me the
+person at 23:00:36". Then you get the photos of that minute, the nearest first. One photo opens in your picture
 viewer. Several open together in your browser, each under its day and time, twelve at most, and the chat says how many
 more there are. Each has the same boxes as a photo of now, such as "blue shirt", and the kept photo itself stays as it
 was. A photo of an older event may have none. They are found by what was read of the clothes and the rest, never by a
 face, so they may be different people. A photo that was never read in full can't be found this way, and the chat says
 how many of those there are. Ask about one of them, such as "what does the man hold?", and that photo goes to the model
 that reads your photos, as with any other question about a picture.
+
+When you [keep only people, cars and animals](the-settings.md#the-photos-kept-on-your-pc), the photos with nothing on
+them are moved to the folder `empty-photos` once their event is over, and deleted a day later. Until then you can look
+through them there. Asking for all photos shows only those that stayed, under the numbers they always had.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.

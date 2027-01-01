@@ -63,6 +63,21 @@ internal sealed record KeptPhoto(
     /// </summary>
     public KeepReason? Stays { get; init; }
 
+    /// <summary>
+    /// How many places of it the person finder went through, the whole view among them; none where nothing looked, and
+    /// in an older event.
+    /// </summary>
+    public int? PlacesLooked { get; init; }
+
+    /// <summary>
+    /// When it was put away among the empty photos, in UTC, where it is deleted a day later; none while it is here.
+    /// </summary>
+    [JsonConverter(typeof(UtcTimeConverter))]
+    public DateTimeOffset? PutAwayAt { get; init; }
+
+    /// <summary>Whether it was judged and nothing in it keeps it.</summary>
+    public bool IsEmpty() => Stays is KeepReason.Nothing;
+
     /// <summary>This photo with what became known later. An answer that is there already is never made less.</summary>
     public KeptPhoto With(LateNote note)
     {
@@ -88,9 +103,16 @@ internal sealed record KeptPhoto(
     public KeptPhoto With(FoundInPhoto? found) => this with
     {
         FoundFaintPerson = found?.HasFaintPerson ?? FoundFaintPerson,
+        PlacesLooked = found?.PlacesLooked ?? PlacesLooked,
         Found = KeptFind.AllOf(found?.Boxes) ?? Found,
         FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? FoundVehicles,
         FoundThings = KeptFind.AllOf(found?.Things) ?? FoundThings
+    };
+
+    /// <summary>This photo with one reading more, if any, and what was found in it before.</summary>
+    public KeptPhoto With(KeptReading? reading, FoundInPhoto? found) => With(found) with
+    {
+        Readings = reading is null ? Readings : [.. Readings, reading]
     };
 
     /// <summary>The photo again with these bytes of its file, to show or to draw on.</summary>

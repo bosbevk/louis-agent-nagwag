@@ -27,6 +27,10 @@ public readonly record struct SteadyMoment
     public static SteadyMoment FindEarlier(SteadyMoment one, SteadyMoment other) =>
         one._timestamp <= other._timestamp ? one : other;
 
+    /// <summary>The later of two moments of one clock.</summary>
+    public static SteadyMoment FindLater(SteadyMoment one, SteadyMoment other) =>
+        one._timestamp >= other._timestamp ? one : other;
+
     /// <summary>How long it is until this moment, and zero or less once it has come.</summary>
     public TimeSpan FindTimeLeft(TimeProvider clock) => clock.GetElapsedTime(clock.GetTimestamp(), _timestamp);
 }

@@ -242,14 +242,14 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <path class="pic-march" d="M1001 782L1099 782" />
       <path class="cls-line holds" d="M1001 1008L1099 1008" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M1001 1008L1099 1008" />
-      <path class="cls-line holds" d="M1001 1686L1051 1686Q1075 1686 1075 1662L1075 1481Q1075 1469 1087 1469L1099 1469" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M1001 1686L1051 1686Q1075 1686 1075 1662L1075 1481Q1075 1469 1087 1469L1099 1469" />
+      <path class="cls-line holds" d="M1001 1686L1033 1686Q1057 1686 1057 1662L1057 1490Q1057 1469 1078 1469L1099 1469" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M1001 1686L1033 1686Q1057 1686 1057 1662L1057 1490Q1057 1469 1078 1469L1099 1469" />
       <path class="cls-line holds" d="M1001 1686L1099 1686" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M1001 1686L1099 1686" />
       <path class="cls-line holds" d="M420 1234L576 1234Q600 1234 600 1258L600 1427Q600 1451 624 1451L672 1451L1001 1451L1099 1451" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M420 1234L576 1234Q600 1234 600 1258L600 1427Q600 1451 624 1451L672 1451L1001 1451L1099 1451" />
-      <path class="cls-line holds" d="M420 1234L576 1234Q600 1234 600 1258L600 1439.5Q600 1463.5 624 1463.5L672 1463.5L1001 1463.5L1033 1463.5Q1057 1463.5 1057 1487.5L1057 1647Q1057 1668 1078 1668L1099 1668" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
-      <path class="pic-march" d="M420 1234L576 1234Q600 1234 600 1258L600 1439.5Q600 1463.5 624 1463.5L672 1463.5L1001 1463.5L1033 1463.5Q1057 1463.5 1057 1487.5L1057 1647Q1057 1668 1078 1668L1099 1668" />
+      <path class="cls-line holds" d="M420 1234L576 1234Q600 1234 600 1258L600 1436Q600 1460 624 1460L672 1460L1001 1460L1051 1460Q1075 1460 1075 1484L1075 1656Q1075 1668 1087 1668L1099 1668" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
+      <path class="pic-march" d="M420 1234L576 1234Q600 1234 600 1258L600 1436Q600 1460 624 1460L672 1460L1001 1460L1051 1460Q1075 1460 1075 1484L1075 1656Q1075 1668 1087 1668L1099 1668" />
       <path class="cls-line holds" d="M420 1686L504 1686Q528 1686 528 1710L528 2349Q528 2373 552 2373L672 2373" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
       <path class="pic-march" d="M420 1686L504 1686Q528 1686 528 1710L528 2349Q528 2373 552 2373L672 2373" />
       <path class="cls-line holds" d="M1001 2816L1099 2816" marker-start="url(#diamond-violet)" marker-end="url(#arrow-violet)" />
@@ -506,16 +506,17 @@ svg { --mrq-glow: .2; --mrq-glow-far: .07; --mrq-sheet: #1b2a4a; --mrq-sheet-top
       <text class="cls-member" x="686" y="1254" text-anchor="start">Dark</text>
       <text class="cls-member" x="686" y="1268" text-anchor="start">Light</text>
       <text class="cls-member" x="686" y="1282" text-anchor="start">Unknown</text>
-      <rect class="cls-cover" x="672" y="1631" width="329" height="110" rx="14" />
-      <rect class="mrq-glass" x="672" y="1631" width="329" height="110" rx="14" />
-      <rect class="mrq-edge" x="696" y="1630.5" width="281" height="1.6" rx="0" />
-      <rect class="cls-badge tone-teal" x="686" y="1649" width="28" height="28" rx="9" />
-      <text class="cls-mark" x="700" y="1667.5" text-anchor="middle">R</text>
-      <text class="pic-name" x="724" y="1659" text-anchor="start">PresenceReading</text>
-      <text class="pic-note" x="724" y="1675" text-anchor="start">record</text>
-      <path class="cls-divide" d="M686 1695H987" />
-      <text class="cls-member" x="686" y="1713" text-anchor="start">Radar</text>
-      <text class="cls-member" x="686" y="1727" text-anchor="start">Heat</text>
+      <rect class="cls-cover" x="672" y="1624" width="329" height="124" rx="14" />
+      <rect class="mrq-glass" x="672" y="1624" width="329" height="124" rx="14" />
+      <rect class="mrq-edge" x="696" y="1623.5" width="281" height="1.6" rx="0" />
+      <rect class="cls-badge tone-teal" x="686" y="1642" width="28" height="28" rx="9" />
+      <text class="cls-mark" x="700" y="1660.5" text-anchor="middle">R</text>
+      <text class="pic-name" x="724" y="1652" text-anchor="start">PresenceReading</text>
+      <text class="pic-note" x="724" y="1668" text-anchor="start">record</text>
+      <path class="cls-divide" d="M686 1688H987" />
+      <text class="cls-member" x="686" y="1706" text-anchor="start">Radar</text>
+      <text class="cls-member" x="686" y="1720" text-anchor="start">Heat</text>
+      <text class="cls-member" x="686" y="1734" text-anchor="start">HeatMovements: new ones since the start</text>
       <rect class="cls-cover" x="672" y="2076" width="329" height="124" rx="14" />
       <rect class="mrq-glass" x="672" y="2076" width="329" height="124" rx="14" />
       <rect class="mrq-edge" x="696" y="2075.5" width="281" height="1.6" rx="0" />

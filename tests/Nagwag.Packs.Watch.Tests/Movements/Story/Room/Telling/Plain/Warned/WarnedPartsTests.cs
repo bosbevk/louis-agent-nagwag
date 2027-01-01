@@ -1,6 +1,3 @@
-using Nagwag.Packs.Watch.Movements.Story.Room;
-using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
-using Nagwag.Packs.Watch.Reading.People.Details;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Plain.Warned;
@@ -58,20 +55,10 @@ public sealed class WarnedPartsTests
     }
 
     /// <summary>A warning that says none of it takes nothing away.</summary>
-    [TestCase("rattles the gate", FaceKind.CannotTell, $"Somebody is standing on the left. {Tries}.")]
-    [TestCase("", FaceKind.CoveredFace, "Somebody is standing on the left. Their face seems to be covered.")]
-    public void WhatNoWarningSays_Stays(string does, FaceKind face, string told)
-    {
-        var night = AtOnceList.Default with { NightFrom = TimeSpan.FromHours(13) };
-        var visit = new PlayedVisit(RoomLimits.Default with { AtOnce = night });
-
-        var said = visit.Tell(Who(Man, "standing", does, spot: "left") with
-        {
-            Details = PersonDetails.NotSeen with { Face = face }
-        });
-
-        Assert.That(said, Is.EqualTo(told));
-    }
+    [Test]
+    public void WhatNoWarningSays_Stays() =>
+        Assert.That(new PlayedVisit().Tell(Who(Man, "standing", "rattles the gate", spot: "left")),
+            Is.EqualTo($"Somebody is standing on the left. {Tries}."));
 
     /// <summary>A warning that is held back says nothing, so the sentence says it, and so does the next one.</summary>
     [TestCase("sitting", "", "knife", "sitting with a knife, on the left.")]

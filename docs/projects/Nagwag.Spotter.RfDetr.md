@@ -364,6 +364,26 @@ Elsewhere it skips itself and says so. `RealPeopleTests` is the one that shows t
 second night picture, and four people in the crowd on the third, one of them small and far off, each about where somebody
 reading the picture sees them.
 
+### How long a look takes
+
+You can time whole looks on your own computer, at photos of your own. Close the chat with the Eye first: while it runs,
+nothing is timed, since a timing would slow it down. Then, from the repository's root:
+
+```
+dotnet run -c Release --project tests/Nagwag.Bench.Checks -- timing <photos> <finder> <threads>
+```
+
+`<photos>` is a folder outside the repository, and the first six `.jpg` files by name are looked at. They are only read:
+none is kept, sent or named. `<finder>` is the folder with the model's file and the `runtime` folder. `<threads>` is up to
+three numbers, such as `4,6`, and without it you get the library's own.
+
+`TimingRun` spends 50 seconds on the looks. It makes the finder for each number of threads, looks at each photo once
+without counting it, and then times looks one after the other, and looks at a photo that comes each half second, as the
+Eye's do. At the end it does the first row once more. When that one got slower, the computer did, and the rows can't be
+set side by side. Each row says the middle look, the one that 95 in 100 stay within, the slowest, and how many cores this
+program and all others kept busy. It asks the finder only through `ISpotter`, as the chat does, but it times the processor
+alone, never the graphics card.
+
 ## Limits and plans
 
 The chat uses it, but no photo of the Eye's has gone through it in a test here. You hear nothing of what it finds yet.

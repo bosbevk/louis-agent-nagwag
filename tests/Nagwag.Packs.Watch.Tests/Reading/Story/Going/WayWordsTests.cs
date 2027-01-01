@@ -15,4 +15,14 @@ public sealed class WayWordsTests
     [TestCase("", "")]
     public void TheWayAcross_IsLeftOut(string words, string left) =>
         Assert.That(WayWords.LeaveOut(words), Is.EqualTo(left));
+
+    /// <summary>Whoever goes or faces away shows no face, and whoever puts a thing away may.</summary>
+    [TestCase("walk away from camera", true)]
+    [TestCase("is running away", true)]
+    [TestCase("stands facing away", true)]
+    [TestCase("walking along the road", false)]
+    [TestCase("puts the phone away", false)]
+    [TestCase("", false)]
+    public void WhoGoesAway_IsKnownByTheWords(string words, bool isAway) =>
+        Assert.That(WayWords.GoesAway(words), Is.EqualTo(isAway));
 }

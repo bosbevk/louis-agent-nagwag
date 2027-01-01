@@ -11,6 +11,9 @@ namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Asking;
 /// <param name="To">The minute it ends with; none for the day's end.</param>
 internal sealed record AskedTime(DateOnly? Day, TimeOnly? From, TimeOnly? To)
 {
+    /// <summary>The one time of day that was said, with no later end; none for a stretch or a whole day.</summary>
+    public TimeOnly? Moment { get; init; }
+
     private static readonly string[] Dates =
         ["yyyy-MM-dd", "yyyy/MM/dd", "d MMMM yyyy", "MMMM d, yyyy", "MMMM d yyyy", "d MMM yyyy"];
 
@@ -35,12 +38,15 @@ internal sealed record AskedTime(DateOnly? Day, TimeOnly? From, TimeOnly? To)
         if ((IsGiven(from) && starts is null) || (IsGiven(to) && ends is null)) return null;
         // A day that ends at midnight is the whole of it.
         if (ends == TimeOnly.MinValue && starts is null or { Ticks: 0 }) ends = null;
-        if (!IsGiven(day)) return new AskedTime(null, starts, ends);
+        // Midnight alone is where a day begins, which a model writes for the whole of it.
+        var moment = (!IsGiven(to) || ends == starts) && starts is { Ticks: > 0 } ? starts : null;
+        if (!IsGiven(day)) return new AskedTime(null, starts, ends) { Moment = moment };
 
         var today = DateOnly.FromDateTime(now);
         // After midnight the night that goes on began yesterday.
         var evening = TimeOnly.FromDateTime(now) < Night.IsOver ? today.AddDays(-1) : today;
-        return string.Join(' ', day.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries)) switch
+        var said = string.Join(' ', day.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var asked = said switch
         {
             "last night" or "yesterday night" or "yesterday evening" => OfNight(today.AddDays(-1)),
             "tonight" or "this evening" => OfNight(evening),
@@ -52,6 +58,7 @@ internal sealed record AskedTime(DateOnly? Day, TimeOnly? From, TimeOnly? To)
                 ? new AskedTime(on, starts, ends)
                 : null
         };
+        return asked is null ? null : asked with { Moment = moment };
 
         AskedTime OfNight(DateOnly on) => new(on, starts ?? Night.Begins, ends ?? Night.IsOver);
     }

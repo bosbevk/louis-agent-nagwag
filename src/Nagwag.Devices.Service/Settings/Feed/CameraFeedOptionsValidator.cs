@@ -21,6 +21,8 @@ public sealed class CameraFeedOptionsValidator(IOptions<CameraStillOptions> stil
     {
         if (options is { FastPhotos: true, KeepOpen: false })
             return ValidateOptionsResult.Fail(MessageText.Template(SettingsMessage.FastPhotosWithoutKeepOpen));
+        if (options is { AlwaysOn: true, FastPhotos: false })
+            return ValidateOptionsResult.Fail(MessageText.Template(SettingsMessage.AlwaysOnWithoutFastPhotos));
 
         if (!WaitLimits.Allows(options.OpeningDeadline))
         {

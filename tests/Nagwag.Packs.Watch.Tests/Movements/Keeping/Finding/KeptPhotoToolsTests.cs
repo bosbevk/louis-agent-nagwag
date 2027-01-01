@@ -89,6 +89,24 @@ public sealed class KeptPhotoToolsTests
     }
 
     /// <summary>
+    /// A time with words that fit nothing there opens its photo after all, and the AI hears that the words didn't fit.
+    /// A time without a photo has none, and over a whole evening somebody else isn't opened in their place.
+    /// </summary>
+    [TestCase("20:15:02", "", "blue shirt", "These photos were handed", 1)]
+    [TestCase("20:15:02", "", "the person that walked past the white wall", "The words asked for fit no photo", 1)]
+    [TestCase("20:10", "20:20", "lady in a blue dress", "The words asked for fit no photo", 1)]
+    [TestCase("18:00", "23:00", "lady in a blue dress", "No kept photo fits all that they asked for", 0)]
+    [TestCase("20:16", "", "blue shirt", "No kept photo fits.", 0)]
+    public async Task ATimeWithAPhoto_OpensIt_WhateverTheWords(string from, string to, string words, string told,
+        int opened)
+    {
+        _keeper.Has(1);
+
+        Assert.That(await Tools().ShowKeptPhotos([words], from: from, to: to), Does.StartWith(told));
+        Assert.That(_screen.Handed, Has.Count.EqualTo(opened));
+    }
+
+    /// <summary>
     /// A dress asked for opens the blue shirt, and the AI hears that the program says so itself. By its own name it is
     /// nothing to tell of.
     /// </summary>
@@ -203,6 +221,7 @@ public sealed class KeptPhotoToolsTests
             where search.Number == 0 || search.Number == number
             where search.What.Words.Count == 0 || search.What.Fits("man blue shirt")
             let taken = new DateTimeOffset(2026, 12, 31, 20, 15, number, TimeSpan.Zero)
+            where search.What.Covers(taken.DateTime, taken.DateTime)
             select new FoundPhoto("one", number, $"2026-12-31 20:15:0{number}", "man blue shirt",
                 new EyePhoto(new[] { (byte)number }, "") { TakenAt = taken, IsKept = true },
                 new KeptSight([new SpottedBox(SpottedKind.Person, new ViewArea(0.1, 0.2, 0.3, 0.4), 0.9)], null))

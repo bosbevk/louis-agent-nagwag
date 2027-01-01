@@ -24,7 +24,8 @@ internal static class StoryFile
         var began = TimeZoneInfo.ConvertTime(about.StartedAt, zone);
         string[] lines =
         [
-            .. (about.Told ?? []).Where(line => !line.IsAside)
+            // A look that took longer is told late, and its line still goes where it happened.
+            .. (about.Told ?? []).Where(line => !line.IsAside).OrderBy(line => line.At)
                 .Select(line => $"{TellTime(line.At)}  {line.Said.ReplaceLineEndings(" ")}")
         ];
         if (lines.Length > 0) return string.Join(Environment.NewLine, [.. lines, ""]);

@@ -18,8 +18,9 @@ door or a car, or climb a wall or a fence, say that.
 holds: what they hold or carry, in at most four words. Leave it empty when their hands are clearly empty.
 clothing, colour, hat, shoes: what they wear, and its main colour.
 hair: its length and shade, or bald. Under a hat or a hood that hides it, cannot_tell.
-face: covered_face when a mask or a cloth hides it, glasses when they wear those, otherwise bare_face. A helmet
-or a cap is no covered face.
+face: cannot_tell unless the face itself is turned to the camera and large enough to see eyes and mouth. Then
+covered_face when a mask or cloth hides it, glasses when they wear those, else bare_face. A hood, a helmet, a
+cap or shadow is no covered face.
 age: how old they look.
 
 others: each animal and each vehicle, and only those things that matter to what happens, such as what somebody
