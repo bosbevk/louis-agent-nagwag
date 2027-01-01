@@ -1443,8 +1443,11 @@ or takes too long is broken off. You still read who came or left, as "Somebody i
 to see it?"
 
 So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
-of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you
-wait for an answer, or have a question open, is looked at and told of all the same. `quiet` and the end of the listening
+of its own and at most one request to the model at a time. With a Manager in the cloud neither waits for the other, so
+somebody who comes while you wait for an answer, or have a question open, is looked at and told of all the same. A model
+on your own computer is asked one thing at a time, so with Gemma as the Manager a request of one lane waits until the
+other's is answered, and then goes out. A Looking agent in the cloud still reads the photos meanwhile, and the program
+tells you who is there. When Gemma is the Looking agent too, the photo waits as well. `quiet` and the end of the listening
 break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
 that call only, whatever the watchman tells you meanwhile. A line that comes while an answer is written waits for the
 answer's end. One that warns comes in between after five seconds, behind a whole sentence, and after one second more
@@ -1917,7 +1920,8 @@ past its bounds is broken off. `ListedSomebodyTests` beside it holds the name th
 they open, and that somebody keeps their name on a photo the person then asks for. `TwoLanesTests`, in `Lanes/` there,
 holds what the two lanes may not do to each other: that a warning reaches the chat only with the next line and in its
 order, that ending one lane leaves the other, and that no warning answers a question. `LanesOfTheProgramTests` beside it
-holds in the real program, with Haiku and with Gemma as the Manager, that neither waits for the other's model.
+holds in the real program that neither waits for the other with Haiku as the Manager, and that with Gemma the second
+waits for the first and then comes.
 `FirstSightTests`, in `Story/` there,
 holds that who is there at first sight is read before the AI's words, and never after them.
 
