@@ -88,11 +88,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var due = ListDue();
         if (due.Count > 0) teller.TellSeesAgain(movementAt);
         TellMaybeMore(movementAt, moved, due);
-        // What may be so has a line of its own, behind all that is sure in the same photo.
+        // A line offers one photo, so it tells of that one alone. What may be so has a line of its own, behind all that
+        // is sure in the same photo.
         due = [.. due.OrderBy(step => step.At).ThenBy(step => step.IsWarning)];
         while (due.Count > 0)
         {
-            var alike = due.TakeWhile(step => step.IsWarning == due[0].IsWarning).Count();
+            var alike = due.TakeWhile(step => (step.At, step.IsWarning) == (due[0].At, due[0].IsWarning)).Count();
             var fits = Math.Max(1, Enumerable.Range(1, alike)
                 .TakeWhile(count => StepWords.Tell(due[..count]).Length <= limits.AnswerLetters).LastOrDefault());
             TellInOneLine(movementAt, moved, due[..fits]);
@@ -204,21 +205,21 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         due.RemoveAll(came.Contains);
     }
 
-    /// <summary>One line of the program's own, which offers the photo.</summary>
+    /// <summary>One line of the program's own, which offers the photo that shows what it tells.</summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="moved">What moved that it was for.</param>
-    /// <param name="steps">What it tells.</param>
+    /// <param name="steps">What it tells, all of one photo.</param>
     /// <param name="unsure">Its words when they hold a doubt; left out, the room has them.</param>
     private void TellInOneLine(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> steps,
         string? unsure = null)
     {
-        var (seen, words) = (look.Seen, StepWords.Tell(steps));
+        var (seen, words) = (look.FindSeen(steps[0]), StepWords.Tell(steps));
         var plain = unsure ?? room.TellPlainly(steps);
         // The program's words point at nothing by a letter, so only people get a box.
         var offered = new OfferedPhoto(seen.Seen!, seen.Marks?.KeepTold(""), seen.MostPeople, seen.Names!.Count);
         var hasPhoto = parts.Offered.TryKeep(offered);
         parts.Lines.DropSeen(moved);
-        visit.NoteTold(seen.MostPeople);
+        visit.NoteTold(look.Seen.MostPeople);
         var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
         {
             Steps = plain,

@@ -77,6 +77,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>The visit of the newest look and when that was, set as one since the chat reads it meanwhile.</summary>
     private volatile Tuple<VisitRoom, DateTimeOffset>? _newest;
 
+    private readonly UntoldLooks _untold = new();
+
     /// <summary>All that is known of the visit.</summary>
     public VisitRoom Room { get; private set; } = new(people, limits.ForARoom(clock));
 
@@ -294,7 +296,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 ? []
                 : [.. reading.Persons.Select(one => LandmarkWords.FindInActivity(one.Does))]
         };
-        return new FollowedLook(look, seen)
+        return new FollowedLook(look, seen, _untold.Take(look, seen))
         {
             Skipped = skipped,
             Verdict = asked.Verdict

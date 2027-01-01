@@ -9,9 +9,16 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 /// <summary>One look the program began, once its photo was read and held against the visit.</summary>
 /// <param name="InRoom">What is new in it, and all of before that is still untold.</param>
 /// <param name="Seen">Its photo, and what the reader made of that.</param>
+/// <param name="Untold">
+/// What it and each look before it with something untold saw, by when its photo was taken; none when it stands alone.
+/// </param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen)
+internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
+    IReadOnlyDictionary<DateTimeOffset, TurnEnd>? Untold = null)
 {
+    /// <summary>What the look saw whose photo shows this step, which may be one before this.</summary>
+    public TurnEnd FindSeen(RoomStep step) => Untold?.GetValueOrDefault(step.At) ?? Seen;
+
     /// <summary>How many photos came since the one read before it and were read by nobody.</summary>
     public int Skipped { get; init; }
 

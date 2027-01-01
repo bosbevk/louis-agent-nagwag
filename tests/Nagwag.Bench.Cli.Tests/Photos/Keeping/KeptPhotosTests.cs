@@ -132,6 +132,35 @@ public sealed class KeptPhotosTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// A line stands with its own photo and not with the newest, and one that comes once another event has begun never
+    /// stands with a photo of that.
+    /// </summary>
+    [Test]
+    public async Task ALateLine_StandsWithItsOwnPhoto_OrNotAtAll()
+    {
+        await using (var kept = Open())
+        {
+            _ = kept.KeepAsync(Event(Began), Photo(1));
+            _ = kept.KeepAsync(Event(Began), Photo(2));
+            kept.NoteTold(new ToldLine(Began.AddSeconds(9), "Of the first.", null, Photo(1)));
+            _ = kept.KeepAsync(Event(Began.AddHours(1)), Photo(3));
+            kept.NoteTold(new ToldLine(Began.AddHours(1), "Of the second.", null, Photo(2)));
+            kept.NoteTold(new ToldLine(Began.AddHours(1), "Of the third.", null, Photo(3)));
+        }
+
+        Assert.That(ToldIn("20-15-03"), Is.EqualTo(new[] { ("Of the first.", 1) }));
+        Assert.That(ToldIn("21-15-03"), Is.EqualTo(new[] { ("Of the third.", 1) }));
+
+        (string?, int)[] ToldIn(string time)
+        {
+            var file = Path.Combine(Root, "2026-12-31", time, "what-it-saw.json");
+            using var index = JsonDocument.Parse(File.ReadAllText(file));
+            return [.. index.RootElement.GetProperty("told").EnumerateArray()
+                .Select(line => (line.GetProperty("said").GetString(), line.GetProperty("photo").GetInt32()))];
+        }
+    }
+
     /// <summary>A second start in the same second never writes into the folder of the first.</summary>
     [Test]
     public async Task AnotherEventOfTheSameSecond_HasAFolderOfItsOwn()

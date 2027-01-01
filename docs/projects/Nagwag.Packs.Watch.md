@@ -1226,9 +1226,10 @@ may be another. It can be another posture or place, something held or no longer 
 yet. It can also be more people than were listed, something that stands open, or writing meant for the reader. The same
 thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you hear of it
 rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling that fails
-loses nothing. `MustBeTold` marks the steps that no AI may keep from you: a person, an animal or a vehicle that is new,
-gone or unsure, more people, what may be a person, and writing meant for the reader. That a look couldn't count the
-people is left to the AI, and the program tells it when the AI's turn fails.
+loses nothing. A step told later, after quiet say, still offers the photo that shows it: `UntoldLooks` keeps that one
+until then, and steps of two photos never share a line. `MustBeTold` marks the steps that no AI may keep from you: a
+person, an animal or a vehicle that is new, gone or unsure, more people, what may be a person, and writing meant for the
+reader. That a look couldn't count the people is left to the AI, and the program tells it when the AI's turn fails.
 
 Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
 wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
@@ -2447,8 +2448,10 @@ another who comes after the first left unseen. It holds too what the story says 
 no poor answer takes anybody away, and that 5,000 looks grow it no larger than its limits. `WaitingPeopleTests`, beside
 it, holds that somebody without a number is told of at once, and that their story goes on with whoever they turn out to
 be. `FollowedVisitTests`, in `Movements/Waking/Following/`, holds that a look with nothing new is one request and wakes
-nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too.
-`FollowedMarksTests`, beside it, holds that such a photo shows only the form's own choices, and never a posture of before.
+nobody, and that whoever came is told of whatever the AI says, however slow it is, and after quiet too. `OwnPhotoTests`,
+in `Movements/Waking/Offering/`, holds that each line offers, and is kept with, the photo that shows what it says,
+however late it is told. `FollowedMarksTests`, beside `FollowedVisitTests`, holds that such a photo shows only the form's
+own choices, and never a posture of before.
 `WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't. `WarningWordsTests`,
 beside it, has both lists of words in one table, and `WarnedOnceTests` holds that the same isn't told over and over and
 that nothing else is hidden by that. `WarnedWordsTests`, in `Telling/Plain/Warned/`, holds each warning's sentence, with
