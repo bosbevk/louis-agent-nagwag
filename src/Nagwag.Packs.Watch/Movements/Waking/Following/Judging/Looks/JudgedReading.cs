@@ -1,3 +1,4 @@
+using Nagwag.Devices.Contract.Camera.Pictures;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Marks;
@@ -41,7 +42,8 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, Cou
 
         var kept = Choose(story.Persons, look);
         // Whoever may as well be an animal is no place for somebody who is sure.
-        var places = new FoundPlaces([.. look.Found.Where(one => !one.MayBeAnimal).Select(one => one.Area)]);
+        ViewArea[] found = [.. look.Found.Where(one => !one.MayBeAnimal).Select(one => one.Area)];
+        var places = new FoundPlaces(found);
         StoryPerson[] notSure = [.. story.Persons.Where((_, index) => !kept.Contains(index))];
         var persons = places.PlaceAll([.. kept.Select(index => story.Persons[index])], notSure);
         var cut = story with
@@ -57,7 +59,9 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, Cou
         return new JudgedReading(cut, judged, new CountedPeople(look.Sure, CountMost(story, judged), maybes)
         {
             Undescribed = [.. places.Left.Skip(Math.Max(0, look.Sure - persons.Count))],
-            IsOpen = hasOpen
+            IsOpen = hasOpen,
+            Seen = look.About,
+            Places = found
         });
     }
 

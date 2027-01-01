@@ -44,6 +44,10 @@ public enum SceneMessage
     [Holes(typeof(SceneCountHoles))]
     SomePeople,
 
+    [Description("about {Number} people, too many to tell of one by one")]
+    [Holes(typeof(SceneCountHoles))]
+    AboutPeople,
+
     [Description("maybe {Number} more")]
     [Holes(typeof(SceneCountHoles))]
     MaybeMore,

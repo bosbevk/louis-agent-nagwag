@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
@@ -38,15 +39,22 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     private readonly List<RoomMember> _members = [];
     private readonly UntoldSteps _untold = new(limits);
     private readonly List<(DateTimeOffset At, string Said)> _told = [];
+
+    /// <summary>The same words for longer, since an animal is told of once however much is told after it.</summary>
+    private readonly List<string> _read = [];
+
     private readonly SceneTaker _scenes = new();
     private readonly ToldWarnings _warned = new();
     private RoomLook? _last;
 
-    /// <summary>The most people that were noted since a picture last showed everybody.</summary>
-    private int _counted;
-
     /// <summary>The number of the newest animal or thing.</summary>
     private int _others;
+
+    private Crowd Crowd => field ??= new Crowd(_untold);
+
+    private PeopleCount Count => field ??= new PeopleCount(_untold);
+
+    private Leaving Leaving => field ??= new Leaving(_members, _untold, Crowd);
 
     private MissedPeople Missed => new(_members);
 
@@ -76,13 +84,13 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <summary>That whoever the last look showed is still there, once; empty when that was said.</summary>
     public string TakeStillThere()
     {
-        lock (_gate) return Voice.TakeStillThere();
+        lock (_gate) return Crowd.IsThere ? Crowd.TakeStillThere() : Voice.TakeStillThere();
     }
 
     /// <summary>Whether a sure person is there, or went and the person wasn't told of that yet.</summary>
     public bool HoldsSomebody()
     {
-        lock (_gate) return _members.Exists(one => one.IsSomebodyHere) || _untold.OwesAPerson;
+        lock (_gate) return Crowd.IsThere || _members.Exists(one => one.IsSomebodyHere) || _untold.OwesAPerson;
     }
 
     /// <summary>Holds what a look shows against what is known, and gives all that the person wasn't told of.</summary>
@@ -99,21 +107,25 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         {
             // Words that such writing gave would go along with every later look.
             var kept = reading.WritingToYou ? reading.WithoutWords() : reading;
-            var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, _counted);
+            var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, Count.Known);
             var seen = people.Name(look, sentPeople, keepsMissed: true, mayBeMore: counted is { Maybes: > 0 });
+            Crowd.Take(kept, counted, at);
             var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone);
             // Writing in the picture switches no warning off, so these go by all that was read.
             foreach (var (member, warning) in _warned.TakeNew(reading, at, here, limits.AtOnce))
                 _untold.Note(member, at, warning.Kind, warning.Words, mustBeTold: true);
+            Crowd.End(at, _members.Exists(one => one.IsSomebodyHere), isQuiet);
             TakeOthers(kept, at, sentOthers.Select(other => other.Number).ToHashSet());
             OfNobody.Take(kept, counted, at, wereThere);
             Forget();
-            MissesSomebody = Missed.Count > 0;
+            MissesSomebody = Missed.Count > 0 || Crowd.IsInDoubt;
             return _last = new RoomLook(at, reading, seen, _untold.List(), before)
             {
                 MissesSomebody = MissesSomebody,
                 Turned = OfNobody.Turned,
-                Counted = counted
+                Counted = counted,
+                Told = [.. _read],
+                CrowdOf = Crowd.IsThere ? Crowd.About : null
             };
         }
     }
@@ -133,6 +145,8 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
             _told.Add((at, said));
             if (_told.Count > limits.Told) _told.RemoveAt(0);
+            _read.Add(said);
+            if (_read.Count > limits.Untold) _read.RemoveAt(0);
         }
     }
 
@@ -188,15 +202,9 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
         var gone = Missed.Take(seen, here.ToHashSet(), isEverybody, missedWhenGone);
         foreach (var one in gone) people.NoteGone(one.Number, one.Stranger);
-        LeaveAll(at, gone.Contains);
+        Leaving.Take(at, gone.Contains);
 
-        // Those who are listed are told of one by one.
-        if (reading.MostPeople > Math.Max(_counted, reading.Persons.Count))
-            _untold.Note(null, at, StepKind.MorePeople, CountWords.Tell(reading.MostPeople), mustBeTold: true);
-        // Whoever is missed for now still counts, so they are no news when they are seen again.
-        _counted = isEverybody
-            ? reading.Persons.Count + Missed.Count
-            : Math.Max(_counted - gone.Count, reading.MostPeople);
+        Count.Take(reading, at, isEverybody, Missed.Count, gone.Count);
         return here;
     }
 
@@ -243,7 +251,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         if (reading.MayBeMore || reading.WritingToYou || reading.Count is null) return;
 
         foreach (var missed in known.Where(one => one.Presence is Presence.Here && !seen.Contains(one))) missed.Miss();
-        LeaveAll(at, one => one.Missed >= MissedWhenGone);
+        Leaving.Take(at, one => one.Missed >= MissedWhenGone);
 
         MemberName NameNew(StoryOther other, RoomMember? own) =>
             MemberName.NameOf(other, _members.Where(one => one != own).Select(one => one.Name));
@@ -280,16 +288,6 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         // One that waits to be said has not been doubted yet, so it is weighed again at the next look.
         member.WasDoubted |= isUnsure && !member.IsDoubtWaiting;
         return member;
-    }
-
-    /// <summary>These of the ones who are there aren't any more.</summary>
-    private void LeaveAll(DateTimeOffset at, Predicate<RoomMember> isGone)
-    {
-        foreach (var member in _members.Where(one => one.Presence is Presence.Here && isGone(one)))
-        {
-            var kind = member.Leave();
-            if (!member.IsMaybe) _untold.Note(member, at, kind, "", OthersNews.MustBeTold(member, kind));
-        }
     }
 
     /// <summary>Forgets whoever went longest ago while there are too many.</summary>

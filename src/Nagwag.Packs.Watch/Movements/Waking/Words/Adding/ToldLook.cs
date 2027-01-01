@@ -35,6 +35,7 @@ internal sealed partial class ToldLook
     /// <summary>What these sentences told of this look.</summary>
     public ToldLook(string[] told, RoomLook look)
     {
+        told = [.. told.Select(OnIt)];
         (_told, _look) = (told, look);
         _worn =
         [
@@ -55,6 +56,7 @@ internal sealed partial class ToldLook
     /// <param name="who">The number of whom it is about; none when it names nobody by one.</param>
     public bool Lacks(string clause, string? who)
     {
+        clause = OnIt(clause);
         var isOfSomebody = Somebody.IsMatch(clause) || who is not null;
         var isGone = Gone.IsMatch(clause);
         if (isGone && !_told.Any(told => Gone.IsMatch(told) && IsOf(told, clause, isOfSomebody, who))) return true;
@@ -122,6 +124,9 @@ internal sealed partial class ToldLook
     /// <summary>The words that say something, without the sides, since "left" is also what somebody did.</summary>
     private static IEnumerable<string> StemsIn(string words) =>
         ComparedWords.StemsOf(Places.Replace(words, place => place.Groups["side"].Success ? " " : place.Value));
+
+    /// <summary>"On top of a ledge" is on it.</summary>
+    private static string OnIt(string words) => words.Replace("on top of", "on", StringComparison.OrdinalIgnoreCase);
 
     private static bool Is(string one, string other) => one.Equals(other, StringComparison.OrdinalIgnoreCase);
 

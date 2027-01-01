@@ -30,13 +30,16 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
     public string Tell(IReadOnlyList<RoomStep> steps, IReadOnlyList<RoomStep> untold)
     {
         List<string> said = [];
-        foreach (var alike in steps.GroupBy(step => (step.At, step.Kind, step.IsUnsure, step.IsOfAPerson)))
+        // Who may have been somebody else has gone just the same.
+        foreach (var alike in steps.GroupBy(step => (step.At, Kind: FindKind(step, steps),
+                     IsUnsure: step.IsUnsure && step.Kind is not StepKind.LostSight, step.IsOfAPerson)))
         {
             // One without a number who turned out to be somebody of before isn't there twice.
-            _around.RemoveWhere(one => !members.Contains(one));
+            _around.RemoveWhere(one => !members.Contains(one) || HasGoneUntold(one, untold));
             _known.RemoveWhere(one => !members.Contains(one));
             var (kind, isOfAPerson) = (alike.Key.Kind, alike.Key.IsOfAPerson);
             said.AddRange(isOfAPerson ? TellPeople(kind, [.. alike], untold) : alike.Select(OtherWords.Tell));
+            if (kind is StepKind.Crowd) KeepEverybody();
             if (!isOfAPerson) continue;
 
             foreach (var warned in alike.Where(step => step.IsWarning)) warned.Of!.WarnedOf.Add(warned);
@@ -52,6 +55,7 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
     /// <summary>The person read of these steps in other words.</summary>
     public void Note(IEnumerable<RoomStep> steps)
     {
+        if (steps.Any(step => step.Kind is StepKind.Crowd)) KeepEverybody();
         foreach (var who in steps.Where(step => step.IsOfAPerson).Select(step => step.Of!))
             Keep(who, who.Presence is Presence.Here);
     }
@@ -80,11 +84,38 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             SeveralWords.Begin(Fill(PlainMessage.StillThere, who, OtherWords.TellAfter(state)));
     }
 
+    /// <summary>The person knows of a crowd, and so of everybody in it.</summary>
+    private void KeepEverybody()
+    {
+        foreach (var who in members.Where(one => one.IsSomebodyHere)) Keep(who, isThere: true);
+    }
+
+    /// <summary>Whether they went out of a crowd, of which the person isn't told.</summary>
+    private static bool HasGoneUntold(RoomMember who, IReadOnlyList<RoomStep> untold) => !who.IsSomebodyHere &&
+        !untold.Any(step => step.Of == who && step.Kind is StepKind.Left or StepKind.LostSight);
+
     private void Keep(RoomMember who, bool isThere)
     {
         _known.Add(who);
         if (isThere) _around.Add(who);
         else _around.Remove(who);
+    }
+
+    /// <summary>
+    /// The kind this step is told as. When the last of them go at once and nobody saw how one of them went, that is
+    /// said of them all.
+    /// </summary>
+    private StepKind FindKind(RoomStep step, IReadOnlyList<RoomStep> steps)
+    {
+        if (step is not { Kind: StepKind.Left, IsOfAPerson: true }) return step.Kind;
+
+        List<RoomStep> gone =
+        [
+            .. steps.Where(one => one.At == step.At &&
+                                  one is { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight })
+        ];
+        var isLast = !_around.Except(gone.Select(one => one.Of!)).Any();
+        return isLast && gone.Exists(one => one.Kind is StepKind.LostSight) ? StepKind.LostSight : step.Kind;
     }
 
     private IEnumerable<string> TellPeople(StepKind kind, IReadOnlyList<RoomStep> steps,

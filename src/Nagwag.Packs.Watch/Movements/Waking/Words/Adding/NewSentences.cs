@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Reading.Story;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 
@@ -55,6 +57,34 @@ internal static partial class NewSentences
             return left == part || (!isAllTold && NamesSomebody.IsMatch(left)) || nothing.Lacks(left, who: null);
         });
     }
+
+    /// <summary>
+    /// These words without the sentences about an animal that the person read in this visit already: the same one, that
+    /// still does the same. One that is elsewhere than in the look before is news.
+    /// </summary>
+    /// <param name="words">The AI's words.</param>
+    /// <param name="look">The look, which has what was told before it.</param>
+    public static string TakeOutToldAnimals(string words, RoomLook look)
+    {
+        string[] told = [.. look.Told.SelectMany(said => Ends.Split(said))];
+        var animals = look.Reading.Others.Where(other => other.IsAnimal).ToList();
+        if (told.Length == 0 || animals.Count == 0) return words;
+
+        return KeepThose(words, part =>
+        {
+            if (NamesSomebody.IsMatch(part) || animals.Find(one => IsNamedIn(part, one)) is not { } animal) return true;
+
+            string[] toldOfIt = [.. told.Where(said => IsNamedIn(said, animal))];
+            return toldOfIt.Length == 0 || HasMoved(animal, look) ||
+                   new ToldLook(toldOfIt, look).Lacks(part, who: null);
+        });
+    }
+
+    private static bool IsNamedIn(string words, StoryOther animal) =>
+        ComparedWords.StemsOf(animal.Name).LastOrDefault() is { } name && ComparedWords.StemsOf(words).Contains(name);
+
+    private static bool HasMoved(StoryOther animal, RoomLook look) =>
+        look.Before?.Others.FirstOrDefault(one => one.Name == animal.Name) is { } before && before.Spot != animal.Spot;
 
     private static string BlankNothings(string part, bool hasPutDown)
     {

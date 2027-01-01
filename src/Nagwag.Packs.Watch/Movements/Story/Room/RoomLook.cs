@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
@@ -41,6 +42,15 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
     /// </summary>
     public bool MayHoldAPerson => MarkKinds.MayMeanAPerson(Reading.CannotSee) ||
         Reading.Others.Any(one => MarkKinds.MayMeanAPerson($"{one.Name} {one.Does}"));
+
+    /// <summary>What the person was told of the visit before this look, the oldest first.</summary>
+    public IReadOnlyList<string> Told { get; init; } = [];
+
+    /// <summary>About how many people there are when they are too many to tell of one by one; none else.</summary>
+    public int? CrowdOf { get; init; }
+
+    /// <summary>Whether its people are told of as one, now or as they went, and only a warning names one.</summary>
+    public bool IsOfAll => CrowdOf is not null || Untold.Any(step => step.Kind is StepKind.AllGone);
 
     /// <summary>How many people the verdict holds for sure and for maybe; none where no person finder looks.</summary>
     internal CountedPeople? Counted { get; init; }

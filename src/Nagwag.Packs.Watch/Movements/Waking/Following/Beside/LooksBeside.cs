@@ -161,7 +161,7 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
             parts.Log.WritePhoto(turn.MovementAt, look.Seen);
             if (look.HasNews) (HasNews, _owesWords) = (true, true);
             SawThemGone = look.InRoom is { People.Count: 0, MissesSomebody: false } && (SawThemGone ||
-                look.InRoom.Untold.Any(step => step is
+                look.InRoom.Untold.Any(step => step is { Kind: StepKind.AllGone } or
                 { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight }));
             turn.TellerOf(look).TellDue(turn.MovementAt, turn.Moved);
             teller.Maybe.TellDue();

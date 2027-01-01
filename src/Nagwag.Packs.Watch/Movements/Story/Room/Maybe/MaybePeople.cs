@@ -175,6 +175,17 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
         lock (_gate) _all.FindAll(one => ReferenceEquals(one.Photo, photo)).ForEach(one => one.NoteTold());
     }
 
+    /// <summary>So many people are there that nobody is told of each of them, so nobody is followed here.</summary>
+    public void Forget()
+    {
+        lock (_gate)
+        {
+            _sure = null;
+            _gone.Clear();
+            _all.Clear();
+        }
+    }
+
     /// <summary>The person asked for quiet, so nothing of until now is told any more.</summary>
     public void Hush()
     {

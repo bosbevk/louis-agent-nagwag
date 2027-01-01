@@ -32,6 +32,8 @@ public static class StepWords
             StepKind.MorePeople => MessageText.Format(RoomMessage.ICount, words),
             StepKind.MayBeSomebody when step.Words.Length == 0 => MessageText.Format(RoomMessage.CouldNotCount),
             StepKind.MayBeSomebody => MessageText.Format(RoomMessage.MaybeSomebody, words),
+            StepKind.Crowd => MessageText.Format(RoomMessage.SeesACrowd, words),
+            StepKind.AllGone => MessageText.Format(RoomMessage.AllGone),
             StepKind.WritingToYou => MessageText.Format(RoomMessage.Writing),
             // With writing in the picture a warning is told without the model's words.
             StepKind.HasAWeapon when step.Words.Length == 0 => MessageText.Format(RoomMessage.JustLooksLikeAWeapon),

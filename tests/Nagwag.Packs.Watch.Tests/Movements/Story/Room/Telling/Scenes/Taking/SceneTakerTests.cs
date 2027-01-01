@@ -95,20 +95,20 @@ public sealed class SceneTakerTests
     }
 
     /// <summary>
-    /// People who were counted and not pointed out are maybes with ids that stay, and no more of them than has a use.
+    /// People who were counted and not pointed out are maybes with ids that stay.
     /// </summary>
     [Test]
     public void WhoWasOnlyCounted_IsAMaybe()
     {
         var visit = new PlayedVisit();
-        visit.See(new StoryReading(9, false, [Who($"{AMan} ?")], [], "", ""), isTold: false);
+        visit.See(new StoryReading(3, false, [Who($"{AMan} ?")], [], "", ""), isTold: false);
         var (scene, names) = visit.TakeScene();
 
         Assert.Multiple(() =>
         {
-            Assert.That(visit.Scene, Does.Contain("1 person, maybe 3 more").And.Contain("if P2 is really there")
+            Assert.That(visit.Scene, Does.Contain("1 person, maybe 2 more").And.Contain("if P2 is really there")
                 .And.Contain("P2 more people were counted"));
-            Assert.That(scene.People, Has.Count.EqualTo(4));
+            Assert.That(scene.People, Has.Count.EqualTo(3));
             Assert.That(names.WriteNames("P1 and P2."), Is.EqualTo("Man 1 and maybe a person."));
         });
     }
