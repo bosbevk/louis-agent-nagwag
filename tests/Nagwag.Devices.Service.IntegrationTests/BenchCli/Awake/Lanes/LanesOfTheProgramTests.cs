@@ -77,7 +77,7 @@ public class LanesOfTheProgramTests
     [Test]
     public async Task WhileTheWokenManagerHangs_TheNextPhotosAreRead()
     {
-        await using var eye = await StartInAnAlertAsync();
+        await using var eye = await StartInAnAlertAsync(hasFastPhotos: true);
         using var program = new ChatProgram();
         using var haiku = Stand(body => IsWoken(body) ? new TaskCompletionSource().Task : Task.CompletedTask);
         using var gemma = Stand(_ => Task.CompletedTask);
