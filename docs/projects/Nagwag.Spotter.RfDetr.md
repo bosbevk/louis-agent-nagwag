@@ -3,12 +3,13 @@
 > **Explanation.** How the start of the RF-DETR spotter works, and where to look in it. **Elsewhere:** what a spotter is,
 > with its limits and the pretend one, is in [the watch pack's page](Nagwag.Packs.Watch.md#19-boxes-round-people-and-animals).
 
-![Nagwag.Spotter.RfDetr at a glance: a library the chat has look at the watch's photos, with PinnedFiles, which names the model's file and the five files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads the five checked files in their order, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
+![Nagwag.Spotter.RfDetr at a glance: a library the chat has look at the watch's photos, with PinnedFiles, which names the model's file and the files that run it in code, PinnedFileReader, which reads a file and hands it out only when it is that one, HeldFiles, which checks a folder of files and holds them open, RuntimeLibraries, which loads a runtime's checked files in their order, CardEngine, which looks on the graphics card while that works, LoadedModel, which runs the model, FoundSplit, which makes boxes of what the runs found, RfDetrSpotter, which looks at one photo, and PinnedFileException, which says why a file couldn't be had](diagrams/Nagwag.Spotter.RfDetr.svg)
 
 A spotter draws boxes round the people and animals on a photo. This project is where one that does it with the model
-RF-DETR lives. It's a library. It takes no package of its own, and of Nagwag's projects the watch pack, for the port it
-answers, and the picture library, to open a photo. The chat makes one and has it look at each photo of the watch, and
-[what it finds helps to decide what you are told](Nagwag.Packs.Watch.md#the-finder-looks-first). The library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
+RF-DETR lives. It's a library. It takes one package, Microsoft's C# for ONNX Runtime, and of Nagwag's projects the watch
+pack, for the port it answers, and the picture library, to open a photo. The chat makes one and has it look at each photo
+of the watch, and [what it finds helps to decide what you are told](Nagwag.Packs.Watch.md#the-finder-looks-first). The
+library checks the files, loads the ones that run the model, and finds people and animals on a photo with it.
 
 ## Purpose
 
@@ -24,10 +25,11 @@ The code names each file by three things: its name, its length and its SHA-256, 
 when any one of them does. None of them is a setting, since a setting could be changed to let another file through.
 
 The model is `rfdetr-nano.onnx`, 116,622,229 bytes, and in the code `PinnedFiles.Model`. It is the Nano size, and Atto,
-Femto, Pico, XL and 2XL have another licence, so none of them may take its place. What runs it is five files of Intel's
-OpenVINO 2026.5.1 for 64-bit Windows, in `PinnedFiles.Runtime`, in the order they are loaded: `tbb12.dll`,
-`openvino.dll`, `openvino_c.dll`, `openvino_onnx_frontend.dll` and `openvino_intel_cpu_plugin.dll`. There is no such list
-for another system.
+Femto, Pico, XL and 2XL have another licence, so none of them may take its place. What runs it on the processor is five
+files of Intel's OpenVINO 2026.5.1 for 64-bit Windows, in `PinnedFiles.Runtime`, in the order they are loaded:
+`tbb12.dll`, `openvino.dll`, `openvino_c.dll`, `openvino_onnx_frontend.dll` and `openvino_intel_cpu_plugin.dll`. There is
+no such list for another system. The graphics card has three files of its own, which [part 8](#8-on-the-graphics-card)
+tells of.
 
 ### 2. Reading the model
 
@@ -54,7 +56,8 @@ link on the way to it can be led to another folder after the check, and the syst
 
 ### 4. Loading the five
 
-`RuntimeLibraries.LoadAsync` takes the folder, the list and a loader. On anything but Windows on x64 it stops before it
+`RuntimeLibraries.LoadAsync` takes the folder, a loader and a `RuntimeFiles`: the list, and whose imports are answered
+with which of the files. On anything but Windows on x64 it stops before it
 opens a file. Otherwise it holds the five as above, and only when every one is right does it load the first. It loads all
 five itself, each by its full path and in the list's order, and lets a library find its neighbours only in its own folder
 or in Windows' own. After each load it asks which file the library came from, and refuses any but ours.
@@ -95,9 +98,12 @@ whole program, so when two models fail in the same moment, one may tell the othe
 Before a run, `InputNumbers` turns pressed pixels into what the maker's model takes: each colour as a share of white,
 less the maker's mean for that colour, over the maker's spread.
 
-One look is three runs. `LookPieces` names the places: the whole view, and two pieces as high as it is, each 0.55 of its
-width: the left one from 0 to 0.55 and the right one from 0.45 to 1. Somebody small is larger in a piece, and so easier to
-find. The pieces share a tenth of the view in the middle, so somebody small who stands there is whole in one of them.
+`LookPieces` names the places one look takes: the whole view, and pieces as high as it is. Somebody small is larger in a
+piece, and so easier to find. The graphics card is quick enough for six runs: the view, and five pieces a third of its
+width, each starting a sixth of the view after the one before. The processor does three: the view, and two pieces 0.55
+of its width, the left one from 0 to 0.55 and the right one from 0.45 to 1. Pieces that lie beside each other share a
+part, half a piece on the card and a tenth of the view on the processor, so somebody small who stands there is whole in
+one of them.
 
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
 use 29 of them: a person, ten animals, a bicycle, car, motorcycle, bus and truck, and thirteen other things. The
@@ -128,8 +134,10 @@ The same person is often found by two runs, and `PieceJoiner` makes them one. Ev
 find might be a person, doubt keeps it. It looks first at boxes that a piece's side cut in two, and drops one only when
 a box of another run that stays covers more than half of it, and for a person that box has to be a person's. Then two
 boxes of one kind from two runs are one when both cover half of what they cover together, and two from one run only at
-four fifths, since two people can stand behind each other. Somebody who stands across the middle can be cut by both
-pieces at once. What the two show of the strip they share is then the same, and at four fifths they are one. An animal
+four fifths, since two people can stand behind each other. Somebody who stands across the sides of
+pieces can be cut by several at once. What two of them show of the strip they share is then the same, and at four fifths
+they are one. Somebody wide is followed that way from one piece to the next, since the outer ones hardly share any of
+them. Each find knows the place it was seen on, so the joining fits whichever pieces were used. An animal
 in a person's place, at four fifths, is that person. The box that stays keeps its own place and score. A small box
 inside a large one stays, so a dog held by a person keeps its box. A faint find that a box already stands for asks for
 nothing.
@@ -149,7 +157,7 @@ spotter's `Forget`, and everything still there asks once more.
 
 `RfDetrSpotterMaker.MakeAsync` takes the folder and the limits. It loads the runtime from the folder's `runtime` folder,
 reads the model, compiles it and runs it once to see that it runs. Then the new spotter looks at an empty grey picture
-the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and both pieces. What it
+the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and the processor's pieces. What it
 finds there is thrown away and forgotten. That look gets 30 seconds, since a busy PC is slow. `hear` is told how long it
 took and, when it failed or ran out of its time, why. Then `MakeAsync` throws and you get no spotter. On a quiet PC the
 first photo is no slower than the next one even without it, so what it saves there is about 0.05 seconds. The runtime is
@@ -160,12 +168,13 @@ the places it needs out of the photo, runs the model on each, joins what they fo
 yes or no. It gives all of that or nothing: a run that fails throws, and a look that is called off says so between two
 runs, before anything is noted as still.
 
-Every look runs the whole view and both pieces, which is what `AllPieces` says in the answer. There is no quicker
+Every look runs the whole view and every piece, which is what `AllPieces` says in the answer. There is no quicker
 look.
 
 The answer says where it looked. In `Looked` each place that was run has the narrowest box it can be trusted to find: 16
-of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece a
-forty-fourth. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
+of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, in a piece of the
+processor's a forty-fourth, and in one of the card's a seventy-second. The 16 is a first guess, from four people on the
+night pictures made smaller and smaller.
 
 Letting it go waits two seconds at most for a look that is running. A look that still hangs keeps the model, and nothing
 is freed under it. When it ends after all, the model is freed then, once.
@@ -173,7 +182,36 @@ is freed under it. When it ends after all, the model is freed then, once.
 Put `BoundedSpotter` round it for the time limit and the photo that comes too soon, or `RecoveringSpotter`, which has that
 in it and also makes a new spotter when one hangs. Both are in the watch pack.
 
-### 8. When it can't
+### 8. On the graphics card
+
+`RfDetrSpotterMaker.MakeWithCardAsync` first makes the spotter on the processor, just as above, and then starts the card.
+So the processor is always there and warm, ready to take over at any photo.
+
+`CardMaker` makes the card's half, a `LookEngine`. It loads three files of Microsoft's from the `card` folder, checked,
+held and loaded by their full paths like Intel's five: DirectML, which reaches any maker's card through Windows, and ONNX
+Runtime with its one helper. They are in `PinnedFiles.Card`. A library of one of those names that something else loaded
+first is refused, since Windows would hand that one to its neighbours. We call ONNX Runtime through Microsoft's own C#
+package, and its imports are answered with the library we loaded. Then the model is opened on the card, and a step the
+card can't do is refused there, so none is quietly done by the processor. Last it looks at an empty picture once.
+
+Microsoft's runtime can send facts about the program and the card to Microsoft. `OnnxCalls` switches that off before the
+model is opened and again after it, as far as it can be switched off. With it off a few
+events were still recorded on the computer, none with a photo, a box or the model's name in it. DirectML is closed, we
+know of no switch for it, and what it may send was not recorded.
+[Record 0016](../adr/0016-camera-captures-are-returned-by-reference.md) holds the rule.
+
+`CardEngine` holds the card for as long as it works. Each look gets 0.6 seconds on it. When a run fails, gives numbers
+that aren't finite or takes longer, the processor looks at that same photo from the start, within the same look, so no
+photo is lost. From then on no photo waits for the card. A run that hangs can't be ended, so nothing new is opened on the
+card until it ends by itself. A photo that can't be opened, or a look that is called off, is no fault of the card's.
+
+Then it is tried again beside the looks, by making the whole half anew with its look at the empty picture: after 10
+seconds when it had worked for a minute, and else after a minute, and after that each minute. That way a card that fails
+at every photo doesn't come and go in the chat every few seconds. Files that are missing or aren't ours stay so, and
+aren't tried again until the program starts anew. Whoever made the spotter hears each change as `CardNews`, with the
+cause. ONNX Runtime's own words can hold paths, so show only the fault's name.
+
+### 9. When it can't
 
 You get a `PinnedFileException` with one of six faults, and the file's name where one file is at fault. `Missing` is no
 file, or no folder. `Unreadable` is something there that can't be read or loaded, and a folder standing where the file
@@ -186,9 +224,9 @@ path.
 
 A matching fingerprint proves that it is the same file, not that it is a good one. That rests on where the file came from.
 
-### 9. Where the five come from
+### 10. Where the files come from
 
-They come out of Intel's own wheel on PyPI, `openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl`. A wheel is a zip file.
+Intel's five come out of its own wheel on PyPI, `openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl`. A wheel is a zip file.
 You fetch it yourself, and then run one command from the repository's root:
 
 ```
@@ -200,7 +238,17 @@ It checks the wheel's SHA-256 before it opens it, and takes the five files by ou
 `runtime` folder that is already there is never written over: move it away by hand first. The command asks no model,
 downloads nothing and runs nothing out of the wheel.
 
-The five also need the Visual C++ runtime for 64-bit Windows, Microsoft's own redistributable, installed on the computer.
+The card's three come out of two packages of Microsoft's on nuget.org, which are zip files too:
+`microsoft.ml.onnxruntime.directml.1.24.4.nupkg` and `microsoft.ai.directml.1.15.4.nupkg`. You fetch both, and the same
+command puts them in the `card` folder beside `runtime`, in the same careful way:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- runtime card <onnxruntime> <directml>
+```
+
+Without that folder RF-DETR looks on the processor.
+
+Intel's five also need the Visual C++ runtime for 64-bit Windows, Microsoft's own redistributable, installed on the computer.
 They ask for `MSVCP140.dll`, `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll`, and may find them only in Windows' own folder.
 Nagwag doesn't check that they are there. Without them the first library that asks can't be loaded, and you hear
 `Unreadable`.
@@ -217,19 +265,24 @@ its length and its SHA-256.
 | File | What to look for |
 |---|---|
 | `Files/PinnedFile.cs` | A file we know: name, length and SHA-256 in small letters |
-| `Files/PinnedFiles.cs` | `Model`, the model's file, and `Runtime`, the five that run it |
+| `Files/PinnedFiles.cs` | `Model`, the model's file, `Runtime`, the five that run it on the processor, and `Card`, the three for the graphics card |
 | `Files/PinnedFileReader.cs` | `ReadAsync(folder, file, cancellationToken)`, the check and the bytes |
 | `Files/HeldFiles.cs` | `HoldAsync(folder, files, cancellationToken)`, the check of a whole folder; its `Paths`, and `Dispose` to let go |
 | `Files/PinnedFileFault.cs` | `Missing`, `Unreadable`, `OtherFile`, `ExtraFile`, `Linked` or `OtherSystem` |
 | `Files/PinnedFileException.cs` | The `Fault` and the `FileName` |
 | `Loading/RuntimeLibraries.cs` | `LoadAsync`, the order, the check of where each came from, and what answers our imports |
-| `Loading/HeldRuntime.cs` | The system check, then the five held |
+| `Loading/RuntimeFiles.cs` | `Processor` and `Card`: a list of files, and whose imports they answer |
+| `Loading/HeldRuntime.cs` | The system check, then the files held |
 | `Loading/IRuntimeLoader.cs` | What loading asks of the system, which a test stands in for |
 | `Loading/WindowsRuntimeLoader.cs` | The real loader |
 | `Native/OpenVinoCalls.cs` | The nineteen imports, as Intel's headers declare them |
 | `Native/IOpenVinoCalls.cs`, `NativeOpenVino.cs` | What we ask of the library, and that asked of the library itself |
 | `Native/Handles/`, `Native/Layouts/` | A handle for each thing that is ours to free, and Intel's two small structs |
-| `Running/LoadedModel.cs` | `Load`, `Run` and the order of letting go |
+| `Running/IRunningModel.cs`, `LoadedModel.cs` | A model that can be run, and the processor's: `Load`, `Run` and the order of letting go |
+| `Onnx/` | `ICardCalls`, what we ask of Microsoft's runtime, `OnnxCalls`, the runtime itself, and `OnnxModel`, the card's model |
+| `Engines/LookEngine.cs`, `PhotoFinds.cs` | A model with its own places, and all that its runs on one photo gave |
+| `Engines/CardMaker.cs`, `CardEngine.cs` | The card's half made, and held for as long as the card works |
+| `Engines/CardLimits.cs`, `CardNews.cs` | How long the card gets and when it is tried again, and what is told of it |
 | `Running/OpenVinoCheck.cs`, `TensorReader.cs` | A failed call thrown with its words, and an output read with care |
 | `Numbers/` | The pixels made into numbers, the outputs made into finds, and the classes we use |
 | `Pieces/` | The places one look takes, how small a box each can find, and the joining |
@@ -296,6 +349,11 @@ no runtime: which places a look runs and says it ran, what a stop, a failure and
 They also hold that a new one loads and looks while another hangs. The spotter also keeps the contract every spotter
 keeps, from `Nagwag.Packs.Watch.Testing`.
 
+`LookEngineTests`, `CardMakerTests` and `CardEngineTests` hold the card's half with no card: what each engine looks at, the
+files and the usage data, and that a fault, a hang or twenty faults in a row lose no photo. `CardOnTheRuntimeTests`, in
+the integration tests, runs the real card and holds it to what the processor finds on the same six places. Don't run it
+while an Eye looks.
+
 `Nagwag.Spotter.RfDetr.IntegrationTests` runs the real library on the real model, by hand, on a computer that has both:
 
 ```
@@ -309,6 +367,22 @@ reading the picture sees them.
 ## Limits and plans
 
 The chat uses it, but no photo of the Eye's has gone through it in a test here. You hear nothing of what it finds yet.
+
+The card's half has not been through a restart of the card's driver, nor a long watch on the real Eye. In a trial on an
+AMD Radeon RX 7600, outside this repository, one run of the model took 10 to 14 milliseconds in the middle.
+
+`BesideOtherWorkTests` gives the spotter 60 photos, one each half second, and writes out how long each waited for its
+answer. On that same card the slowest waited 0.17 seconds, and 0.32 while the whole solution was being built beside it.
+On the processor, with its two pieces, the slowest waited 0.44 seconds, and 14 beside a build. Each was run once, on one
+pretend night photo, and the builds beside them weren't equally heavy. So the card keeps up where the processor can't,
+but how much better it is isn't known that exactly. A person starts that test by hand:
+
+```
+dotnet test -c Release tests/Nagwag.Spotter.RfDetr.IntegrationTests --filter Name~SixtyPhotos -- NUnit.ExplicitMode=Relaxed
+```
+
+The environment variable `NAGWAG_SPOTTER_FILES` has the integration tests take their files from another folder than the
+program's, so new ones can be tried first.
 
 How long a look with two pieces takes, and whom it misses, isn't measured yet. With three pieces of four tenths, which
 is one run more, it kept up with a photo each half second with little to spare. On a desktop with a six-core Ryzen 5

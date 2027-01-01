@@ -2412,8 +2412,9 @@ place before animals.
 
 `IsCertain` says whether the tracks stand for all the still could show. Its look covered the view, every box has a track
 and nothing faint asks for a look. Covering the view means that anybody at least 0.02 of it wide would likely have been
-found, wherever they stood. A look at every piece does that when its pieces are narrow enough. Those of RF-DETR, 0.55 of
-the view, are trusted from 0.023, so no still is certain with them, and nothing in the program goes by it yet. A short
+found, wherever they stood. A look at every piece does that when its pieces are narrow enough. Those of RF-DETR on
+the graphics card, a third of the view, are trusted from 0.014. On the processor they are 0.55 of it and trusted from
+0.023, so no still is certain then. Nothing in the program goes by it yet. A short
 look, at the whole view and one piece, doesn't, since somebody small in another part is too narrow for the whole view to
 show.
 

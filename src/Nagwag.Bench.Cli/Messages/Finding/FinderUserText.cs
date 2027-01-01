@@ -14,6 +14,16 @@ public enum FinderUserText
     [Description("The person finder is working again.")]
     WorksAgain,
 
+    [Description("The graphics card stopped. RF-DETR now looks on the processor, with 2 pieces instead of 5.")]
+    CardStopped,
+
+    [Description("RF-DETR is back on the graphics card, with 5 pieces.")]
+    CardIsBack,
+
+    /// <summary>Only at the start, where the card never looked yet.</summary>
+    [Description("RF-DETR can't use the graphics card. It looks on the processor, with 2 pieces instead of 5.")]
+    NoCard,
+
     [Description("RF-DETR")] Row,
 
     [Description("starting")] Starting,

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Finding;
 using Nagwag.Bench.Cli.Messages.Finding.Holes;
 using Nagwag.Packs.Watch.Spotting.Recovery;
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Files;
 using Nagwag.Spotter.RfDetr.Warming;
 
@@ -11,7 +12,7 @@ namespace Nagwag.Bench.Cli.Warming;
 
 /// <summary>
 /// Tells what becomes of the person finder: each change in the log, and in the chat once that it isn't working and once
-/// that it is again.
+/// that it is again. The same for the graphics card it looks on.
 /// </summary>
 internal sealed class FinderNews
 {
@@ -20,6 +21,11 @@ internal sealed class FinderNews
     private Action<string>? _say;
     private FinderNewsHoles? _last;
     private bool _isSaidBroken;
+    private CardNewsHoles? _lastOfCard;
+    private bool _hasUsedCard;
+
+    /// <summary>What the person was told of a card that doesn't look, or none while it does.</summary>
+    private FinderUserText? _cardSaidOff;
 
     /// <summary>From now on it is told here.</summary>
     /// <param name="log">The chat's log.</param>
@@ -36,6 +42,28 @@ internal sealed class FinderNews
         {
             _say = say;
             if (_isSaidBroken) say(MessageText.Format(FinderUserText.NotWorking));
+            if (_cardSaidOff is { } off) say(MessageText.Format(off));
+        }
+    }
+
+    /// <summary>
+    /// Takes whether the graphics card looks for it, which the person reads only when that stops or comes back.
+    /// </summary>
+    public void HearCard(CardNews news, Exception? why)
+    {
+        var isUsed = news == CardNews.Used;
+        lock (_gate)
+        {
+            // The person first, since a log that can't be written throws.
+            if (FindCardLine(isUsed) is { } line) _say?.Invoke(MessageText.Format(line));
+
+            var told = new CardNewsHoles(
+                MessageText.Format(isUsed ? FinderLogMessage.OnTheCard : FinderLogMessage.OnTheProcessor),
+                NameOf(why));
+            if (told == _lastOfCard) return;
+
+            _lastOfCard = told;
+            _log?.Log(LogLevel.Information, FinderLogMessage.Card, told);
         }
     }
 
@@ -81,6 +109,22 @@ internal sealed class FinderNews
 
         _isSaidBroken = isBroken;
         return isBroken ? FinderUserText.NotWorking : FinderUserText.WorksAgain;
+    }
+
+    /// <summary>What the person reads of the card, if anything. A start on it that worked is no news.</summary>
+    private FinderUserText? FindCardLine(bool isUsed)
+    {
+        var wasSaidOff = _cardSaidOff is not null;
+        if (isUsed)
+        {
+            (_hasUsedCard, _cardSaidOff) = (true, null);
+            return wasSaidOff ? FinderUserText.CardIsBack : null;
+        }
+
+        if (wasSaidOff) return null;
+
+        _cardSaidOff = _hasUsedCard ? FinderUserText.CardStopped : FinderUserText.NoCard;
+        return _cardSaidOff;
     }
 
     /// <summary>Writes what became of it, once until it changes.</summary>

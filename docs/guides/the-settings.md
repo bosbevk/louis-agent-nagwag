@@ -246,6 +246,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 | `Spotter:Threads` | How many of your computer's threads the program that finds people on a photo works on. More is quicker, and leaves less for the rest | `4` | `1` to `64` |
+| `Spotter:Card` | Which of your computer's graphics cards it looks on, counted from 0. Where that card can't be used, it looks on the processor, and the chat says so | `0` | `0` to `7` |
 | `Spotter:BoxScore` | How sure it has to be of somebody, from 0 to 1. A lower one finds more people, and more that aren't there | `0.3` | `0.3` to `0.9` |
 | `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
 | `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
@@ -277,7 +278,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `300` | `80` to `1000` |
 | `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
 
-The five `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
+The `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
 what it finds go to the AI along with the photo. The chat shows what each of the two saw. When only one of them sees
 somebody, you read that there may be a person, and the four `MaybePerson` rows say how often. Its files belong in a
 folder `spotter` beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says

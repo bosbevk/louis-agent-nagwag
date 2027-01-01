@@ -141,6 +141,7 @@ public sealed class SettingsPageTests
         ["ModelPictures:gemma:PacketEarlierSide"] = ReadFrom(ReadingLimits.EarlierSideRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
         ["Spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
+        ["Spotter:Card"] = ReadFrom(SpotterRanges.Card),
         ["Spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),
         ["Spotter:LongestLook"] = ReadFrom(SpotterRanges.LongestLook),
         ["Spotter:LookWaits"] = ReadFrom(SpotLimits.LookWaitsRange),

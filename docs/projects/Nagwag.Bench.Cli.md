@@ -517,6 +517,10 @@ Ctrl+C ends the program while it waits, and so does typing `exit`. Any other lin
 lost. A chat that looks at no photo by itself, and a single question, wait for nothing and have no such row.
 `FinderWait` does the waiting.
 
+RF-DETR looks on the graphics card that `Spotter:Card` names. Where that card can't be used, the chat says once, when it
+opens, that it looks on the processor, with 2 pieces of the photo instead of 5. When the card stops later, the chat says
+that, and again when the card is back. The log has the cause, by the fault's name alone.
+
 A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
 apart either, so the program tells you itself, before your first question:
 
@@ -1799,6 +1803,7 @@ same command when the key is missing.
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
 | `Spotter:Folder` | blank | The folder with the files of the program that finds people on a photo; a full path, or blank for the `spotter` folder beside the program's own |
 | `Spotter:Threads` | `4` | How many of the computer's threads it works on, 1 to 64 |
+| `Spotter:Card` | `0` | Which of the computer's graphics cards it looks on, 0 to 7; where that one can't be used it looks on the processor |
 | `Spotter:BoxScore` | `0.3` | How sure it has to be of somebody, 0.3 to 0.9 |
 | `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
 | `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |

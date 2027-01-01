@@ -54,6 +54,7 @@ public sealed class SpotterOptionsTests
     /// <summary>What it can't take stops the start by the setting's name, and never repeats what was written.</summary>
     [TestCase("Folder", "models/finder")]
     [TestCase("Threads", "0")]
+    [TestCase("Card", "-1")]
     [TestCase("BoxScore", "0.29")]
     [TestCase("LongestLook", "00:00:06")]
     [TestCase("LookWaits", "00:00:02.5")]

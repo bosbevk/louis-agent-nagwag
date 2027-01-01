@@ -25,6 +25,9 @@ public sealed record SpotterOptions
     /// <summary>How many of the computer's threads it works on.</summary>
     public int Threads { get; init; } = 4;
 
+    /// <summary>Which of the computer's graphics cards it looks on, from 0.</summary>
+    public int Card { get; init; }
+
     /// <summary>How sure it has to be of somebody to say so.</summary>
     public double BoxScore { get; init; } = 0.3;
 
@@ -54,6 +57,7 @@ public sealed record SpotterOptions
     [
         SettingRule<SpotterOptions>.ForName(nameof(Folder)),
         SettingRule<SpotterOptions>.For(nameof(Threads), options => options.Threads, SpotterRanges.Threads),
+        SettingRule<SpotterOptions>.For(nameof(Card), options => options.Card, SpotterRanges.Card),
         SettingRule<SpotterOptions>.For(nameof(BoxScore), options => options.BoxScore, SpotterRanges.BoxScore),
         SettingRule<SpotterOptions>.For(nameof(LongestLook), options => options.LongestLook,
             SpotterRanges.LongestLook),

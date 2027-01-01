@@ -28,5 +28,13 @@ public enum FinderLogMessage
 
     [Description("went well")] WentWell,
 
-    [Description("didn't come through")] WentWrong
+    [Description("didn't come through")] WentWrong,
+
+    [Description("The person finder looks on {Where} (why: {Why}).")]
+    [Holes(typeof(CardNewsHoles))]
+    Card,
+
+    [Description("the graphics card, with 5 pieces")] OnTheCard,
+
+    [Description("the processor, with 2 pieces")] OnTheProcessor
 }
