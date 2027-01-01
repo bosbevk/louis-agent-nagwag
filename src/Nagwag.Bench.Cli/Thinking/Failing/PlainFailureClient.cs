@@ -24,8 +24,9 @@ namespace Nagwag.Bench.Cli.Thinking.Failing;
 /// <param name="model">The model's name.</param>
 /// <param name="isWatching">Whether the program looks after what moves as things are now.</param>
 /// <param name="findLog">Finds the log once there is something to say.</param>
+/// <param name="whenUnreached">Hears each time that sentence is said.</param>
 internal sealed class PlainFailureClient(IChatClient inner, IChatClient patient, string? model, Func<bool> isWatching,
-    Func<ILogger> findLog) : DelegatingChatClient(inner)
+    Func<ILogger> findLog, Action whenUnreached) : DelegatingChatClient(inner)
 {
     /// <inheritdoc />
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -82,6 +83,7 @@ internal sealed class PlainFailureClient(IChatClient inner, IChatClient patient,
         var fault = new NoAnswerHoles(string.Join(", ", faults));
         // No warning, since the chat shows those.
         findLog().Log(LogLevel.Information, ModelLogMessage.NoAnswer, fault);
+        whenUnreached();
 
         var told = isWatching() ? NowText.NotReachedWatching : NowText.NotReached;
         // The framework looks for a price by this name, and warns in the chat when there is none.

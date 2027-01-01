@@ -175,6 +175,7 @@ public static class BenchComposition
     /// <param name="isMeasured">
     /// Whether a program measures the chat, so a model that can't be reached ends it. Left out, a person reads so.
     /// </param>
+    /// <param name="whenUnreached">Hears each time a person reads that; left out, nobody does.</param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -183,7 +184,7 @@ public static class BenchComposition
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
         bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null,
-        IPhotoKeeper? keeper = null, bool isMeasured = false)
+        IPhotoKeeper? keeper = null, bool isMeasured = false, Action? whenUnreached = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -210,7 +211,7 @@ public static class BenchComposition
         };
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, pack, limits.ManagerEffort, isMeasured);
+            Compose(agent, pack, limits.ManagerEffort, isMeasured, whenUnreached ?? (() => { }));
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
@@ -269,7 +270,7 @@ public static class BenchComposition
     /// name and takes one a name.
     /// </summary>
     private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort,
-        bool isMeasured)
+        bool isMeasured, Action whenUnreached)
     {
         foreach (var provider in ChatProvider.All)
             agent.Provider(new UnshownThinkingProvider(provider.Provider)
@@ -281,6 +282,7 @@ public static class BenchComposition
                 NameByClothes = words => AwakeWords.NameByClothes(words, pack.People),
                 IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
                 IsWatching = () => pack.Watching is WatchCondition.On,
+                WhenUnreached = whenUnreached,
                 IsMeasured = isMeasured,
                 HasOwnServer = provider.NeedsAddress
             });

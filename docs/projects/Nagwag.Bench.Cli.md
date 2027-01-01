@@ -314,7 +314,8 @@ sends it beside its answer all the same. A model that writes its thoughts inside
 answers. The chat still shows a line for each tool call.
 
 When the model can't be reached, you read "I couldn't reach my AI, so I can't answer now." and, while the watch is on,
-"The watch goes on." The framework would write the failure's own words there and has no setting for that, so
+"The watch goes on." A program started with a single question then ends with exit code 1, so a script can tell; a chat
+goes on. The framework would write the failure's own words there and has no setting for that, so
 `PlainFailureClient` ends such an answer with the sentence, and the log has the kinds of fault. A busy moment is asked
 again first. An answer of which nothing at all came in 60 seconds ends the same way, by `SilentModelClient`. One that has
 begun to come in is never cut off, and a thought you don't see counts as a beginning. Two failures still come in the
