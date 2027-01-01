@@ -179,12 +179,12 @@ public sealed class PhotoBlocksTests
         Assert.That(rig.Clock.GetUtcNow() - Began, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(10)));
 
         Look(host, seconds: 12, nobody: false);
-        // Something of a later time came first, so this photo's words say no earlier one under it.
+        // Something of a later time came first, so this photo's words say their own.
         host.TellSign(Quiet);
         host.Tell(Steps("Somebody is there.", 12), Origin);
 
         await rig.UntilSaidAsync($"{Noticed}.", $"{Row}1 person, 88% sure\n{LastRow}1 person",
-            "18:06  It is quiet again. Nobody came back.", "Somebody is there.");
+            "18:06  It is quiet again. Nobody came back.", "18:00:12  Somebody is there.");
     }
 
     /// <summary>A line the watch held for as long already isn't held again, and says when the sensor noticed.</summary>

@@ -45,9 +45,6 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
     /// <summary>The rows of a photo that shows nothing new, kept for when an answer about it still comes.</summary>
     private (PhotoHead Head, ChatText Rows)? _same;
 
-    /// <summary>The newest time on the screen.</summary>
-    private DateTimeOffset _newest;
-
     /// <summary>Who is there, by the last thing told, and when that was.</summary>
     private (WhoIsThere Who, long At) _told;
 
@@ -124,8 +121,8 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
         else
         {
             noticed?.Show(show);
-            // One that comes late has no time of its own, so the times on the screen never run backwards.
-            var isTimed = noticed is null && !hangs && head.PhotoAt >= _newest;
+            // One that comes late has its own time too, or it would read as if it were about what stands above it.
+            var isTimed = noticed is null && !hangs;
             var alone = Alone(head, text);
             var above = noticed is null && _standing?.Number == head.Number ? _above : null;
             text = isTimed
@@ -143,15 +140,12 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
         if (isFound) _above = null;
         show(text);
         (_standing, _noticedLast) = (head, null);
-        NoteTime(head.PhotoAt);
         Remember(text.Leaves);
     }
 
     /// <summary>Whether this photo only shows the people again whom the person read of in the last one.</summary>
     private bool ShowsTheSame(PhotoHead head) => head.People is { } people && people == _people &&
                                                  Known is WhoIsThere.Somebody && _standing?.Number != head.Number;
-
-    private void NoteTime(DateTimeOffset? at) => _newest = at > _newest ? at.Value : _newest;
 
     /// <summary>Shows what still waits.</summary>
     public void Release() => Release(_notice);
@@ -195,7 +189,6 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
     private Func<ChatText, bool>? ShowAlone(ChatText text)
     {
         (_standing, _noticedLast, _people) = (null, null, null);
-        NoteTime(text.At);
         Remember(text.Leaves);
         return show(text);
     }
@@ -214,7 +207,6 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
 
         notice.Show(show);
         (_standing, _noticedLast) = (null, notice.At);
-        NoteTime(notice.At);
         // Its photo may still come, and says whether nobody is there after all.
         if (Known is WhoIsThere.Nobody) Remember(WhoIsThere.Unsaid);
     }

@@ -64,7 +64,7 @@ internal sealed class MaybeTeller(AwakeParts parts, TimeProvider clock, Func<boo
 
         var offered = line.Photo is { } photo ? new OfferedPhoto(photo) : null;
         var hasPhoto = offered is not null && parts.Offered.TryKeep(offered);
-        var at = line.Photo?.TakenAt ?? clock.GetUtcNow();
+        var at = line.Photo?.TakenAt ?? line.GoneAt ?? clock.GetUtcNow();
         var news = new AwakeNews(at, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: line.Photo?.TakenAt)
         {
             Steps = line.Words,

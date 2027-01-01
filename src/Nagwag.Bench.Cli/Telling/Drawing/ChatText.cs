@@ -13,9 +13,6 @@ internal sealed record ChatText(string Words)
     /// <summary>When a sensor noticed what this tells of, which a photo may still join; none for all else.</summary>
     public DateTimeOffset? NoticedAt { get; init; }
 
-    /// <summary>The time all else says, if any, so a photo's lines that come late can't say an earlier one.</summary>
-    public DateTimeOffset? At { get; init; }
-
     /// <summary>Whether it goes on under the lines before it, so no time of its own is looked for in it.</summary>
     public bool Hangs { get; init; }
 

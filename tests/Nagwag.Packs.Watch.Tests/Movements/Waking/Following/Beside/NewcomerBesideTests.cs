@@ -1,7 +1,11 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Beside;
@@ -62,6 +66,40 @@ public sealed class NewcomerBesideTests
             await follow.PassThePaceAsync(Pace, photos);
             await follow.Rig.UntilAsync(() => rig.Records.Count > looks, $"The reading of photo {photos + 1}");
         }
+    }
+
+    /// <summary>
+    /// Only a packet's photo between two looks shows nobody. Who stands there next in red is somebody new, and is never
+    /// called the one in blue who changed. In the same clothes she stays who she was.
+    /// </summary>
+    [TestCase("red", true)]
+    [TestCase("blue", false)]
+    public async Task WhoComesAfterAPacketOfNobody_IsNobodyOfBefore(string colour, bool isNew)
+    {
+        const string does = "walks to the gate";
+        await using var rig = new JudgeRig(WakeLimits.Default with { HandsEvery = TimeSpan.Zero }, At(0.08));
+        var follow = rig.Follow;
+        follow.Show(FollowRig.InAJacket("blue", does, "walking", "left", like: null));
+        await follow.LookAsync();
+        var judge = follow.Story.Judge!;
+        rig.Finder.Boxes = [];
+        follow.Rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        var empty = new EyePhoto(follow.Camera.Still, "") { TakenAt = follow.Rig.Clock.GetUtcNow() };
+        var finds = await judge.FindInPacketAsync([new SentPhoto(1, empty)], judge.Visit, CancellationToken.None);
+        var nobody = new ModelOpinion(ModelSaid.Nobody, 0, SecondOpinion.None);
+        judge.Judge(finds, nobody, _ => { }, CancellationToken.None);
+
+        rig.Finder.Boxes = [At(0.6)];
+        follow.Show(FollowRig.InAJacket(colour, does, "walking", "right"));
+        await follow.LookAsync();
+        var told = string.Join(' ', follow.Steps.Skip(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(told, Does.Not.Contain("may be somebody else"));
+            Assert.That(told.Contains("in a red jacket"), Is.EqualTo(isNew));
+            Assert.That(follow.Rig.People.List(), Has.Count.EqualTo(isNew ? 2 : 1));
+        });
     }
 
     /// <summary>What the person finder has of somebody this far from the left.</summary>

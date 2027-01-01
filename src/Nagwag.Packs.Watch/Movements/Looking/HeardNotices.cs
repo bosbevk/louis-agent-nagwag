@@ -14,8 +14,18 @@ internal sealed class HeardNotices(TimeProvider clock)
     private readonly Channel<(Notice? Notice, bool EndsQuiet)> _waiting =
         Channel.CreateUnbounded<(Notice?, bool)>(new() { SingleReader = true });
 
+    /// <summary>When the newest movement began, as the ticks of its time in UTC; 0 before the first.</summary>
+    private long _newest;
+
     /// <summary>Leaves this for the loop.</summary>
-    public void Add(Notice notice) => _waiting.Writer.TryWrite((notice, false));
+    public void Add(Notice notice)
+    {
+        if (notice is Notice.Movement { At.UtcTicks: var at }) Volatile.Write(ref _newest, at);
+        _waiting.Writer.TryWrite((notice, false));
+    }
+
+    /// <summary>Whether a movement began after this moment, also one that the loop has yet to take.</summary>
+    public bool HasMovedSince(DateTimeOffset moment) => Volatile.Read(ref _newest) > moment.UtcTicks;
 
     /// <summary>Leaves word that quiet is over.</summary>
     public void AddQuietOver() => _waiting.Writer.TryWrite((null, true));

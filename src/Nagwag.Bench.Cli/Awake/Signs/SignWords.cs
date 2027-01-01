@@ -26,7 +26,7 @@ internal sealed class SignWords(TimeProvider clock)
         // A look's line comes often, so it says its second too.
         var second = _times.Time(sign.At, now);
         var minute = _times.Minute(sign.At, now);
-        var text = (sign.Kind, sign.People) switch
+        return (sign.Kind, sign.People) switch
         {
             (SignKind.QuietAgain, _) => TellQuiet(minute),
             (SignKind.StillThere, _) => Tell(second, sign.Words, ChatVoice.Sure) with { Leaves = WhoIsThere.Somebody },
@@ -37,7 +37,6 @@ internal sealed class SignWords(TimeProvider clock)
             (SignKind.SensorsQuiet, PeopleSeen.None) when wasSomebodyThere => TellQuiet(minute),
             _ => null
         };
-        return text is null ? null : text with { At = sign.At };
     }
 
     private static ChatText TellQuiet(string at)
@@ -65,7 +64,7 @@ internal sealed class SignWords(TimeProvider clock)
             StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,
             _ => SignUserText.SinglesNotAllowed
         };
-        return Tell(_times.Time(now, now), MessageText.Format(reason), ChatVoice.Wrong) with { At = now };
+        return Tell(_times.Time(now, now), MessageText.Format(reason), ChatVoice.Wrong);
     }
 
     /// <summary>Whom a look that found nothing new saw.</summary>

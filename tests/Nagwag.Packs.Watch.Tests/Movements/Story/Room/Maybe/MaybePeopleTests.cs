@@ -131,6 +131,18 @@ public sealed class MaybePeopleTests
         Assert.That(_people.IsAny, Is.False);
     }
 
+    /// <summary>That one is gone has the time of the photo that shows it, since something may have moved after that.</summary>
+    [Test]
+    public void ThatAMaybeIsGone_HasItsPhotosTime()
+    {
+        var at = new DateTimeOffset(2027, 1, 10, 18, 0, 0, TimeSpan.Zero);
+        See(Maybe(Bush));
+        _people.Take(Nobody());
+        _people.Take(Nobody() with { Photo = new EyePhoto(new byte[1], "") { TakenAt = at } });
+
+        Assert.That(_people.TakeWaiting()?.GoneAt, Is.EqualTo(at));
+    }
+
     /// <summary>More people than the finder found are one maybe beside the sure ones, however many there are.</summary>
     [Test]
     public void MoreThanTheFinderFound_AreOneMaybeSomebodyElse()

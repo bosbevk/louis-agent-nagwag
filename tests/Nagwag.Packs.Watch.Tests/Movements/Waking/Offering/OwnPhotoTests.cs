@@ -41,7 +41,7 @@ public sealed class OwnPhotoTests
     }
 
     /// <summary>
-    /// Two answers come late: a newer photo is read and told of first, and then the AI's words about the one before.
+    /// Two answers come late: a newer photo is read and told of first, and then the AI's warning about the one before.
     /// </summary>
     [Test]
     public async Task TwoLooksAndLateWords_EachGoWithTheirOwnPhoto()
@@ -57,7 +57,8 @@ public sealed class OwnPhotoTests
         visit.Rig.Model = async (_, stop) =>
         {
             await said.Task.WaitAsync(stop);
-            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 hums a song.", stop);
+            visit.Rig.Turn.NoteAnswer("It looks like a crowbar.", stop);
+            visit.Rig.Turn.TryConclude(Finding.SomethingNew, "Man 1 holds a crowbar.", stop);
         };
         visit.Rig.Move();
         await visit.PassTheWaitAsync();
@@ -71,7 +72,7 @@ public sealed class OwnPhotoTests
         Assert.That(ListLines(visit), Is.EqualTo(((string, long?, long?)[])
         [
             (ManCame, 1, 1), ("Somebody else, in a black dress, is sitting and reading, on the right.", 2, 2),
-            ("Man 1 hums a song.", 1, 1)
+            ("Man 1 holds a crowbar.", 1, 1)
         ]));
     }
 

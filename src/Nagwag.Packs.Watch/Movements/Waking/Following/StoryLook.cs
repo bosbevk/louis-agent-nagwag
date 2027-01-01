@@ -266,10 +266,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
         void RecordVerdict(WatchVerdict verdict) => RecordTestRead?.Invoke(
             new WatchPhotoRead(photo, WatchPhotoStage.Story, null, null)
-            {
-                Verdict = verdict,
-                Found = Judge?.ListFound(photo)
-            });
+            { Verdict = verdict, Found = Judge?.ListFound(photo) });
     }
 
     /// <summary>Holds what a model read in a photo against all that is known of the visit.</summary>
@@ -278,6 +275,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public FollowedLook Take(AskedPhoto asked, bool isQuiet)
     {
         var (photo, at, listed, others, reading, skipped) = asked;
+        if (Judge?.Visit.TakeNobodyBefore(at) is true) people.NoteNobody();
         var look = Room.Take(reading, at, listed, others, isQuiet, asked.Counted);
         _sizes.NoteRead(reading, Room.MissesSomebody);
         _newest = Tuple.Create(Room, at);

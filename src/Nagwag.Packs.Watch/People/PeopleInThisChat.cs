@@ -187,6 +187,14 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
         }
     }
 
+    /// <summary>
+    /// A photo since the last look showed nobody. Whoever comes in plainly other clothes is then somebody new.
+    /// </summary>
+    internal void NoteNobody()
+    {
+        lock (_gate) _known.ForEach(person => person.NoteNobody());
+    }
+
     /// <summary>Whoever has this number has gone, or whoever waits for one and is this one.</summary>
     internal void NoteGone(int? number, Stranger? stranger)
     {

@@ -63,6 +63,12 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     /// <summary>Whether there is something that has to be told and wasn't yet.</summary>
     public bool HasDue => ListDue().Count > 0;
 
+    /// <summary>Whether the program told the person anything of this look.</summary>
+    public bool HasTold => _said.Length > 0;
+
+    /// <summary>Whether somebody came whom the person wasn't told of yet, so even old words are news.</summary>
+    private bool HasFirstWord => ListDue().Exists(step => step is { IsOfAPerson: true, Kind: StepKind.Came });
+
     /// <summary>Whether a warning is among it, which waits for nobody's words.</summary>
     public bool HasWarning => ListDue().Exists(step => step.IsWarning);
 
@@ -127,7 +133,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         NoteWhatMatters();
         // Words that only say that nothing can be told weigh nothing either.
         _isWithoutAnAnswer = end.Finding is null || (borneOut.Length > 0 && told.Length == 0);
-        if (told.Length > 0 && end.IsPast && !BorneOutWords.Warns(told))
+        if (told.Length > 0 && end.IsPast && !BorneOutWords.Warns(told) && !HasFirstWord)
         {
             KeepAside(movementAt, told, end.Marks);
             told = "";
@@ -172,7 +178,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     }
 
     /// <summary>
-    /// Everybody is gone by now as the person knows it, so words about a moment before are kept with the event alone.
+    /// The person knows of something newer by now, so words about a moment before are kept with the event alone.
     /// </summary>
     private void KeepAside(DateTimeOffset movementAt, string told, LabelledMarks? marks)
     {

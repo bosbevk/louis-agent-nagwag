@@ -49,12 +49,13 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     public bool IsFollowed { get; init; }
 
     /// <summary>
-    /// Whether the person was told of a newer photo while the AI answered, so its words are about a moment before that.
+    /// Whether something moved or a newer photo had news while the AI answered, so its words are about before that.
     /// </summary>
     public bool IsOlder { get; init; }
 
     /// <summary>
-    /// Whether that newer photo showed that everybody is gone, so its words are kept with the event and not shown.
+    /// Whether the person knows of that already, so its words are kept with the event and not shown. A warning is shown
+    /// all the same, and so is the first word about somebody.
     /// </summary>
     public bool IsPast { get; init; }
 

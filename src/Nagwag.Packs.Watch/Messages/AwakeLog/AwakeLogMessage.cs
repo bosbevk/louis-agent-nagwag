@@ -136,7 +136,7 @@ public enum AwakeLogMessage
     [Description("the program told what happened, in its own words")]
     ToldSteps,
 
-    [Description("its words came after everybody had left, so they were kept with the event and not shown")]
+    [Description("its words came after something newer, so they were kept with the event and not shown")]
     KeptAside,
 
     [Description("quiet was asked for meanwhile, so nothing was told")]
