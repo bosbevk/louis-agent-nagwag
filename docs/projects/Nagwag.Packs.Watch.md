@@ -1422,16 +1422,26 @@ A model's words are data. They come on one line, cut to 60 letters, without the 
 field of them. Common words for skin or origin are taken out, also in "the man is black", and the colours of clothes
 stay. That list can't know every word, so it is a second guard: the forms ask for neither.
 
-There are two drawings. The person's own starts with the background, the same to the letter each time. A model's has no
-background at all, since its shapes may be traced from a photo: `SceneForms` always writes the model's, whatever forms
-are chosen. Then come, in both, the
-ways, and over them the figures: one for every person, in one neutral colour, one for every animal, and a box for a
-thing, with its short name beside its id. Only clothes, an animal or a thing get a colour, from a fixed table, and only
+The drawing for a model has no background at all, since its shapes may be traced from a photo: `SceneForms` always
+writes it so, whatever forms are chosen. It has the ways, and over them the figures: one for every person, in one
+neutral colour, one for every animal, and a box for a thing, with its short name beside its id. Only clothes, an animal or a thing get a colour, from a fixed table, and only
 one the Looking agent named. A maybe has a dashed line, and a way is broken where it isn't known. Whoever isn't in the
 newest photo is listed and not drawn.
 
-When photos are kept, the pack hands over the scene of each look too, as a `PhotoScene`: its JSON, its text, both
-drawings and whether somebody in it is a maybe. It does so whatever forms the AI gets, and also when the AI isn't woken.
+The person's own picture is another one, which `VisitPicture` draws anew after each look: everybody of the event on one
+page, with a title such as "1 January 2027, 11:44 to 11:45". `PicturePage` puts each of them where the person finder last
+had them, in the colour of their clothes, with a plate that says what they wear and from when until when they were seen.
+Whoever is gone is paler and lies behind, and a maybe has a dashed line and the words "maybe a person". The scene itself
+has no box of an animal or a vehicle, so `FoundBoxes` remembers the last one of each. Whoever never had a box stands in
+the third the Looking agent named, and whoever has no place at all is left out. `PlateSpots` keeps the plates apart.
+
+It stands on the background, or on a plain ground under a plain sky, and only there does a fence or a wall that the
+Looking agent named get drawn. `PictureWords` has all its words, and none is a model's own: a thing is called by a plain
+word of the program's, and isn't drawn when there is none. It has no ids and no lists, and it never goes to a model.
+
+When photos are kept, the pack hands over the scene of each look too, as a `PhotoScene`: its JSON, its text, the
+drawing for a model, the person's picture and whether somebody in it is a maybe. It does so whatever forms the AI gets,
+and also when the AI isn't woken.
 A scene goes through `PassedPhotos`, by the same rule as its photo: when quiet was asked for since the photo was passed,
 nobody gets it, also when quiet is over again by then.
 
@@ -2248,7 +2258,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
 | `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
 | `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
-| `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG, and `KeptScene`, all of them for the photo's event. Its words are in `Messages/Scene/` |
+| `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG, `KeptScene`, all of them for the photo's event, and in `Pictured/` the person's own picture. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |

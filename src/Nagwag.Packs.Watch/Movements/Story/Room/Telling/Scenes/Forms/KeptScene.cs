@@ -11,10 +11,12 @@ internal static class KeptScene
     /// <param name="look">The look.</param>
     /// <param name="scene">The scene as it stands after it.</param>
     /// <param name="tellTime">Writes a time as the person reads times.</param>
-    public static PhotoScene Write(EyePhoto photo, RoomLook look, Scene scene, Func<DateTimeOffset, string> tellTime)
+    /// <param name="draw">Draws the person's own picture of it.</param>
+    public static PhotoScene Write(EyePhoto photo, RoomLook look, Scene scene, Func<DateTimeOffset, string> tellTime,
+        Func<Scene, string> draw)
     {
         var sheet = new SceneFit(tellTime, SceneLimits.Default).Fit(scene);
         return new PhotoScene(photo.CaptureSequence, look.At, look.IsMaybe, SceneJson.Write(sheet),
-            SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), SceneSvg.Write(sheet));
+            SceneText.Write(sheet), SceneSvg.WriteForModel(sheet), draw(scene));
     }
 }

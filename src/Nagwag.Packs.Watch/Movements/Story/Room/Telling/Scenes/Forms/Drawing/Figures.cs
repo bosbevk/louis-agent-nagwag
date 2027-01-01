@@ -45,9 +45,9 @@ internal sealed class Figures(SceneBackground background)
         var paint = PaintTable.FindPaint(entry.Colour);
         List<XElement> parts = entry switch
         {
-            ScenePerson => DrawPerson(left, top, wide, high, paint),
-            SceneAnimal => DrawAnimal(left, top, wide, high, paint),
-            _ => [MakeBox(left, top, wide, high, paint)]
+            ScenePerson => Bodies.DrawPerson(left, top, wide, high, paint),
+            SceneAnimal => Bodies.DrawAnimal(left, top, wide, high, paint),
+            _ => [Bodies.MakeBox(left, top, wide, high, paint)]
         };
         foreach (var part in parts)
         {
@@ -75,37 +75,6 @@ internal sealed class Figures(SceneBackground background)
 
         return entry.Place.Area is null ? $"{label}, {MessageText.Format(SceneMessage.PlaceIsGuess)}" : label;
     }
-
-    /// <summary>A head, legs and the clothes over them.</summary>
-    private static List<XElement> DrawPerson(double left, double top, double wide, double high, string clothes)
-    {
-        var (middle, head) = (left + wide / 2, Math.Min(high * 0.08, wide / 2));
-        return
-        [
-            Canvas.Make("circle", ("cx", middle), ("cy", top + head), ("r", head), ("fill", PaintTable.Neutral)),
-            MakeBox(left + wide * 0.25, top + high * 0.5, wide * 0.5, high * 0.5, PaintTable.Neutral),
-            MakeBox(left, top + head * 2, wide, high * 0.55 - head * 2, clothes)
-        ];
-    }
-
-    /// <summary>
-    /// Legs, a body over them and a head to the left. It is the same for every animal, whichever way it faces.
-    /// </summary>
-    private static List<XElement> DrawAnimal(double left, double top, double wide, double high, string paint)
-    {
-        var (head, leg) = (Math.Min(high * 0.2, wide * 0.2), wide * 0.12);
-        var (body, belly) = (left + head, top + high * 0.7);
-        return
-        [
-            MakeBox(body + leg, belly, leg, high * 0.3, paint),
-            MakeBox(left + wide - leg * 2, belly, leg, high * 0.3, paint),
-            MakeBox(body, top + head, wide - head, high * 0.7 - head, paint),
-            Canvas.Make("circle", ("cx", left + head), ("cy", top + head), ("r", head), ("fill", paint))
-        ];
-    }
-
-    private static XElement MakeBox(double left, double top, double wide, double high, string paint) =>
-        Canvas.Make("rect", ("x", left), ("y", top), ("width", wide), ("height", high), ("fill", paint));
 
     /// <summary>The middle of the third somebody named, when there is no box.</summary>
     private static ViewArea GuessArea(StorySpot spot)

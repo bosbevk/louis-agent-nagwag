@@ -406,9 +406,13 @@ which model, and what the chat told you. Its times are in UTC. Only your Windows
 administrators.
 
 Beside them is what the watchman was told in place of the photo. `scene.json` has it for each look, with its time, its
-photo and whether somebody in it is only a maybe. `scene.svg` is a simple drawing of the newest look that you can open
-in a browser, on your own drawing of the place if you [gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene).
-`scene-for-model.svg` is the same without the place, the one an AI may read.
+photo and whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its
+words, the one an AI may read.
+
+`scene.svg` is a picture for you, which you can open in a browser. It shows everybody who was there during the event
+where they were last seen, each with a short plate, such as "blue shirt" and "11:44 to 11:45" under it. Whoever is gone
+is paler, and a dashed line means maybe a person. It is on your own drawing of the place if you
+[gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene), and else on a plain ground.
 
 A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
 goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.

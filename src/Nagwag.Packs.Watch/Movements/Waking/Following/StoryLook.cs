@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms.Pictured;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
@@ -78,6 +79,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
 
     private readonly UntoldLooks _untold = new();
 
+    private VisitPicture _picture = new(clock.LocalTimeZone);
+
     /// <summary>All that is known of the visit.</summary>
     public VisitRoom Room { get; private set; } = new(people, limits.ForARoom(clock));
 
@@ -112,6 +115,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     {
         Pace.Burst?.Stop(PacketEnd.AnotherVisit);
         Room = new VisitRoom(people, limits.ForARoom(clock));
+        _picture = new VisitPicture(clock.LocalTimeZone);
         _sizes.BeginVisit();
         Judge?.BeginVisit();
         _hands.BeginVisit();
@@ -304,11 +308,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     }
 
     /// <summary>The scene as it stands after this look, to be kept with its photo.</summary>
-    private PhotoScene DrawScene(EyePhoto photo, RoomLook look)
-    {
-        var taken = Room.TakeScene(look.Untold, clock.GetUtcNow(), limits.Scene.Background);
-        return KeptScene.Write(photo, look, taken.Scene, TellTime);
-    }
+    private PhotoScene DrawScene(EyePhoto photo, RoomLook look) => KeptScene.Write(photo, look,
+        Room.TakeScene(look.Untold, clock.GetUtcNow(), limits.Scene.Background).Scene, TellTime,
+        scene => _picture.Draw(scene, look.At, Judge?.ListFound(photo)));
 
     private string TellTime(DateTimeOffset at) => LocalTimes.Write(at, clock, ToTheSecond);
 }

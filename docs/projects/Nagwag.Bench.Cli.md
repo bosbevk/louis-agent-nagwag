@@ -860,7 +860,7 @@ match by what was read of the clothes and the rest, so photos of different event
 The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
 forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
-the same for you, with your own drawing of the place behind it. Those two are written over at each look. A scene whose
+a picture of the event for you, on your own drawing of the place. Those two are written over at each look. A scene whose
 photo isn't in the folder is left out, and so is one of a photo that quiet came over while it was read.
 
 `ReadEvent` gives the scene of the newest look, as JSON, along with the event's words. It leaves the names of the photo

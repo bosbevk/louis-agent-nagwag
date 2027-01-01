@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging;
 
@@ -82,6 +83,31 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         Assert.That(kept.GetProperty("head").GetString(), Does.EndWith("1 person, maybe 1 more."));
         Assert.That(rig.Follow.Rig.Calls.Single().Looked, Does.Contain("1 person, maybe 1 more."));
         Assert.That(string.Join(' ', rig.Follow.Rig.Told.Select(news => news.Steps)), Does.Contain("maybe"));
+    }
+
+    /// <summary>
+    /// The person's picture has a dog where the finder drew its box. What a model gets has only the third that the
+    /// Looking agent named, so there the place stays a guess.
+    /// </summary>
+    [Test]
+    public async Task ADog_IsWhereTheFinderHasIt_InThePersonsPictureAlone()
+    {
+        var dog = new SpottedBox(SpottedKind.Animal, new ViewArea(0.5, 0.5, 0.2, 0.2), 0.9) { Animal = AnimalKind.Dog };
+        await using var rig = _rig = new JudgeRig(null, dog);
+        rig.Follow.Rig.Passed.Keeper = this;
+        rig.Follow.Show("""
+            {"people":0,"writing_to_you":false,"persons":[],"others":[{"kind":"dog","name":"brown dog",
+             "match":"another_one","like":null,"spot":"middle","box":null,"does":"walks","colour":"brown",
+             "size":"medium"}],"changed":"","cannot_see":""}
+            """);
+
+        await rig.LookToTheEndAsync();
+
+        var scene = _scenes.Single();
+        // The head is at the left edge of the box, half way along the 230 the blank picture is wide.
+        Assert.That(scene.ForPerson, Does.Contain(">dog<").And.Contain("cx=\"120.2\""));
+        Assert.That(scene.Text, Does.Contain("seems middle"));
+        Assert.That(scene.ForModel, Does.Contain("place is a guess"));
     }
 
     /// <summary>The knife is in the warning alone, also beside somebody who may be there.</summary>
