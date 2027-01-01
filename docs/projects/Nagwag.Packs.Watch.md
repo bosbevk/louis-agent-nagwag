@@ -1182,14 +1182,17 @@ not "on the right side of the frame". And a gate, a door or a fence is only said
 seen at work on it, or when it was read the other way round before in the visit. A small model writes "gate is open" of
 every photo, so a gate that was open all along isn't told, and stands in the event's readings. That one is broken or
 moved also counts when the Looking agent says it of that very thing and said nothing else of it in the visit. That a
-fence or a gate can be seen is never news, so `StandsThere` takes it out.
+fence, a street light or another fixed thing stands or can be seen somewhere is never news, so `StandsThere` takes it
+out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. What
+is said of a car stays while the program tells of one that came or went. `LikeItself` takes out that something "looks
+like" what it was just called.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
 climbing stays in the AI's words only when a reading, the scene, what was read of the last photos or an answer to the
 AI's own question says it too. `WarningsSaid` gathers those, and `UnsaidWarnings` takes the rest out, with the "Get up and
 look now." that was for it, and leaves who is there and where. `NothingDone` takes out that nobody tries anything, that
 nothing needs you, and that a gate, a door or a fence can't be seen now. `GoneAlready` takes out that somebody isn't seen
-now when you read before this look that they are gone, and with it that nobody saw which way they went. That somebody
+now, as "somebody" too, when you read before this look that they are gone, and with it that nobody saw which way they went. That somebody
 has just gone is news and stays. `HandsUnseen` takes out that hands or a face can't be seen, or what somebody carries. A
 face behind a mask, hands that somebody hides and something that they hold stay.
 

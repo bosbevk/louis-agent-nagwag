@@ -16,10 +16,28 @@ internal static partial class GoneAlready
 
     private const string Who = """
         (?:(?<name>(?:man|woman|child|person)\s+\d{1,3}) |
-           the\s+(?:man|woman|child|person)
-              (?:\s+(?:in|with|wearing)\s+
+           the\s+(?:(?:first|other|earlier|previous|same)\s+)?(?:man|woman|child|person)
+              (?:\s+(?:in|with|wearing|who|from)\s+
                  (?:(?!\b(?:is|are|isn|aren|has|have|may|might|can|cannot|and|but)\b)[^,.;!?])+)? |
            he|she|they)
+        """;
+
+    /// <summary>The program writes "somebody" for an id that the scene doesn't show any more.</summary>
+    private const string Someone = """
+        (?:some(?:body|one)(?:\s+else)?|(?:one|an?|another)\s+(?:man|woman|child|person))
+        (?:\s+(?:in|with|wearing|who|from)\s+
+           (?:(?!\b(?:is|are|isn|aren|has|have|may|might|can|cannot|and|but)\b)[^,.;!?])+)?
+        """;
+
+    /// <summary>That one isn't there now, which "somebody is hidden behind the van" isn't.</summary>
+    private const string IsGone = """
+        (?:(?:is|are)(?:\s+not|n['’]t|\s+no\s+longer)\s+(?:to\s+be\s+)?
+              (?:seen|visible|there|here|present|in\s+(?:view|sight|the\s+(?:view|photo|picture|yard|area))) |
+           (?:cannot|can\s+not|can['’]t|can\s+no\s+longer)\s+be\s+seen |
+           (?:is|are)\s+(?:now\s+|already\s+)?(?:gone|out\s+of\s+(?:view|sight|the\s+view)) |
+           (?:(?:has|have)\s+)?(?:now\s+|just\s+|already\s+|since\s+)*
+              (?:gone(?:\s+away)?|left|disappeared|vanished|(?:walked|moved)\s+(?:away|off|out\s+of\s+(?:view|sight)))
+              (?:\s+the\s+(?:yard|area|place|scene|view|photo|picture))?)
         """;
 
     private const string WhichWay = """
@@ -57,11 +75,24 @@ internal static partial class GoneAlready
             (part.Groups["name"] is { Success: true } name ? gone.Contains(name.Value) : isNobodyElseAway);
     }
 
-    /// <summary>These words without that nobody saw which way somebody went, once the person read just that.</summary>
+    /// <summary>
+    /// These words without that somebody is gone or that nobody saw which way, once the person read just that. Whoever
+    /// is named by a number stays.
+    /// </summary>
     /// <param name="words">The AI's words.</param>
     /// <param name="read">What the person read of the same look.</param>
-    public static string TakeOutWay(string words, string read) =>
-        WhichWayRead.IsMatch(read) ? NothingDone.TakeOut(NobodySaw.Replace(words, "")) : words;
+    public static string TakeOutRead(string words, string read)
+    {
+        var left = GoneRead.IsMatch(read) ? NotSeen.Replace(words, part => IsOfOne(part) ? part.Value : "") : words;
+        if (WhichWayRead.IsMatch(read)) left = NobodySaw.Replace(left, "");
+        return left == words ? words : NothingDone.TakeOut(left);
+
+        static bool IsOfOne(Match part) => part.Groups["name"].Success || BorneOutWords.Warns(part.Value);
+    }
+
+    /// <summary>"They are gone", and not "they went to the left".</summary>
+    [GeneratedRegex(@"\b(?:is|are)\s+gone\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GoneRead { get; }
 
     /// <summary>"I didn't see which way they went", and not "they went to the left".</summary>
     [GeneratedRegex(@"\bwhich\s+way\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -81,12 +112,11 @@ internal static partial class GoneAlready
     /// <summary>"Woman 1 isn't seen now, and may be hidden", and not "woman 1 isn't at the gate now".</summary>
     [GeneratedRegex($$"""
         {{NothingDone.Begins}}(?:
-            i\s+(?:do\s+not|don['’]t|can\s*not|can['’]t|can\s+no\s+longer|no\s+longer)\s+see\s+{{Who}}
+            i\s+(?:do\s+not|don['’]t|can\s*not|can['’]t|can\s+no\s+longer|no\s+longer)\s+see\s+(?:{{Who}}|{{Someone}})
                (?:\s*,?\s+who\b[^,.;!?]*)? |
-            {{Who}}\s+(?:(?:is|are)(?:\s+not|n['’]t|\s+no\s+longer)\s+(?:to\s+be\s+)?(?:seen|visible|in\s+view|there) |
-                (?:cannot|can\s+not|can['’]t|can\s+no\s+longer)\s+be\s+seen |
-                (?:is|are)\s+(?:now\s+|still\s+)?{{Away}} | {{MayBe}}{{Away}} |
-                (?:has|have)\s+(?:gone|left|disappeared)))
+            there\s+is\s+no(?:\s+longer\s+any)?\s+sign\s+of\s+(?:{{Who}}|{{Someone}}) |
+            {{Someone}}\s+{{IsGone}} |
+            {{Who}}\s+(?:{{IsGone}} | (?:is|are)\s+(?:now\s+|still\s+)?{{Away}} | {{MayBe}}{{Away}}))
         (?:\s+(?:now|right\s+now|any\s*more|any\s+longer|here|there|at\s+the\s+moment|in\s+the\s+(?:photo|picture)))*
         {{NothingDone.Ends}}
         (?:\s*[,;]?\s+(?:(?:and|but|so)\s+)?(?:(?:he|she|they)\s+)?(?:is\s+|are\s+|{{MayBe}})
