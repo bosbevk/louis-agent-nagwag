@@ -115,7 +115,10 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
             if (_looks.TryGetValue(photo.Identity, out var known) && !known.IsCanceled) return known;
 
             var visit = _visit;
-            var started = Task.Run(() => SpotAsync(photo, visit, stop), CancellationToken.None);
+            // It joins the row here. The pool may start two looks the other way round, and then the later photo would
+            // go first.
+            var turn = _turn.WaitAsync(stop);
+            var started = Task.Run(() => SpotAsync(photo, visit, turn, stop), CancellationToken.None);
             _looks.AddOrUpdate(photo.Identity, started);
             _running.RemoveAll(look => look.IsCompleted);
             _running.Add(started);
@@ -124,9 +127,9 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     }
 
     /// <summary>Waits for its turn, and has the spotter look unless it was called off by then.</summary>
-    private async Task<StillFinds> SpotAsync(EyePhoto photo, int visit, CancellationToken stop)
+    private async Task<StillFinds> SpotAsync(EyePhoto photo, int visit, Task turn, CancellationToken stop)
     {
-        await _turn.WaitAsync(stop);
+        await turn;
         try
         {
             stop.ThrowIfCancellationRequested();
