@@ -229,6 +229,10 @@ says so.
 holding yesterday?": `EarlierQuestion` knows a question about what somebody held, wore or did on an earlier day, and the
 program gives the tool that question and the day.
 
+Nobody is called "man 1" in an answer either. That number is the program's own, so `WornNamesClient` behind the guard
+writes "the man in the red jacket" in its place, with the same code as the watch's own lines. Somebody whose clothes the
+chat doesn't know is "the man" or "somebody".
+
 A question such as "anybody there now?", "how are you?", "what happened today?" or "show me all pics of the man in
 blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in
 a long chat answers from what was said before, and doesn't look again. The guard knows plain English by its words, in

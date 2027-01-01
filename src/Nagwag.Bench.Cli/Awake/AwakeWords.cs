@@ -11,6 +11,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Bench.Cli.Awake;
 
@@ -40,6 +41,16 @@ internal sealed class AwakeWords(TimeProvider clock)
         return (WithoutNumbers(sentence), inFull is null ? null : WithoutNumbers(inFull), WithoutNumbers(line));
 
         string WithoutNumbers(string words) => SomebodyWords.Tell(WornNames.Tell(words, people));
+    }
+
+    /// <summary>These words of the chat with nobody called by a number, as the watch's own lines have it.</summary>
+    /// <param name="words">What the AI wrote.</param>
+    /// <param name="known">Those the chat knows by their looks.</param>
+    public static string NameByClothes(string words, IReadOnlyList<ListedPerson> known)
+    {
+        List<SeenPerson> people =
+            [.. known.Select(one => new SeenPerson(one.Number, one.Word, one.Looks, IsAgain: false))];
+        return SomebodyWords.Tell(WornNames.Tell(words, people));
     }
 
     private (string Sentence, string? InFull, string Line) ReadWithNames(AwakeNews news)

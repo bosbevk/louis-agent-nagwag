@@ -71,8 +71,11 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
             the man on the left hold?" Never ask who somebody is.
             """)]
         string question,
-        [Description("The number that stands before what you told. Leave it out for the photo they opened last.")]
-        int number = 0,
+        [Description("""
+            The number that stands before what you told, in figures alone. Leave it out for the photo they opened last
+            and for whoever is there now.
+            """)]
+        string number = "",
         [Description("A kept event's name. The number is then the photo's in that event.")]
         string eventName = "",
         [Description("""
@@ -88,33 +91,66 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
                 : ViewToolMessage.SwitchedOff);
         }
 
-        if (reader.QuestionFrom(question) is not { } asked)
+        if (reader.QuestionFrom(question) is not { } picture)
             return MessageText.Format(AskToldToolMessage.NoQuestion);
 
         cancellationToken.ThrowIfCancellationRequested();
+        var given = AskedNumber.Read(number);
+        var asked = new Asked(picture, question, given.Person);
         if (!string.IsNullOrWhiteSpace(eventName))
-            return await ReadKeptAsync(reader, (eventName, number), asked, question, cancellationToken);
-        if (number == 0 && !string.IsNullOrWhiteSpace(day))
-            return await ReadEarlierAsync(reader, day, asked, question, cancellationToken);
-        if (number == 0 && Opener is { HasSeveralOpen: true })
-            return MessageText.Format(AskToldToolMessage.SeveralOpen);
+            return await ReadKeptAsync(reader, (eventName, given.Number), asked, cancellationToken);
 
-        var (lastId, original) = number == 0 ? Opener?.LastOpened() ?? default : default;
+        // A figure among other words counts only when something was told under it.
+        var told = given.IsLoose && notes.Find(given.Number) is null ? 0 : given.Number;
+        if (told == 0 && !string.IsNullOrWhiteSpace(day))
+            return await ReadEarlierAsync(reader, day, asked, cancellationToken);
+        return told == 0
+            ? await ReadUnnumberedAsync(reader, asked with { MayAskBack = true }, cancellationToken)
+            : await ReadToldAsync(reader, told, lastId: null, asked, cancellationToken);
+    }
+
+    /// <summary>Reads the photo they mean when no number says which.</summary>
+    private async Task<string> ReadUnnumberedAsync(PictureReader allowedReader, Asked asked, CancellationToken stop)
+    {
         var newest = Opener?.Newest.Last?.Photo;
+        if (FindWith(asked.Person, newest) is var (photo, at))
+            return await ReadAsync(allowedReader, photo, at, asked, stop);
+        if (Opener is { HasSeveralOpen: true }) return MessageText.Format(AskToldToolMessage.SeveralOpen);
+
+        var (lastId, original) = Opener?.LastOpened() ?? default;
         if (original is not null)
         {
             var marks = ReferenceEquals(newest?.Photo, original) ? newest.Marks : null;
-            return await ReadAsync(reader, new OfferedPhoto(original, marks), notes.TimeOfStill(original.TakenAt),
-                asked, question, cancellationToken);
+            return await ReadAsync(allowedReader, new OfferedPhoto(original, marks),
+                notes.TimeOfStill(original.TakenAt), asked, stop);
         }
 
         // With nothing opened they mean whoever is there now, told of or not.
-        if (number == 0 && lastId is null && newest is { ShowsSomebody: true })
+        return lastId is null && newest is { ShowsSomebody: true }
+            ? await ReadAsync(allowedReader, newest, notes.TimeOfStill(newest.Photo.TakenAt), asked, stop)
+            : await ReadToldAsync(allowedReader, number: 0, lastId, asked, stop);
+    }
+
+    /// <summary>The newest photo with a box round whoever has this number, and its time; none without one.</summary>
+    private (OfferedPhoto Photo, string At)? FindWith(int? person, OfferedPhoto? newest)
+    {
+        if (person is null) return null;
+        if (newest is not null && MeantPerson.FindNumber(newest.Marks, person) is not null)
+            return (newest, notes.TimeOfStill(newest.Photo.TakenAt));
+
+        foreach (var note in notes.Newest().Reverse())
         {
-            return await ReadAsync(reader, newest, notes.TimeOfStill(newest.Photo.TakenAt), asked, question,
-                cancellationToken);
+            if (notes.FindPhoto(note.Number) is { } photo && MeantPerson.FindNumber(photo.Marks, person) is not null)
+                return (photo, note.At);
         }
 
+        return null;
+    }
+
+    /// <summary>Reads the photo of something told, or says why there is none.</summary>
+    private async Task<string> ReadToldAsync(PictureReader allowedReader, int number, Guid? lastId, Asked asked,
+        CancellationToken stop)
+    {
         var (note, kept) = Find(number, lastId);
         if (note is null)
         {
@@ -124,12 +160,12 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         }
 
         if (kept is null) return MessageText.Format(AskToldToolMessage.LetGo, new LetGoHoles(note.Number, note.At));
-        return await ReadAsync(reader, kept, note.At, asked, question, cancellationToken);
+        return await ReadAsync(allowedReader, kept, note.At, asked, stop);
     }
 
     /// <summary>Reads one photo of a kept event, also of an earlier start, or says why there is none.</summary>
     private async Task<string> ReadKeptAsync(PictureReader allowedReader, (string Event, int Number) which,
-        PictureQuestion asked, string question, CancellationToken stop)
+        Asked asked, CancellationToken stop)
     {
         if (notes.Keeper?.Pictures is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
         // Without a number it would be every photo of that event, and only one is read.
@@ -138,37 +174,45 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         // On a thread of its own, since a slow disk would hold up the chat.
         var found = await Task.Run(() => pictures.Find(PhotoSearch.ForOne(which.Event, which.Number), stop), stop);
         return found.Photos is [var one]
-            ? await ReadAsync(allowedReader, new OfferedPhoto(one.Photo, one.Sight?.ToMarks()), one.At, asked,
-                question, stop)
+            ? await ReadAsync(allowedReader, new OfferedPhoto(one.Photo, one.Sight?.ToMarks()), one.At, asked, stop)
             : KeptPhotoWords.TellNone(found, isForOne: true);
     }
 
     /// <summary>Reads the photo of that day that fits the question, or says why there is none.</summary>
-    private async Task<string> ReadEarlierAsync(PictureReader allowedReader, string day, PictureQuestion asked,
-        string question, CancellationToken stop)
+    private async Task<string> ReadEarlierAsync(PictureReader allowedReader, string day, Asked asked,
+        CancellationToken stop)
     {
         if (notes.Keeper?.Pictures is not { } pictures) return MessageText.Format(EventToolMessage.NothingKept);
 
         var now = Clock.GetLocalNow().DateTime;
-        var found = await Task.Run(() => EarlierPhoto.Find(pictures, question, day, now, stop), stop);
+        var found = await Task.Run(() => EarlierPhoto.Find(pictures, asked.Words, day, now, stop), stop);
         if (found.Photo is not { } one) return found.Said;
 
         var photo = new OfferedPhoto(one.Photo, one.Sight?.ToMarks());
-        return $"{await ReadAsync(allowedReader, photo, one.At, asked, question, stop)}\n{found.Said}".TrimEnd();
+        return $"{await ReadAsync(allowedReader, photo, one.At, asked, stop)}\n{found.Said}".TrimEnd();
     }
 
     /// <summary>Reads one selected original under the same allowance, regardless of how it was opened.</summary>
-    private async Task<string> ReadAsync(PictureReader allowedReader, OfferedPhoto photo, string at,
-        PictureQuestion asked, string question, CancellationToken cancellationToken)
+    private async Task<string> ReadAsync(PictureReader allowedReader, OfferedPhoto photo, string at, Asked asked,
+        CancellationToken cancellationToken)
     {
+        var isOfSomebody = CloserPicture.IsOfSomebody(asked.Words);
+        var meant = isOfSomebody ? MeantPerson.Find(photo.Marks, asked.Words, asked.Person) : null;
+        if (isOfSomebody && asked.MayAskBack && meant is null &&
+            MeantPerson.TellChoice(photo.Marks, asked.Words) is { } people)
+            return MessageText.Format(AskToldToolMessage.WhichOne, new WhichOneHoles(at, people));
+
         // From here on it counts, however it ends, as a look at a new photo does.
         if (!tryTakeReading()) return MessageText.Format(ViewToolMessage.AlreadyAsked);
 
         try
         {
-            var picture = await CloserPicture.PickAsync(photo.Photo, photo.Marks, question, cancellationToken);
-            var answer = await allowedReader.AskAsync(picture, asked, cancellationToken);
-            var read = new ReadAgainHoles(at,
+            var picture = await CloserPicture.PickAsync(photo.Photo, meant, cancellationToken);
+            var answer = await allowedReader.AskAsync(picture, asked.Picture, cancellationToken);
+            var alone = meant is null || !picture.IsPart
+                ? ""
+                : MessageText.Format(AskToldToolMessage.Alone, new AloneHoles(MeantPerson.Describe(meant)));
+            var read = new ReadAgainHoles(at, alone,
                 IsChecked ? AnswerWords.TellUnchecked(answer, Words) : AnswerWords.Tell(answer, Words));
             return MessageText.Format(AskToldToolMessage.ReadAgain, read);
         }
@@ -190,5 +234,15 @@ public sealed class AskToldPhotoTools(WatchNotes notes, PictureReader? reader, F
         return (lastId ?? photos?.LastOpenedId ?? photos?.LastOffer?.Id) is { } id
             ? (notes.FindBy(id), photos?.Find(id))
             : (null, null);
+    }
+
+    /// <summary>One question about a photo.</summary>
+    /// <param name="Picture">The question as the reader takes it.</param>
+    /// <param name="Words">Its words, which may say who is meant.</param>
+    /// <param name="Person">The number of the person it is about, if the model gave one.</param>
+    private sealed record Asked(PictureQuestion Picture, string Words, int? Person)
+    {
+        /// <summary>Whether the answer may be who can be meant, since no number said which photo it is.</summary>
+        public bool MayAskBack { get; init; }
     }
 }

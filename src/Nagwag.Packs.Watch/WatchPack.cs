@@ -30,6 +30,7 @@ using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Sharing;
 using Nagwag.Packs.Watch.Telling;
@@ -208,6 +209,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>Whether the program looks by itself as things are now. Any thread may ask at any time.</summary>
     public WatchCondition Watching => _watches && _watch is { } watch ? watch.Condition : WatchCondition.Off;
+
+    /// <summary>Those the chat knows by their looks, each with their number. Any thread may ask at any time.</summary>
+    public IReadOnlyList<ListedPerson> People => _people.List();
 
     /// <inheritdoc />
     public string Name => PackName;

@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli.ModelView;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
+using Nagwag.Packs.Watch.Movements.Waking.Told;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 
 namespace Nagwag.Bench.Cli.Tests.ModelView;
 
@@ -32,6 +34,24 @@ public sealed class SmallModelCallsTests
         var (answer, _) = await CallAsync(Find, written);
 
         Assert.That(answer, Is.EqualTo(given));
+    }
+
+    /// <summary>Whatever Gemma writes for the number of a told photo, the tool itself runs and answers.</summary>
+    [TestCase("\"man 1 (red jacket)\"")]
+    [TestCase("\"1\"")]
+    [TestCase("1")]
+    [TestCase("1.0")]
+    [TestCase("null")]
+    [TestCase("[1]")]
+    public async Task ANumberOfAToldPhoto_NeverBreaksTheCall(string number)
+    {
+        var notes = new WatchNotes(TimeProvider.System);
+        var ask = AIFunctionFactory.Create(new AskToldPhotoTools(notes, reader: null, () => true).AskToldPhoto);
+
+        var (answer, log) = await CallAsync(ask, $$"""{"question":"What is in their hands?","number":{{number}}}""");
+
+        Assert.That(answer, Does.StartWith("Having a picture read is switched off"));
+        Assert.That(log, Is.Empty);
     }
 
     /// <summary>One that is meant in no way we know, or that leaves out what it needs, gets a plain sentence.</summary>

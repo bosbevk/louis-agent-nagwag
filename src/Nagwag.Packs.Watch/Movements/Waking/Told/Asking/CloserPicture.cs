@@ -16,13 +16,13 @@ internal static partial class CloserPicture
     /// <summary>The longest a cut may take. After that the whole photo goes.</summary>
     private static readonly TimeSpan LongestCut = TimeSpan.FromSeconds(2);
 
-    /// <summary>
-    /// The one person on it when the question is of somebody and only one has a box; else the whole photo.
-    /// </summary>
-    public static async Task<PictureToRead> PickAsync(EyePhoto photo, LabelledMarks? marks, string question,
-        CancellationToken stop)
+    /// <summary>Whether a question is of somebody, such as what their hands hold.</summary>
+    public static bool IsOfSomebody(string question) => OfSomebody.IsMatch(question);
+
+    /// <summary>This one person on it; the whole photo when it is about nobody alone or can't be cut.</summary>
+    public static async Task<PictureToRead> PickAsync(EyePhoto photo, LabelledMark? one, CancellationToken stop)
     {
-        if (marks?.Somebody is not [var one] || !OfSomebody.IsMatch(question)) return photo.ToPictureToRead();
+        if (one is null) return photo.ToPictureToRead();
 
         try
         {

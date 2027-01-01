@@ -55,6 +55,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Who the watch's newest look showed, when that was lately; empty else.</summary>
     public Func<string> TellShownLately { get; init; } = () => "";
 
+    /// <summary>Writes words for the person with nobody called by a number.</summary>
+    public Func<string, string> NameByClothes { get; init; } = words => words;
+
     /// <summary>Whether the Eye can't be heard, so that the kept events alone answer the person's line.</summary>
     public Func<bool> IsOfKeptAlone { get; init; } = () => false;
 
@@ -85,10 +88,11 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
             IsOfKeptAlone = IsOfKeptAlone,
             TellShownLately = TellShownLately
         };
+        var named = new WornNamesClient(guarded, NameByClothes);
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         var client = new UnshownThinkingClient(
-            new TurnThinkingClient(new UnshownKeyClient(guarded, options.ApiKey), usual));
+            new TurnThinkingClient(new UnshownKeyClient(named, options.ApiKey), usual));
         // The framework asks a busy model again by itself, and whoever measures reads the failure.
         if (IsMeasured) return client;
 
