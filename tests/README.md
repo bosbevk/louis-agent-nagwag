@@ -854,7 +854,9 @@ ended. `Clocks/DeadlineClockTests` holds that, and that a call still at work alw
 often a deadline of one length was set (`CountSet`), so a test that moves the clock over a loop's waits knows the next
 has begun. `Clocks/SilentClock` beside it is a clock whose timers never come. A real loop made on it waits for good, and
 the clock says when it was ended. The two copies of `QuietWatch`, one with the drivers' tests and one with the
-service's, stand on it.
+service's, stand on it. `Clocks/WorkUnderWay` knows whether anything a test started is still at work on some thread. The
+evenings the bench's tests play ask it before each move of their clock, so a slow computer never has that clock run on
+past an answer that came and isn't told yet. `Clocks/WorkUnderWayTests` holds it.
 `Messages/ToolMessageSnapshotTests` holds every `*ToolMessage` enum's template, keyed by enum
 and member, to `Messages/ToolMessageSnapshot.json`. `Hosting/DeviceListingSnapshotTests` holds the whole listing of a
 complete pretend camera with its lights fitted, every tool in order with its schemas and hints and every resource and

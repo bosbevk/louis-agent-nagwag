@@ -136,11 +136,15 @@ public sealed class EveningTests
         Assert.That(screen, Does.Not.Contain("orange is").And.Not.Contain("vehicle").IgnoreCase);
     }
 
-    /// <summary>A car that comes, stops and drives off is told of three times, and never as gone after that.</summary>
-    [Test]
-    public async Task ACarThatArrives_IsToldUntilItDrivesOff()
+    /// <summary>
+    /// A car that comes, stops and drives off is told of three times, and never as gone after that. It reads the same
+    /// however long this computer works on an answer, since the evening's own time stands still meanwhile.
+    /// </summary>
+    [TestCase(0)]
+    [TestCase(150)]
+    public async Task ACarThatArrives_IsToldUntilItDrivesOff(int worksFor)
     {
-        await using var evening = await Evenings.ACarArrivesAsync();
+        await using var evening = await Evenings.ACarArrivesAsync(TimeSpan.FromMilliseconds(worksFor));
 
         Assert.That(evening.Screen.Draw(80), Is.EqualTo("""
 

@@ -158,7 +158,8 @@ internal static class Evenings
     }
 
     /// <summary>A car that comes, stops, and drives off again.</summary>
-    public static async Task<PlayedEvening> ACarArrivesAsync()
+    /// <param name="worksFor">How long this computer works on each photo and answer, in real time.</param>
+    public static async Task<PlayedEvening> ACarArrivesAsync(TimeSpan worksFor)
     {
         var parked = Vehicle("green car", "is parked", colour: "green", like: 1);
         var evening = new PlayedEvening("20:30:04",
@@ -169,7 +170,10 @@ internal static class Evenings
             Empty("20:33:05.7", "20:33:09.0", "20:33:10.2",
                 Vehicle("green car", "drives away", colour: "green", like: 1)),
             Empty("20:33:11.9", "20:33:15.1", "20:33:16.2"),
-            Empty("20:33:17.8", "20:33:21.0", "20:33:22.1"));
+            Empty("20:33:17.8", "20:33:21.0", "20:33:22.1"))
+        {
+            WorksFor = worksFor
+        };
 
         await evening.MoveAsync("20:30:04");
         await evening.QuietAsync("20:30:22.4");

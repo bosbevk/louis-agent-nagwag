@@ -13,6 +13,12 @@ internal sealed class HeldText(ChatText text, Func<ChatText, Func<ChatText, bool
     /// <summary>Whether it still waits here.</summary>
     public bool IsWaiting { get; set; } = true;
 
+    /// <summary>When it began to wait, by its clock's own count.</summary>
+    public long Since { get; set; }
+
+    /// <summary>When it began to warn of something; none while it doesn't.</summary>
+    public long? WarnsSince { get; set; }
+
     /// <summary>Puts this in its place while it waits here, and says whether there was still time for it.</summary>
     public bool TryChange(ChatText next)
     {

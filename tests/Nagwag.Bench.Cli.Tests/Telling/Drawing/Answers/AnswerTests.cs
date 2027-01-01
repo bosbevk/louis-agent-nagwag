@@ -98,7 +98,7 @@ public sealed class AnswerTests
         chat.Type("who?");
         chat.Answer("Nobody.\n");
         chat.Show(Noticed);
-        chat.Clock.Advance(TimeSpan.FromMinutes(1));
+        chat.Clock.Advance(TimeSpan.FromSeconds(13));
 
         Assert.That(chat.Rows, Is.EqualTo("You: who?\nOrbi: Nobody.\n"));
         chat.End(Cost);

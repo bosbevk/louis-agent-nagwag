@@ -22,5 +22,11 @@ public enum NowText
 
     [Description("More photos fit that I didn't open: {Count}. Name a day or a time and I'll show others.")]
     [Holes(typeof(MoreFitHoles))]
-    MoreFit
+    MoreFit,
+
+    [Description("I couldn't reach my AI, so I can't answer now.")]
+    NotReached,
+
+    [Description("I couldn't reach my AI, so I can't answer now. The watch goes on.")]
+    NotReachedWatching
 }

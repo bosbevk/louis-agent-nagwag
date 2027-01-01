@@ -43,6 +43,10 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
 {
     private const NoticingSensors Both = NoticingSensors.MotionSensor | NoticingSensors.Radar;
 
+    /// <summary>How long a test waits in real time for work that should end by itself.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
+    private readonly WorkUnderWay _work = new();
     private readonly DeadlineClock _clock;
     private readonly PlayedEye _eye;
     private readonly IReadOnlyList<DateTimeOffset> _marks;
@@ -66,17 +70,21 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         _clock = new DeadlineClock(day + TimeSpan.Parse(begins));
         _eye = new PlayedEye(photos, day, _clock);
         _marks = [.. photos.SelectMany(one => (string[])[one.Taken, one.Counted, one.Read]).Select(_eye.At).Order()];
-        Keeper = makeKeeper(_clock);
-        _chat = new ToldLinesRig(clock: _clock, awaitsPhotos: true);
+        // These three have loops of their own, and all that goes on later goes on in one of them.
+        Keeper = _work.Start(() => makeKeeper(_clock));
+        _chat = _work.Start(() => new ToldLinesRig(clock: _clock, awaitsPhotos: true));
         _host = new AwakeHost(null!, _chat.Told.Say, _chat.Told.SayBeside, _chat.Told.SayPassing, _clock,
             new WatchNotes(_clock) { Keeper = Keeper });
         _lines = new MovementLines(_chat.Told.Tell, _clock, _chat.Told.Withdraw);
         _news = new NewsSource(Both, _clock);
-        _watch = new AwakeWatch(FitParts(), WakeLimits.Default, Both, _clock);
+        _watch = _work.Start(() => new AwakeWatch(FitParts(), WakeLimits.Default, Both, _clock));
     }
 
     /// <summary>The evening's time.</summary>
     public TimeProvider Clock => _clock;
+
+    /// <summary>How long this computer works on each photo and answer, while the evening's time stands still.</summary>
+    public TimeSpan WorksFor { init => _eye.WorksFor = value; }
 
     /// <summary>What keeps its photos; none keeps none.</summary>
     private IPhotoKeeper? Keeper { get; }
@@ -197,15 +205,19 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         _watch.Hear(now);
     }
 
-    /// <summary>Waits until nothing was asked, answered or shown for a moment, in real time.</summary>
+    /// <summary>
+    /// Waits until nothing of the evening is at work any more, however long that takes, so its clock never runs on past
+    /// an answer. Work on its way to another thread or to the disk has none, so it also has to be still for a moment.
+    /// </summary>
     private async Task SettleAsync()
     {
-        var (last, since) = ((-1, ""), Stopwatch.GetTimestamp());
+        var (last, since, began) = ((-1, ""), Stopwatch.GetTimestamp(), Stopwatch.GetTimestamp());
         while (Stopwatch.GetElapsedTime(since) < TimeSpan.FromMilliseconds(40))
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(5));
+            await Task.Delay(TimeSpan.FromMilliseconds(5)).ConfigureAwait(false);
+            Assert.That(Stopwatch.GetElapsedTime(began), Is.LessThan(Patience), "The evening's work never ends.");
             var now = (_eye.Steps, Screen.Draw(80));
-            if (now == last) continue;
+            if (now == last && !_work.IsGoingOn) continue;
             (last, since) = (now, Stopwatch.GetTimestamp());
         }
     }
