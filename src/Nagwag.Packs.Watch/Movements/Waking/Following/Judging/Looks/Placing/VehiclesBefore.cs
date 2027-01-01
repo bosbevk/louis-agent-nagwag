@@ -78,6 +78,16 @@ internal sealed partial class VehiclesBefore
         }
     }
 
+    /// <summary>Whether a car stands in this photo where the last look had none. It changes nothing.</summary>
+    public bool ShowsNew(EyePhoto photo, StillFinds finds)
+    {
+        if (finds.Answer is not Spotted { Vehicles: { } found }) return false;
+
+        lock (_gate)
+            return _last is var (stood, said) && !HasTurned(said, photo.Said) &&
+                   ListNew(stood, ListWhole(found)).Count > 0;
+    }
+
     /// <summary>
     /// The cars where none stood. One as large as another that is gone from its place may be that same one in a view
     /// that moved, so it is none of them.

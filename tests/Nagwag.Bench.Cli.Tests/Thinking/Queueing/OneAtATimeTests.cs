@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Cli.Thinking.Queueing;
+using Nagwag.Packs.Watch.Reading.Turns;
 
 namespace Nagwag.Bench.Cli.Tests.Thinking.Queueing;
 
@@ -52,6 +53,33 @@ public sealed class OneAtATimeTests
         await next.WaitAsync(Soon);
 
         Assert.That(model.Asked, Is.EqualTo(new[] { "first", "next" }));
+    }
+
+    /// <summary>
+    /// A first look that lets one question go and asks another is still that look, so nothing that waits comes between.
+    /// </summary>
+    [Test]
+    public async Task AFirstLookThatLetsAQuestionGo_KeepsItsPlace()
+    {
+        var model = new HeldModel();
+        using var client = new OneAtATimeClient(model, _line);
+        using var older = new CancellationTokenSource();
+        Task packet = Task.CompletedTask;
+
+        var look = FirstInLine.RunAsync(async () =>
+        {
+            var empty = client.GetResponseAsync("empty photo", cancellationToken: older.Token);
+            using (ExecutionContext.SuppressFlow()) packet = Task.Run(() => client.GetResponseAsync("packet"));
+            await older.CancelAsync();
+            await empty.ContinueWith(_ => { }, TaskScheduler.Default);
+            return await client.GetResponseAsync("newer photo");
+        });
+        using var over = new CancellationTokenSource(Soon);
+        while (model.Asked.Count < 2) await Task.Delay(TimeSpan.FromMilliseconds(5), over.Token);
+        model.Answer(times: 2);
+        await Task.WhenAll(look, packet).WaitAsync(Soon);
+
+        Assert.That(model.Asked, Is.EqualTo(new[] { "empty photo", "newer photo", "packet" }));
     }
 
     /// <summary>A model that answers only when the test says so, and counts how many ask it at once.</summary>

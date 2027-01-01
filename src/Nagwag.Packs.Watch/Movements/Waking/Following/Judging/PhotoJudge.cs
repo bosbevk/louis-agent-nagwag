@@ -53,6 +53,24 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public IReadOnlyList<SeenWay> FindWays() =>
         SeenWays.Find(book.ListFound().Select(one => new FoundAt(one.At, one.Finds)));
 
+    /// <summary>
+    /// The newest photo after this one in which the finder has somebody, once there is one. Whoever may be there and
+    /// never moves is left out.
+    /// </summary>
+    public Task<EyePhoto> WaitForSomebodyAsync(EyePhoto after, CancellationToken stop) =>
+        book.Somebody.WaitForAfterAsync(after, HasAnybody, stop);
+
+    /// <summary>Whether the finder has somebody by now in a photo after this one.</summary>
+    public bool SeesSomebodySince(EyePhoto photo) => book.Somebody.FindAfter(photo, HasAnybody) is not null;
+
+    /// <summary>
+    /// Whether nobody and nothing that may be gone in the next photo is in this one: the finder and the model both saw
+    /// nobody, and there is no animal in it and no car that came.
+    /// </summary>
+    public bool IsClearlyEmpty(EyePhoto photo, WatchVerdict verdict) =>
+        verdict is { Verdict: PersonVerdict.Nobody, Finder: SpotterSaid.None, TooFaint: 0 } &&
+        book.FindDone(photo) is { Boxes.Count: 0 } finds && !Vehicles.ShowsNew(photo, finds);
+
     /// <summary>A new visit begins, of which nobody is known.</summary>
     public void BeginVisit()
     {
@@ -155,6 +173,8 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
             Earlier = [.. sent.Zip(all, (one, finds) => (one.Photo, finds)).SkipLast(1)]
         };
     }
+
+    private bool HasAnybody(StillFinds finds) => FoundPerson.ListIn(finds).Any(one => !Maybes.IsMuted(one));
 
     /// <summary>Whether this is the visit that goes on, and not one before.</summary>
     private bool GoesOn(VisitVerdicts visit) => ReferenceEquals(visit, _visit);

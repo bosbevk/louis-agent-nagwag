@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Before;
 using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
 
@@ -56,6 +57,12 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// <summary>Whether the turn's photo showed nobody and nothing new, so the AI wasn't woken for it.</summary>
     public bool SawNothing { get; private set; }
 
+    /// <summary>The photo of the last look when nobody was in it; none after any other look.</summary>
+    private EyePhoto? _empty;
+
+    /// <summary>Whether the last look showed nobody and the finder has somebody in a newer photo.</summary>
+    public bool OwesSomebodyALook => _empty is { } photo && parts.Story?.Judge?.SeesSomebodySince(photo) is true;
+
     /// <summary>One turn: a look, and the AI's own turn when that is needed.</summary>
     /// <param name="movementAt">When the movement began.</param>
     /// <param name="call">What the AI would be told, but for the look.</param>
@@ -65,7 +72,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
     /// </param>
     public async Task FollowAsync(DateTimeOffset movementAt, WakeCall call, FirstWord word, CancellationToken stop)
     {
-        (_steps, _turn, SawNothing) = (null, null, false);
+        (_steps, _turn, _empty, SawNothing) = (null, null, null, false);
         if (parts.Story is not { } story)
         {
             await parts.Host.WakeAsync(call, stop).WaitAsync(stop);
@@ -80,12 +87,15 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         }
 
         Beside.Begin(story, call.IsNewVisit);
+        // Whoever isn't in a photo of a quiet moment has gone, also when somebody else moves while it is read.
+        var wasQuiet = teller.Signs.Sensors is SensorsNow.Nothing;
         var looking = story.LookAsync(() => parts.Log.Write(movementAt, AwakeLogMessage.FirstThinks),
             TakePacketsFirst, stop);
         if (await looking.WaitAsync(stop) is not { } look) return;
 
         parts.Log.WriteLook(movementAt, look);
         Beside.NoteLook(look);
+        _empty = look.IsEmptyToBoth ? look.Seen.Seen : null;
         _turn = new TurnBeside(story, movementAt, call.Moved,
             one => new StepTeller(parts, teller, visit, limits, clock, story.Room, one, word, _last));
         var steps = _steps = _turn.TellerOf(look);
@@ -124,7 +134,7 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         bool TakePacketsFirst()
         {
             Beside.TakePackets(story, movementAt);
-            return teller.Signs.Sensors is SensorsNow.Nothing;
+            return wasQuiet || teller.Signs.Sensors is SensorsNow.Nothing;
         }
     }
 

@@ -790,6 +790,15 @@ A look that misses somebody is followed by another at once, however long `WakeLi
 small one that shows less while a sensor notices something. With no sensor noticing anything, that is one look and never
 two in a row.
 
+Whoever comes while an older, empty photo is still read doesn't wait for that. Once the finder and the model's short
+answer both say that nobody is in the turn's photo, its description is let go as soon as the finder has somebody in a
+newer photo of the stream, and that one is read at once. The visit still takes in that nobody was in the empty photo, so
+somebody before is missed from then on and who comes now is somebody else. It stays one first look for `FirstInLine`, so
+a packet waits until the newer photo is read too. A photo with an animal, something faint, somebody only the model sees
+or a car that came is read to its end, since the next photo may not show that. When the last look showed nobody and has
+ended already, `NextLook` has another come at once. `NewestSomebody` keeps the photo both go by, and
+`SomebodySoonerTests` holds all of this.
+
 When something did happen, `StepTeller` tells you at once who came or left, such as "Somebody in a red jacket is
 sitting on the left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
@@ -2432,7 +2441,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
 | `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
-| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it, and `StillFinds`, what was found on one |
+| `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it; `StillFinds`, what was found on one; and `NewestSomebody`, the newest photo with somebody in it |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |

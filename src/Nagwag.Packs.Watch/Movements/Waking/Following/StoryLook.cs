@@ -180,10 +180,9 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 Pace.NoteTaken(photo);
                 // Before the paid read, which may take longer than what a detector sees in it stands.
                 PhotoLanded?.Invoke(photo);
-                var look = Take(await FirstInLine.RunAsync(() => ReadAsync(photo, thinksNow, stop)), isQuiet());
-                turn.NoteNames(look.InRoom.People, stop);
-                turn.NoteMarks(look.Seen.Marks, stop);
-                turn.NoteSeen(photo, look.Seen.Reading!, stop, look.Seen.Landmarks);
+                var asked = await FirstInLine.RunAsync(() => ReadFirstAsync(photo, thinksNow, isQuiet, stop));
+                var look = Take(asked, isQuiet());
+                look.NoteIn(turn, stop);
                 return look;
             }
 
@@ -207,13 +206,30 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     public void NoteFailed() => _sizes.NoteFailed();
 
     /// <summary>
+    /// Has the turn's photo read. When nobody is in it and the finder has somebody in a newer one meanwhile, that is
+    /// read at once, still before all else that waits for the model. The visit knows by then that nobody was there.
+    /// </summary>
+    private async Task<AskedPhoto> ReadFirstAsync(EyePhoto photo, Action thinksNow, Func<bool> isQuiet,
+        CancellationToken stop)
+    {
+        var asked = await ReadAsync(photo, thinksNow, stop, mayLetGo: true);
+        if (asked.Sooner is not { } sooner) return asked;
+
+        Take(asked, isQuiet());
+        Pace.NoteTaken(sooner);
+        return await ReadAsync(sooner, thinksNow, stop);
+    }
+
+    /// <summary>
     /// Has a model read a photo. It changes nothing of what is known, so it may run beside a turn, whose AI's questions
     /// stay about the turn's own photo.
     /// </summary>
     /// <param name="photo">The photo.</param>
     /// <param name="thinksNow">Is told once, when the model turns out to take no request without thinking.</param>
     /// <param name="stop">What ends it.</param>
-    public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop)
+    /// <param name="mayLetGo">Whether an empty photo may be let go for a newer one with somebody in it.</param>
+    public async Task<AskedPhoto> ReadAsync(EyePhoto photo, Action thinksNow, CancellationToken stop,
+        bool mayLetGo = false)
     {
         var skipped = Photos.NoteReading(photo);
         var at = photo.TakenAt ?? clock.GetUtcNow();
@@ -237,14 +253,15 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(reading), skipped);
         }
 
-        var looks = new LookReader(reader, _thinking, Judge!);
+        var looks = new LookReader(reader, _thinking, Judge!) { MayLetGo = mayLetGo };
         var judged = await looks.ReadAsync(finds, question,
             (words, sees, count) => Hear(HelperName.LookingAgent, words, sees, count), RecordVerdict, thinksNow, stop);
         // Whoever is sure stands in the finder's box by now, so a model that gives no places is asked about hands too.
         return new AskedPhoto(photo, at, listed, others, await LookCloserAsync(judged.Reading), skipped)
         {
             Verdict = judged.Judged.Verdict,
-            Counted = judged.Counted
+            Counted = judged.Counted,
+            Sooner = judged.Sooner
         };
 
         async Task<StoryReading> LookCloserAsync(StoryReading read)
@@ -274,7 +291,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <param name="isQuiet">Whether every sensor notices nothing, so somebody it misses has gone.</param>
     public FollowedLook Take(AskedPhoto asked, bool isQuiet)
     {
-        var (photo, at, listed, others, reading, skipped) = asked;
+        var (photo, at, listed, others, reading, _) = asked;
         if (Judge?.Visit.TakeNobodyBefore(at) is true) people.NoteNobody();
         // Its light is the photo's own, which no reader can tell.
         reading = reading with { IsLightUnsettled = photo.IsLightUnsettled };
@@ -296,18 +313,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
             });
         }
 
-        var seen = new TurnEnd(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People)
-        {
-            Marks = marks,
-            Landmarks = reading.WritingToYou
-                ? []
-                : [.. reading.Persons.Select(one => LandmarkWords.FindInActivity(one.Does))]
-        };
-        return new FollowedLook(look, seen, _untold.Take(look, seen))
-        {
-            Skipped = skipped,
-            Verdict = asked.Verdict
-        };
+        var seen = FollowedLook.See(photo, reading, look, marks);
+        return FollowedLook.Of(asked, look, seen, _untold.Take(look, seen));
     }
 
     /// <summary>The scene as it stands after this look, to be kept with its photo.</summary>

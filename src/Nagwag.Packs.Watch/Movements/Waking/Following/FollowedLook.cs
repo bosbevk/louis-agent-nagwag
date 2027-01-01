@@ -1,7 +1,11 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
+using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
@@ -30,6 +34,35 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
 
     /// <summary>Whether the person finder looked at it and saw nobody, and nothing faint either.</summary>
     public bool IsEmptyToTheFinder => Verdict is { Finder: SpotterSaid.None, TooFaint: 0 };
+
+    /// <summary>Whether the person finder and the model both saw nobody in it.</summary>
+    public bool IsEmptyToBoth => IsEmptyToTheFinder && Verdict is { Verdict: PersonVerdict.Nobody };
+
+    /// <summary>The look this answer came to.</summary>
+    public static FollowedLook Of(AskedPhoto asked, RoomLook look, TurnEnd seen,
+        IReadOnlyDictionary<DateTimeOffset, TurnEnd>? untold) => new(look, seen, untold)
+        {
+            Skipped = asked.Skipped,
+            Verdict = asked.Verdict
+        };
+
+    /// <summary>What a look saw in this photo.</summary>
+    public static TurnEnd See(EyePhoto photo, StoryReading reading, RoomLook look, LabelledMarks? marks) =>
+        new(Seen: photo, Reading: reading.ToLook().Reading, Names: look.People)
+        {
+            Marks = marks,
+            Landmarks = reading.WritingToYou
+                ? []
+                : [.. reading.Persons.Select(one => LandmarkWords.FindInActivity(one.Does))]
+        };
+
+    /// <summary>The turn has this look, so the AI's questions are about its photo.</summary>
+    public void NoteIn(AwakeTurn turn, CancellationToken stop)
+    {
+        turn.NoteNames(InRoom.People, stop);
+        turn.NoteMarks(Seen.Marks, stop);
+        turn.NoteSeen(Seen.Seen!, Seen.Reading!, stop, Seen.Landmarks);
+    }
 
     /// <summary>What of an AI's words this photo bears out.</summary>
     public string BearOut(string answer) => Verdict?.Verdict switch

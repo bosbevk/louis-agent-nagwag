@@ -35,6 +35,9 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     /// <summary>What was found in this visit's photos, in the order they were looked at.</summary>
     private readonly List<(DateTimeOffset At, StillFinds Finds)> _found = [];
 
+    /// <summary>The newest photo of this visit with somebody in it.</summary>
+    public NewestSomebody Somebody { get; } = new();
+
     private int _visit;
     private bool _hasTriedAll;
 
@@ -50,6 +53,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
             _hasTriedAll = false;
             _running.Clear();
             _found.Clear();
+            Somebody.Clear();
             tracker.Clear();
         }
 
@@ -150,7 +154,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         {
             stop.ThrowIfCancellationRequested();
             var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt, ChooseCare());
-            var finds = Note(await AskAsync(asked, stop), photo.AskedAt, visit);
+            var finds = Note(await AskAsync(asked, stop), photo, visit);
             Looked?.Invoke();
             return finds;
         }
@@ -180,7 +184,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     }
 
     /// <summary>Has the tracker follow this answer, unless it is of a visit that is over.</summary>
-    private StillFinds Note(SpotterAnswer answer, long? askedAt, int visit)
+    private StillFinds Note(SpotterAnswer answer, EyePhoto photo, int visit)
     {
         lock (_gate)
         {
@@ -188,9 +192,10 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
 
             // A look at all that ran out of time would do so each time. With no spotter there yet nothing was tried.
             _hasTriedAll |= answer is not NotSpotted { Why: SpotterFailure.Remaking or SpotterFailure.GivenUp };
-            var finds = new StillFinds(answer, askedAt is { } at ? tracker.Follow(answer, at) : null);
+            var finds = new StillFinds(answer, photo.AskedAt is { } at ? tracker.Follow(answer, at) : null);
             if (answer.TakenAt is { } takenAt) _found.Add((takenAt, finds));
             if (_found.Count > MostKept) _found.RemoveAt(0);
+            Somebody.Take(photo, finds);
             return finds;
         }
     }
