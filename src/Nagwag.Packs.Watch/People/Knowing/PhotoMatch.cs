@@ -155,5 +155,6 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     private bool IsMisnamed(DescribedPerson person, KnownPerson before) =>
         before.Whereabouts is Whereabouts.Here && before.Allows(person) &&
         person.Looks.SpeakFor(before.First.Looks, isNearAllowed: false) &&
+        !person.Looks.WearsAnotherTop(before.First.Looks) &&
         known.Any(one => one.First.Number == person.Like && one.LeftInAnotherTop(person));
 }

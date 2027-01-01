@@ -1,6 +1,7 @@
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Reading.Doing;
@@ -26,16 +27,9 @@ internal sealed class StandingProof(RoomLook look, Scene? scene, DoingReading? a
             """.Split([' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
     ];
 
-    /// <summary>The words that say the same of how a thing stands.</summary>
-    private static readonly string[][] Alike =
-    [
-        ["open", "opened", "ajar", "unlocked", "unlatched"], ["closed", "shut", "locked", "latched"],
-        ["broken", "damaged", "bent", "smashed"], ["moved", "displaced"]
-    ];
-
     /// <summary>
-    /// Whether it may be told: somebody was seen at work on the thing, or the Looking agent says it of the thing itself
-    /// and said nothing else of it in this visit.
+    /// Whether it may be told: somebody was seen at work on the thing, or it turned since the person was last told.
+    /// That it is broken or moved also counts when the Looking agent says it of the thing itself, and nothing else.
     /// </summary>
     /// <param name="thing">What it is, such as "gate".</param>
     /// <param name="state">How it stands, such as "open".</param>
@@ -43,10 +37,20 @@ internal sealed class StandingProof(RoomLook look, Scene? scene, DoingReading? a
     {
         if (ListDone().Any(done => IsWorkOn(done, thing))) return true;
 
-        var said = GroupOf(state);
+        var said = StandingWays.ListIn(state).First();
+        if (said.IsOpenOrShut()) return HasTurned(thing, said);
+
         var things = look.Reading.Others.Where(other => Names(other.Name, thing));
-        var now = things.SelectMany(other => StatesIn(other.Does));
+        var now = things.SelectMany(other => StandingWays.ListIn(other.Does));
         return now.Contains(said) && StatesBefore(thing).All(before => before == said);
+    }
+
+    /// <summary>Whether it was last read to turn this way, in a look the person wasn't told of yet.</summary>
+    private bool HasTurned(string thing, Standing said)
+    {
+        var since = look.Untold.Select(step => step.At).Append(look.At).Min();
+        return look.Turned.LastOrDefault(turn => Names(turn.Name, thing)) is { } last &&
+               last.Now == said && last.At >= since;
     }
 
     /// <summary>What people were seen to do, in the looks and in the photos between them.</summary>
@@ -71,21 +75,14 @@ internal sealed class StandingProof(RoomLook look, Scene? scene, DoingReading? a
     }
 
     /// <summary>How such a thing was seen to stand earlier in the visit.</summary>
-    private IEnumerable<int> StatesBefore(string thing)
+    private IEnumerable<Standing> StatesBefore(string thing)
     {
         if (scene is null) return [];
 
         var alike = scene.Things.Where(one => Names(one.Name, thing)).Select(one => one.Id).ToHashSet();
         return scene.Happened.Where(one => one.Who is { } who && alike.Contains(who))
-            .SelectMany(one => StatesIn(one.Words));
+            .SelectMany(one => StandingWays.ListIn(one.Words));
     }
-
-    /// <summary>The ways of standing that these words name, each as its place among the groups.</summary>
-    private static IEnumerable<int> StatesIn(string words) => WordsOf(words).Select(GroupOf).Where(at => at >= 0);
-
-    /// <summary>The group this word belongs to; below nothing when it names no way of standing.</summary>
-    private static int GroupOf(string state) =>
-        Array.FindIndex(Alike, one => one.Contains(state, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>The words by themselves, in small letters.</summary>
     private static string[] WordsOf(string words) =>

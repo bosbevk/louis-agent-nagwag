@@ -167,14 +167,17 @@ public sealed class PeopleInThisChat(PeopleLimits limits)
             }
 
             _unclear = unclear;
-            var missedAreGone = !keepsMissed && ShowsEverybody(look);
-            KeepWaiting(placings, missedAreGone);
-            if (missedAreGone)
+            var showsEverybody = ShowsEverybody(look);
+            KeepWaiting(placings, missedAreGone: !keepsMissed && showsEverybody);
+            if (showsEverybody)
             {
                 // Whoever may be the one who waits may still be here.
-                foreach (var gone in _known.Except(inPicture).Except(_waiting.SelectMany(one => one.MayBe))
+                foreach (var missed in _known.Except(inPicture).Except(_waiting.SelectMany(one => one.MayBe))
                              .Where(one => one.Whereabouts is Whereabouts.Here))
-                    gone.Leave(Whereabouts.Gone);
+                {
+                    if (keepsMissed) missed.Miss();
+                    else missed.Leave(Whereabouts.Gone);
+                }
             }
 
             Remember(inPicture);

@@ -102,7 +102,10 @@ public sealed class VisitDoubtTests
             Is.EqualTo(("Person 1 is there: in the middle.", "Person 1 is back, I think: in the middle.")));
     }
 
-    /// <summary>One look that misses them says nothing of how they look, and nothing of their going.</summary>
+    /// <summary>
+    /// One look that misses them says nothing of their going. They are still held against their clear looks, so whoever
+    /// plainly wears another top in the next one is somebody new.
+    /// </summary>
     [Test]
     public void WhoeverWasOnlyMissed_IsStillHeldAgainstTheirClearLooks()
     {
@@ -110,7 +113,8 @@ public sealed class VisitDoubtTests
         visit.See(Who(Blue));
         var missed = visit.See();
 
-        Assert.That((missed, visit.See(Who(Red))), Is.EqualTo(("", Otherwise)));
+        Assert.That((missed, visit.See(Who(Red))), Is.EqualTo(("",
+            "Man 2 is there: in the middle. Man 1 is no longer seen, and wasn't seen leaving.")));
     }
 
     /// <summary>

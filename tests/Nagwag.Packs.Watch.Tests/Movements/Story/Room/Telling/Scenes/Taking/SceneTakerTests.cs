@@ -81,7 +81,7 @@ public sealed class SceneTakerTests
 
     /// <summary>A fence that only stands there is in the scene, and isn't handed over as new.</summary>
     [TestCase("metal fence", "stands blocking the path", false)]
-    [TestCase("gate", "stands open", true)]
+    [TestCase("gate", "stands open", false)]
     [TestCase("fence", "has fallen over", true)]
     [TestCase("box", "stands by the wall", true)]
     public void AFixedThingThatOnlyStands_IsNoNews(string name, string does, bool isNew)

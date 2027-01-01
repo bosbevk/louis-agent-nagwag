@@ -112,6 +112,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             return _last = new RoomLook(at, reading, seen, _untold.List(), before)
             {
                 MissesSomebody = MissesSomebody,
+                Turned = OfNobody.Turned,
                 Counted = counted
             };
         }

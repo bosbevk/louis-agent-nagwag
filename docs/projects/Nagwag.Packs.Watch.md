@@ -1102,10 +1102,12 @@ people share one:
    people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
    read wrong, so a man read as a woman once stays man 1.
 
-One thing outweighs even the number the reader gave. When somebody has gone and whoever comes next plainly wears another
-top, in its garment and in its colour too, they are new at once: a red jacket after a blue shirt. A hoodie may be read as
-a shirt or a jacket, and red as orange, so those are no other top, and what a photo doesn't show proves nothing. Of
-somebody who is still in view you read instead that they wear something else now, and that it may be somebody else.
+One thing outweighs even the number the reader gave. When somebody has gone, or a clear photo just missed them, and
+whoever comes next plainly wears another top, they are new at once: a red jacket after a blue one. Only a colour that no
+light makes of the other counts by itself. Red may be read as orange, pink or black, and blue as black, grey, green or
+purple, so between those the garment has to be another one too, and a hoodie may be read as a shirt or a jacket. Else it
+stays a doubt, and what a photo doesn't show proves nothing. Of somebody who was in the photo just before you read at
+once instead that they wear something else now, and that it may be somebody else.
 
 When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
 wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
@@ -1165,12 +1167,13 @@ the program told just that of that very person, by the number when there are mor
 stays too. So in doubt you read something twice. One thing that couldn't be told always stays: what somebody holds, as in
 "He holds something small; I can't make out what."
 
-Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That it
-can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and not
-"on the right side of the frame". And a gate, a door or a fence is only said to be open, shut, broken or moved when
-somebody was seen at work on it, or when the Looking agent says it of that very thing and said nothing else of it in the
-visit. What the form has as changed is no proof, since a small model writes "gate open" there of a closed gate. So a gate
-that was open all along isn't told at once when only that says it. It stands in the event's readings.
+Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That
+it can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and
+not "on the right side of the frame". And a gate, a door or a fence is only said to be open or shut when somebody was
+seen at work on it, or when it was read the other way round before in the visit. A small model writes "gate is open" of
+every photo, so a gate that was open all along isn't told, and stands in the event's readings. That one is broken or
+moved also counts when the Looking agent says it of that very thing and said nothing else of it in the visit. That a
+fence or a gate can be seen is never news, so `StandsThere` takes it out.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
 climbing stays in the AI's words only when a reading, the scene, what was read of the last photos or an answer to the
@@ -1287,13 +1290,14 @@ somebody is there is never held back.
 
 Code alone says what changed, by holding each look against the memory. It can be somebody who came, is back, has left or
 may be another. It can be another posture or place, something held or no longer held, or something done that wasn't told
-yet. It can also be more people than were listed, something that stands open, or writing meant for the reader. The same
-thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you hear of it
-rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling that fails
-loses nothing. A step told later, after quiet say, still offers the photo that shows it: `UntoldLooks` keeps that one
-until then, and steps of two photos never share a line. `MustBeTold` marks the steps that no AI may keep from you: a
-person, an animal or a vehicle that is new, gone or unsure, more people, what may be a person, and writing meant for the
-reader. That a look couldn't count the people is left to the AI, and the program tells it when the AI's turn fails.
+yet. It can also be more people than were listed, a gate that was shut and is open now, or writing meant for the reader.
+The same thing in other words is no change: "is drinking" is what somebody who drinks does. In doubt it is one, so you
+hear of it rather than not. Each step waits in `RoomLook.Untold` until `NoteTold` says that you read it, so a telling
+that fails loses nothing. A step told later, after quiet say, still offers the photo that shows it: `UntoldLooks` keeps
+that one until then, and steps of two photos never share a line. `MustBeTold` marks the steps that no AI may keep from
+you: a person, an animal or a vehicle that is new, gone or unsure, more people, what may be a person, and writing meant
+for the reader. That a look couldn't count the people is left to the AI, and the program tells it when the AI's turn
+fails.
 
 Whoever walks up and down makes the same few steps over and over, and each time is news that wakes the AI. A person who
 wants fewer of those sets `WakeLimits.SameStepAgainAfter`. A step the same one made less than that long ago is then
@@ -1373,16 +1377,19 @@ thing in the hands only "looks like" what the model called it.
 
 People who were counted and not pointed out are maybes. `UnlistedPeople` gives three of them an id at most, and the rest
 are only counted. With a spotter all of that goes by the verdict. `CountedPeople` holds how many are sure and how many
-there may be at most, and your line and the scene both read it, so "I see 1 person, maybe 2." and "1 person, maybe 1 more"
-are always the same people. Where RF-DETR has a box for somebody, `FoundPlaces` puts them there, and the Looking agent's
-own box counts only without one. When a picture has writing meant for the reader, the scene says that there is some and
-none of its words. Whoever one photo misses may be hidden. Once you are told that they are gone, the scene says "gone" too
-and no longer counts them among who may be there. A fence, a gate or another fixed thing that only stands there is in the
-scene, and `FixedThings` keeps it out of what is new, since the AI tells what it gets as new. Until the program measures places, how somebody moved is "not known".
+there may be at most, and your line and the scene both read it, so "I see 1 person, maybe 2." and "1 person, maybe 1
+more" are always the same people. Where RF-DETR has a box for somebody, `FoundPlaces` puts them there, and the Looking
+agent's own box counts only without one. When a picture has writing meant for the reader, the scene says that there is
+some and none of its words. Whoever one photo misses may be hidden. Once you are told that they are gone, the scene says
+"gone" too and no longer counts them among who may be there. A fence, a gate or another fixed thing that only stands
+there is in the scene, and `StandingBook` keeps it out of what is new, since the AI tells what it gets as new. It knows
+how each was last read to stand, so an open gate is new only once it was read as shut. Until the program measures
+places, how somebody moved is "not known".
 
 The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
 before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
-that nobody has "somebody" or "something". The other way round, what you were told goes to the AI with ids in it.
+that nobody has "somebody" or "something". An AI also writes a name beside its own id, and then `DoubledName` leaves it
+in once. The other way round, what you were told goes to the AI with ids in it.
 
 `SceneSetup` holds the forms that a model gets, in their order, and the background, if there is one.
 
@@ -2225,8 +2232,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
-| `Movements/Story/Room/Members/Parked/`, `Members/Fixed/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether a fence or a gate does, `FixedThings`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
-| `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; and what a look says of nobody in particular, such as something that stands open |
+| `Movements/Story/Room/Members/Parked/`, `Members/Fixed/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; which names and lines are about a fence or a gate, `FixedThings`, and which of those was opened or shut, `StandingBook`, with each `StandingTurn`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
+| `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; and what a look says of nobody in particular, such as a gate that was opened |
 | `Movements/Waking/Signs/Ending/LastLook.cs` | Whether a look in the quiet has shown who is still there |
 | `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
 | `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |

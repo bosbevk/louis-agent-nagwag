@@ -43,18 +43,38 @@ public sealed class TwoVisitsTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// A reader that calls the second visitor by the first one's number doesn't make them one person, since red is no
+    /// blue. The one event has both, each with their own clothes and times.
+    /// </summary>
+    [Test]
+    public async Task RedAfterBlue_AreTwoInTheOneEvent()
+    {
+        var (found, screen) = await PlayAsync("19:21:06", "19:21:07.6", "blue", like: 1);
+
+        var line = found.Split('\n').Single(line => line.Contains(": until "));
+        Assert.Multiple(() =>
+        {
+            Assert.That(line, Does.Contain("came, 2 by"));
+            Assert.That(line, Does.Contain("blue jacket, walks along the path, seen from 2027-01-10 19:20:01"));
+            Assert.That(line, Does.Contain("red jacket, stands by the gate, seen from 2027-01-10 19:21:07"));
+            Assert.That(screen, Does.Not.Contain("I think").And.Not.Contain("back,"));
+        });
+    }
+
     /// <summary>Plays both visits, and gives what the look-up tells of that day and what the person read.</summary>
-    private async Task<(string Found, string Screen)> PlayAsync(string comes, string taken)
+    private async Task<(string Found, string Screen)> PlayAsync(string comes, string taken, string colour = "grey",
+        int? like = null)
     {
         KeptPhotos? kept = null;
         var folder = Path.Combine(_folder, "events");
         var options = new KeptPhotosOptions { Folder = folder };
         var evening = new PlayedEvening("19:20:00",
             clock => kept = new KeptPhotos(options, _folder, ("looker", "manager"), clock),
-            Visitor("19:20:01.6", "19:20:04.0", "19:20:05.0", "walks along the path", "grey"),
+            Visitor("19:20:01.6", "19:20:04.0", "19:20:05.0", "walks along the path", colour),
             Nobody("19:20:06.5", "19:20:08.0", "19:20:08.5"),
             Nobody("19:20:10.0", "19:20:11.0", "19:20:12.0"),
-            Visitor(taken, After(2), After(3), "stands by the gate", "red"),
+            Visitor(taken, After(2), After(3), "stands by the gate", "red", like),
             Nobody(After(5), After(6), After(7)),
             Nobody(After(8), After(9), After(10)));
         await using (evening)
@@ -75,11 +95,12 @@ public sealed class TwoVisitsTests : IDisposable
             .Add(TimeSpan.FromSeconds(seconds)).ToString(@"hh\:mm\:ss\.f", CultureInfo.InvariantCulture);
     }
 
-    private static PlayedPhoto Visitor(string taken, string counted, string read, string does, string colour) =>
+    private static PlayedPhoto Visitor(string taken, string counted, string read, string does, string colour,
+        int? like = null) =>
         new(taken, counted, read, 1, $"A person in a {colour} jacket")
         {
             Boxes = [Found(SpottedKind.Person, 0.92)],
-            Persons = [Somebody(does, colour: colour)]
+            Persons = [Somebody(does, colour: colour, like: like)]
         };
 
     private static PlayedPhoto Nobody(string taken, string counted, string read) =>

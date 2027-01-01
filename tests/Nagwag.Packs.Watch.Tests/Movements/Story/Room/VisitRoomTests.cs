@@ -210,7 +210,7 @@ public sealed class VisitRoomTests
         }));
     }
 
-    /// <summary>What stands open is told once, and again when it is otherwise.</summary>
+    /// <summary>That a gate is open is no news until it was shut, and then each turn is told once.</summary>
     [Test]
     public void WhatStandsOpen_IsToldWhenItChanges()
     {
@@ -221,7 +221,7 @@ public sealed class VisitRoomTests
 
         Assert.That(told, Is.EqualTo(new[]
         {
-            "The gate is open.", "", "", "The gate is closed.", "The gate is open."
+            "", "", "", "The gate is closed.", "The gate is open."
         }));
     }
 

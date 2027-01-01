@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Story;
 
@@ -23,6 +24,9 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
 {
     /// <summary>Whether somebody who was there isn't in it, and isn't told of as gone yet.</summary>
     public bool MissesSomebody { get; init; }
+
+    /// <summary>The gates, doors and other fixed things that were opened or shut in this visit so far.</summary>
+    public IReadOnlyList<StandingTurn> Turned { get; init; } = [];
 
     /// <summary>
     /// Whether the animals and things in it are as they were in the look before, and nothing is out of sight that

@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
@@ -16,7 +17,7 @@ using Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Scenes;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Due;
 
-/// <summary>A gate is only said to be open when somebody was at it, or the Looking agent keeps saying so.</summary>
+/// <summary>A gate is only said to be open when somebody was at it, or it was read as shut before.</summary>
 public sealed class StandingWordsTests
 {
     /// <summary>
@@ -58,10 +59,29 @@ public sealed class StandingWordsTests
     }
 
     /// <summary>
-    /// The Looking agent's own word about the gate counts, until it said something else of it in the same visit.
+    /// A gate the Looking agent has open in every photo was open all along. It is told once it was read as shut before,
+    /// and not again after that.
     /// </summary>
-    [TestCase("stands open", "", "The gate is open.")]
-    [TestCase("stands open", "is closed", "")]
+    [TestCase(null, null, "")]
+    [TestCase(Standing.Open, 0, "The gate is open.")]
+    [TestCase(Standing.Open, -3, "")]
+    [TestCase(Standing.Closed, 0, "")]
+    public void AnOpenGate_IsToldWhenItTurned(Standing? turned, int? seconds, string told)
+    {
+        var look = Look("walks past gate", [Thing("metal gate", "stands open")]);
+        if (turned is { } way && seconds is { } ago)
+            look = look with { Turned = [new StandingTurn(look.At.AddSeconds(ago), "gate is open", way)] };
+
+        Assert.That(StandingWords.TakeOut("The gate is open.", new StandingProof(look, null, null)),
+            Is.EqualTo(told));
+    }
+
+    /// <summary>
+    /// That the gate is broken counts by the Looking agent's own word, until it said something else of it in the same
+    /// visit.
+    /// </summary>
+    [TestCase("is broken", "", "The gate is broken.")]
+    [TestCase("is broken", "is closed", "")]
     [TestCase("stands", "", "")]
     public void TheGatesOwnEntry_CountsWhileItHoldsStill(string now, string before, string told)
     {
@@ -77,7 +97,7 @@ public sealed class StandingWordsTests
         };
         var look = Look("walks past gate", [Thing("metal gate", now)]);
 
-        Assert.That(StandingWords.TakeOut("The gate is open.", new StandingProof(look, scene, null)),
+        Assert.That(StandingWords.TakeOut("The gate is broken.", new StandingProof(look, scene, null)),
             Is.EqualTo(told));
     }
 

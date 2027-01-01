@@ -31,7 +31,7 @@ internal sealed class BorneOutWords
         var isWarned = look.Untold.Any(step => step.IsWarning);
         var warned = UnsaidWarnings.TakeOut(ViewWords.Mend(words), said, isWarned);
         // What these leave of a sentence is tidied by the one after it.
-        var told = NothingDone.TakeOut(GoneAlready.TakeOut(warned, _scene, _names));
+        var told = NothingDone.TakeOut(StandsThere.TakeOut(GoneAlready.TakeOut(warned, _scene, _names)));
         told = SelfSaid.TakeOut(StandingWords.TakeOut(told, new StandingProof(look, _scene, _action)));
         told = KnownSex.Write(told, look.Reading.Persons.Count);
         return LongestLine.Cut(NewSentences.TakeOutNothings(told, look));

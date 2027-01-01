@@ -26,6 +26,23 @@ public sealed class SceneNamesTests
     [TestCase("", "")]
     public void AnId_IsReadAsAName(string said, string read) => Assert.That(Names.WriteNames(said), Is.EqualTo(read));
 
+    /// <summary>An AI that writes a name and its id has both read as the one name.</summary>
+    [TestCase("The blue van, C1, is open.", "The blue van is open.")]
+    [TestCase("C1, the blue van, is open.", "The blue van is open.")]
+    [TestCase("The blue van (C1) is open.", "The blue van is open.")]
+    [TestCase("I see a box by the blue van, C1.", "I see a box by the blue van.")]
+    [TestCase("Blue van, C1, is open.", "Blue van is open.")]
+    [TestCase("Man 1, P1, waits.", "Man 1 waits.")]
+    [TestCase("The blue van, the blue van, is open.", "The blue van is open.")]
+    public void ANameWithItsId_IsSaidOnce(string said, string read) =>
+        Assert.That(Names.WriteNames(said), Is.EqualTo(read));
+
+    /// <summary>Two people who are both "somebody" stay two, and a longer name is another one.</summary>
+    [TestCase("P7, P8 and P1 wait.", "Somebody, somebody and man 1 wait.")]
+    [TestCase("Man 1, man 12 wait.", "Man 1, man 12 wait.")]
+    [TestCase("The blue van. C1 is open.", "The blue van. The blue van is open.")]
+    public void TwoOfThem_StayTwo(string said, string read) => Assert.That(Names.WriteNames(said), Is.EqualTo(read));
+
     /// <summary>A name that is one's alone becomes the id, and only where it stands whole.</summary>
     [TestCase("Man 1 sits. The backpack is by man 12.", "P1 sits. B1 is by P12.")]
     [TestCase("Woman 1 and man 15 see a woman.", "Woman 1 and man 15 see a woman.")]

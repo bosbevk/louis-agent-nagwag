@@ -146,6 +146,11 @@ internal sealed class FollowRig : IAsyncDisposable
         Somebody("man", "hoodie", "types", "sitting", 1, "left"),
         Somebody("man", "jacket", "waits", "standing", null, "right", colour: "red"));
 
+    /// <summary>A woman in a jacket of this colour, by the number the reader gives her.</summary>
+    public static string InAJacket(string colour, string does, string posture, string spot, int? like = 1,
+        string hat = "none", string shoes = "shoes") =>
+        Picture(Somebody("woman", "jacket", does, posture, like, spot, colour: colour, hat: hat, shoes: shoes));
+
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
 
@@ -222,12 +227,12 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>One person of a picture, as the reader gives them.</summary>
     private static string Somebody(string kind, string clothing, string does, string posture, int? like,
-        string spot, string holds = "", string colour = "black") =>
+        string spot, string holds = "", string colour = "black", string hat = "none", string shoes = "boots") =>
         $$"""
           {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
            "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
            "box":[100,300,300,900],"does":"{{does}}","holds":"{{holds}}","clothing":"{{clothing}}",
-           "colour":"{{colour}}","hat":"none","shoes":"boots"}
+           "colour":"{{colour}}","hat":"{{hat}}","shoes":"{{shoes}}"}
           """;
 
     /// <summary>A picture that shows these people and nothing else.</summary>

@@ -71,7 +71,8 @@ internal sealed class SceneTaker
             // What is handed over as new gets told, so a fence that only stands there isn't.
             News =
             [
-                .. news.Where(step => !FixedThings.OnlyStand(FindMember(step, members)?.Other, step.Words))
+                .. news.Where(step => FindMember(step, members)?.Other is not { Kind: OtherKind.Thing } thing ||
+                        StandingBook.IsNews(last?.Turned ?? [], thing.Name, step.Words, step.At))
                     .Select(step => NewsOf(step, members)).Distinct()
             ],
             Doubted = members.Where(one => one.IsUnsure).Select(one => _known[one]).ToHashSet(),
