@@ -52,6 +52,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Who the watch saw last and when, while somebody counts as there; empty else.</summary>
     public Func<string> TellLastSeen { get; init; } = () => "";
 
+    /// <summary>Who the watch's newest look showed, when that was lately; empty else.</summary>
+    public Func<string> TellShownLately { get; init; } = () => "";
+
     /// <summary>Whether the Eye can't be heard, so that the kept events alone answer the person's line.</summary>
     public Func<bool> IsOfKeptAlone { get; init; } = () => false;
 
@@ -72,7 +75,11 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     {
         var answering = new SilentModelClient(inner.Create(options), Clock);
         var view = new ModelViewClient(WatchForThinking(answering, options), Clock);
-        var guarded = new ClaimGuardClient(view, TellLastSeen) { IsOfKeptAlone = IsOfKeptAlone };
+        var guarded = new ClaimGuardClient(view, TellLastSeen)
+        {
+            IsOfKeptAlone = IsOfKeptAlone,
+            TellShownLately = TellShownLately
+        };
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         var client = new UnshownThinkingClient(

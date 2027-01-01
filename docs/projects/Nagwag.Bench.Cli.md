@@ -240,12 +240,14 @@ left out the second time. One that says the same in other words isn't known as a
 
 The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
 that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
-adds who that was and when, such as "I last saw the woman in the blue dress at 07:29.", before a question at the end.
+adds who that was and when, such as "I last saw the woman in the blue dress at 07:29:10.", before a question at the end.
 
 When the newest photo the watch has read is at most 15 seconds old and shows somebody, that photo is the answer to
 "anybody there now?": "Yes. The one in the blue shirt was there at 11:49:39, in the middle." `ToldNotesWords` puts it
 before your line, and the AI may say so with no read of the sensors. A "no" is taken out then, and an answer without the
-photo's time gets the sentence from the program. What a sensor notices still needs a read.
+photo's time gets the sentence from the program. What a sensor notices still needs a read. When a sensor notices
+something, the newest look answers in the same way for five minutes, so a slow model costs you no yes:
+`WatchNotes.TellShownLately` gives it. The yes and who it is then come before all else the AI says.
 
 On an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how
 many more fit. `TrimmedWords` takes out and `OwedWords` adds.
@@ -861,7 +863,10 @@ known", and a search for events without people counts that event apart. Somebody
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
 words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
-make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once.
+make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. A model calls the
+same garment a top on one photo and a dress on the next, so a top, a dress and a jumper of one colour open each other.
+The answer then ends with "I also opened what I had noted as a dress.", which the program adds. Trousers, shoes and
+coats stay apart.
 
 A model may call the same visitor a person on five photos and a woman on two. `KeptVisitors` therefore takes each
 visitor by the number the chat gave them, over all their photos of the event. Whoever was a woman on any of them fits

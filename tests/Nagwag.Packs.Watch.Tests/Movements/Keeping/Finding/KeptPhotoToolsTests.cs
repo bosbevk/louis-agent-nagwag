@@ -89,6 +89,22 @@ public sealed class KeptPhotoToolsTests
     }
 
     /// <summary>
+    /// A dress asked for opens the blue shirt, and the AI hears that the program says so itself. By its own name it is
+    /// nothing to tell of.
+    /// </summary>
+    [TestCase("blue dress", true)]
+    [TestCase("blue top", false)]
+    public async Task AGarmentByAnotherName_OpensAndIsToldOf(string words, bool isTold)
+    {
+        _keeper.Has(1);
+
+        var told = await Tools().ShowKeptPhotos([words]);
+
+        Assert.That(_screen.Handed, Has.Count.EqualTo(1));
+        Assert.That(told.Contains("Garments with another name that were taken along: shirt."), Is.EqualTo(isTold));
+    }
+
+    /// <summary>
     /// A question right after one kept photo is about that one. An old photo never becomes "the newest", which a bare
     /// "show it" opens.
     /// </summary>
