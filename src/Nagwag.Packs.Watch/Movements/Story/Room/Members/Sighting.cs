@@ -20,6 +20,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>How much two places may share and still be two. Two boxes round one who sits share more.</summary>
     private const double MostSharedOfTwo = 0.3;
 
+    /// <summary>How many readings in a row it takes before a face counts as covered.</summary>
+    private const int ReadingsOfACover = 2;
+
     /// <summary>What a person looks like, in fixed choices; none for an animal or a thing.</summary>
     public PersonLooks? Looks { get; init; }
 
@@ -109,6 +112,15 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
         HoldsAsBefore = Holds is null,
         Details = Details.FillFrom(before.Details)
     };
+
+    /// <summary>How many readings in a row called their face covered, this one after so many before it.</summary>
+    public int CountCovered(int before) => Details.Face is FaceKind.CoveredFace ? before + 1 : 0;
+
+    /// <summary>
+    /// This one, whose face is covered only when enough readings in a row said so, since one alone is often wrong.
+    /// </summary>
+    public Sighting WithSureFace(int coveredInARow) =>
+        coveredInARow >= ReadingsOfACover ? this : this with { Details = Details.WithoutACover() };
 
     /// <summary>Whether their place is only guessed now, where the person finder drew a box before.</summary>
     private bool KeepsTheBoxOf(Sighting before) => IsGuessed && before.IsInABox;

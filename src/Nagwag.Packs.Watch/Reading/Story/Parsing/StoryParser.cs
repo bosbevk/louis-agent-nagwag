@@ -137,9 +137,12 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             IsSomebodyElse = isElse,
             Posture = _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), PersonPosture.CannotTell)
         };
-        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds)
+        var does = ReadDoes(entry);
+        var details = DetailFields.Read(entry, _fields);
+        var isTurnedAway = person.Posture is PersonPosture.Leaving || WayWords.GoesAway(does);
+        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, does, holds)
         {
-            Details = DetailFields.Read(entry, _fields)
+            Details = isTurnedAway ? details.WithoutACover() : details
         });
     }
 

@@ -84,7 +84,10 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public bool IsSomebodyHere => Other is null && Presence is Presence.Here;
 
     /// <summary>How they were when they were last seen, as far as anything is known of it.</summary>
-    public Sighting Last { get; private set; } = first;
+    public Sighting Last { get; private set; } = first.WithSureFace(1);
+
+    /// <summary>How many readings of them in a row called their face covered, the last one included.</summary>
+    public int CoveredInARow { get; private set; } = first.CountCovered(0);
 
     /// <summary>What they were last read as doing. A look that says nothing of it changes nothing.</summary>
     public string LastDid { get; private set; } = first.Does;
@@ -174,7 +177,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         var steps = Presence is Presence.Here ? Compare(now) : [(StepKind.CameBack, StateWords.Tell(now))];
         NoteDone(now.Does);
         if (WasAway(at)) HereSince = at;
-        Last = Presence is Presence.Here ? now.FillFrom(Last) : now;
+        CoveredInARow = now.CountCovered(CoveredInARow);
+        var sure = now.WithSureFace(CoveredInARow);
+        Last = Presence is Presence.Here ? sure.FillFrom(Last) : sure;
         (LastSeenAt, Presence, Missed) = (at, Presence.Here, 0);
         return steps;
     }
@@ -220,6 +225,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         _done.AddRange(waited._done);
         if (WasAway(waited.HereSince)) HereSince = waited.HereSince;
         (Last, LastSeenAt, Presence, Missed) = (waited.Last, waited.LastSeenAt, Presence.Here, 0);
+        CoveredInARow = waited.CoveredInARow;
     }
 
     /// <summary>

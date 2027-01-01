@@ -1426,6 +1426,11 @@ nobody can say then that they stayed. In doubt it warns, so a hammer or a family
 a warning too. A pram that is pushed past the gate, or a glue gun, gives none. `AtOnceList` can turn each off. The minutes
 are looked at when a look ends, so somebody whom no sensor notices any more is told of at the next look.
 
+A small model that can't see a face in the dark may call it covered. So the question says to answer "can't tell" unless
+the face is turned to the camera and large enough to see, and the program doesn't trust one answer. A face counts as
+covered, for the warning and for the scene, only once two readings in a row of the same person said so. When their
+words or their posture say that they go away from the camera, `StoryParser` reads a covered face as "can't tell".
+
 `ToldWarnings` keeps the same warning from coming over and over. It remembers what each was for, so after a screwdriver
 you still hear of a knife. Of one person the same thing is told once in a visit, also when they go and come back. Somebody
 else with the same thing may be that same person under another number, so that waits: one minute for a weapon, trying a way
@@ -2547,7 +2552,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, `Newcomers`, who may be new since a look, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
 | `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays`; and the cars that no look showed, `PassingCars` |
-| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |
+| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out, and whether they go away: `WayWords` |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |

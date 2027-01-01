@@ -32,7 +32,8 @@ internal sealed class ToldWarnings
         List<(RoomMember, Warning)> news = [];
         var here = seen.ToHashSet();
         foreach (var (person, who) in reading.Persons.Zip(seen))
-            foreach (var warning in Warnings.Find(Sighting.SightingOf(person), who.HereSince, at, list))
+            foreach (var warning in Warnings.Find(Sighting.SightingOf(person).WithSureFace(who.CoveredInARow),
+                who.HereSince, at, list))
             {
                 if (warning.Named.All(name => Find(warning.Kind, name).Any(one => IsKnown(one, who, at, here))))
                     continue;
@@ -61,7 +62,8 @@ internal sealed class ToldWarnings
         ];
         var here = named.OfType<RoomMember>().ToHashSet();
         return reading.Persons.Zip(named).Any(one => Warnings
-            .Find(Sighting.SightingOf(one.First), one.Second?.HereSince ?? at, at, list)
+            .Find(Sighting.SightingOf(one.First).WithSureFace((one.Second?.CoveredInARow ?? 0) + 1),
+                one.Second?.HereSince ?? at, at, list)
             .Any(warning => IsNew(one.Second, warning, at, here)));
     }
 

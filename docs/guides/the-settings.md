@@ -311,8 +311,8 @@ photos. At `false` the Eye gives single photos only, as often as `Awake:PhotoEve
 The watch warns you at once of five things, and each has a switch that is `true` by default. `WarnAtOnce:Weapon` is for
 what looks like a weapon or a break-in tool, `WarnAtOnce:GettingIn` for somebody who tries a gate, a door or a car,
 `WarnAtOnce:Climbing` for somebody who climbs a wall or a fence, `WarnAtOnce:CoveredFaceAtNight` for a covered face at
-night, and `WarnAtOnce:StayingLong` for somebody who stays longer than `WarnAtOnce:StaysLongAfter`. Set one to `false` and
-that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
+night, once two looks in a row show it, and `WarnAtOnce:StayingLong` for somebody who stays longer than
+`WarnAtOnce:StaysLongAfter`. Set one to `false` and that warning stops. You still read who came and what they do. In doubt you are warned, so somebody of your own who opens
 the door gives a warning too. The same warning about one person comes once in a visit.
 
 ### What looking may cost

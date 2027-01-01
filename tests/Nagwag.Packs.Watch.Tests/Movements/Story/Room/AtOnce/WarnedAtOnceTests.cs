@@ -50,10 +50,30 @@ public sealed class WarnedAtOnceTests
         var visit = new PlayedVisit(RoomLimits.Default with { AtOnce = list });
         var details = PersonDetails.NotSeen with { Face = face };
 
+        visit.See(Who(Man) with { Details = details });
+        var atFirst = CountWarnings(visit);
         var told = visit.See(Who(Man) with { Details = details });
 
-        Assert.That(CountWarnings(visit), Is.EqualTo(warnings), told);
+        Assert.That((atFirst, CountWarnings(visit)), Is.EqualTo((0, warnings)), told);
         if (warnings > 0) Assert.That(told, Does.EndWith("seems to have a covered face."));
+    }
+
+    /// <summary>One reading alone is no covered face, in the warning and in the scene, and two in a row are.</summary>
+    [TestCase(FaceKind.CoveredFace, 1)]
+    [TestCase(FaceKind.BareFace, 0)]
+    [TestCase(FaceKind.CannotTell, 0)]
+    public void ACoveredFace_TakesTwoReadingsInARow(FaceKind between, int warnings)
+    {
+        var night = AtOnceList.Default with { NightFrom = TimeSpan.FromHours(13) };
+        var visit = new PlayedVisit(RoomLimits.Default with { AtOnce = night });
+        visit.See(Who(Man) with { Details = PersonDetails.NotSeen with { Face = FaceKind.CoveredFace } });
+        var first = visit.Scene;
+
+        visit.See(Who(Man) with { Details = PersonDetails.NotSeen with { Face = between } });
+
+        Assert.That(CountWarnings(visit), Is.EqualTo(warnings));
+        Assert.That(first, Does.Not.Contain("face covered"));
+        Assert.That(visit.Scene.Contains("face covered", StringComparison.Ordinal), Is.EqualTo(warnings > 0));
     }
 
     /// <summary>Somebody who stays is told of once, after the time that is set and never at it.</summary>
