@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Core.Logging;
 using Microsoft.Extensions.Logging;
@@ -18,9 +17,9 @@ using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
+using Nagwag.Packs.Watch.Movements.Recording.Looker;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
-using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping;
 
@@ -60,7 +59,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <summary>The event that is being written, and its folder. Only the worker touches either.</summary>
     private (DateTimeOffset At, EventFolder Folder)? _open;
 
-    private int _hasFailed;
+    private readonly FaultLines _faults;
+    private readonly JudgedEvents _judged;
+    private readonly ITimer _judging;
 
     /// <summary>1 while the queue has a place that only wakes the worker.</summary>
     private int _isWoken;
@@ -78,12 +79,19 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         (_options, _models, _clock) = (options, models, clock);
         _root = options.FindFolder(personsFolder);
         _shelf = new EventShelf(_root, TimeSpan.FromDays(options.Days), options.Gigabytes * Gigabyte, clock);
+        (_faults, _judged) = (new FaultLines(_root, () => FindLog()),
+            new JudgedEvents(options.OnlyPeopleCarsAnimals, clock, () => FindLog()));
         _working = Task.Run(WorkAsync);
         _cleaning = clock.CreateTimer(_ => _waiting.Writer.TryWrite(Clean), null, TimeSpan.Zero, CleanEvery);
+        _judging = clock.CreateTimer(_ => _waiting.Writer.TryWrite(() => JudgeOver(isTheEnd: false)), null,
+            JudgedEvents.LookEvery, JudgedEvents.LookEvery);
     }
 
     /// <summary>Where the one line goes that says photos can't be kept.</summary>
-    public Action<string>? Say { get; set; }
+    public Action<string>? Say
+    {
+        set => _faults.Say = value;
+    }
 
     /// <summary>Gives the log. It is asked for each line, since the chat opens its log after this has begun.</summary>
     public Func<ILogger> FindLog { get; init; } = AgentLogging.For<KeptPhotos>;
@@ -127,10 +135,10 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         // The photo itself isn't held on to while this waits.
         var capture = read.Photo.CaptureSequence;
         var reading = read.HasNoReading ? null : KeptReading.Of(read, _clock.GetUtcNow());
-        // Each photo of a set hears of it in its own event. One it couldn't tell of wasn't looked at.
-        if (read.Action is { Said: not ModelSaid.CannotTell } set)
-            foreach (var photo in set.Prior.Select(frame => frame.Photo).Append(read.Photo))
-                _files.Add(photo, new LateNote(Found: null, set.Said));
+        // Each photo of a set hears of it in its own event.
+        if (LookerSays.Of(read) is { } says)
+            foreach (var photo in (read.Action?.Prior ?? []).Select(frame => frame.Photo).Append(read.Photo))
+                _files.Add(photo, new LateNote(Found: null, says));
         Queue(() => _open?.Folder.Note(capture, reading, read.Found));
     }
 
@@ -155,7 +163,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <inheritdoc />
     public IKeptPictures Pictures => new KeptPictures(_root, _clock)
     {
-        KeepNote = (place, number, note) => Queue(() => NoteLater(place.Path, [(number, note)]))
+        KeepNote = (place, number, note) => Queue(() => Change(place.Path, kept => kept.With([(number, note)])))
     };
 
     /// <summary>Where they are kept, for how long and how much, in the one line the chat starts with.</summary>
@@ -166,15 +174,14 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     }
 
     /// <summary>
-    /// Writes this into an earlier event, or into the one that goes on, whose folder writes its own index. One that was
+    /// Changes the index of an earlier event, or of the one that goes on, whose folder writes its own. One that was
     /// cleared away gets nothing.
     /// </summary>
-    private void NoteLater(string folder, IEnumerable<(int Number, LateNote Note)> notes)
+    private void Change(string folder, Func<KeptEvent, KeptEvent?> change)
     {
         if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(folder))
-            open.Folder.NoteLater(notes);
-        else if (EventPaths.Find(folder) is { Agents: var agents })
-            EventPlace.Try(() => KeptEvent.Read(agents))?.With(notes)?.Write(agents, isFirst: false);
+            open.Folder.Change(change);
+        else EventFolder.ChangeEarlier(folder, change);
     }
 
     /// <summary>Writes what still waits, for a few seconds at most.</summary>
@@ -183,6 +190,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         // Nobody is there to read it any more.
         Say = null;
         await _cleaning.DisposeAsync();
+        await _judging.DisposeAsync();
         _waiting.Writer.TryComplete();
         await Task.WhenAny(_working, Task.Delay(LongestEnd));
     }
@@ -192,7 +200,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         if (_waiting.Writer.TryWrite(work)) return true;
 
-        TellOnce();
+        _faults.TellOnce();
         return false;
     }
 
@@ -203,9 +211,14 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         {
             Try(work);
             foreach (var notes in _files.TakeReady())
-                if (!Try(() => NoteLater(notes.Key, notes)))
-                    _files.PutBack(notes);
+            {
+                _judged.NoteChange(notes.Key);
+                if (!Try(() => Change(notes.Key, kept => kept.With(notes)))) _files.PutBack(notes);
+            }
         }
+
+        // Nothing comes any more, so every event is over.
+        JudgeOver(isTheEnd: true);
     }
 
     /// <summary>Does this, and says whether it went well.</summary>
@@ -218,8 +231,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         }
         catch (Exception failure)
         {
-            Log(KeepingLogMessage.NotWritten, failure);
-            TellOnce();
+            _faults.Log(KeepingLogMessage.NotWritten, failure);
+            _faults.TellOnce();
             return false;
         }
     }
@@ -255,6 +268,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
             _clock));
         var folder = _open.Value.Folder;
         _files.NoteWritten(photo, folder.Path, folder.Add(photo, during));
+        _judged.NoteChange(folder.Path);
     }
 
     /// <summary>Clears the oldest away. One that can't be now is tried again in an hour.</summary>
@@ -267,22 +281,11 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             // The folder can't be looked into. Nothing is lost by that, and a photo that can't be kept says so itself.
-            Log(KeepingLogMessage.NotCleared, failure);
+            _faults.Log(KeepingLogMessage.NotCleared, failure);
         }
     }
 
-    private void Log(KeepingLogMessage what, Exception failure)
-    {
-        var fault = new KeepingFaultHoles(failure.GetType().Name);
-        FindLog().Log(LogLevel.Warning, what, fault);
-    }
-
-    /// <summary>Tells the person that photos can't be kept, the first time one can't.</summary>
-    private void TellOnce()
-    {
-        if (Say is not { } say || Interlocked.Exchange(ref _hasFailed, 1) != 0) return;
-
-        var where = new NotKeptHoles(_root);
-        say(MessageText.Format(KeepingUserText.NotKept, where));
-    }
+    /// <summary>Has the events that are over judged, each in its own folder.</summary>
+    private void JudgeOver(bool isTheEnd) =>
+        _judged.JudgeOver(isTheEnd, (folder, judge) => Try(() => Change(folder, judge)));
 }

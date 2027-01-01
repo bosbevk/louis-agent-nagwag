@@ -2200,7 +2200,9 @@ them apart, so a failure can't pass for an empty photo. Even `Spotted` with no b
 never says nobody is there.
 
 `Spotted` also says yes or no to `CallsForALook`: the spotter saw something too faint for a box that is worth a closer
-look. It tells no place, kind or score of it, so nobody can take it for a box.
+look. It tells no place, kind or score of it, so nobody can take it for a box. One that stays still calls only once. So
+`HasFaintPerson` says apart, for each photo anew, whether what was too faint may be a person. Whoever keeps the photo
+reads it, and no look follows from it.
 
 In `Vehicles` stand the vehicles it found, apart from the boxes, so nobody counts a car as somebody. A spotter that looks
 for none leaves that out.
@@ -3107,6 +3109,8 @@ that a second one only it counts is a doubt, and that one person listed in two k
 `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo somebody asks for, in `DescribeView`,
 `ShowPhoto` and `LookNow`, and that the finder's boxes follow on a copy. `FoundMarksTests`, in
 `Movements/Recording/Finds/`, holds which of the finder's boxes become marks, and whose clothes stand there.
+`LookerSaysTests`, in `Movements/Recording/Looker/`, holds what is kept of the Looking agent's word, and that a failed or
+unsure answer never says nobody was there.
 `FoundMarksOnPhotosTests` follows them to the photo that is offered, and from the watchman's `LookCloser` to the cut the
 reader gets. `FoundLabelsTests`, in `Marks/Found/`, holds their plates and labels. `MaybePeopleTests` holds who may be
 there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is whose. `JudgedKeepingTests`, beside

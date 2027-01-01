@@ -11,9 +11,15 @@ public sealed record FoundInPhoto(
     IReadOnlyList<PhotoFind>? Vehicles = null,
     IReadOnlyList<PhotoFind>? Things = null)
 {
+    /// <summary>
+    /// Whether it saw something too faint for a box that may be a person; none when it doesn't say.
+    /// </summary>
+    public bool? HasFaintPerson { get; init; }
+
     /// <summary>What is kept of this answer.</summary>
     public static FoundInPhoto Of(Spotted spotted) => new(
         [.. spotted.Boxes.Select(PhotoFind.Of)],
         spotted.Vehicles is { } vehicles ? [.. vehicles.Select(PhotoFind.Of)] : null,
-        [.. spotted.ListLooseThings().Select(PhotoFind.Of)]);
+        [.. spotted.ListLooseThings().Select(PhotoFind.Of)])
+    { HasFaintPerson = spotted.HasFaintPerson };
 }

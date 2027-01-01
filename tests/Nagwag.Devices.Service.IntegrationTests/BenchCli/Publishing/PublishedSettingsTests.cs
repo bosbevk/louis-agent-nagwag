@@ -57,6 +57,23 @@ public sealed class PublishedSettingsTests
         Assert.That((ended, settings[Kept], settings["KeptPhotos:Days"]), Is.EqualTo((exitCode, mine, "7")));
     }
 
+    /// <summary>
+    /// Keeping only people, cars and animals stays on once somebody set it, with a folder of their own or without, and
+    /// also after a publish that failed.
+    /// </summary>
+    [Test]
+    public async Task OnlyPeopleCarsAnimals_StaysOn([Values("", "D:/photos")] string folder,
+        [Values(0, 1)] int exitCode)
+    {
+        Write($$"""{ "KeptPhotos": { "Folder": "{{folder}}", "OnlyPeopleCarsAnimals": true } }""");
+
+        var ended = await PublishAsync(exitCode);
+
+        var settings = Read();
+        Assert.That((ended, settings[Kept], settings["KeptPhotos:OnlyPeopleCarsAnimals"]),
+            Is.EqualTo((exitCode, folder, "True")));
+    }
+
     /// <summary>With nothing set by hand, and for a first publish, the settings are as they came.</summary>
     [TestCase(null)]
     [TestCase("""{ "KeptPhotos": { "Folder": "" } }""")]

@@ -25,6 +25,12 @@ public sealed record Spotted(
     : SpotterAnswer(Number, TakenAt)
 {
     /// <summary>
+    /// Whether what it saw without a box may be a person, each time anew; none when it doesn't say. Unlike
+    /// <see cref="CallsForALook"/> it goes on for one that stays still.
+    /// </summary>
+    public bool? HasFaintPerson { get; init; }
+
+    /// <summary>
     /// The vehicles it found, faint ones too; none when it doesn't look for any. They are no boxes, so nobody counts a
     /// car as somebody, and they only bear out what a model calls one.
     /// </summary>

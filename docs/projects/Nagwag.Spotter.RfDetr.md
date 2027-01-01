@@ -120,8 +120,9 @@ animal needs both: the score, and nothing above it in its row. So a person can n
 an animal, and that costs a read. The other way round somebody who sits still would call once and then go quiet for ten
 minutes, and that is worse.
 
-What reaches only the lower threshold is not a box. All it does is say yes to "is this worth a closer look?", and its
-place, kind and score go no further, so nobody can take it for a box.
+What reaches only the lower threshold is not a box. It says yes to "is this worth a closer look?", once while it stays
+where it is, and yes to "may this be a person?" on every photo. Its place and score go no further, so nobody can take it
+for a box.
 
 The same person is often found by two runs, and `PieceJoiner` makes them one. Every rule of it follows one more: where a
 find might be a person, doubt keeps it. It looks first at boxes that a piece's side cut in two, and drops one only when

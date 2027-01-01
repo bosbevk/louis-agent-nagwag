@@ -13,5 +13,9 @@ public enum KeepingLogMessage
 
     [Description("The oldest kept photos couldn't be cleared away ({Fault}). It is tried again in an hour.")]
     [Holes(typeof(KeepingFaultHoles))]
-    NotCleared
+    NotCleared,
+
+    [Description("The event of {EventAtUtc} is over. Nothing keeps {WouldGo} of its {Photos} photos. None was moved.")]
+    [Holes(typeof(JudgedEventHoles))]
+    EventJudged
 }

@@ -135,6 +135,11 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         return new Spotted(
             photo.Number, photo.TakenAt, boxes, callsForALook || hasOneOutside, photo.Care,
             [.. EveryPlace.Select(LookPieces.LookedAt)])
-        { Vehicles = vehicles, Things = things.Join(boxes) };
+        {
+            // One outside the view has no kind we know, so it may be a person too.
+            HasFaintPerson = hasOneOutside || _split.HasFaintPerson(finds),
+            Vehicles = vehicles,
+            Things = things.Join(boxes)
+        };
     }
 }

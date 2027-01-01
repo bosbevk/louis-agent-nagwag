@@ -30,6 +30,18 @@ public sealed class KeptPhotosOptionsTests
                 KeptPhotosOptions.ReadFrom(Set(new() { [setting] = written })))!.Message,
             Does.StartWith($"{setting} is outside its range"));
 
+    /// <summary>Everything is kept until somebody sets it otherwise, and another word stops the start.</summary>
+    [Test]
+    public void OnlyPeopleCarsAnimals_IsOff_UntilItIsSet()
+    {
+        const string setting = "KeptPhotos:OnlyPeopleCarsAnimals";
+
+        Assert.That(KeptPhotosOptions.ReadFrom(Set([])).OnlyPeopleCarsAnimals, Is.False);
+        Assert.That(KeptPhotosOptions.ReadFrom(Set(new() { [setting] = "true" })).OnlyPeopleCarsAnimals, Is.True);
+        Assert.That(Assert.Throws<DamagedSettingsException>(() =>
+            KeptPhotosOptions.ReadFrom(Set(new() { [setting] = "sometimes" })))!.Message, Does.Contain(setting));
+    }
+
     private static IConfiguration Set(Dictionary<string, string?> settings) =>
         new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 }

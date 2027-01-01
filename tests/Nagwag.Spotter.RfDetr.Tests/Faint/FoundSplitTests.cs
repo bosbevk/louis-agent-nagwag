@@ -145,6 +145,32 @@ public sealed class FoundSplitTests
         Assert.That(Calls(Found.Person(0.301, 0.20, 0.401, 0.50, 0.25)), Is.False);
     }
 
+    /// <summary>
+    /// A faint person is told of on every photo, also once they stay still and call no more. An animal or somebody who
+    /// has a box is none.
+    /// </summary>
+    [Test]
+    public void AFaintPersonWhoStaysPut_IsToldOfEachTime()
+    {
+        var faint = Found.Person(0.30, 0.20, 0.40, 0.50, 0.2);
+        Calls(faint);
+
+        Assert.That((Calls(faint), _split.HasFaintPerson([faint])), Is.EqualTo((false, true)));
+        Assert.That(_split.HasFaintPerson([Found.Animal(0.30, 0.20, 0.40, 0.50, 0.2)]), Is.False);
+        Assert.That(_split.HasFaintPerson([faint, Found.Person(0.30, 0.20, 0.40, 0.50, 0.9)]), Is.False);
+    }
+
+    /// <summary>A cut person whom no box stands for is told of too.</summary>
+    [Test]
+    public void ACutPersonWhoWasLost_IsToldOf()
+    {
+        var front = Found.Person(0.24, 0.20, 0.38, 0.80, 0.9, run: 0);
+        var cut = Found.Person(0.30, 0.40, 0.38, 0.60, 0.2, run: 2, cut: true);
+
+        Assert.That(_split.HasFaintPerson([cut]), Is.True);
+        Assert.That(_split.HasFaintPerson([front, cut]), Is.False, "the one in front stands for that sliver");
+    }
+
     /// <summary>A still spot keeps only the yes away, never a box, even a box in the very place.</summary>
     [Test]
     public void AStillSpot_NeverTakesABoxAway()

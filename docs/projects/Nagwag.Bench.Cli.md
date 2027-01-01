@@ -863,10 +863,27 @@ or whose reading failed. An empty list means that it looked and found nothing, a
 Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
 also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
 
-The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo of such a
-set says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when its answer
-contradicts itself. A photo in more than one set keeps the most that was seen. When the reading failed or the agent
-couldn't tell, nothing is written there, so `null` never means that nobody was there.
+The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo it got,
+in such a set or alone, says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when
+its answer contradicts itself. A photo it got more than once keeps the most that was seen. When the reading failed or the
+agent couldn't tell, nothing is written there, so `null` never means that nobody was there. Three more words stand beside
+it: `lookerWasUnsure` when the agent once answered that it couldn't tell, `lookerSawAnimal`, and
+`lookerSawMovingVehicle` for a vehicle that did more than stand there.
+
+With `KeptPhotos:OnlyPeopleCarsAnimals` at `true`, the program also works out why each photo stays. It does so once
+nothing was added to the event for a minute, and for every event when it ends. Under `stays` you then read `person`,
+`maybePerson`, `animal`, `movingVehicle`, `askedFor` or `notChecked`. `nothing` means that both RF-DETR and the Looking
+agent looked, and nothing in the photo keeps it. The log counts those for each event. No photo is moved or deleted for
+it. When something more becomes known of a photo later, its event is judged again.
+
+`KeepRule` decides, and in doubt a photo stays. People are weighed as the watch weighs them, by `PersonJudge`, but any
+box round a person counts, however low its score. So does what RF-DETR found too faint for a box, which the index has
+under `foundFaintPerson`. RF-DETR gives nothing below the lower of its two thresholds, so that is the weakest sign of
+somebody the program knows of. An animal counts from a score of 0.3, or when the Looking agent saw one. One that is part
+of the view, such as a tree that looks like a giraffe, isn't among RF-DETR's finds in the first place. A vehicle counts
+from 0.2, and only when it moves: `VehicleWays` holds its box against the photo before and the one after, and all others
+within two seconds. A parked car is at the same place on each of them, and keeps no photo. When a parked car isn't found
+on one of those photos, it looks as if it had gone, and then the photos round that stay too.
 
 The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
 faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
@@ -1635,14 +1652,15 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
 | `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
+| `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `EndedEvents.cs`, `JudgedEvents.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, `VehicleWays`, which tells a car that drives from a parked one, `EndedEvents`, which events are over, and `JudgedEvents`, which has it written and counted; and the reasons |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
-| `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
+| `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
-| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
+| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the three lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
 | `Photos/Viewing/PhotoPage.cs` | The page that shows several kept photos together, each under its day and time |
@@ -1776,6 +1794,7 @@ same command when the key is missing.
 | `MaybePerson:LinesEvery` | `00:01:00` | The least time between two lines about any of them, 10 seconds to a minute |
 | `KeptPhotos:Folder` | blank | The folder the photos of the watch and those you ask for are kept in, an event each; blank is `Documents\louis-agent Eye\events` in your own user folder |
 | `KeptPhotos:Days`, `:Gigabytes` | `7`, `20` | How long an event stays, 1 to 365 days, and how much room all may take, 1 to 2000 GB; the oldest go first |
+| `KeptPhotos:OnlyPeopleCarsAnimals` | `false` | Whether the program writes beside each photo why it stays, or that nothing in it keeps it, once its event is over; no photo goes for it |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
@@ -1981,7 +2000,9 @@ stands with its photo however late it comes, `KeptPhotosTests` holds what an eve
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
 behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
 what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
-`StoryFileTests` what the story says. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
+`StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
+is written, and that every photo is still there after it. In
+`Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
 again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptBoxesTests` holds the boxes that

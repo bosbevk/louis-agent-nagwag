@@ -1,3 +1,4 @@
+using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Keeping.Saving;
@@ -154,10 +155,20 @@ internal sealed class EventFolder
         Write(_index with { Photos = photos });
     }
 
-    /// <summary>Writes what became known of photos after they were kept, each by its number here.</summary>
-    public void NoteLater(IEnumerable<(int Number, LateNote Note)> notes)
+    /// <summary>Writes the index as this makes it, and leaves it as it is when this gives none.</summary>
+    public void Change(Func<KeptEvent, KeptEvent?> change)
     {
-        if (_index.With(notes) is { } next) Write(next);
+        if (change(_index) is { } next) Write(next);
+    }
+
+    /// <summary>
+    /// Does the same in an event of before this one, in its folder. One that is gone or can't be read gets nothing.
+    /// </summary>
+    public static void ChangeEarlier(string folder, Func<KeptEvent, KeptEvent?> change)
+    {
+        if (EventPaths.Find(folder) is not { Agents: var agents }) return;
+
+        if (EventPlace.Try(() => KeptEvent.Read(agents)) is { } kept) change(kept)?.Write(agents, isFirst: false);
     }
 
     /// <summary>
