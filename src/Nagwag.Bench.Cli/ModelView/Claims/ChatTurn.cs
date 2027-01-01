@@ -19,6 +19,9 @@ namespace Nagwag.Bench.Cli.ModelView.Claims;
 /// </summary>
 internal sealed class ChatTurn
 {
+    /// <summary>The tool by which the person's own chat is known.</summary>
+    private const string ChatsOwn = nameof(PhotoTools.ShowPhoto);
+
     /// <summary>The tool that reads the sensors.</summary>
     private static readonly string Sensors = NameOf(DeviceTool.MotionGetPresence);
 
@@ -61,7 +64,10 @@ internal sealed class ChatTurn
     }
 
     /// <summary>Whether it is the person's own chat. The watch's turns and the readers lack its tools.</summary>
-    public bool IsChat => _offered.Contains(nameof(PhotoTools.ShowPhoto));
+    public bool IsChat => _offered.Contains(ChatsOwn);
+
+    /// <summary>The same of a request, where nothing else of the turn is asked.</summary>
+    public static bool IsOfChat(ChatOptions? options) => options?.Tools?.Any(tool => tool.Name == ChatsOwn) ?? false;
 
     /// <summary>The words the person read in this turn already, before a tool was called.</summary>
     public string Said { get; }

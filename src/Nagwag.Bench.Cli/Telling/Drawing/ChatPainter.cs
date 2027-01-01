@@ -19,7 +19,7 @@ namespace Nagwag.Bench.Cli.Telling.Drawing;
 /// <param name="screen">Where it writes.</param>
 /// <param name="hasColour">Whether the screen shows colour.</param>
 /// <param name="findWidth">How many cells the window has now; none when it goes to a file.</param>
-/// <param name="clock">The time, for a warning that waits for the end of an answer.</param>
+/// <param name="clock">The time, for news that waits for the end of an answer.</param>
 internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> findWidth, TimeProvider clock)
     : TextWriter, IAnswerPlace
 {
@@ -210,7 +210,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
         lock (_gate) return Held.TakeNext();
     }
 
-    /// <summary>A warning has waited for the end of the answer long enough.</summary>
+    /// <summary>Some news has waited for the end of the answer long enough.</summary>
     private void OnTime()
     {
         lock (_gate)
@@ -220,12 +220,12 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
         }
     }
 
-    /// <summary>Shows a warning that is due, and has the answer go on after it.</summary>
+    /// <summary>Shows the news that is due, and has the answer go on after it.</summary>
     private void ShowDue()
     {
         if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking) return;
 
-        foreach (var held in Held.TakeWarnings()) DrawRows(held.Text);
+        foreach (var held in Held.TakeDue()) DrawRows(held.Text);
         Answer.Resume();
     }
 

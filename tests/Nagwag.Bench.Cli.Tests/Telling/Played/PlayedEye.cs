@@ -28,6 +28,9 @@ internal sealed class PlayedEye(IReadOnlyList<PlayedPhoto> photos, DateTimeOffse
     /// <summary>What finds people first.</summary>
     public PretendSpotter Finder { get; } = new(clock);
 
+    /// <summary>How long this computer works on each photo and answer once it came, in real time.</summary>
+    public TimeSpan WorksFor { get; set; }
+
     /// <summary>How many things were asked or answered so far.</summary>
     public int Steps => Volatile.Read(ref _steps);
 
@@ -93,6 +96,8 @@ internal sealed class PlayedEye(IReadOnlyList<PlayedPhoto> photos, DateTimeOffse
     {
         var wait = At(time) - clock.GetUtcNow();
         if (wait > TimeSpan.Zero) await Task.Delay(wait, clock, ending);
+        // Off the thread that moves the clock, and it keeps its own thread, as real work does.
+        if (WorksFor > TimeSpan.Zero) await Task.Run(() => Thread.Sleep(WorksFor), ending);
         Interlocked.Increment(ref _steps);
     }
 }

@@ -108,6 +108,7 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
     private volatile AwakeWatch? _watch;
+    private readonly bool _watches;
 
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
@@ -144,6 +145,7 @@ public sealed class WatchPack : IAgentPack
         Func<Exception, ModelRefusal>? refusalOf = null)
     {
         (_eye, _screen, _healthLimits, _waking, _refusalOf) = (eye, screen, healthLimits, waking, refusalOf);
+        _watches = watches;
         var photographer = _photographer = new EyePhotographer(eye, limits);
         _people = new PeopleInThisChat(waking.People);
         _turn = new AwakeTurn { Readings = new ReadingTurns(waking.PacketsAtOnce) };
@@ -159,7 +161,7 @@ public sealed class WatchPack : IAgentPack
             WatchToolsets.Photos(() => asked.MakeShowing(keepForQuestion), hasNoMotors),
             WatchToolsets.View(asked.MakeDescribing),
             WatchToolsets.Health(() => new HealthTools(eye, healthLimits, isMissing ?? (_ => false),
-                () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)),
+                () => Watching)),
             WatchToolsets.Told(() => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(), tryTakeReading,
                 sight, _opener, isChecked: Spotter is not null), wakes, watches),
             EventTools.MakeSet(Events, () => _passed.Keeper, _opener, findMessage, keepForQuestion,
@@ -203,6 +205,9 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>The photos a program opens by itself when the person plainly asks for one.</summary>
     public PhotosAtHand AtHand => new(_opener, () => Notes.Photos, AwakeToolsets.Contains(Looking));
+
+    /// <summary>Whether the program looks by itself as things are now. Any thread may ask at any time.</summary>
+    public WatchCondition Watching => _watches && _watch is { } watch ? watch.Condition : WatchCondition.Off;
 
     /// <inheritdoc />
     public string Name => PackName;

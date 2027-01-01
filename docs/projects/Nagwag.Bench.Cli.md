@@ -294,6 +294,14 @@ program's provider, `UnshownThinkingProvider`, asks for none of the thinking's t
 sends it beside its answer all the same. A model that writes its thoughts inside the answer itself is shown as it
 answers. The chat still shows a line for each tool call.
 
+When the model can't be reached, you read "I couldn't reach my AI, so I can't answer now." and, while the watch is on,
+"The watch goes on." The framework would write the failure's own words there and has no setting for that, so
+`PlainFailureClient` ends such an answer with the sentence, and the log has the kinds of fault. A busy moment is asked
+again first. An answer of which nothing at all came in 60 seconds ends the same way, by `SilentModelClient`. One that has
+begun to come in is never cut off, and a thought you don't see counts as a beginning. Two failures still come in the
+framework's own words: a limit of your account with the provider, and a line that broke after the model had called a
+tool, since that call must not run as if the answer were whole.
+
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
 
@@ -1267,14 +1275,16 @@ file, only the name is ours, and the framework writes its lines about tools and 
 
 An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
 what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
-doubt, a look that failed and whatever else is wrong wait five seconds at most. Then they come after the last whole
-sentence, as a block with an empty row on both sides. The sentence that was half written is taken back, over as many
-rows as it has, and stands whole below the event, where the answer goes on under "Orbi:" again.
+doubt, a look that failed and whatever else is wrong wait five seconds. All other news, such as that they are gone,
+waits fifteen at most, so a model that never answers holds nothing back. Then they come after the last whole sentence,
+in the order they happened, as a block with an empty row on both sides. The sentence that was half written is taken
+back, over as many rows as it has, and stands whole below the event, where the answer goes on under "Orbi:" again.
 
-Two things can make that one second longer. When RF-DETR has found somebody and the Looking agent hasn't answered yet,
-the event waits for it, so both rows come as one block. And a sentence can't be taken back when it began above the
-window, or when the window was made wider or narrower since. Then the event comes at the end of a row. After six seconds
-it comes whatever is still missing, and a row of the Looking agent that is later comes by itself.
+Two things can make a warning wait one second longer. When RF-DETR has found somebody and the Looking agent hasn't
+answered yet, the event waits for it, so both rows come as one block. And a sentence can't be taken back when it began
+above the window, or when the window was made wider or narrower since. Then the event comes at the end of a row. After
+six seconds it comes whatever is still missing, and a row of the Looking agent that is later comes by itself. Other news
+is tried after fourteen seconds, so that second is in its fifteen.
 
 Only while a yes or no question of the chat is open does everything wait for you, since the framework counts the rows of
 its question. What still waits when the chat ends is written then.
@@ -1371,8 +1381,8 @@ of its own and at most one request to the model at a time, and neither waits for
 wait for an answer, or have a question open, is looked at and told of all the same. `quiet` and the end of the listening
 break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
 that call only, whatever the watchman tells you meanwhile. A line that comes while an answer is written waits for the
-answer's end. After five seconds it comes in between, behind a whole sentence, and after one second more wherever the
-answer stands. A question that is open is never broken into.
+answer's end. One that warns comes in between after five seconds, behind a whole sentence, and after one second more
+wherever the answer stands. Any other comes within fifteen. A question that is open is never broken into.
 
 Money is the one thing code doesn't hold back here. Each request is counted and priced under its turn, and none is
 stopped for it. The limit is the one you set with the AI's provider. `ModelRefusals` reads from the provider's refusal
@@ -1421,7 +1431,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1706,7 +1716,8 @@ over the program's own settings and under all others, and that a key in it stops
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
-is told with a form.
+is told with a form. `UnreachedModelTests`, in `Thinking/Failing/`, holds when the chat says that it couldn't reach its
+AI, and when a failure still comes through.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
 counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
 `Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `LastRowTests`, in `Bottom/`,
@@ -1813,8 +1824,9 @@ the news, nor your words, nor the end, and that the loop's own end is said. The 
 every sentence to the letter. `PhotoBlocksTests` plays an evening and holds its whole text at 80 columns, and
 `ChatRowsTests` and `ChatPainterTests` hold the columns, the colours and what reaches the terminal. `AnswerTests` writes
 an answer piece by piece as the framework does, and holds what stands under "Orbi:" and when an event comes.
-`WholeSentenceTests` holds that the event cuts no sentence and waits for the Looking agent. `EveningTests` plays what
-the sensors noticed and the models answered through the watch's and the chat's own code, and holds all you read.
+`WholeSentenceTests` holds that the event cuts no sentence and waits for the Looking agent, and `LongAnswerTests` that
+all other news comes within fifteen seconds, in order. `EveningTests` plays what the sensors noticed and the models
+answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when

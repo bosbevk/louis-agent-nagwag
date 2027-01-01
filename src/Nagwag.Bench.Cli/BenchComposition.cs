@@ -27,6 +27,7 @@ using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Reading;
@@ -271,6 +272,7 @@ public static class BenchComposition
             {
                 ManagerEffort = managerEffort,
                 TellLastSeen = pack.Notes.TellLastSeen,
+                IsWatching = () => pack.Watching is WatchCondition.On,
                 HasOwnServer = provider.NeedsAddress
             });
         agent

@@ -15,5 +15,9 @@ public enum ModelLogMessage
     CallBroke,
 
     [Description("an answer said what no tool had told it, so it was held back and the tool was called")]
-    NothingReadYet
+    NothingReadYet,
+
+    [Description("the chat got no answer from the AI ({Faults}), and the person was told plainly")]
+    [Holes(typeof(NoAnswerHoles))]
+    NoAnswer
 }
