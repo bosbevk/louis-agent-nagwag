@@ -20,6 +20,12 @@ internal static partial class NothingDone
     /// <summary>The "and" behind a part that began the sentence, since what follows begins it now.</summary>
     internal const string GoesOn = @"(?(joint)|(?:,?\s+(?:and|but|while)\s+)?)";
 
+    /// <summary>"; it may be hidden", behind that it can't be seen.</summary>
+    internal const string ItMayBeHidden = """
+        (?:\s*[,;.]\s+(?:and\s+|but\s+)?(?:it|they)\s+(?:may|might|could|is|are|must|seems?\s+to)\s+(?:just\s+)?
+           (?:be\s+)?(?:hidden|blocked|covered|out\s+of\s+(?:view|sight))[^,.;!?]*)?
+        """;
+
     private const string Fixed = """
         (?:the|an?|any)\s+(?:[a-z-]+\s+){0,2}?
         (?:fence|gate|wall|hedge|door|window|palisade|railing|path|pavement|road)s?
@@ -59,8 +65,7 @@ internal static partial class NothingDone
            {{Fixed}}\s+(?:is|are)(?:\s+not|n['’]t|\s+no\s+longer)\s+(?:seen|visible|in\s+view) |
            {{Fixed}}\s+(?:may|might|could)\s+be\s+hidden)
         (?:\s+(?:now|any\s*more|any\s+longer|here|there))*{{Ends}}
-        (?:\s*[,;.]\s+(?:and\s+|but\s+)?(?:it|they)\s+(?:may|might|could|is|are|must|seems?\s+to)\s+(?:just\s+)?
-           (?:be\s+)?(?:hidden|blocked|covered|out\s+of\s+(?:view|sight))[^,.;!?]*)?
+        {{ItMayBeHidden}}
         """, Options)]
     private static partial Regex NotSeen { get; }
 

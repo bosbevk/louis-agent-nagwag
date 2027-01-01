@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Plainer;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
 using Nagwag.Packs.Watch.Reading.Doing;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
@@ -29,11 +30,12 @@ internal sealed class BorneOutWords
     {
         var said = new WarningsSaid(look, _scene, _action, answers ?? []);
         var isWarned = look.Untold.Any(step => step.IsWarning);
-        var warned = UnsaidWarnings.TakeOut(ViewWords.Mend(words), said, isWarned);
+        var warned = UnsaidWarnings.TakeOut(LikeItself.TakeOut(ViewWords.Mend(words)), said, isWarned);
         // What these leave of a sentence is tidied by the one after it.
         var told = NothingDone.TakeOut(HandsUnseen.TakeOut(
             StandsThere.TakeOut(GoneAlready.TakeOut(warned, _scene, _names))));
         told = SelfSaid.TakeOut(StandingWords.TakeOut(told, new StandingProof(look, _scene, _action)));
+        told = ParkedThere.TakeOut(told, look);
         told = KnownSex.Write(told, look.Reading.Persons.Count);
         return LongestLine.Cut(NewSentences.TakeOutNothings(told, look));
     }
