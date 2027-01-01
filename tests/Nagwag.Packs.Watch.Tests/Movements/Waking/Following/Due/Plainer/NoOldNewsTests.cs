@@ -68,9 +68,11 @@ public sealed class NoOldNewsTests
     [TestCase("Get up and look now. P2 has a crowbar.")]
     public void WhatIsNew_StillComes(string words)
     {
-        var (visit, _) = AfterTheSecond("stands by metal gate. climbs over the gate, opens the gate, has a crowbar");
+        var (visit, _) = AfterTheSecond(
+            "stands by metal gate. climbs over the gate, opens the gate, has a crowbar");
 
-        var kept = Keep(visit, words, "Woman 2 is there: in the middle, stands by metal gate. Woman 2 went to the left.");
+        var kept = Keep(visit, words,
+            "Woman 2 is there: in the middle, stands by metal gate. Woman 2 went to the left.");
 
         Assert.That(kept, Is.EqualTo(words.Replace("P2", "Woman 2")));
     }
@@ -119,7 +121,7 @@ public sealed class NoOldNewsTests
         return visit;
     }
 
-    /// <summary>The look in which the one in red is there and the first is gone, and what the program told of it.</summary>
+    /// <summary>The one in red is there and the first is gone, and this is what the program told of it.</summary>
     private static (PlayedVisit Visit, string Told) AfterTheSecond(string does = "stands by metal gate")
     {
         var visit = AfterTheFirst();
@@ -130,7 +132,7 @@ public sealed class NoOldNewsTests
 
     private static StoryOther AFence() => What("thing orange large", "metal fence", "stands in foreground");
 
-    /// <summary>What is left of the AI's words about the last look, after all that the program does with them.</summary>
+    /// <summary>What is left of the AI's words about the last look, after all the program does with them.</summary>
     private static string Keep(PlayedVisit visit, string words, string told = "")
     {
         var (scene, names) = visit.TakeScene();
