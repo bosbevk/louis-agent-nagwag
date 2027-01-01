@@ -56,7 +56,8 @@ public class TwoLanesTests
             Assert.That(wasOpen, Is.True, "the answer ran all along");
             Assert.That((whileHeld, stage.Lane.Most), Is.EqualTo((1, 1)));
             Assert.That(typed[0], Does.Not.Contain(WordsOf(told[0])));
-            Assert.That(order, Is.Ordered.And.All.GreaterThanOrEqualTo(0), typed[1]);
+            Assert.That(order, Is.Ordered.And.All.GreaterThanOrEqualTo(0),
+                $"{string.Join(" | ", told)}\n{typed[1]}");
             Assert.That(stage.Lane.Asked, Has.None.Contains(Asked).And.None.Contains(Answered));
         });
     });
@@ -150,7 +151,8 @@ public class TwoLanesTests
     }
 
     /// <summary>What a line says, without its time and its offer.</summary>
-    private static string WordsOf(string line) => line[7..].Replace(Offer, "").Trim();
+    private static string WordsOf(string line) => line[(line.IndexOf("  ", StringComparison.Ordinal) + 2)..]
+        .Replace(Offer, "").Trim();
 
     /// <summary>What a test has beside its chat.</summary>
     /// <param name="Model">The model, whose script and requests are the typed lane's.</param>
