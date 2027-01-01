@@ -313,6 +313,11 @@ begun to come in is never cut off, and a thought you don't see counts as a begin
 framework's own words: a limit of your account with the provider, and a line that broke after the model had called a
 tool, since that call must not run as if the answer were whole.
 
+The sentence is for a person. Where a program measures the chat, it would read as a wrong answer, and a broken key would
+count as a miss. So the evals make the agent with `isMeasured`, and there the failure itself comes through and stops the
+run. The typed lines go into the real command line, which does say the sentence, so their run knows it on the screen and
+stops there too.
+
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
 
