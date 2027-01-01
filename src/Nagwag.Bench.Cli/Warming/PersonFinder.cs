@@ -5,16 +5,20 @@ using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Recovery;
 using Nagwag.Spotter.RfDetr;
+using Nagwag.Spotter.RfDetr.Warming;
 
 namespace Nagwag.Bench.Cli.Warming;
 
 /// <summary>
-/// The program that finds people on the watch's photos, on this computer alone. It is loaded beside the chat, and
-/// while it isn't there, or when it breaks, the watch goes on without it.
+/// The program that finds people on the watch's photos, on this computer alone. The chat waits for it to start, and
+/// when it can't, or when it breaks later, the watch goes on without it.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class PersonFinder : IAsyncDisposable
 {
+    /// <summary>How often it is started before the chat opens without it. A busy PC can spoil one start.</summary>
+    private const int TriesAtTheStart = 2;
+
     private readonly RecoveringSpotter _spotter;
     private readonly FinderNews _news = new();
 
@@ -23,11 +27,16 @@ internal sealed class PersonFinder : IAsyncDisposable
     /// <param name="maybe">What a person set for somebody who only may be there.</param>
     /// <param name="programsFolder">The program's own folder.</param>
     public PersonFinder(SpotterOptions options, MaybePersonOptions maybe, string programsFolder)
+        : this(options, maybe, MakeFrom(options, programsFolder), TimeProvider.System)
     {
-        var (folder, limits) = (options.FindFolder(programsFolder), options.ToFinderLimits());
-        _spotter = new RecoveringSpotter(null,
-            async stop => await RfDetrSpotterMaker.MakeAsync(folder, limits, _news.HearWarmUp, stop),
-            options.LongestLook, _news.Hear, TimeProvider.System);
+    }
+
+    /// <summary>The same, with the way to make a spotter and the clock given.</summary>
+    internal PersonFinder(SpotterOptions options, MaybePersonOptions maybe,
+        Func<Action<WarmUpEnd>, CancellationToken, Task<ISpotter>> make, TimeProvider clock)
+    {
+        _spotter = new RecoveringSpotter(null, stop => make(_news.HearWarmUp, stop), options.LongestLook, _news.Hear,
+            clock);
         Fitted = new FittedSpotter(_spotter, options.ToWatchLimits() with { Maybe = maybe.ToLimits() });
     }
 
@@ -39,18 +48,32 @@ internal sealed class PersonFinder : IAsyncDisposable
         new(SpotterOptions.ReadFrom(builder.Configuration), MaybePersonOptions.ReadFrom(builder.Configuration),
             builder.Environment.ContentRootPath);
 
-    /// <summary>
-    /// Begins to load it when this pack looks at photos by itself. Nobody waits for it, and what becomes of it goes to
-    /// this log and, when the person has to know, to the chat.
-    /// </summary>
-    public void StartFor(WatchPack pack, ILogger log, Action<string> say)
-    {
-        if (!pack.AwakeToolsets.Contains(WatchPack.Looking)) return;
+    /// <summary>Whether this pack looks at photos by itself. For any other nothing is loaded.</summary>
+    public static bool IsNeededBy(WatchPack pack) => pack.AwakeToolsets.Contains(WatchPack.Looking);
 
-        _news.TellIn(log, say);
-        _spotter.Prepare();
+    /// <summary>
+    /// Loads it, once more when that fails, and says whether it can look. What becomes of it goes to this log.
+    /// </summary>
+    public async Task<bool> StartAsync(ILogger log, CancellationToken stop)
+    {
+        _news.TellIn(log);
+        for (var tries = 0; tries < TriesAtTheStart; tries++)
+            if (await _spotter.PrepareAsync(stop)) return true;
+
+        return false;
     }
+
+    /// <summary>From now on the person is told here when it isn't working, also of a start that failed.</summary>
+    public void SayIn(Action<string> say) => _news.SayIn(say);
 
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => _spotter.DisposeAsync();
+
+    /// <summary>The way to make the real one from the files in its folder.</summary>
+    private static Func<Action<WarmUpEnd>, CancellationToken, Task<ISpotter>> MakeFrom(SpotterOptions options,
+        string programsFolder)
+    {
+        var (folder, limits) = (options.FindFolder(programsFolder), options.ToFinderLimits());
+        return async (hear, stop) => await RfDetrSpotterMaker.MakeAsync(folder, limits, hear, stop);
+    }
 }

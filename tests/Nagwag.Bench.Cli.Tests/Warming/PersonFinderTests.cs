@@ -13,7 +13,7 @@ using Nagwag.Packs.Watch.Spotting.Answers;
 
 namespace Nagwag.Bench.Cli.Tests.Warming;
 
-/// <summary>The program that finds people is loaded beside the chat, and its absence costs the watch nothing.</summary>
+/// <summary>The program that finds people is loaded before the chat, and its absence costs the watch nothing.</summary>
 public sealed class PersonFinderTests
 {
     /// <summary>
@@ -26,12 +26,12 @@ public sealed class PersonFinderTests
         var said = new ConcurrentQueue<string>();
         await using var finder = new PersonFinder(new SpotterOptions(), new MaybePersonOptions(), NoFolder);
 
-        finder.StartFor(PackThatLooks(looks: true), log, said.Enqueue);
-        for (var tries = 0; said.IsEmpty && tries < 500; tries++) await Task.Delay(10);
+        var works = await finder.StartAsync(log, CancellationToken.None);
+        finder.SayIn(said.Enqueue);
         var photo = new PhotoToSpot(1, new PictureToRead(new byte[] { 1 }, null), null);
         var answer = await finder.Fitted.Spotter.LookAsync(photo, CancellationToken.None);
 
-        Assert.That(answer, Is.InstanceOf<NotSpotted>());
+        Assert.That((works, answer is NotSpotted), Is.EqualTo((false, true)));
         Assert.That(log.Lines.Single(), Does.StartWith("The person finder couldn't be started")
             .And.Not.Contain(NoFolder));
         Assert.That(said.Single(), Does.StartWith("The person finder isn't working."));
@@ -39,15 +39,10 @@ public sealed class PersonFinderTests
 
     /// <summary>Where nothing looks by itself, or no photo may go to a model, none of it is loaded.</summary>
     [Test]
-    public async Task WhereNothingLooks_ItIsNotLoaded()
+    public void WhereNothingLooks_ItIsNotNeeded()
     {
-        var log = new KeptLog();
-        await using var finder = new PersonFinder(new SpotterOptions(), new MaybePersonOptions(), NoFolder);
-
-        finder.StartFor(PackThatLooks(looks: false), log, _ => { });
-        await Task.Delay(200);
-
-        Assert.That(log.Lines, Is.Empty);
+        Assert.That(PersonFinder.IsNeededBy(PackThatLooks(looks: false)), Is.False);
+        Assert.That(PersonFinder.IsNeededBy(PackThatLooks(looks: true)), Is.True);
     }
 
     /// <summary>What a person set for somebody who only may be there reaches the watch.</summary>
@@ -64,7 +59,8 @@ public sealed class PersonFinderTests
 
     private static string NoFolder => Path.Combine(Path.GetTempPath(), "no-such-program-folder", "program");
 
-    private static WatchPack PackThatLooks(bool looks) => new(eye: null, PhotoLimits.Default, screen: null!,
+    /// <summary>A pack of an Eye nobody asks, that looks at photos by itself or doesn't.</summary>
+    internal static WatchPack PackThatLooks(bool looks) => new(eye: null, PhotoLimits.Default, screen: null!,
         looks ? () => throw new InvalidOperationException("Nothing is read here.") : null, ReadingLimits.Default,
         EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default, wakes: true);
 

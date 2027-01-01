@@ -30,8 +30,8 @@ public sealed class RecoveringSpotter(
     /// </summary>
     public const int MostHanging = 2;
 
-    /// <summary>The longest that making one may take. Loading the model takes a few seconds.</summary>
-    public static readonly TimeSpan LongestMaking = TimeSpan.FromSeconds(30);
+    /// <summary>The longest that making one may take. It takes seconds, and far longer on a busy PC.</summary>
+    public static readonly TimeSpan LongestMaking = TimeSpan.FromMinutes(1);
 
     /// <summary>How long after a failed making the next one starts.</summary>
     public static readonly TimeSpan PauseAfterFailure = TimeSpan.FromSeconds(10);
@@ -54,19 +54,20 @@ public sealed class RecoveringSpotter(
     /// </summary>
     public void Prepare()
     {
-        var news = new List<(RecoveryNews What, Exception? Why)>();
-        SpotterMaking? making;
-        lock (_gate)
-        {
-            var before = _making;
-            if (!_isLetGo && _inUse is null)
-                MakeOneIfDue(news);
-            making = ReferenceEquals(_making, before) ? null : _making;
-        }
-
-        Tell(news);
-        if (making is not null)
+        if (BeginOne(isAtOnce: false) is { } making)
             _ = TakeOnceMadeAsync(making);
+    }
+
+    /// <summary>
+    /// The same for somebody who waits for it: it says whether there is a spotter now. After one that failed the next
+    /// is made without a pause.
+    /// </summary>
+    public async Task<bool> PrepareAsync(CancellationToken cancellationToken)
+    {
+        if (BeginOne(isAtOnce: true) is { } making)
+            await TakeOnceMadeAsync(making).WaitAsync(cancellationToken);
+
+        return HasOne();
     }
 
     /// <inheritdoc />
@@ -98,6 +99,31 @@ public sealed class RecoveringSpotter(
     {
         if (TakeNoMore() is { } inUse)
             await inUse.LetGoAsync();
+    }
+
+    /// <summary>Whether there is a spotter to look with now.</summary>
+    private bool HasOne()
+    {
+        lock (_gate)
+            return _inUse is not null;
+    }
+
+    /// <summary>Starts making a spotter where there is none, and gives the making that runs, if any.</summary>
+    private SpotterMaking? BeginOne(bool isAtOnce)
+    {
+        var news = new List<(RecoveryNews What, Exception? Why)>();
+        SpotterMaking? making;
+        lock (_gate)
+        {
+            if (isAtOnce)
+                _failedAt = null;
+            if (!_isLetGo && _inUse is null)
+                MakeOneIfDue(news);
+            making = _making;
+        }
+
+        Tell(news);
+        return making;
     }
 
     /// <summary>The spotter that can look now, or none, with the answer that says why not.</summary>

@@ -94,6 +94,24 @@ public sealed class ChatLookTests
     }
 
     /// <summary>
+    /// The person finder has its row under the camera's, and none where nothing looks by itself.
+    /// </summary>
+    [Test]
+    public void ThePersonFinder_HasARow_WhereItIsNeeded()
+    {
+        var read = Read(PartHealth.Ok(DevicePart.CameraModule));
+        var (ok, broken) = (new CliStatus("RF-DETR", "ok") { Level = CliStatusLevel.Good },
+            new CliStatus("RF-DETR", "not working") { Level = CliStatusLevel.Bad });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ChatLook.Of(read, Models, true, finderWorks: true).Status[1], Is.EqualTo(ok));
+            Assert.That(ChatLook.Of(read, Models, true, finderWorks: false).Status[1], Is.EqualTo(broken));
+            Assert.That(CameraRowsOf(read).Count(), Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
     /// Each agent has a row under the camera's, with its model and how hard it thinks. Where nobody set that, the row
     /// ends after the model.
     /// </summary>

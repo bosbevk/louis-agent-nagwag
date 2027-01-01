@@ -100,7 +100,8 @@ really arrived. Ctrl+C stops it.
 ## The first lines
 
 The program knows the Eyes it ships with, so you copy no hash. It opens with a card named louis-agent Eye, a row about
-the camera, such as `Camera   ok   pretend`, a row for each agent with its model and effort, and a few lines:
+the camera, such as `Camera   ok   pretend`, one about RF-DETR, which finds people on the photos, a row for each agent
+with its model and effort, and a few lines:
 
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something

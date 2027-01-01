@@ -38,6 +38,7 @@ using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Cli.Versioning;
 using Nagwag.Bench.Cli.Warming;
+using Nagwag.Bench.Cli.Warming.Waiting;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -187,6 +188,9 @@ try
     VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
+    // Before the chat opens and the sensors are heard, so the first visitor is looked for too.
+    var started = await FinderWait.AtConsoleAsync(finder, pack, logs.CreateLogger<PersonFinder>());
+    if (started is FinderStart.Left) return 0;
     using var terminal = SingleQuestion.IsIn(args) ? null : ChatTerminal.Open();
     open = terminal;
     var shown = host.Services.GetRequiredService<ChatLines>();
@@ -216,7 +220,7 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
-                finder.StartFor(pack, AgentLogging.For<PersonFinder>(), listening.SayBeside);
+                finder.SayIn(listening.SayBeside);
                 kept.Say = listening.SayBeside;
                 // Before the warming, whose requests count too.
                 bar.Start();
@@ -228,7 +232,8 @@ try
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
         ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
     if (!SingleQuestion.IsIn(args)) said = ChatTerminal.Fit($"{said}\n{kept.Describe()}");
-    var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
+    var look = ChatLook.Of(opening, models, picturesGoToTheAi,
+        started is FinderStart.NotNeeded ? null : started is FinderStart.Works) with
     {
         Version = VersionLine.Of(stamp, TimeProvider.System)
     };

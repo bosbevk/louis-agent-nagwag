@@ -23,10 +23,20 @@ internal sealed class FinderNews
 
     /// <summary>From now on it is told here.</summary>
     /// <param name="log">The chat's log.</param>
-    /// <param name="say">Where a line for the person goes.</param>
-    public void TellIn(ILogger log, Action<string> say)
+    public void TellIn(ILogger log)
     {
-        lock (_gate) (_log, _say) = (log, say);
+        lock (_gate) _log = log;
+    }
+
+    /// <summary>From now on the person is told here, and at once when it isn't working already.</summary>
+    /// <param name="say">Where a line for the person goes.</param>
+    public void SayIn(Action<string> say)
+    {
+        lock (_gate)
+        {
+            _say = say;
+            if (_isSaidBroken) say(MessageText.Format(FinderUserText.NotWorking));
+        }
     }
 
     /// <summary>Takes a piece of news, which may come again and again since a start is tried again and again.</summary>
@@ -41,7 +51,7 @@ internal sealed class FinderNews
     }
 
     /// <summary>
-    /// Writes how a new one's look at an empty picture went, in the log alone: it looks at the photos either way.
+    /// Writes how a new one's look at an empty picture went, in the log alone: whether it works is news of its own.
     /// </summary>
     public void HearWarmUp(WarmUpEnd end)
     {

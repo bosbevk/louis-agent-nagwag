@@ -70,6 +70,21 @@ public class RecoveringSpotterTests
         Assert.That(_news.Single().What, Is.EqualTo(expected));
     }
 
+    /// <summary>Somebody who waits hears how each making ended, and the next one begins without a pause.</summary>
+    [Test]
+    public async Task SomebodyWhoWaits_HearsHowItEnded_AndTriesAgainAtOnce()
+    {
+        _makes.Enqueue(_ => Task.FromException<ISpotter>(new IOException()));
+        _makes.Enqueue(_ => Working());
+        await using var spotter = Recovering(first: null);
+
+        var first = await spotter.PrepareAsync(CancellationToken.None);
+        var second = await spotter.PrepareAsync(CancellationToken.None);
+        var third = await spotter.PrepareAsync(CancellationToken.None);
+
+        Assert.That((first, second, third, _made), Is.EqualTo((false, true, true, 2)));
+    }
+
     /// <summary>The look that hears of the hang says stuck, and soon a new spotter looks. Both are told.</summary>
     [Test]
     public async Task AHungSpotter_IsReplaced_AndSaid()
