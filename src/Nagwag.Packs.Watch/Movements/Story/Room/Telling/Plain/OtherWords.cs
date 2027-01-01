@@ -29,5 +29,11 @@ internal static class OtherWords
     }
 
     /// <summary>How they are, behind what is said of them already; empty when nothing is known.</summary>
-    public static string TellAfter(string state) => state == Text(PlainMessage.There) ? "" : $", {state}";
+    public static string TellAfter(string state)
+    {
+        var there = Text(PlainMessage.There);
+        if (state == there) return "";
+
+        return state.StartsWith($"{there}, ", StringComparison.Ordinal) ? state[there.Length..] : $", {state}";
+    }
 }

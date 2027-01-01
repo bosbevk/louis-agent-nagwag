@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.Warned;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
@@ -193,7 +194,9 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         if (look.InRoom.Counted is not { Maybes: > 0 } counted) return;
         if (came.Count == 0 || came.Count != look.InRoom.People.Count) return;
 
-        var words = SeveralWords.TellMaybeMore([.. came.Select(step => step.How!)], counted.Others, counted.Most);
+        // The warnings among the due come right behind this line, so it leaves out what they say.
+        List<Sighting> sure = [.. came.Select(step => WarnedParts.LeaveOut(step, due))];
+        var words = SeveralWords.TellMaybeMore(sure, counted.Others, counted.Most);
         TellInOneLine(movementAt, moved, came, words);
         parts.Story?.Judge?.Maybes.NoteTold(look.Seen.Seen!);
         due.RemoveAll(came.Contains);

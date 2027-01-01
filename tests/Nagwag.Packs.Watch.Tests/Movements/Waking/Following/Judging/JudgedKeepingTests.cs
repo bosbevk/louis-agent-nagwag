@@ -84,6 +84,21 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         Assert.That(string.Join(' ', rig.Follow.Rig.Told.Select(news => news.Steps)), Does.Contain("maybe"));
     }
 
+    /// <summary>The knife is in the warning alone, also beside somebody who may be there.</summary>
+    [TestCase(false, "Somebody is sitting on the left.")]
+    [TestCase(true, "I see 1 person, maybe 2. One is sitting on the left.")]
+    public async Task AKnife_IsToldOnce(bool hasMaybe, string told)
+    {
+        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.4 };
+        await using var rig = _rig = new JudgeRig(null, hasMaybe ? [JudgeRig.Person, second] : [JudgeRig.Person]);
+        rig.Follow.Show(FollowRig.AMan(does: "", holds: "knife"));
+
+        await rig.LookUntilToldAsync(2);
+
+        Assert.That(rig.Follow.Steps.Take(2),
+            Is.EqualTo(new[] { told, "They have what looks like a weapon or a break-in tool: a knife." }));
+    }
+
     /// <summary>The scene counts a crowd as the chat does, though it lists only a few of them.</summary>
     [TestCase(8, 8, "I count 8 people.", "8 people.")]
     [TestCase(8, 1, "1 person, maybe 8", "1 person, maybe 7 more.")]

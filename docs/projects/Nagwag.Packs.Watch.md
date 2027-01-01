@@ -1240,6 +1240,19 @@ crowbar." With more people there it says who: "The one in the black jacket seems
 up to the camera switches no warning off. You read it in the program's own words alone then, since the writing may have
 given the model its words.
 
+You read each thing once. When a warning goes out with the same photo, the sentence before it says only who and where,
+"Somebody is sitting on the left.", and the warning says the knife. Of somebody who pulls at a gate or climbs a wall it
+is "Somebody is there, on the left." `WarnedParts` takes out what the warning says, and nothing else, so a phone in their
+hands that the warning doesn't name stays in the sentence. A warning that is held back says nothing, and neither does one
+whose words didn't fit, so then the sentence keeps its own. "They are still there" leaves out what you were warned of in
+that visit as well. Somebody who went and comes back is told of with all they hold, since no new warning comes with that.
+
+Two warnings of one photo don't say the same thing either. Of somebody who opens a gate with a crowbar, the first names
+the crowbar and the second says "They seem to be trying a gate, a door or a car: opening the gate." The crowbar is cut
+off only where it stands at the end, after "with", "holding" or "carrying", and only when the gate or the wall is still
+named without it. Otherwise the deed keeps its words. When both would end in exactly the same words, the second warning
+stands without them.
+
 One reading alone never says that somebody is gone, since a reader misses somebody half hidden at any size of photo. Two
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
 picture between the two that can't be read counts neither way. Until then they are still here, `MissesSomebody` says that
@@ -2116,7 +2129,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Members/Parked/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
 | `Movements/Story/Room/Telling/UntoldSteps.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; and what a look says of nobody in particular, such as something that stands open |
 | `Movements/Story/Room/Members/Learnt/PacketLooks.cs` | Whom what a packet says of hair, face and age belongs to |
-| `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs` | Each warning as a sentence of the chat's, with and without a model's words |
+| `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |
 | `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
 | `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
 | `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
@@ -2425,11 +2438,12 @@ nobody, and that whoever came is told of whatever the AI says, however slow it i
 `WarnedAtOnceTests`, in `Movements/Story/Room/AtOnce/`, holds what is warned of and what isn't. `WarningWordsTests`,
 beside it, has both lists of words in one table, and `WarnedOnceTests` holds that the same isn't told over and over and
 that nothing else is hidden by that. `WarnedWordsTests`, in `Telling/Plain/Warned/`, holds each warning's sentence, with
-and without a model's words, and with one person or two. `VisitHandsTests`, in `Movements/Waking/Following/Hands/`, holds
-who is asked about and when, that the close-up shows them alone, also for a model that gives no places, what each answer
-says they hold, that a warning waits neither for it nor for anybody's words, and that quiet stops it. `PacketLooksTests`,
-in `Members/Learnt/`, holds that what a packet says of hair, face and age fills in only what isn't known, and only of
-whoever stands alone at that spot.
+and without a model's words, and with one person or two. `WarnedPartsTests`, beside it, holds that what a warning says is
+said once, by two warnings as well, and that nothing is lost when one is held back. `VisitHandsTests`, in
+`Movements/Waking/Following/Hands/`, holds who is asked about and when, that the close-up shows them alone, also for a model
+that gives no places, what each answer says they hold, that a warning waits neither for it nor for anybody's words, and
+that quiet stops it. `PacketLooksTests`, in `Members/Learnt/`, holds that what a packet says of hair, face and age fills
+in only what isn't known, and only of whoever stands alone at that spot.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no

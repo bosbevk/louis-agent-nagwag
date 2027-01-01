@@ -92,6 +92,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>What they did, the oldest first.</summary>
     public IReadOnlyList<RoomStep> Steps => _steps;
 
+    /// <summary>The warnings about them that the person read in the program's own words.</summary>
+    public List<RoomStep> WarnedOf { get; } = [];
+
     /// <summary>Whether the person has to hear that they came, went or may be another: not of a mere thing.</summary>
     public bool Matters => Other is null or not { Kind: OtherKind.Thing };
 
@@ -159,6 +162,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public void TakeOver(RoomMember waited, int most)
     {
         foreach (var step in waited._steps) Note(step, most);
+        WarnedOf.AddRange(waited.WarnedOf);
         _done.Clear();
         _done.AddRange(waited._done);
         if (WasAway(waited.HereSince)) HereSince = waited.HereSince;

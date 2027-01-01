@@ -12,25 +12,31 @@ internal static class WarnedWords
     /// <summary>The warning as a whole sentence.</summary>
     /// <param name="step">What is warned of.</param>
     /// <param name="who">Who it is, such as "the one on the left"; none where "they" is clear.</param>
-    public static string Tell(RoomStep step, string? who)
+    /// <param name="detail">What stands behind it; empty for the warning alone.</param>
+    public static string Tell(RoomStep step, string? who, string detail)
     {
         var has = who is null ? Text(PlainMessage.TheyHave) : Fill(PlainMessage.OneHas, who);
         var seems = who is null ? Text(PlainMessage.TheySeem) : Fill(PlainMessage.OneSeems, who);
         return SeveralWords.EndWhole(step.Kind switch
         {
-            StepKind.HasAWeapon => AddDetail(Fill(PlainMessage.LooksArmed, has), TellWeapon(step)),
-            StepKind.TriesToGetIn => AddDetail(Fill(PlainMessage.TriesAWayIn, seems), DoingWords.Mend(step.Words)),
-            StepKind.Climbs => AddDetail(Fill(PlainMessage.ClimbsAWall, seems), DoingWords.Mend(step.Words)),
+            StepKind.HasAWeapon => AddDetail(Fill(PlainMessage.LooksArmed, has), detail),
+            StepKind.TriesToGetIn => AddDetail(Fill(PlainMessage.TriesAWayIn, seems), detail),
+            StepKind.Climbs => AddDetail(Fill(PlainMessage.ClimbsAWall, seems), detail),
             StepKind.CoversTheirFace => Fill(PlainMessage.FaceIsCovered,
                 who is null ? Text(PlainMessage.TheirFace) : Fill(PlainMessage.FaceOf, who)),
             _ => Fill(PlainMessage.StaysLong, has, step.Words)
         });
     }
 
-    /// <summary>The thing in their hands, or what they do with it when it was known by that.</summary>
-    private static string TellWeapon(RoomStep step) => step.Words.Length > 0 && step.Words != step.How?.Does
-        ? AddArticle(step.Words)
-        : DoingWords.Mend(step.Words);
+    /// <summary>
+    /// What stands behind a warning: the thing in their hands, or what they do. Empty when the words don't fit there.
+    /// </summary>
+    public static string TellDetail(RoomStep step) => step.Kind switch
+    {
+        StepKind.HasAWeapon when step.Words.Length > 0 && step.Words != step.How?.Does => AddArticle(step.Words),
+        StepKind.HasAWeapon or StepKind.TriesToGetIn or StepKind.Climbs => DoingWords.Mend(step.Words),
+        _ => ""
+    };
 
     private static string AddDetail(string warning, string detail) =>
         detail.Length == 0 ? warning : Fill(PlainMessage.Detail, warning, detail);

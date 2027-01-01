@@ -27,11 +27,10 @@ internal static class SeveralWords
     /// </summary>
     public static string? TellAlike(IReadOnlyList<Sighting> seen)
     {
-        var told = seen.Select(Tell).Distinct().ToList();
         var doing = seen.Select(one => Tell(one with { Spot = StorySpot.CannotTell })).Distinct().ToList();
         if (doing.Count > 1 || doing[0] == Text(PlainMessage.There)) return null;
 
-        return told.Count == 1 ? told[0] : doing[0];
+        return seen.Select(one => one.Spot).Distinct().Count() == 1 ? Tell(seen[0]) : doing[0];
     }
 
     /// <summary>What each of them does, as "One is crossing the road, and one is standing on the left."</summary>

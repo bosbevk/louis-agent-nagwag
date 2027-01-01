@@ -32,6 +32,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>Whether what they hold is as an earlier look had it, since this one can't tell.</summary>
     public bool HoldsAsBefore { get; init; }
 
+    /// <summary>Whether a warning says the rest of it, so less stands here than was seen.</summary>
+    public bool IsPartTold { get; init; }
+
     /// <summary>Whether the place is a box the person finder drew, and no model's guess.</summary>
     public bool IsInABox { get; init; }
 

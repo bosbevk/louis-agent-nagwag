@@ -25,7 +25,9 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
     private readonly List<(RoomMember Who, PersonPosture How)> _stillThere = [];
 
     /// <summary>These steps in whole sentences, in their order. Whoever did the same at once shares one.</summary>
-    public string Tell(IReadOnlyList<RoomStep> steps)
+    /// <param name="steps">What to tell.</param>
+    /// <param name="untold">All that the person wasn't told of yet, these too. Its warnings are always told.</param>
+    public string Tell(IReadOnlyList<RoomStep> steps, IReadOnlyList<RoomStep> untold)
     {
         List<string> said = [];
         foreach (var alike in steps.GroupBy(step => (step.At, step.Kind, step.IsUnsure, step.IsOfAPerson)))
@@ -33,8 +35,10 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             // One without a number who turned out to be somebody of before isn't there twice.
             _around.RemoveWhere(one => !members.Contains(one));
             var (kind, isOfAPerson) = (alike.Key.Kind, alike.Key.IsOfAPerson);
-            said.AddRange(isOfAPerson ? TellPeople(kind, [.. alike]) : alike.Select(OtherWords.Tell));
+            said.AddRange(isOfAPerson ? TellPeople(kind, [.. alike], untold) : alike.Select(OtherWords.Tell));
             if (!isOfAPerson) continue;
+
+            foreach (var warned in alike.Where(step => step.IsWarning)) warned.Of!.WarnedOf.Add(warned);
 
             _stillThere.Clear();
             var isThere = kind is not (StepKind.Left or StepKind.LostSight);
@@ -63,9 +67,9 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
 
         _stillThere.Clear();
         _stillThere.AddRange(now);
-        if (here is [var only]) return Say(SubjectOf(only, _around), SightingWords.Tell(only.Last));
+        List<Sighting> seen = [.. here.Select(one => WarnedParts.LeaveOut(one.Last, one.WarnedOf))];
+        if (here is [var only]) return Say(SubjectOf(only, _around), SightingWords.Tell(seen[0]));
 
-        List<Sighting> seen = [.. here.Select(one => one.Last)];
         var several = Fill(PlainMessage.SeveralAre, SeveralWords.Count(here.Count));
         return SeveralWords.TellAlike(seen) is { } alike
             ? Say(several, alike)
@@ -82,18 +86,19 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
         else _around.Remove(who);
     }
 
-    private IEnumerable<string> TellPeople(StepKind kind, IReadOnlyList<RoomStep> steps) => kind switch
-    {
-        StepKind.Came => [TellCame(steps)],
-        StepKind.LostSight => TellGone([.. steps.Select(step => step.Of!)]),
-        StepKind.NotPlaced => [Text(PlainMessage.NotPlaced)],
-        StepKind.TurnedOutNew => [Text(PlainMessage.New)],
-        _ => steps.Select(TellOne)
-    };
+    private IEnumerable<string> TellPeople(StepKind kind, IReadOnlyList<RoomStep> steps,
+        IReadOnlyList<RoomStep> untold) => kind switch
+        {
+            StepKind.Came => [TellCame(steps, untold)],
+            StepKind.LostSight => TellGone([.. steps.Select(step => step.Of!)]),
+            StepKind.NotPlaced => [Text(PlainMessage.NotPlaced)],
+            StepKind.TurnedOutNew => [Text(PlainMessage.New)],
+            _ => steps.Select(step => TellOne(step, untold))
+        };
 
-    private string TellCame(IReadOnlyList<RoomStep> steps)
+    private string TellCame(IReadOnlyList<RoomStep> steps, IReadOnlyList<RoomStep> untold)
     {
-        List<Sighting> seen = [.. steps.Select(step => step.How!)];
+        List<Sighting> seen = [.. steps.Select(step => WarnedParts.LeaveOut(step, untold))];
         var hasOthers = _around.Count > 0;
         var says = steps[0].IsUnsure ? PlainMessage.NowIThink : PlainMessage.Now;
         if (seen is [var one])
@@ -125,13 +130,14 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
     }
 
     /// <summary>What happened with one person who was told of before.</summary>
-    private string TellOne(RoomStep step)
+    private string TellOne(RoomStep step, IReadOnlyList<RoomStep> untold)
     {
         var who = step.Of!;
         return SeveralWords.Begin(step.Kind switch
         {
             StepKind.CameBack => Fill(step.IsUnsure ? PlainMessage.BackIThink : PlainMessage.Back,
-                SubjectOf(who, _known), OtherWords.TellAfter(SightingWords.Tell(step.How!))),
+                SubjectOf(who, _known),
+                OtherWords.TellAfter(SightingWords.Tell(WarnedParts.LeaveOut(step, untold)))),
             StepKind.Left when IsAlone(who, _around) => Fill(PlainMessage.Left, Text(PlainMessage.TheyHave)),
             StepKind.Left => Fill(PlainMessage.Left, Fill(PlainMessage.OneHas, Call(who, _around))),
             // They go by their place here, since their clothes are what is in doubt.
@@ -142,7 +148,8 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             StepKind.TurnedOutKnown => IsAlone(who, _known)
                 ? Text(PlainMessage.LikeBefore)
                 : Fill(PlainMessage.LikeOne, Call(who, _known)),
-            _ when step.IsWarning => WarnedWords.Tell(step, IsAlone(who, _around) ? null : Call(who, _around)),
+            _ when step.IsWarning => WarnedWords.Tell(step, IsAlone(who, _around) ? null : Call(who, _around),
+                WarnedParts.TellDetail(step, untold)),
             _ => StepWords.Tell([step])
         });
     }

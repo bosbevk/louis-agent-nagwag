@@ -22,7 +22,11 @@ internal static class SightingWords
         var doing = TellDoing(seen);
         if (seen.Holds is { Length: > 0 } holds)
             doing = Fill(PlainMessage.With, doing.Length == 0 ? Text(PlainMessage.There) : doing, AddArticle(holds));
-        return AddSpot(doing, seen.Spot);
+        if (doing.Length > 0 || !seen.IsPartTold) return AddSpot(doing, seen.Spot);
+
+        // A warning says all that they do, so only that they are there is left: "there, on the left".
+        var (there, where) = (Text(PlainMessage.There), StateWords.TellSpot(seen.Spot));
+        return where.Length == 0 ? there : $"{there}, {where}";
     }
 
     /// <summary>What an animal or a vehicle does and where, a parked one by its place in the picture.</summary>

@@ -72,7 +72,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <summary>These steps as the chat tells them. Whoever is in them counts as told of from then on.</summary>
     public string TellPlainly(IReadOnlyList<RoomStep> steps)
     {
-        lock (_gate) return Voice.Tell(steps);
+        lock (_gate) return Voice.Tell(steps, _untold.List());
     }
 
     /// <summary>That whoever the last look showed is still there, once; empty when that was said.</summary>

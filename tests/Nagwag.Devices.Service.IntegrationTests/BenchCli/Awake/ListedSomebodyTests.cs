@@ -139,6 +139,7 @@ public class ListedSomebodyTests
             const string told = "They have what looks like a weapon or a break-in tool: a knife.";
             await UntilAsync(() => woken.Lines.Any(line => line.EndsWith($"  {told}", StringComparison.Ordinal)),
                 "The warning", () => string.Join(" | ", woken.Lines));
+            Assert.That(woken.Lines.Count(line => line.Contains("knife")), Is.EqualTo(1), "it is said once");
 
             Assert.That(model.Requests.All[1].Parts["tools"], Is.Empty, "the close-up goes to the reader");
         });
