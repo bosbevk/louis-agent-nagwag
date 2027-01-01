@@ -6,6 +6,8 @@ using Nagwag.Bench.Cli.Messages.LinesLog;
 using Nagwag.Bench.Cli.Telling.Away;
 using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Telling.Drawing;
+using Nagwag.Bench.Cli.Telling.Noticing;
+using Nagwag.Bench.Cli.Telling.Turns;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
@@ -39,6 +41,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private readonly WaitingText _last;
     private readonly WaitingText _passing;
     private readonly BlockPlace _place;
+    private readonly AwakeNotices _notices;
     private readonly AwayOnce _away;
     private readonly ShowLine _show;
     private readonly NoticingSensors _sensors;
@@ -66,6 +69,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         _show = _place.Show;
         _last = new WaitingText(_show);
         _passing = new WaitingText(_show);
+        _notices = new AwakeNotices(_show, clock);
         (_sensors, _clock, _away) = (sensors, clock, new AwayOnce(clock));
         _telling = Task.Run(TellAsync);
     }
@@ -74,6 +78,12 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// Whether the watch says what is in each photo, so what a sensor noticed waits a moment to stand above it.
     /// </summary>
     public bool AwaitsPhotos { init => _place.AwaitsPhotos = value; }
+
+    /// <summary>
+    /// Whether the AI looks after what moves, so each event has one line in the form of a photo's block, and no
+    /// count of movements is ever said.
+    /// </summary>
+    public bool IsAwake { get; init; }
 
     /// <summary>Hands in news. What comes of it is said when its turn comes.</summary>
     public void Tell(News news) => _turns.Writer.TryWrite(() => Take(news));
@@ -114,6 +124,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
+        // A photo's own lines leave alone the sensors' line that still waits for a later photo.
+        if (head is null) _notices.LetGo();
         if (head is null) _show(text);
         else _place.ShowOf(head, text);
         // Only once the screen took it, so a yes never means an offer the person couldn't see yet.
@@ -145,6 +157,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <inheritdoc />
     public void Quiet() => Answer(() =>
     {
+        _place.Drop();
+        _notices.LetGo();
         bool held = _last.IsWaiting();
         var (_, message) = _door.Quiet(held);
         // The answer stands where the lines stood that quiet stopped.
@@ -158,7 +172,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
         _passing.LetGo();
         _last.LetGo();
-        if (_words.For(message) is { } still) _last.Show(still);
+        if (WordsOf(message) is { } still) _last.Show(still);
     });
 
     /// <inheritdoc />
@@ -171,7 +185,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         // The door knows what was said before as told now, so that text is never replaced any more.
         _last.LetGo();
         _show(answer);
-        if (LineWords.Join([.. lines.Select(WordsOf), _words.For(message)]) is { } told) _last.Show(told);
+        if (LineWords.Join([.. lines.Select(line => WordsOf(line)), WordsOf(message)]) is { } told) _last.Show(told);
     });
 
     /// <inheritdoc />
@@ -238,37 +252,19 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// Takes a typed word's turn, and waits a moment for it, so its answer stands before the chat asks for the next
     /// line. A screen that blocks keeps nobody.
     /// </summary>
-    private void Answer(Action turn)
-    {
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        // With the loop at its end nobody else is at the door or the screen, so this turn is taken beside it.
-        if (!_turns.Writer.TryWrite(Run)) Task.Run(() => TakeTurn(Run));
-        done.Task.Wait(LongestWait);
-        return;
-
-        void Run()
-        {
-            try
-            {
-                turn();
-            }
-            finally
-            {
-                done.SetResult();
-            }
-        }
-    }
+    private void Answer(Action turn) => new AnsweredTurn(_turns.Writer, TakeTurn, LongestWait).Take(turn);
 
     /// <summary>Asks the door about news, or about the time alone, and says what it lets through.</summary>
     private void Take(News? news)
     {
         bool held = _last.IsWaiting();
         var (line, message) = _door.Take(news, held);
+        if (IsAwake) (line, message) = _notices.Take(line, message);
         if (line is { ComesLast: true }) _lastWord = line;
         if (_away.LeavesOut(line?.Kind)) line = null;
 
         string? said = WordsOf(line);
-        string? gathered = _words.For(message);
+        string? gathered = WordsOf(message);
         // These never join a number, so they are texts of their own beside the one that may be replaced.
         if (line is not ({ ComesLast: true } or { Kind: EyeNews.PhotoOpened }))
         {
@@ -299,7 +295,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         if (held)
         {
             var rest = _door.Rest();
-            text = _words.For(rest) is { } left ? new ChatText(left) { Voice = LineWords.VoiceOf(null, rest) } : null;
+            text = WordsOf(rest) is { } left ? new ChatText(left) { Voice = LineWords.VoiceOf(null, rest) } : null;
         }
 
         if (text is not null) _last.Show(text);
@@ -307,6 +303,10 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
 
     /// <summary>The words of a line, as the Eye stands now.</summary>
     private string? WordsOf(News? line) => _words.For(line, eyeHeard: _door.CantHear is not EyeNews.EyeLost);
+
+    /// <summary>The words of a message. While the AI is awake no movement is counted in it.</summary>
+    private string? WordsOf(GatheredNews? message) =>
+        _words.For(IsAwake ? AwakeNotices.LeaveOut(message) : message);
 
     /// <summary>What a typed word is answered with, unless something was said that makes that untrue.</summary>
     private string AnswerOr(TypedUserText usual) => _lastWord switch

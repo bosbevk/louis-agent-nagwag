@@ -17,7 +17,7 @@ internal sealed class HeldNotice(ChatText text, DateTimeOffset at, IDisposable w
     /// <summary>When the sensor noticed it.</summary>
     public DateTimeOffset At => at;
 
-    /// <summary>Whether it still is what one sensor noticed, and nothing was added that can't wait.</summary>
+    /// <summary>Whether it still is what one event's sensors noticed, and nothing was added that can't wait.</summary>
     public bool IsOneNotice => text.Voice is ChatVoice.Sensor && !text.Words.Contains('\n');
 
     /// <summary>Puts this in its place, and says no once the person could see it.</summary>

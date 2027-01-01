@@ -21,7 +21,11 @@ internal sealed class ToldLinesRig : IAsyncDisposable
         FakeTimeProvider? clock = null, bool awaitsPhotos = false)
     {
         Clock = clock ?? new FakeTimeProvider(Began);
-        Told = new ToldLines(LineLimits.Default, Screen.Show, sensors, Clock, _log) { AwaitsPhotos = awaitsPhotos };
+        Told = new ToldLines(LineLimits.Default, Screen.Show, sensors, Clock, _log)
+        {
+            IsAwake = awaitsPhotos,
+            AwaitsPhotos = awaitsPhotos
+        };
     }
 
     /// <summary>When every test begins.</summary>

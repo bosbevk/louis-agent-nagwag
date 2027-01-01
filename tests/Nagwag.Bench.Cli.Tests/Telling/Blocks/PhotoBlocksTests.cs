@@ -138,8 +138,8 @@ public sealed class PhotoBlocksTests
     }
 
     /// <summary>
-    /// However often a sensor notices something with nobody there, it is said once in ten minutes, and again after
-    /// anything else was told.
+    /// However often a sensor notices something with nobody there, it is said once in ten minutes, whatever
+    /// the program says of something else in between.
     /// </summary>
     [Test]
     public async Task NobodyAgainAndAgain_IsSaidOnce()
@@ -157,18 +157,18 @@ public sealed class PhotoBlocksTests
         rig.Told.SayBeside("Something else.");
         await rig.UntilSaidAsync(nobody, "Something else.");
 
-        rig.Pass(60);
+        rig.Pass(540);
         rig.Tell(EyeNews.MotionNoticed);
-        Look(host, seconds: 121, nobody: true);
+        Look(host, seconds: 601, nobody: true);
         await rig.UntilSaidAsync(nobody, "Something else.",
-            "18:02:00 The motion sensor noticed something: nobody, both agree");
+            "18:10:00 The motion sensor noticed something: nobody, both agree");
     }
 
     /// <summary>
     /// A photo that takes long, or never comes, keeps no sensor's line from the person. The helpers then hang under it.
     /// </summary>
     [Test]
-    public async Task ASensorsLine_WaitsTenSecondsAndNoLonger()
+    public async Task ASensorsLine_WaitsTwentySecondsAndNoLonger()
     {
         await using var rig = new ToldLinesRig(awaitsPhotos: true);
         var host = HostOf(rig);
@@ -176,15 +176,15 @@ public sealed class PhotoBlocksTests
         // The clock moves on once the line is held, which only another thread can say.
         await PassUntilAsync(rig, () => rig.Screen.Texts.Count == 1);
         Assert.That(rig.Screen.Texts, Is.EqualTo((string[])[$"{Noticed}."]));
-        Assert.That(rig.Clock.GetUtcNow() - Began, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(10)));
+        Assert.That(rig.Clock.GetUtcNow() - Began, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(20)));
 
-        Look(host, seconds: 12, nobody: false);
+        Look(host, seconds: 21, nobody: false);
         // Something of a later time came first, so this photo's words say their own.
         host.TellSign(Quiet);
-        host.Tell(Steps("Somebody is there.", 12), Origin);
+        host.Tell(Steps("Somebody is there.", 21), Origin);
 
         await rig.UntilSaidAsync($"{Noticed}.", $"{Row}1 person, 88% sure\n{LastRow}1 person",
-            "18:06  It is quiet again. Nobody came back.", "18:00:12  Somebody is there.");
+            "18:06  It is quiet again. Nobody came back.", "18:00:21  Somebody is there.");
     }
 
     /// <summary>A line the watch held for as long already isn't held again, and says when the sensor noticed.</summary>
@@ -192,7 +192,7 @@ public sealed class PhotoBlocksTests
     public async Task ALineThatWaitedAlready_ComesAtOnce()
     {
         await using var rig = new ToldLinesRig(awaitsPhotos: true);
-        rig.Pass(10);
+        rig.Pass(20);
         rig.Told.Tell(new News(EyeNews.MotionNoticed, Began, new News.Walk(Began)));
 
         await rig.UntilSaidAsync($"{Noticed}.");
@@ -290,7 +290,9 @@ public sealed class PhotoBlocksTests
         await rig.UntilSaidAsync($"{Noticed}\n{Row}{found}\n{LastRow}{told}");
     }
 
-    /// <summary>Without the finder's word it never says that both agree.</summary>
+    /// <summary>
+    /// Without the finder's word it never says that both agree, and waits first for a photo that both looked at.
+    /// </summary>
     [Test]
     public async Task AFinderThatDidNotLook_AgreesWithNobody()
     {
@@ -300,6 +302,9 @@ public sealed class PhotoBlocksTests
         rig.Tell(EyeNews.MotionNoticed);
         host.TellFinding(Finder("didn't look", HelperSight.CannotTell));
         host.TellFinding(Model("nobody", HelperSight.Nobody));
+        rig.Told.WaitUntilSaid();
+        Assert.That(rig.Screen.Texts, Is.Empty);
+        rig.Pass(20);
 
         await rig.UntilSaidAsync($"{Noticed}: nobody, says the Looking agent");
     }

@@ -1156,7 +1156,9 @@ the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how
 
 Walk past the motion sensor and the chat says "14:02:10 The motion sensor noticed something.", in the time of your own
 computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the other
-sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. When the Eye is
+sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. That line is
+never said while the AI is awake. Then `AwakeNotices` gives each event one line, which names both sensors when the second joins
+before the line stands there, and leaves the second out after that. It never says a count of movements either. When the Eye is
 gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
 again." A look finds out the same and has its own line, "I can't reach the Eye. Check that it's on." `AwayOnce` has you
 read only the first of the two. One sensor that falls silent has a line of its own, which also says that it still hears
@@ -1304,12 +1306,12 @@ is the Manager's, or the program's own while the Manager has said nothing, and t
   walking along the path, on the right. Want to see it?
 ```
 
-The sensor's line waits up to ten seconds for its photo, so it is said once and whole. Somebody in the photo, a doubt, a
-look that failed and a lost photo all come at once and bring the sensor's line with them. After ten seconds it comes
+The sensor's line waits up to twenty seconds for its photo, so it is said once and whole. Somebody in the photo, a doubt, a
+look that failed and a lost photo all come at once and bring the sensor's line with them. After twenty seconds it comes
 alone, with the time the sensor noticed, and the helpers hang under it when they have looked. It is shown when the chat
 ends too, so what a sensor noticed isn't lost because a model hangs. When something else was said in between, the photo's own time
-stands before its next line, also when a later time is on the screen already. So a line about an older photo never reads
-as if it were about the newer movement above it. `PhotoBlocks` puts a photo's lines together, and
+stands before its next line, also when a later time is on the screen already, and then it begins "A moment
+earlier:". So a line about an older photo never reads as if it were about the newer movement above it. `PhotoBlocks` puts a photo's lines together, and
 `BlockPlace` finds their place on the screen.
 
 Once somebody is there the program goes on looking, and no sensor began those photos. Their sentence stands right behind
@@ -1321,8 +1323,10 @@ people shows nothing, and neither does the sensor's line before it. Its rows com
 say of it, when the two don't agree, or ten minutes after you last read that somebody is there.
 
 When both see nobody, only the end of the sensor's line says so: "The motion sensor noticed something: nobody, both
-agree". When the finder gave no answer it ends "nobody, says the Looking agent". You read it once, and again after
-something else was told or ten minutes went by. After somebody was there, photos of nobody say nothing until a line
+agree". When the finder gave no answer, the line waits for a photo both looked at, and after its twenty seconds it
+ends "nobody, says the Looking agent". You read it once, and then nothing for ten minutes, however often a sensor goes off
+with nobody there. What the sensors notice meanwhile waits for its photo as long as it takes, and comes with whoever is
+seen or with the look that failed. After somebody was there, photos of nobody say nothing until a line
 tells that they are gone. A photo that is too dark is never called empty, and one that failed or was lost is told at
 once. The finder takes a bush for an animal now and then, so an animal it alone sees counts as nobody here, and only the
 log keeps it. When the Looking agent names an animal too, you read both rows.
