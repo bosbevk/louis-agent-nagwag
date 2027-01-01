@@ -107,7 +107,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
         var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop, visit);
-        var question = story.MakeSmaller(made) with { CloseUps = judged.CloseUps };
+        var question = story.MakeSmaller(made.WithCloseUps(judged.CloseUps));
         // A question that is too big never goes out, so none of its photos counts as given to the Looking agent.
         if (!story.Allows(question)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
@@ -180,22 +180,29 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
         var zone = clock.LocalTimeZone;
         var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
-        return limits.PacketPhotos is { } most
-            ? AskOneByOne(earlier, newest, most, now, zone)
-            : AskWithCollage(earlier, newest.Photo, now, zone);
+        return limits.WayOfAPacket is DoingWay.Collage
+            ? AskWithCollage(earlier, newest.Photo, now, zone)
+            : AskWithWholePhotos(earlier, newest, now, zone);
     }
 
-    /// <summary>At most this many of the photos that can be opened, spread evenly, the newest as the last.</summary>
-    private static DoingQuestion? AskOneByOne(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest, int most,
+    /// <summary>
+    /// At most as many as the limits give of the photos that can be opened, spread evenly, the newest as the last. They
+    /// go on one film strip where that is the way and it can be drawn, and else one by one.
+    /// </summary>
+    private DoingQuestion? AskWithWholePhotos(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest,
         DateTimeOffset now, TimeZoneInfo zone)
     {
+        var most = limits.PacketPhotos ?? WakeLimits.PacketPhotosRange.Most;
         var opened = earlier.Where(one => PictureSize.TryRead(one.Photo.Jpeg.Span) is not null).ToArray();
         if (opened.Length < Math.Min(LeastEarlier, most - 1)) return null;
 
         var sent = EvenPick.Of([.. opened, newest], most);
-        return new DoingQuestion(DoingWay.Separate,
+        var oneByOne = new DoingQuestion(DoingWay.Separate,
             [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
             [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
+        return limits.WayOfAPacket is DoingWay.FilmStrip && FilmStripQuestion.Of(sent, zone) is { } strip
+            ? strip with { OneByOne = oneByOne }
+            : oneByOne;
     }
 
     /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>

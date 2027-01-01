@@ -95,7 +95,24 @@ fewer than two left there is no collage.
 The words in the bars come from the caller, as the marks' do. On a computer with no typeface the bars stay blank, so
 whoever sends a collage to a model says the numbers and times in words too.
 
-### 6. Press it into squares
+### 6. Or lay them on a film strip
+
+A collage cuts round the person. `FilmStripMaker.Make` shows the photos whole instead, as a strip of film in
+louis-agent's own colours: night blue, with purple holes above and below each row and the round mark before the first
+photo. It takes the same photos as the collage, without using where anybody is on them, and gives back the same kind of
+result. Over each photo stands its number in green and then its time in white, in the words the caller gave.
+
+Six photos are two rows of three, the oldest first, and each is at most 640 pixels wide. A photo keeps its own shape,
+so the rows grow higher for photos that are less wide than the Eye's, up to 640. Nothing is cropped or stretched.
+
+With fewer photos the strip is shorter. Four stand two by two, and with five the second row's film ends after its last
+photo. A photo that can't be read is left out and named, the others move up with their own numbers and times, and one
+readable photo is enough for a strip.
+
+Opening the photos is most of the work, so they are opened side by side. Six photos of 1536 by 864 took about a tenth of
+a second on the desktop on 1 January 2027, while it was busy with other work.
+
+### 7. Press it into squares
 
 A model that looks at a photo takes a small square of numbers, not a JPEG. `PicturePresser.Press` takes the JPEG, the
 height of the strip, how many pixels the square has each way and the places you want, in the contract's `ViewArea`. It
@@ -134,6 +151,10 @@ our own and not the drawing library's, so it comes out the same to the number.
 | `Collages/CollageMaker.cs` | One picture of several photos |
 | `Collages/CollagePhoto.cs`, `CollageWords.cs` | A photo as it goes in, and the words for the bars |
 | `Collages/Collage.cs` | The result |
+| `Collages/FilmStripMaker.cs` | The photos whole, on one film strip |
+| `Collages/Drawing/OpenedPhotos.cs` | The photos of one picture, opened side by side and let go together |
+| `Collages/Film/FilmGrid.cs`, `FilmSizes.cs` | Where the rows and photos of a strip stand, and every size |
+| `Collages/Film/FilmPen.cs`, `RoundMark.cs` | Drawing the film, its holes, a photo and its stamp, and the mark's letter |
 | `Collages/Drawing/CollageWindow.cs` | The one square that every cell shows |
 | `Collages/Drawing/CollageGrid.cs` | Where the cells stand |
 | `Collages/Drawing/CellPen.cs`, `CollageSizes.cs` | Drawing a photo and its bar, and every size |
@@ -158,7 +179,8 @@ on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project t
 
 The tests in `Collages/` use photos of plain colours. `CollageWindowTests` holds the square, `CollageLayoutTests` the
 order, the size and that no photo is drawn on, `CollageCellTests` what a cell shows, and `CollageLeftOutTests` a broken
-photo, too few, too many, and that twenty collages keep no picture in memory.
+photo, too few, too many, and that twenty collages keep no picture in memory. `FilmStripTests` holds the strip's sizes,
+that a photo on it is whole and in its own shape, its holes, its mark and its stamps, and that it is drawn quickly.
 
 ## Limits and plans
 

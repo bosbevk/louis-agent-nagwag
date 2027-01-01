@@ -20,6 +20,22 @@ public enum DoingMessage
     OneByOneSent,
 
     [Description("""
+        You get one picture: a film strip, the timeline of {Count} photos of the same place, {Apart}, each with its
+        number, date and time above it. Photo {First} is the oldest and photo {Last} the newest.
+        """)]
+    [Holes(typeof(FilmStripSentHoles))]
+    FilmStripSent,
+
+    [Description("half a second apart")]
+    HalfASecondApart,
+
+    [Description("a moment apart")]
+    AMomentApart,
+
+    [Description("The timeline")]
+    FilmStripFollows,
+
+    [Description("""
         Read the small ones from the lowest number up. Say what the people or animals in them do.
         """)]
     Task,

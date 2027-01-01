@@ -26,20 +26,19 @@ internal static class DoingRequest
     /// <param name="limits">How long the answer may be, and how many things it may tell.</param>
     public static ReadingRequest Build(DoingQuestion question, DoingLimits limits)
     {
-        var sent = question.Way == DoingWay.Collage ? DoingMessage.CollageSent : DoingMessage.OneByOneSent;
         var told = new FieldsHoles(limits.Steps, Kinds);
         var fields = MessageText.Format(DoingMessage.Fields, told);
         var people = MessageText.Format(CloseUpMessage.PacketPeople);
         var hasCloseUps = question.CloseUps.Count > 0;
 
         // The close-ups' own question asks for the form, so its fields stand right behind that.
-        List<string> system = [MessageText.Format(sent), MessageText.Format(DoingMessage.Task)];
+        List<string> system = [TellWhatIsSent(question), MessageText.Format(DoingMessage.Task)];
         if (!hasCloseUps) system.Add($"{fields}\n{MessageText.Format(CloseUpMessage.Somebody)}\n{people}");
         system.Add(MessageText.Format(DoingMessage.Rules));
 
         List<AIContent> user =
         [
-            .. question.Way == DoingWay.Collage ? ShowCollage(question) : ShowOneByOne(question),
+            .. ShowSmall(question),
             .. question.Newest is { } newest
                 ? Show(newest).Prepend(new TextContent(MessageText.Format(DoingMessage.NewestFollows)))
                 : [],
@@ -63,6 +62,32 @@ internal static class DoingRequest
     /// <summary>All the words of one choice, as the model reads them.</summary>
     private static string List<T>()
         where T : struct, Enum => string.Join(", ", Enum.GetValues<T>().Select(one => $"\"{one.Wire()}\""));
+
+    /// <summary>What the small photos are sent as, in words.</summary>
+    private static string TellWhatIsSent(DoingQuestion question) => question.Way switch
+    {
+        DoingWay.Collage => MessageText.Format(DoingMessage.CollageSent),
+        DoingWay.FilmStrip => TellOfFilmStrip(question),
+        _ => MessageText.Format(DoingMessage.OneByOneSent)
+    };
+
+    /// <summary>What a film strip is, with how many photos are really on it and which are its first and last.</summary>
+    private static string TellOfFilmStrip(DoingQuestion question)
+    {
+        var apart = question.IsEveryHalfSecond ? DoingMessage.HalfASecondApart : DoingMessage.AMomentApart;
+        var strip = new FilmStripSentHoles(question.Photos.Count, MessageText.Format(apart),
+            question.Photos[0].Number, question.Photos[^1].Number);
+        return MessageText.Format(DoingMessage.FilmStripSent, strip);
+    }
+
+    /// <summary>The small photos in the way they are sent, each picture after its words.</summary>
+    private static IEnumerable<AIContent> ShowSmall(DoingQuestion question) => question.Way switch
+    {
+        DoingWay.Collage => ShowCollage(question),
+        DoingWay.FilmStrip => Show(question.Small[0])
+            .Prepend(new TextContent(MessageText.Format(DoingMessage.FilmStripFollows))),
+        _ => ShowOneByOne(question)
+    };
 
     /// <summary>Which photos are in the collage, in words, and then the collage.</summary>
     private static IEnumerable<AIContent> ShowCollage(DoingQuestion question)

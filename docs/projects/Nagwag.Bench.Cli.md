@@ -987,15 +987,18 @@ the photos open without any. `sonnet` can point at things too, but it ships with
 would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
 `LookSide` is the longest side of the photo the model reads for a look that begins by itself. It ships as `1152` for
-`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo as
-it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as
-[the watch pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of
-them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
-stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
-such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-`PacketEarlierSide` makes all of those but the newest smaller still: they only show how somebody moved, and a model on
-your own graphics card has read them sooner. All three are blank for the paid models and `ollama`, which changes nothing
-for them. `PacketsAtOnce` is how many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
+`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo
+as it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as [the watch
+pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of them: every
+photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576 stops the start. The
+collage and every photo of an action reading keep to it too. `PacketPhotos` has such a reading get that many whole
+photos instead of a collage, and `PacketAnswerTokens` bounds its answer. `PacketWay` says how they go: `separate` is one
+by one, as a blank has it too once `PacketPhotos` is set, and `film-strip` is all of them on one picture, which ships
+for `gemma` and goes only when there is a close-up of somebody beside it. Neither `LookSide` nor `PacketEarlierSide`
+holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all of those but the
+newest smaller still: they only show how somebody moved, and a model on your own graphics card has read them sooner. All
+four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
+the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
 side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
 Manager agent.
 
@@ -1596,7 +1599,8 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there for the others | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there for the others | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
-| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
+| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many whole photos an action reading gets, 1 to 6, the newest always among them; blank is a collage and the newest, or six where `PacketWay` is set to another way |
+| `ModelPictures:<profile>:PacketWay` | blank, `film-strip` for `gemma` | How they go: `collage`, `separate` or `film-strip`; blank is one by one with `PacketPhotos` set, and else a collage |
 | `ModelPictures:<profile>:PacketEarlierSide` | blank, `576` for `gemma` | The longest side, in pixels, of each photo an action reading gets one by one but the newest, 512 to 2576; blank is as large as `LookSide` |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `300` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
 | `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
