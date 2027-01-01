@@ -75,6 +75,9 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
             (FoundPerson.ListIn(finds).Count > most || book.Somebody.CameAfterNobody(after)), stop);
     }
 
+    /// <summary>The newest photo of nobody, once two after whoever the finder had clearly are; none before.</summary>
+    public EyePhoto? FindEmptied() => book.Somebody.FindEmptied();
+
     /// <summary>Whether the finder has somebody by now in a photo after this one.</summary>
     public bool SeesSomebodySince(EyePhoto photo) => book.Somebody.FindAfter(photo, HasAnybody) is not null;
 
