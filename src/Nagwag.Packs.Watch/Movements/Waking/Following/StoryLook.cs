@@ -271,6 +271,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 ? _hands.PutOff(read)
                 : await _hands.LookCloserAsync(photo, read, _thinking, () => Passed.CheckStill(photo, stop), stop);
             stop.ThrowIfCancellationRequested();
+            if (!_hands.IsOwed) Judge?.NoteHands(photo);
             return closer;
         }
 

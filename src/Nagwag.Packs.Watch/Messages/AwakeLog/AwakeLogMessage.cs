@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
 
 namespace Nagwag.Packs.Watch.Messages.AwakeLog;
@@ -101,6 +102,14 @@ public enum AwakeLogMessage
     [Description("From {MovementAtUtc} the watch goes on with single photos: {Outcome}.")]
     [Holes(typeof(AwakeHoles))]
     Singles,
+
+    [Description("The first line of the visit of {SensorAtUtc} came {Line} ms after the sensor. Of its photo, in ms " +
+                 "after the sensor: asked for {Asked}, here {Here}, person finder {Finder}, count {Count}, story " +
+                 "{Story}, hands {Hands}.")]
+    [Holes(typeof(FirstLineHoles))]
+    FirstLine,
+
+    [Description("not done")] NotDone,
 
     [Description("nothing")] NoNews,
 

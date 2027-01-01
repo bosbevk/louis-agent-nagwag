@@ -12,6 +12,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
+using Nagwag.Packs.Watch.Movements.Waking.Timing;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -28,6 +29,9 @@ internal sealed class AwakeLog(ILogger log)
 {
     /// <summary>The same log, for the bursts of photos and what was lost of them.</summary>
     public BurstLog Bursts { get; } = new(log);
+
+    /// <summary>The same log, for how long each step before a visit's first line took.</summary>
+    public FirstLineLog FirstLine { get; } = new(log);
 
     /// <summary>Writes how a turn ended that ran to its end.</summary>
     public void Write(DateTimeOffset movementAt, AwakeLogMessage outcome)
