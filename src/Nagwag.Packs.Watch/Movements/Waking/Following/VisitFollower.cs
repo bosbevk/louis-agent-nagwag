@@ -94,7 +94,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         // Quiet may have come as the look ended, and then nobody is told or woken.
         stop.ThrowIfCancellationRequested();
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
-        if (needsWords && (!waitsForWords || steps.HasWarning)) steps.TellDue(movementAt, call.Moved);
+        var tellsAtOnce = !waitsForWords || steps.HasWarning || look.InRoom.Untold.Any(step => step.IsAWayOut);
+        if (needsWords && tellsAtOnce) steps.TellDue(movementAt, call.Moved);
         var waitStarted = clock.GetTimestamp();
         // With nobody sure in the photo, no words about what somebody does go to the AI.
         var action = look is { HoldsPeople: true, Seen.Seen: { } photo } && !teller.Money.IsOutOfCredit
@@ -123,6 +124,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         // Asked once the photo is read, and right before the visit takes it in, since packets saw what was before it.
         bool TakePacketsFirst()
         {
+            // This look may show that somebody is gone, and then it is known which way.
+            Beside.TakeWays(story);
             Beside.TakePackets(story, movementAt);
             return teller.Signs.Sensors is SensorsNow.Nothing;
         }

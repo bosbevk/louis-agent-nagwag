@@ -27,6 +27,13 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
     private static readonly TimeSpan SameAgainAfter = TimeSpan.FromSeconds(10);
 
     private readonly Dictionary<RoomMember, IReadOnlyList<SeenPoint>> _points = [];
+
+    /// <summary>Where the way began that each was last found in, by which it is known again.</summary>
+    private readonly Dictionary<RoomMember, BoxPoint> _first = [];
+
+    /// <summary>
+    /// The last walk told of each, of whoever the visit forgot too, since they may have become another.
+    /// </summary>
     private readonly Dictionary<RoomMember, MoveLeg> _told = [];
 
     /// <summary>The way of each who is still in the visit, for its scene. It is called with the gate held.</summary>
@@ -44,16 +51,18 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
         {
             Forget();
             var hasNews = false;
+            foreach (var here in members.Where(one => one.Presence is Presence.Here)) here.WalksOff = false;
             foreach (var way in ways)
             {
-                if (FindMember(way) is not { } member) continue;
+                if (FindMember(way, ways) is not { } member) continue;
 
                 // With no walk the scene gets none either, since it would work one out of a box that only shivers.
                 _points.Remove(member);
                 if (way.Legs.LastOrDefault(leg => !leg.IsStill) is not { } walk) continue;
 
                 _points[member] = [.. way.Points.Select(point => new SeenPoint(point.At, point.Area))];
-                if (walk.To.At >= from) hasNews |= Tell(member, walk);
+                if (walk.To.At >= from) hasNews |= Tell(member, walk, way.Points);
+                member.WalksOff = !way.Legs[^1].IsStill && _told.ContainsKey(member);
             }
 
             return hasNews ? untold.List() : null;
@@ -61,9 +70,15 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
     }
 
     /// <summary>Notes this walk as far as it goes another way than the person was told.</summary>
-    private bool Tell(RoomMember member, MoveLeg walk)
+    private bool Tell(RoomMember member, MoveLeg walk, IReadOnlyList<BoxPoint> points)
     {
-        var before = _told.GetValueOrDefault(member);
+        // Whoever waited for a number becomes somebody else here, and their walk was told all the same.
+        var before = _told.Values.Where(told => points.Any(point => IsSame(point, told.To)))
+            .MaxBy(told => told.To.At) ?? _told.GetValueOrDefault(member);
+        if (before is not null) _told[member] = before;
+        // A packet that is read late shows them where they were before the walk that was told last.
+        if (before is not null && walk.To.At <= before.To.At) return false;
+
         // Who stops for a moment and goes on walks on, and isn't told of again.
         var goesOn = before is not null && !walk.IsTurnFrom(before) && walk.From.At - before.To.At < SameAgainAfter;
         var across = goesOn && walk.Across == before!.Across ? MoveAcross.None : walk.Across;
@@ -77,9 +92,15 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
             : walk;
         if ((across, depth) is (MoveAcross.None, MoveDepth.None)) return false;
 
-        untold.Note(member, walk.To.At, StepKind.Went, WordsOf(across, depth), mustBeTold: true);
+        // Nobody is told of a walk before they are told of who walked.
+        var at = walk.To.At < member.HereSince ? member.HereSince : walk.To.At;
+        untold.Note(member, at, StepKind.Went, WordsOf(across, depth), mustBeTold: true);
         return true;
     }
+
+    /// <summary>Whether both are the same one in one photo. The sides of a walk's own boxes are steadied.</summary>
+    private static bool IsSame(BoxPoint one, BoxPoint other) =>
+        one.At == other.At && Overlap.AreAlike(one.Area, other.Area);
 
     private static string WordsOf(MoveAcross across, MoveDepth depth)
     {
@@ -102,27 +123,35 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
 
     /// <summary>
     /// Whose way it is: the one who stood in its box in the very photo that showed them last. None when that is nobody,
-    /// or more than one.
+    /// or more than one. When the finder didn't find them in that photo, it is whoever had this way until then.
     /// </summary>
-    private RoomMember? FindMember(SeenWay way)
+    private RoomMember? FindMember(SeenWay way, IReadOnlyList<SeenWay> ways)
     {
-        var theirs = members.Where(member => member.Presence is Presence.Here && IsOfItsKind(member, way) &&
-            member.Last.Area is { } area &&
-            way.Points.Any(point => point.At == member.LastSeenAt && Overlap.AreAlike(point.Area, area))).ToList();
-        return theirs is [var one] ? one : null;
+        List<RoomMember> here = [.. members.Where(one => one.Presence is Presence.Here && IsOfItsKind(one, way))];
+        switch (here.FindAll(one => IsIn(one, way)))
+        {
+            case [var one]:
+                _first[one] = way.Points[0];
+                return one;
+            case []:
+                return here.FindAll(one => _first.TryGetValue(one, out var first) && IsSame(first, way.Points[0]) &&
+                    !ways.Any(other => IsIn(one, other))) is [var before] ? before : null;
+            default:
+                return null;
+        }
     }
+
+    private static bool IsIn(RoomMember member, SeenWay way) => member.Last.Area is { } area &&
+        way.Points.Any(point => point.At == member.LastSeenAt && Overlap.AreAlike(point.Area, area));
 
     private static bool IsOfItsKind(RoomMember member, SeenWay way) => way.Kind is SpottedKind.Person
         ? member.Other is null
         : member.Other is { Kind: OtherKind.Vehicle };
 
-    /// <summary>Lets go of whoever the visit forgot.</summary>
+    /// <summary>Lets go of the way of whoever the visit forgot.</summary>
     private void Forget()
     {
-        foreach (var gone in _points.Keys.Concat(_told.Keys).Except(members).ToList())
-        {
-            _points.Remove(gone);
-            _told.Remove(gone);
-        }
+        foreach (var gone in _points.Keys.Except(members).ToList()) _points.Remove(gone);
+        foreach (var gone in _first.Keys.Except(members).ToList()) _first.Remove(gone);
     }
 }

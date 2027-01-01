@@ -95,6 +95,12 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>Whether that was noted since they came.</summary>
     public bool WasDoubted { get; set; }
 
+    /// <summary>
+    /// Whether they were still walking when they were last seen, and the person is told which way. So it is known how
+    /// they went, when they are gone after that.
+    /// </summary>
+    public bool WalksOff { get; set; }
+
     /// <summary>How many clear looks in a row didn't list them.</summary>
     public int Missed { get; private set; }
 

@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Packs.Watch.Spotting.Pretend;
@@ -32,6 +33,50 @@ public sealed class WaysToldTests
         await WalkAsync(rig, left, step, photos: 14);
 
         Assert.That(NewsOf(rig), Is.EqualTo(new[] { told }));
+    }
+
+    /// <summary>
+    /// The first look is read fourteen seconds late, long after the walk, and then both are told, each once.
+    /// </summary>
+    [Test]
+    public async Task ALateFirstLook_StillTellsTheWalk()
+    {
+        await using var walk = Watch(0.1);
+        var isRead = new TaskCompletionSource();
+        walk.Rig.Follow.ShowAfter(isRead.Task, FollowRig.AMan());
+        walk.Rig.Follow.Rig.Watch.Hear(SensorsNow.Notices);
+        walk.Rig.Follow.Rig.MoveAfterSeconds(3);
+        await walk.Rig.UntilAskedAsync(1);
+
+        await WalkAsync(walk, photo => [At(0.1 + (0.04 * Math.Min(photo, 10)))], photos: 28);
+        var early = NewsOf(walk);
+        isRead.SetResult();
+        await walk.Rig.Follow.Rig.UntilAsync(() => NewsOf(walk).Any(Went), "The walk");
+        await WalkAsync(walk, _ => [At(0.5)], photos: 4);
+
+        Assert.That(early, Is.Empty);
+        Assert.That(NewsOf(walk).Count(Went), Is.EqualTo(1));
+        Assert.That(NewsOf(walk)[0], Does.StartWith("Somebody").Or.StartWith("A man"));
+
+        static bool Went(string? line) => line!.Contains("They went to the right.", StringComparison.Ordinal);
+    }
+
+    /// <summary>Whoever walks out of the picture went that way, and right after that they are gone.</summary>
+    [Test]
+    public async Task WhoeverWalksOut_IsGoneThatWay()
+    {
+        await using var rig = await WatchAsync(StandsStill, 0.1);
+
+        await WalkAsync(rig, 0.1, 0.05, photos: 8);
+        rig.Rig.Follow.Show(FollowRig.Nobody);
+        await WalkAsync(rig, _ => [], photos: 8);
+        await rig.Rig.EndBySensorsAsync();
+        await rig.Rig.Follow.Rig.UntilAsync(
+            () => NewsOf(rig).Exists(line => line!.Contains("gone", StringComparison.Ordinal)), "They are gone");
+
+        // A look that was under way as they went may leave a maybe, which has a line of its own.
+        Assert.That(NewsOf(rig).Where(line => line!.StartsWith("They", StringComparison.Ordinal)),
+            Is.EqualTo(new[] { "They went to the right.", "They are gone." }));
     }
 
     /// <summary>With boxes that stay or sway nothing is told, and neither are the model's words.</summary>
@@ -100,6 +145,16 @@ public sealed class WaysToldTests
     /// <summary>A man was told of in this place, and each packet is then read as these words.</summary>
     private static async Task<Walk> WatchAsync(string now, double left)
     {
+        var walk = Watch(left);
+        walk.Rig.Follow.Show(FollowRig.AMan());
+        await walk.Rig.MoveAsync();
+        walk.Rig.Follow.Show($$"""{"people":1,"steps":[],"now":"{{now}}","seen":"clear"}""");
+        return walk with { Told = walk.Rig.Follow.Steps.Count };
+    }
+
+    /// <summary>A watch in which nothing moved yet, whose finder sees somebody in this place.</summary>
+    private static Walk Watch(double left)
+    {
         PretendSpotter finder = null!;
         var rig = new StreamRig(judge: awake =>
         {
@@ -107,10 +162,7 @@ public sealed class WaysToldTests
             var book = new StillBook(finder, new LocalTracker(new TrackLimits(), awake.Clock));
             return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(awake.Log), awake.Clock);
         });
-        rig.Follow.Show(FollowRig.AMan());
-        await rig.MoveAsync();
-        rig.Follow.Show($$"""{"people":1,"steps":[],"now":"{{now}}","seen":"clear"}""");
-        return new Walk(rig, finder, rig.Follow.Steps.Count);
+        return new Walk(rig, finder, 0);
     }
 
     private static SpottedBox At(double left) => JudgeRig.Person with { Area = new ViewArea(left, 0.3, 0.2, 0.6) };
