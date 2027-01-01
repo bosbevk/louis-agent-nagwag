@@ -94,6 +94,22 @@ public sealed class WatchNotesTests
         Assert.That((later.Story, later.LookedAt, later.Now), Is.EqualTo(("", "19:00", "19:04")));
     }
 
+    /// <summary>A look answers who is there now for fifteen seconds, and no longer.</summary>
+    [TestCase(0, true)]
+    [TestCase(15, true)]
+    [TestCase(16, false)]
+    public void WhoTheLookShowed_IsOfNowForFifteenSeconds(int seconds, bool isOfNow)
+    {
+        const string shown = "The one in the blue shirt was there at 19:00:00.";
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 24, 19, 0, 0, TimeSpan.Zero));
+        var look = new ToldStory(clock.GetUtcNow(), "") { Shown = shown };
+        var notes = new WatchNotes(clock) { Story = () => look };
+
+        clock.Advance(TimeSpan.FromSeconds(seconds));
+
+        Assert.That(notes.TakeNew().SeenNow, Is.EqualTo(isOfNow ? shown : ""));
+    }
+
     /// <summary>Who was last seen is the newest look's to say, and with no look there is nobody.</summary>
     [Test]
     public void WhoWasLastSeen_IsOfTheNewestLook()

@@ -19,6 +19,10 @@ namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 public sealed class EventTools(Func<IKeptEvents?> findEvents)
 {
+    /// <summary>The names of these tools and of the one that opens kept photos. None of them needs the Eye.</summary>
+    public static IReadOnlyList<string> Names { get; } =
+        [nameof(FindEvents), nameof(ReadEvent), nameof(KeptPhotoTools.ShowKeptPhotos)];
+
     /// <summary>The time, and the person's own day, for "today" and "last night".</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 

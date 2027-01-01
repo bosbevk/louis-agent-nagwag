@@ -16,11 +16,26 @@ internal static partial class NowClaims
     /// </param>
     public static bool IsIn(string sentence, bool hasLookedUp)
     {
-        var said = Whenever.Replace(Question.Replace(sentence.Trim(), ""), "");
-        if (said.Length == 0 || Offer.IsMatch(said)) return false;
+        if (IsOfSensors(sentence)) return true;
 
-        return SensorSays.IsMatch(said) || Away.IsMatch(said) || (Who.IsMatch(said) && AtPresent.IsMatch(said)) ||
+        var said = TakeClaim(sentence);
+        return (Who.IsMatch(said) && AtPresent.IsMatch(said)) ||
                (!hasLookedUp && !Clock.IsMatch(said) && IsThere.IsMatch(said));
+    }
+
+    /// <summary>Whether it says what a sensor notices or how far off somebody is, which no photo tells.</summary>
+    public static bool IsOfSensors(string sentence) =>
+        TakeClaim(sentence) is var said && (SensorSays.IsMatch(said) || Away.IsMatch(said));
+
+    /// <summary>Whether this sentence says that it isn't so, or that nobody is there.</summary>
+    public static bool Denies(string sentence) =>
+        No.IsMatch(sentence.Trim()) || (SaysWhoIsThere(sentence) && Nobody.IsMatch(sentence));
+
+    /// <summary>What the sentence claims, without a question in it; empty for an offer to look.</summary>
+    private static string TakeClaim(string sentence)
+    {
+        var said = Whenever.Replace(Question.Replace(sentence.Trim(), ""), "");
+        return Offer.IsMatch(said) ? "" : said;
     }
 
     /// <summary>Whether this sentence says that somebody or nobody is there, with no time it is of.</summary>
@@ -74,6 +89,12 @@ internal static partial class NowClaims
         @"\bI\s+(?:can |can't |cannot |don't |do not )?see\s+(?:nobody|no one|any(?:body|one)|some(?:body|one)|" +
         @"(?:\w+ )?(?:man|woman|person|child|people))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex IsThere { get; }
+
+    [GeneratedRegex(@"^no(?:\W|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex No { get; }
+
+    [GeneratedRegex(@"\b(?:nobody|no one|not)\b|n't\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Nobody { get; }
 
     /// <summary>A time of day, which what is told of the record has.</summary>
     [GeneratedRegex(@"\d{1,2}:\d{2}")]

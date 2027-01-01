@@ -1,11 +1,9 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
-using Nagwag.Packs.Watch.Photos;
-using Nagwag.Packs.Watch.Photos.Cutting;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Pictures.Cutting;
 using Nagwag.Pictures.Opening;
 
-namespace Nagwag.Packs.Watch.Movements.Waking.Following.Hands;
+namespace Nagwag.Packs.Watch.Photos.Cutting;
 
 /// <summary>Cuts one person out of a photo, large enough to see what is in their hands.</summary>
 internal static class HandsCloseUp

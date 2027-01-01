@@ -18,6 +18,12 @@ public sealed class AskedLineTests
     [TestCase("who was here this morning?", nameof(ClaimKind.Record))]
     [TestCase("did anybody come by last night?", nameof(ClaimKind.Record))]
     [TestCase("show me all pics with the guy with the blue shirt", nameof(ClaimKind.Record))]
+    [TestCase("look closer at their hands", nameof(ClaimKind.Photo))]
+    [TestCase("Look again, please", nameof(ClaimKind.Photo))]
+    [TestCase("take a closer look at the gate", nameof(ClaimKind.Photo))]
+    [TestCase("what's in his hands?", nameof(ClaimKind.Photo))]
+    [TestCase("what are they holding?", nameof(ClaimKind.Photo))]
+    [TestCase("what was in his hands last night?", null)]
     [TestCase("do you see anybody?", null)]
     [TestCase("take a picture of the gate", null)]
     [TestCase("show me all photos", null)]
@@ -50,4 +56,13 @@ public sealed class AskedLineTests
 
         Assert.That(AskedLine.In(message), Is.EqualTo(new AskedLine("thanks")));
     }
+
+    /// <summary>The question for the model that looks: the person's own, or one made of what to look at.</summary>
+    [TestCase("look closer at their hands", "What do you see of their hands?")]
+    [TestCase("please look again at the gate.", "What do you see of the gate?")]
+    [TestCase("look closer", "What do you see of whoever or whatever stands out?")]
+    [TestCase("look closer, is that a knife?", "is that a knife?")]
+    [TestCase("what is in their hands", "what is in their hands")]
+    public void TheQuestionOfThePhoto_IsInTheirOwnWords(string line, string question) =>
+        Assert.That(new AskedLine(line).PhotoQuestion, Is.EqualTo(question));
 }

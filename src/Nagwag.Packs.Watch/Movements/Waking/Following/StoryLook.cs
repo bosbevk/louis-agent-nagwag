@@ -94,10 +94,12 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// The story as the newest look left it; none before the first. It stays that of the visit before until a new one
     /// has a look of its own, so the person can still ask about it.
     /// </summary>
-    public ToldStory? Newest => _newest is var (room, at)
-        ? new ToldStory(at, ReferenceEquals(room, Room) ? TellStory() : room.TellStory(TellTime))
-        { LastSeen = room.TellLastSeen(when => LocalTimes.Write(when, clock)) }
-        : null;
+    public ToldStory? Newest => _newest is not var (room, at)
+        ? null : new ToldStory(at, ReferenceEquals(room, Room) ? TellStory() : room.TellStory(TellTime))
+        {
+            LastSeen = room.TellLastSeen(when => LocalTimes.Write(when, clock)),
+            Shown = room.TellLastSeen(when => LocalTimes.Write(when, clock, "HH:mm:ss"), lookOf: at)
+        };
 
     /// <summary>
     /// Whether the last look left something open that the next one may settle: somebody wasn't in it, a close-up made

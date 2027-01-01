@@ -5,7 +5,7 @@ namespace Nagwag.Bench.Cli.ModelView.Claims.Words;
 
 /// <summary>
 /// Takes out of an answer what its tools never told: that somebody or nobody is there, when only the sensors were read,
-/// and after a look for photos how many more there are, which the program tells itself.
+/// that nobody is when a photo just showed somebody, and how many more photos there are, which the program tells.
 /// </summary>
 internal static partial class TrimmedWords
 {
@@ -13,6 +13,8 @@ internal static partial class TrimmedWords
     public static string Trim(string sentence, ChatTurn turn)
     {
         if (turn.HasShownKept && IsWrongOfPhotos(sentence, turn)) return "";
+        // Somebody was there a moment ago, so "no" is wrong, and "yes" rests on more than the sensors.
+        if (turn.SeenNow.Length > 0) return NowClaims.Denies(sentence) ? "" : sentence;
         if (!turn.KnowsSensorsAlone) return sentence;
         if (NowClaims.SaysWhoIsThere(sentence)) return "";
 

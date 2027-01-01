@@ -61,7 +61,7 @@
             "id": "typed",
             "icon": "message",
             "title": "TypedLines",
-            "text": "Each line you type passes here first. None runs while the Eye is away, and the chat ends once another Eye answers."
+            "text": "Each line you type passes here first. While the Eye is away only a question about kept events runs, and the chat ends once another Eye answers."
           },
           {
             "id": "told",

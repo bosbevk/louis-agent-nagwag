@@ -224,6 +224,9 @@ program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`,
 the day from your own line. The agent then answers from that. Where the sensors can't be read you get one sentence that
 says so.
 
+"Look closer at their hands", "look again" and "what is in their hands?" go the same way: nothing is said before
+`AskToldPhoto` had the photo read for that question, or a new one was taken.
+
 A question such as "anybody there now?", "how are you?", "what happened today?" or "show me all pics of the man in
 blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in
 a long chat answers from what was said before, and doesn't look again. The guard knows plain English by its words, in
@@ -237,9 +240,15 @@ left out the second time. One that says the same in other words isn't known as a
 
 The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
 that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
-adds who that was and when, such as "I last saw the woman in the blue dress at 07:29.", before a question at the end. On
-an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how many
-more fit. `TrimmedWords` takes out and `OwedWords` adds.
+adds who that was and when, such as "I last saw the woman in the blue dress at 07:29.", before a question at the end.
+
+When the newest photo the watch has read is at most 15 seconds old and shows somebody, that photo is the answer to
+"anybody there now?": "Yes. The one in the blue shirt was there at 11:49:39, in the middle." `ToldNotesWords` puts it
+before your line, and the AI may say so with no read of the sensors. A "no" is taken out then, and an answer without the
+photo's time gets the sentence from the program. What a sensor notices still needs a read.
+
+On an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how
+many more fit. `TrimmedWords` takes out and `OwedWords` adds.
 
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
@@ -553,15 +562,20 @@ This chat is over. What you just typed was not run.
 ```
 
 An Eye that can't be read at all is something else. Its Wi-Fi may have dropped for a moment, and that is no reason to
-lose your chat. So the chat stays open and only the line you typed isn't run:
+lose your chat. So the chat stays open, and a line that needs the Eye isn't run:
 
 ```
 I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no. Try it again in a moment.
 ```
 
-`TypedLines` then hands the framework's chat a blank line in place of yours. At the prompt the chat asks again for one,
-and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The next thing you
-type is looked at anew, and goes through if the same Eye is back.
+A question about what is kept on this computer, such as "what happened yesterday" or "show me all photos with a car", is
+answered all the same. `AskedLine` knows such a question by its words, in plain English alone. The model is then offered
+`FindEvents`, `ReadEvent` and `ShowKeptPhotos` and nothing else, and `AskBeforeActing` refuses every other tool but the
+clock, so nothing goes to any Eye. Once the Eye is back, your next line has all the tools again.
+
+For any other line `TypedLines` hands the framework's chat a blank line in place of yours. At the prompt the chat asks
+again for one, and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The
+next thing you type is looked at anew, and goes through if the same Eye is back.
 
 A chat that opened with an unread Eye never knew which one it had. It carries on only while the Eye stays unread, and
 once one answers it ends, with these words:
@@ -801,10 +815,11 @@ for the documents isn't used, since that may lead to OneDrive.
 and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
 there is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are
 apart from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to
-check afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. The other things it
-was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under `foundThings` with their box
-and score. Each has its box and name on an opened photo, and is never told of in the chat by itself. A photo you asked
-for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you. Photo and index are each
+check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
+box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
+`foundThings` with their box and score. Each has its box and name on an opened photo, and is never told of in the chat by
+itself. A photo you asked for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you.
+Photo and index are each
 written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
 folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
 photo and no empty folders. A second event in the same second gets `-2` after its name, and so does the rest of a visit
@@ -846,8 +861,20 @@ known", and a search for events without people counts that event apart. Somebody
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
 words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
-make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. When nobody fits
-all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you who it did find
+make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once.
+
+A model may call the same visitor a person on five photos and a woman on two. `KeptVisitors` therefore takes each
+visitor by the number the chat gave them, over all their photos of the event. Whoever was a woman on any of them fits
+"the woman in the blue top", and then every photo of them opens, also one where the shirt was read as a dress. Of
+somebody who was only ever a person nobody knows whether it is a man or a woman, so their clothes alone decide. What
+they held or did is of its own photo and finds no other.
+
+A model also calls one car a silver car, a black sedan and a silver sedan. So for a car, truck, bus, motorcycle, bicycle
+or animal `FoundThings` adds what RF-DETR found on the photo, as long as that is sure enough for a box. With a colour,
+as in "black car", the model's words of that vehicle have to fit as well. Where RF-DETR never looked, a sedan counts as
+a car by the model's word. Where it looked in vain it doesn't, since a model may go on naming a car that has left.
+
+When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you who it did find
 and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes twelve: the first
 of each half minute of an event, then the last of each, then those between, the newest half minutes first. What it
 leaves out is counted and the program tells you how many, and so are the photos never read in full and those that were
@@ -1273,7 +1300,7 @@ Orbi: A bag over the shoulder. I can't see the hands.
 ```
 
 The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
-`AnswerRows` sets the words in rows under it as they come. Which tools the agent calls and what they answer isn't shown
+`AnswerRows` sets the words in rows under it as they come, without the stars an AI puts round bold words. Which tools the agent calls and what they answer isn't shown
 there, nor what the turn cost: `AnswerReader`, which reads what the framework writes, leaves those lines out. The audit
 record has the calls and the usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a
 file, only the name is ours, and the framework writes its lines about tools and cost as always.
@@ -1470,7 +1497,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock. While the Eye is away only the look-up of kept events and the clock run |
 | `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
@@ -1479,7 +1506,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card, the row for the Eye's camera, made from that same read, and a row for each agent with its model and effort |
-| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, lets only a question about kept events through while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, those that ask for a photo, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Typing/Words/LineWords.cs`, `Typing/WhichPhoto.cs` | Which of those words a whole line is, with `but` or `please` around it; and which photo one asks for |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
@@ -1491,7 +1518,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
 | `Telling/Drawing/Bottom/LastRow.cs` | Keeps one line on the window's last row, under all the chat writes |
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
-| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
+| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks for bold, which `BoldMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
 | `Telling/Away/AwayOnce.cs` | Whether you know already that the Eye is away |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
@@ -1511,7 +1538,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
-| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
 | `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
@@ -1957,6 +1984,9 @@ still waits. And it holds what the framework does when a rule refuses a turn tha
 wins, and no order reaches the head. This program's own rule never refuses, so `RevocablePolicy` stands in for one that
 does. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera gets came
 from the chat.
+
+`KeptWhileAwayTests`, in `BenchCli/Typing/`, closes the Eye under a real chat: the look-up of yesterday still runs, and a
+turn or a photo that the model asks for in the same message is refused.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds the question to the last letter, that `y` and `yes` turn the head once, in capitals too, and that a no, a blank

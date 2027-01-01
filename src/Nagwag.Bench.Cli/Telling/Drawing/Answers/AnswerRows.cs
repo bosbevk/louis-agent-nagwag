@@ -189,7 +189,8 @@ internal sealed class AnswerRows(TextWriter screen, ChatColours colours, Func<(i
         Resume();
         if (_word.Length == 0) return;
 
-        var word = _word.ToString();
+        // A word is whole here, however many pieces it came in.
+        var word = BoldMarks.TakeOut(_word.ToString());
         _word.Clear();
         WriteWord(word, Ink);
     }

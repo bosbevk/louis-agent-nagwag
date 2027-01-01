@@ -22,7 +22,7 @@ internal sealed record KeptPhoto(
 
     /// <summary>
     /// The vehicles the person finder saw, faint ones too, for whoever checks afterwards what bore out a model's word.
-    /// No answer in the chat is made of them.
+    /// A photo is found by those that are sure enough for a box.
     /// </summary>
     public IReadOnlyList<KeptFind>? FoundVehicles { get; init; }
 

@@ -995,7 +995,9 @@ person's last line. So that AI can say who is there, since when and what they di
 story of a visit that is over stays until a new visit has had its first look.
 
 The newest look's time and the time now go with every line once there was a look, since the story is handed over only
-once and "is he still there?" turns on how old it is.
+once and "is he still there?" turns on how old it is. While that look is at most 15 seconds old, `NewNotes.SeenNow` has
+who it showed, when and where, in the program's own words from `ShownWords`. Once it is older, or when it showed nobody,
+that is empty.
 
 To open the photo that AI has `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
 marks, from memory: the Eye is asked for nothing and no model gets the picture. It answers with the time and the words of
@@ -1010,7 +1012,7 @@ For what happened earlier there is the set `events`, with `FindEvents` and `Read
 time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when any one
 of them is in it with all of its words, about one person, thing or line. The everyday names of one garment find
 each other through `GarmentWords`: a shirt, T-shirt, top or blouse; a jacket, coat, hoodie, jersey, jumper or sweater;
-and trousers, pants or jeans. Other near words, such as "blue jacket" beside "blue shirt", come from the AI. `AskedTime`
+and trousers, pants or jeans. `ThingWords` does the same for more than one car or dog, and for a motorbike. Other near words, such as "blue jacket" beside "blue shirt", come from the AI. `AskedTime`
 reads the day and the times as a person says them, "today", "last night" or "thursday", and a date in the usual ways,
 and `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once more, more
 loosely: the clothes whoever wore them, and then their colour alone. The answer then says that nobody fits all of it,
@@ -1035,8 +1037,9 @@ list inside the frame for outside words: each photo's time, event and words, and
 picture. The same photos open once for one message of the person's. The woken AI has none of the three tools.
 
 The set `told` has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
-takes your question and, if you named one, the number; with none it takes the photo you opened last, and else the newest
-offered. With an event's name as well it takes that kept photo, also one of before this chat. After several opened together
+takes your question and, if you named one, the number; with none it takes the photo you opened last, else the Eye's newest when that
+shows somebody, and else the newest offered. When the question is of somebody and one person alone has a box, `CloserPicture`
+cuts them out larger, since hands are only a few dots on the whole photo. With an event's name as well it takes that kept photo, also one of before this chat. After several opened together
 it asks which one is meant. That kept photo goes with the question to the model without tools that reads for `DescribeView`, and no new one
 is taken. It counts as the one picture read for your message, and the answer comes back in the frame for outside words,
 with the time of the photo. When reading is off, or the model can't see, or the photo was let go, nothing is sent and the
@@ -2302,23 +2305,23 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Story/Room/Members/Parked/`, `Members/Fixed/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; which names and lines are about a fence or a gate, `FixedThings`, and which of those was opened or shut, `StandingBook`, with each `StandingTurn`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
-| `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; and what a look says of nobody in particular, such as a gate that was opened |
+| `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `ShownWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; who one look showed, and where, likewise; and what a look says of nobody in particular, such as a gate that was opened |
 | `Movements/Waking/Signs/Ending/LastLook.cs` | Whether a look in the quiet has shown who is still there |
 | `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
 | `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |
 | `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
-| `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
+| `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`; the question's request, its form and what it says, `HandsReading`; and its words |
 | `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG, `KeptScene`, all of them for the photo's event, and in `Pictured/` the person's own picture. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |
-| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `AskedTime` and `AskedWords`, a day, a time and words as a person says them, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch`, `FoundPhotos` and `KeptSight`, the boxes of one; and what the AI reads of them |
+| `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `ThingWords`, one word for each vehicle and animal, and `AskedTime` and `AskedWords`, a day, a time and words as a person says them, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch`, `FoundPhotos` and `KeptSight`, the boxes of one; and what the AI reads of them |
 | `Movements/Waking/Offering/PhotosAtHand.cs`, `Photos/Showing/Marked/NewestPhoto.cs` | The photos a program opens by itself when a person asks for one; and the newest of the chat, with its marks |
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
-| `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
+| `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `CloserPicture.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question; what of the photo goes along; and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, in `Plainer/` how the rest is said shorter, and in `Before/` `LastTold`, what was last read of each person |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
@@ -2377,7 +2380,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Describing/AskedPhotoTools.cs`, `Checking/` | The maker of `ShowPhoto` and `DescribeView`; what checks the people in a photo somebody asked for, `IPeopleCheck`, and what comes of it, `CheckedLook` |
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
-| `Photos/Cutting/CloseUpCutter.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; and the square round one place for the question who is there |
+| `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |

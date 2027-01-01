@@ -95,6 +95,14 @@ internal enum PlainMessage
     [Holes(typeof(WithHoles))]
     LastSaw,
 
+    [Description("{Before} was there at {Words}.")]
+    [Holes(typeof(WithHoles))]
+    WasThere,
+
+    [Description("{Before} were there at {Words}.")]
+    [Holes(typeof(WithHoles))]
+    WereThere,
+
     [Description("{Words} people")]
     [Holes(typeof(WordsHoles))]
     People,

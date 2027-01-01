@@ -8,6 +8,7 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 using Nagwag.Bench.Cli.ModelView.Claims.Words;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 
 namespace Nagwag.Bench.Cli.ModelView.Claims;
 
@@ -30,12 +31,15 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
     private readonly Func<ILogger> _findLog = findLog ?? AgentLogging.For<ClaimGuardClient>;
     private readonly OwedWords _owed = new(tellLastSeen);
 
+    /// <summary>Whether the Eye can't be heard, so that only the tools of the kept events are offered.</summary>
+    public Func<bool> IsOfKeptAlone { get; init; } = () => false;
+
     /// <inheritdoc />
     public override Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         List<ChatMessage> sent = [.. messages];
-        return new ChatTurn(sent, options).IsChat
+        return ChatTurn.IsOfChat(options)
             ? GetStreamingResponseAsync(sent, options, cancellationToken).ToChatResponseAsync(cancellationToken)
             : base.GetResponseAsync(sent, options, cancellationToken);
     }
@@ -46,7 +50,9 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         List<ChatMessage> sent = [.. messages];
-        var turn = new ChatTurn(sent, options);
+        var isOfChat = ChatTurn.IsOfChat(options);
+        if (isOfChat && IsOfKeptAlone()) options = OfferKeptAlone(options!);
+        var turn = new ChatTurn(sent, options) { IsChat = isOfChat };
         var updates = base.GetStreamingResponseAsync(sent, options, cancellationToken);
         if (!turn.IsChat)
         {
@@ -80,6 +86,14 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
             MessageId = last?.MessageId,
             ResponseId = last?.ResponseId
         };
+    }
+
+    /// <summary>The same request with no tool that needs the Eye.</summary>
+    private static ChatOptions OfferKeptAlone(ChatOptions options)
+    {
+        var kept = options.Clone();
+        kept.Tools = [.. (options.Tools ?? []).Where(tool => EventTools.Names.Contains(tool.Name))];
+        return kept;
     }
 
     /// <summary>A call that tells what was claimed, or where there is none, that nothing can be said.</summary>

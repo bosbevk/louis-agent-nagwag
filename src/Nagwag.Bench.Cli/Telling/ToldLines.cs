@@ -136,6 +136,9 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     /// <summary>Nothing is told here that the AI doesn't get from whoever keeps it.</summary>
     public string PutToldBefore(string line) => line;
 
+    /// <summary>These lines have no hold on the AI's tools.</summary>
+    public bool TryKeepToEvents(bool only) => false;
+
     /// <inheritdoc />
     public void ForgetOffer() => _isOfferStanding = false;
 
