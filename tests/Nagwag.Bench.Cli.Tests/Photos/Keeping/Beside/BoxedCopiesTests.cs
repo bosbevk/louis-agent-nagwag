@@ -12,6 +12,10 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Looks;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Beside;
@@ -88,6 +92,36 @@ public sealed class BoxedCopiesTests : IDisposable
         }
 
         Assert.That(Copies(), Is.EqualTo(new[] { "photo-1.jpg" }));
+    }
+
+    /// <summary>Clothes that are read once another event has begun are on the copy in the photo's event.</summary>
+    [Test]
+    public async Task ClothesThatComeLate_AreDrawnInTheirOwnEvent()
+    {
+        var area = new ViewArea(0.1, 0.3, 0.2, 0.6);
+        var looks = new PersonLooks(ClothingKind.Shirt, ClothingColour.Blue, HatKind.Cap, ShoeKind.Boots,
+            CarriedThing.Nothing);
+        var man = new StoryPerson(new DescribedPerson(PersonWord.Man, looks, Like: null), StorySpot.Left, area, "",
+            null)
+        { IsInABox = true, HasOwnBox = true };
+        await using (var kept = _written.Open())
+        {
+            var photo = Photo(1);
+            await kept.KeepAsync(During, photo);
+            kept.NoteFound(photo, Somebody());
+            await kept.KeepAsync(During with { At = During.At.AddHours(1) }, Photo(2));
+            kept.NoteRead(new WatchPhotoRead(photo, WatchPhotoStage.Story, null, "a man", 1)
+            {
+                Story = new StoryReading(1, WritingToYou: false, [man], [], "", ""),
+                Names = ["man 1"]
+            });
+        }
+
+        var all = new PhotoSearch(new EventSearch(null, null, null, [], PeopleWanted.Any));
+        var opened = _written.Pictures.Find(all, CancellationToken.None).Photos[0];
+        Assert.That(KeptEvent.Read(_written.Agents)!.Photos.Single().Readings, Has.Count.EqualTo(1));
+        Assert.That(File.ReadAllBytes(Path.Combine(Boxed, "photo-1.jpg")),
+            Is.EqualTo(opened.Sight!.DrawOn(opened.Photo)));
     }
 
     /// <summary>An event of before gets no folder and no file when something is found on it as it opens.</summary>

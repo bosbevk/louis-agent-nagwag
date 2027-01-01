@@ -141,9 +141,43 @@ public sealed class LateFindsTests : IDisposable
         Assert.That(Read("21-15-03").Photos.Single().Looker, Is.Null);
     }
 
-    /// <summary>A find of an event that was cleared away goes nowhere, and nobody is told of a fault.</summary>
+    /// <summary>
+    /// A model that answers once another event has begun has its whole answer in the event of its photo: the reading,
+    /// its strip, the line that was told and the scene, beside the scene that was there.
+    /// </summary>
     [Test]
-    public async Task AFindOfAnEventThatIsGone_MakesNothing()
+    public async Task AnAnswerOfTheEventBefore_IsWhollyInThatEvent()
+    {
+        EyePhoto[] photos = [Photo(1), Photo(2)];
+        await using (var kept = Open())
+        {
+            await kept.KeepAsync(Event(Began), photos[0]);
+            kept.KeepScene(Scene(1, "first"));
+            await kept.KeepAsync(Event(Began.AddHours(1)), photos[1]);
+            kept.NoteRead(new WatchPhotoRead(photos[0], WatchPhotoStage.Action, null, "walks to the gate", 1)
+            {
+                Action = new WatchActionRead(new byte[] { 7 }, [], null)
+            });
+            kept.NoteTold(new ToldLine(Began.AddHours(1), "A man walks to the gate.", null, photos[0]));
+            kept.KeepScene(Scene(1, "later"));
+        }
+
+        var (before, now, folder) = (Read("20-15-03"), Read("21-15-03"), FolderOf("20-15-03"));
+        var reading = before.Photos.Single().Readings.Single();
+        Assert.That((reading.Said, reading.StripFile), Is.EqualTo(("walks to the gate", "strip-1.jpg")));
+        Assert.That(File.Exists(Path.Combine(folder, "strips", "strip-1.jpg")), Is.True);
+        Assert.That(before.Told!.Select(line => (line.Said, line.Photo)),
+            Is.EqualTo(new[] { ("A man walks to the gate.", (int?)1) }));
+        Assert.That(File.ReadAllText(Path.Combine(folder, "story.txt")), Does.Contain("A man walks to the gate."));
+        Assert.That(File.ReadAllText(Path.Combine(folder, "scene.svg")), Is.EqualTo("person later"));
+        Assert.That(File.ReadAllText(Path.Combine(folder, "agents", "scene.json")),
+            Does.Contain("\"first\"").And.Contain("\"later\""));
+        Assert.That((now.Photos.Single().Readings.Count, now.Told!.Count), Is.EqualTo((0, 0)));
+    }
+
+    /// <summary>What comes late of an event that was cleared away goes nowhere, and nobody hears of a fault.</summary>
+    [Test]
+    public async Task WhatComesLateOfAnEventThatIsGone_MakesNothing()
     {
         await using (var kept = Open())
         {
@@ -153,6 +187,9 @@ public sealed class LateFindsTests : IDisposable
             Directory.Delete(FolderOf("20-15-03"), recursive: true);
             kept.NoteFound(photo, Somebody);
             kept.NoteFound(Photo(3), Somebody);
+            kept.NoteRead(Set([photo], 1));
+            kept.NoteTold(new ToldLine(Began.AddHours(1), "A man is at the gate.", null, photo));
+            kept.KeepScene(Scene(1, "later"));
         }
 
         Assert.That((Directory.Exists(FolderOf("20-15-03")), _said.Count), Is.EqualTo((false, 0)));
@@ -191,6 +228,9 @@ public sealed class LateFindsTests : IDisposable
             Action = new WatchActionRead(null, prior, failure) { Answer = failure is null ? answer : null }
         };
     }
+
+    private static PhotoScene Scene(long number, string words) => new(number, Began.AddSeconds(number),
+        IsMaybe: false, "{}", words, $"model {words}", $"person {words}");
 
     private static PhotoEvent Event(DateTimeOffset at) => new(at, NoticingSensors.Radar);
 

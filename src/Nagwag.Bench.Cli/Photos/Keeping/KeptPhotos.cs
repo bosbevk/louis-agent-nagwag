@@ -146,30 +146,32 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         Queue(() =>
         {
             // By now the photo is on the disk, or it never will be and has no strip either.
-            if (strip is { } sent && _files.Find(still) is { } file)
+            var file = _files.Find(still);
+            if (strip is { } sent && file is not null)
             {
                 _copies.KeepStrip(file, sent);
                 reading = reading! with { StripFile = EventPaths.NameOfStrip(file.Number) };
             }
 
-            _open.Note(still.CaptureSequence, reading, found);
+            _open.Note(still.CaptureSequence, file, reading, found);
         });
     }
 
     /// <inheritdoc />
     public void NoteTold(ToldLine line)
     {
-        var capture = line.Photo?.CaptureSequence;
+        var still = line.Photo is { } photo ? photo with { Jpeg = default } : null;
         var told = new KeptLine(line.At, line.Sentence, line.InFull, null) { IsAside = line.IsAside };
         Queue(() =>
         {
+            if (still is not null) _open.NoteTold(told, still.CaptureSequence, _files.Find(still));
             // Without a photo only its time says which event it is about.
-            if (capture is not null || line.At >= _open.At) _open.Folder?.NoteTold(told, capture);
+            else if (told.At >= _open.At) _open.Folder?.NoteTold(told, capture: null);
         });
     }
 
     /// <inheritdoc />
-    public void KeepScene(PhotoScene scene) => Queue(() => _open.Folder?.KeepScene(scene));
+    public void KeepScene(PhotoScene scene) => Queue(() => _open.KeepScene(scene));
 
     /// <inheritdoc />
     public IKeptEvents Events => new KeptEvents(_root, _clock);

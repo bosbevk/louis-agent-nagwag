@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nagwag.Devices.Contract.Time;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -72,6 +73,19 @@ internal sealed record KeptEvent(
         }
 
         return photos is null ? null : this with { Photos = photos };
+    }
+
+    /// <summary>This event with a reading of the photo with this number, from 1; none when that isn't here.</summary>
+    /// <param name="number">The photo's number.</param>
+    /// <param name="reading">What was read; none when it was only searched for people.</param>
+    /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
+    public KeptEvent? With(int number, KeptReading? reading, FoundInPhoto? found)
+    {
+        if (number < 1 || number > Photos.Count) return null;
+
+        KeptPhoto[] photos = [.. Photos];
+        photos[number - 1] = photos[number - 1].With(reading, found);
+        return this with { Photos = photos };
     }
 
     /// <summary>Writes it into this folder.</summary>

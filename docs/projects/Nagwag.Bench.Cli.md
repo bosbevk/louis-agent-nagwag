@@ -933,8 +933,14 @@ The index holds all that is known of the event, so you can ask about it later. B
 found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes,
 their hair, face and age as they look, what they do and hold and where they are, the animals and things, what it couldn't
 see, and each step of what happened with its times. `Told` has the lines you read, with the number of the
-photo they speak of. A line about a photo of an event that is already closed isn't kept there. An event
-written before all this was kept is still read, and says what it hasn't got.
+photo they speak of. An event written before all this was kept is still read, and says what it hasn't got.
+
+A model may answer only once the next event has begun. What it says still goes to the photo it is about, in that photo's
+own event: the whole reading with the name of its strip, the line you read, in the index and in `story.txt`, and the
+boxes drawn anew with the clothes. `PhotoFiles` knows where each photo of this run went, so `OpenEvent` can open that
+earlier index again. A late scene joins the scenes of the event just before, and of one further back it is left out. A
+line that speaks of no photo goes by its time alone, so it is left out when it is from before the event that goes on. An
+event that was cleared away meanwhile gets nothing and doesn't come back.
 
 The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptEvents` does the reading, and it gives words
 alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
@@ -2019,11 +2025,11 @@ answered through the watch's and the chat's own code, and holds all you read.
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when
 the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
-stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk looks like, who
-can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
-behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
-what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
-`StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
+and each whole answer stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk
+looks like, who can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed
+write leaves nothing behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests`
+what is cleared away and what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an
+event of before, and `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
 is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
 it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
 from the chat, and that a hundred of them hold up no photo and no strip. In
