@@ -166,7 +166,8 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
             // This look may show that somebody is gone, and then it is known which way.
             Beside.TakeWays(story);
             Beside.TakePackets(story, movementAt);
-            return wasQuiet || teller.Signs.Sensors is SensorsNow.Nothing;
+            // Two photos of nobody bear it out too, for a sensor may hear the next one who comes.
+            return wasQuiet || teller.Signs.Sensors is SensorsNow.Nothing || Beside.SeesThemGone(story);
         }
     }
 

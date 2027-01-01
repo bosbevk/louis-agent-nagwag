@@ -1443,6 +1443,14 @@ in that photo either: what drives past is seldom there for a second look. The me
 picture of them showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or
 can't tell how many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
+A reading may take seconds, and the next visitor may be there by then. So `WhoWent` doesn't wait for one: once RF-DETR
+clearly has nobody in two photos after the last with somebody in it, everybody is gone, and you read it at once, under
+the movement that was theirs. Something too faint for a box starts that count again. It only holds when RF-DETR had a
+box for each person in the last look, so somebody whom only a model saw never goes this way, and neither does one of
+two while the other stays. An answer about an older photo that comes after it is dropped, or they would be back. It
+counts all the same when it has a new warning or more people. While a turn's own photo is being read nothing is told
+between, so there you read it right after that. `GoneSoonerTests` holds this.
+
 Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
 once, with "I can't tell yet if I've seen them before." While they wait, whoever they may be isn't gone. When the next
 clear photo decides, all they did meanwhile goes to whoever they are, and you hear that as well: "They look like the one
