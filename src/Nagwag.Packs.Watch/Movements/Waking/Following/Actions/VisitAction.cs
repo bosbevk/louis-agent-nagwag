@@ -205,8 +205,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     }
 
     /// <summary>
-    /// At most as many as the limits give of the photos that can be opened, spread evenly, the newest as the last. They
-    /// go on one film strip where that is the way and it can be drawn, and else one by one.
+    /// At most as many as the limits give of the photos that can be opened, the newest as the last. Where a film strip
+    /// is the way they are the newest in a row, and go on one if it can be drawn; else they are spread evenly.
     /// </summary>
     private DoingQuestion? AskWithWholePhotos(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest,
         DateTimeOffset now, TimeZoneInfo zone)
@@ -215,11 +215,14 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         var opened = earlier.Where(one => PictureSize.TryRead(one.Photo.Jpeg.Span) is not null).ToArray();
         if (opened.Length < Math.Min(LeastEarlier, most - 1)) return null;
 
-        var sent = EvenPick.Of([.. opened, newest], most);
+        IReadOnlyList<VisitPhoto> all = [.. opened, newest];
+        var isStrip = limits.WayOfAPacket is DoingWay.FilmStrip;
+        // A packet has one photo more than a strip, and that oldest one was mostly in the packet before.
+        var sent = isStrip ? [.. all.TakeLast(most)] : EvenPick.Of(all, most);
         var oneByOne = new DoingQuestion(DoingWay.Separate,
             [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
             [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
-        return limits.WayOfAPacket is DoingWay.FilmStrip && FilmStripQuestion.Of(sent, zone) is { } strip
+        return isStrip && FilmStripQuestion.Of(sent, zone) is { } strip
             ? strip with { OneByOne = oneByOne }
             : oneByOne;
     }

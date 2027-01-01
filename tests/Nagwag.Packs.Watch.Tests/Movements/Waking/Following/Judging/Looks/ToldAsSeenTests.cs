@@ -115,6 +115,52 @@ public sealed class ToldAsSeenTests
     }
 
     /// <summary>
+    /// With no answer of the finder in time, the description lists one person twice, in two kinds of clothes, at the
+    /// same place and doing the same. While the short answer counts one, the person reads of one, with their clothes.
+    /// </summary>
+    [TestCase(1, "walks")]
+    [TestCase(2, "walks")]
+    [TestCase(1, "waits")]
+    public async Task OnePersonInTwoKindsOfClothes_IsOneWhileTheFinderIsSilent(int counted, string second)
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Finder.Failure = new InvalidOperationException("still starting");
+        rig.Follow.Show(FollowRig.OneDressedTwice(second));
+        rig.Follow.ShowCount(counted);
+
+        await rig.LookToTheEndAsync();
+
+        var said = string.Join(' ', rig.Follow.Steps);
+        var isOne = counted == 1 && second == "walks";
+        Assert.That(said, isOne
+            ? Is.EqualTo("Somebody in a blue dress is walking on the left.")
+            : Does.Contain("2").Or.Contain("Two people"));
+    }
+
+    /// <summary>
+    /// A first description that only counts somebody leaves a bare count. The next one that has their clothes tells
+    /// those, once.
+    /// </summary>
+    [Test]
+    public async Task SomebodyOnlyCounted_IsDescribedOnceTheirClothesAreKnown()
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Finder.Failure = new InvalidOperationException("still starting");
+        rig.Follow.Show(Counting(1, FollowRig.Nobody));
+        rig.Follow.ShowCount(1);
+        await rig.LookUntilToldAsync(1);
+
+        rig.Follow.Show(FollowRig.AMan());
+        await rig.LookUntilToldAsync(2);
+        await rig.Follow.LookAsync();
+
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[]
+        {
+            "I count 1 person.", "Somebody in a black hoodie is sitting on the left."
+        }));
+    }
+
+    /// <summary>
     /// The description counts more people than it lists. Those it lists and the short answer say how many there may be,
     /// and its bare count only goes to the log.
     /// </summary>

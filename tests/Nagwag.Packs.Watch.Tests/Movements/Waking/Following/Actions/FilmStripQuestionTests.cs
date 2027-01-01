@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -86,6 +87,32 @@ public sealed class FilmStripQuestionTests
         Assert.That(sizes.Take(sides.Length), Is.EqualTo(sides));
         Assert.That(sizes.Length > sides.Length, Is.EqualTo(finder is Finder.FindsSomebody));
         Assert.That(read!.Steps.Single().What, Is.EqualTo("the gate"));
+    }
+
+    /// <summary>
+    /// Of a whole packet the newest six go, which are truly half a second apart, one by one too. A step of the answer
+    /// still points to the photos it names.
+    /// </summary>
+    [Test]
+    public async Task AWholePacket_LeavesItsOldestPhotoOut()
+    {
+        var exported = new List<WatchPhotoRead>();
+        await using var visit = new FollowRig(recordTestRead: exported.Add);
+        visit.Show("""
+            {"steps":[{"who":"only","kind":"opens","from":44,"to":49,"what":"the gate"}],"now":"","seen":"clear"}
+            """);
+        var action = ActionOf(visit, Limits);
+        var packet = Packet([43, 44, 45, 46, 47, 48, 49]);
+
+        var strip = action.MakeQuestion(packet)!;
+        var read = await action.ReadPacketAsync(visit.Story, packet, strip, CancellationToken.None);
+
+        var newest = new long[] { 44, 45, 46, 47, 48, 49 };
+        Assert.That(strip.Photos.Select(photo => photo.Number), Is.EqualTo(newest));
+        Assert.That(strip.OneByOne!.Photos.Select(photo => photo.Number), Is.EqualTo(newest));
+        Assert.That(strip.IsEveryHalfSecond, Is.True);
+        Assert.That(read!.Steps.Select(step => (step.From, step.To)), Is.EqualTo(new[] { (44L, 49L) }));
+        Assert.That(exported.Single().Action!.Prior.Select(frame => frame.TileNumber), Is.EqualTo(newest[..^1]));
     }
 
     /// <summary>The photos sent one by one after all are the strip's, with their own numbers.</summary>
