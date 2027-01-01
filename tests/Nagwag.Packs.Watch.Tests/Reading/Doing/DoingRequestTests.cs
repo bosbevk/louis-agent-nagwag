@@ -80,6 +80,25 @@ public sealed class DoingRequestTests
         Assert.That(form, Does.Contain("\"only\"").And.Contain("\"animal\"").And.Contain("\"cannot_tell\""));
     }
 
+    /// <summary>
+    /// It lets a model write no more steps than it is asked for, and asks nothing of how people look, so a whole
+    /// answer is always a short one.
+    /// </summary>
+    [TestCase(1)]
+    [TestCase(3)]
+    public async Task TheForm_HoldsNoMoreThanIsAskedFor(int steps)
+    {
+        var model = PretendModel.Saying(Nothing);
+        await new PictureReader(model, ReadingLimits.Default, TimeProvider.System).ReadDoingAsync(
+            Questions.About(2), Questions.Room with { Steps = steps }, CancellationToken.None);
+
+        var ask = model.Asks.Single();
+        var fields = ((ChatResponseFormatJson)ask.Options!.ResponseFormat!).Schema!.Value.GetProperty("properties");
+        Assert.That(fields.GetProperty("steps").GetProperty("maxItems").GetInt32(), Is.EqualTo(steps));
+        Assert.That(fields.TryGetProperty("persons", out _), Is.False);
+        Assert.That(ask.Messages[0].Text, Does.Not.Contain("hair"));
+    }
+
     /// <summary>A collage is one picture and one by one is one each; anything else is our own mistake.</summary>
     [TestCase(DoingWay.Collage, 2)]
     [TestCase(DoingWay.Separate, 1)]

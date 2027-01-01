@@ -155,7 +155,9 @@ public sealed class SignOfLifeTests
         visit.Show(FollowRig.AMan(does: does, like: 1));
         await NextLookAsync(visit.Rig, 2);
 
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
+        await visit.Rig.UntilAsync(() => visit.Rig.Signs.Count > 0, "The line");
 
         var seen = visit.Rig.Signs.Single(sign => sign.Kind is SignKind.StillThere).Who.Single();
         Assert.That((seen.Place, seen.Landmark), Is.EqualTo((FirstPlace.Left, landmark)));

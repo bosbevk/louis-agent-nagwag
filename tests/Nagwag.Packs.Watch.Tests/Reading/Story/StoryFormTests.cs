@@ -131,6 +131,20 @@ public sealed class StoryFormTests
         Assert.That(story.Persons.Single().Seen.Like, Is.Null, "its number was one of the other list");
     }
 
+    /// <summary>What always stands there is a thing, whatever a model calls it, so it is never told as news.</summary>
+    [TestCase("vehicle", "metal fence", OtherKind.Thing)]
+    [TestCase("vehicle", "Orange fence along the path", OtherKind.Thing)]
+    [TestCase("other_animal", "bush", OtherKind.Thing)]
+    [TestCase("vehicle", "white car by the gate", OtherKind.Vehicle)]
+    [TestCase("cat", "cat on the wall", OtherKind.Cat)]
+    [TestCase("dog", "", OtherKind.Dog)]
+    public async Task AFixedThing_IsNoVehicle(string said, string name, OtherKind kind)
+    {
+        var story = await ReadAsync(Answer("0", [], [$$"""{"kind":"{{said}}","name":"{{name}}","spot":"left"}"""]));
+
+        Assert.That(story.Others.Single().Kind, Is.EqualTo(kind));
+    }
+
     /// <summary>Only an answer with nothing in it that can be used is refused, with a word for why.</summary>
     [TestCase("There is a man in the chair.", ReadingFailure.NotTheForm, FormFault.NoForm)]
     [TestCase("""{"persons":[]}""", ReadingFailure.NotTheForm, FormFault.NothingInIt)]

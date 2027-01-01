@@ -61,10 +61,6 @@ internal sealed class PlayedVisit
     /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
     public bool MissesSomebody => _room.MissesSomebody;
 
-    /// <summary>A packet whose newest photo is this much later than the last look says how these look.</summary>
-    public void Learn(int secondsLater, params DoingLooks[] looks) =>
-        _room.Learn(looks, Last.At.AddSeconds(secondsLater));
-
     /// <summary>Nobody looks for this long.</summary>
     public void Wait(TimeSpan time) => _waited += time;
 

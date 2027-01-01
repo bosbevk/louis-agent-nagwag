@@ -672,6 +672,12 @@ new of them. `QuietWatch` then waits until nobody is there any more, sure or may
 When nobody came for `WakeLimits.QuietAgainAfter`, five minutes, you get `SignKind.QuietAgain`, once, as soon as every
 sensor is quiet.
 
+Somebody may leave while their last photo is still being read, and then no sensor asks for another. So once the sensors
+are quiet and somebody is still held to be there, or may be, the watch looks for them once more by itself. `LastLook`, in
+`Signs/Ending/`, knows whether a look began in that quiet and showed clearly who is there. Only such a one says "They are
+still there", and otherwise you read that they are gone. When the photo can't tell, as in the dark, it is tried three
+times at most, and then nothing is said of it, since nobody knows. At quiet, and with no credit, it doesn't look.
+
 The line never takes somebody for gone whom one look missed. `TurnEnd.MissesSomebody` says that there is one: a photo
 with nobody else then "can't tell", and one that shows another person names no one.
 
@@ -1162,7 +1168,10 @@ and line break it adds takes time too. An answer gets 1,200 tokens, and as long 
 reading of so many pictures.
 
 A small model fills in a form badly, so this one is read field by field. An odd word costs that field, and a broken entry
-costs that entry. Capitals, a number written as a text and words round the form cost nothing. An answer that broke off
+costs that entry. It may also call a fence or a tree a vehicle, which would make it news. So `FixedThings` goes by the
+name: what always stands there, such as a gate, a wall, a bush, a pole or a bench, is a thing, and a thing by itself is
+never told. And when the model says of something in somebody's hands that it isn't clear, the sentence leaves that out.
+Capitals, a number written as a text and words round the form cost nothing. An answer that broke off
 counts as far as it came through whole, with `MayBeMore` to say that something may be missing. Since the count comes
 first, it is nearly always there. A cat that was put among the people is still a cat. Only an answer with no form, or
 with nothing in it, is refused. `FormFault` then says which, in a fixed word that never holds what the model said.
@@ -1289,9 +1298,7 @@ When the AI is woken after a look, its message ends with the scene of the visit,
 `VisitRoom.TakeScene` makes one from what the room remembers, and `SceneTaker` keeps the ids, so whoever was P1 is P1 in
 every scene of that visit. Who came, went or was counted is the program's own word. How somebody stands and what they do
 is the Looking agent's, and so are their hair, face and age. Each of those that wasn't seen is said to be not seen, and a
-thing in the hands only "looks like" what the model called it. What a packet of photos says of hair, face and age fills
-in what no look could tell, when `PacketLooks` finds one person alone at that place at that moment, and it changes nothing
-else.
+thing in the hands only "looks like" what the model called it.
 
 People who were counted and not pointed out are maybes. `UnlistedPeople` gives three of them an id at most, and the rest
 are only counted. With a spotter all of that goes by the verdict. `CountedPeople` holds how many are sure and how many
@@ -1470,10 +1477,8 @@ field at a time: an odd word, or a photo number that was never sent, costs that 
 can't tell, you are told so, which is never the same as nothing happening. It counts nobody, says nobody left and ends
 nothing.
 
-The same answer lists how each person looks: their hair, their face and their age, in the same fixed words as the short
-form, with the place where they stand last. A model that leaves that list out has made no mistake. What it holds is kept
-with the photo and goes into [the scene](#the-scene-in-place-of-a-photo). No warning comes of it by itself, so a covered
-face that only these photos showed is not told at once.
+It isn't asked how anybody looks, since the short form of a single photo asks that already and a small model has to keep
+up with the photos. For the same reason the form itself holds no more steps than the question asks for.
 
 With `Awake:ReadVisitActions` on, the desktop watch can ask once after an ordinary look. It uses two to six retained
 captures before the current look, from the same visit, with the times the Eye supplied. The collage and the model
@@ -1577,7 +1582,9 @@ Six photos, and the one that closes the three seconds, make a packet, and the pa
 question as above. `WakeLimits.PacketsAtOnce` says how many are read at once, one unless a model's settings say more,
 and the others wait in memory. A model in the cloud can start on the next packet while it still thinks about the last. On one
 graphics card two at once share it, so each answer comes much later and hardly more of them come. The newest always goes
-first, so the watch is never behind, and those that waited are read after it when there is time. The answer may take 15
+first, so the watch is never behind, and those that waited are read after it while the photos still come. Once the last
+photo is there, `WaitingPackets.KeepTheNewest` lets the older ones go, since what they show is no news any more. They
+count as not read, and their photos are kept. The answer may take 15
 seconds, or as long as thinking needs. `WakeLimits.WordsWithin` doesn't shorten it here, since your words never wait for
 it.
 
@@ -2128,7 +2135,8 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Story/Room/Members/Parked/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
 | `Movements/Story/Room/Telling/UntoldSteps.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; and what a look says of nobody in particular, such as something that stands open |
-| `Movements/Story/Room/Members/Learnt/PacketLooks.cs` | Whom what a packet says of hair, face and age belongs to |
+| `Movements/Waking/Signs/Ending/LastLook.cs` | Whether a look in the quiet has shown who is still there |
+| `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
 | `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |
 | `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
 | `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`, with the close-up; the question's request, its form and what it says, `HandsReading`; and its words |
@@ -2442,8 +2450,8 @@ and without a model's words, and with one person or two. `WarnedPartsTests`, bes
 said once, by two warnings as well, and that nothing is lost when one is held back. `VisitHandsTests`, in
 `Movements/Waking/Following/Hands/`, holds who is asked about and when, that the close-up shows them alone, also for a model
 that gives no places, what each answer says they hold, that a warning waits neither for it nor for anybody's words, and
-that quiet stops it. `PacketLooksTests`, in `Members/Learnt/`, holds that what a packet says of hair, face and age fills
-in only what isn't known, and only of whoever stands alone at that spot.
+that quiet stops it. `LastLookTests`, in `Movements/Waking/Following/LookingOn/`, holds that whoever was in the last photo
+is looked for once the sensors are quiet, and what is said after it.
 
 In `Movements/Story/Room/Telling/Scenes/`, all on an invented yard, `SceneFormsTests` holds that the text, the JSON and
 the SVG say the same, that each field not seen says so and gets no colour, that a model's words stay words, and that no

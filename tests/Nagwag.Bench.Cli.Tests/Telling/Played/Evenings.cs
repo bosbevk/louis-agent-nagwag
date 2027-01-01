@@ -106,8 +106,54 @@ internal static class Evenings
 
         await evening.MoveAsync("20:10:02");
         await evening.MoveAsync("20:10:12", NoticingSensors.Radar);
-        await evening.QuietAsync("20:10:20.8");
+        // The third photo is the look for them once it is quiet.
+        await evening.QuietAsync("20:10:14.5");
         await evening.PassUntilAsync("20:18");
+        return evening;
+    }
+
+    /// <summary>
+    /// A whole visit: somebody comes, goes to the gate and leaves. The sensors are quiet before a photo shows that.
+    /// </summary>
+    public static async Task<PlayedEvening> AWholeVisitAsync()
+    {
+        const string looks = "A person in a grey coat";
+        var evening = new PlayedEvening("19:20:00",
+            new PlayedPhoto("19:20:01.6", "19:20:05.0", "19:20:06.2", 1, $"{looks} is walking along the path")
+            {
+                Boxes = [Found(SpottedKind.Person, 0.92)],
+                Persons = [Somebody("walks along the path", colour: "grey")]
+            },
+            new PlayedPhoto("19:20:08.0", "19:20:11.3", "19:20:12.5", 1, $"{looks} is opening the gate")
+            {
+                Boxes = [Found(SpottedKind.Person, 0.9)],
+                Persons = [Somebody("opens the gate", "right", like: 1, colour: "grey")]
+            },
+            Empty("19:20:14.5", "19:20:17.7", "19:20:18.9"));
+
+        await evening.MoveAsync("19:20:00");
+        await evening.MoveAsync("19:20:07", NoticingSensors.Radar);
+        // Their last photo is still being read then.
+        await evening.QuietAsync("19:20:09");
+        await evening.PassUntilAsync("19:26");
+        return evening;
+    }
+
+    /// <summary>The finder is sure of a person whom the model doesn't see, and then neither sees one.</summary>
+    public static async Task<PlayedEvening> MaybeSomebodyAsync()
+    {
+        var evening = new PlayedEvening("19:40:00",
+            new PlayedPhoto("19:40:01.6", "19:40:05.0", "19:40:06.2", 0, "a garden with bushes")
+            {
+                Boxes = [Found(SpottedKind.Person, 0.81)]
+            },
+            Empty("19:40:08.2", "19:40:11.4", "19:40:12.5"),
+            Empty("19:40:14.5", "19:40:17.7", "19:40:18.9"),
+            Empty("19:40:20.5", "19:40:23.7", "19:40:24.9"));
+
+        await evening.MoveAsync("19:40:00");
+        await evening.QuietAsync("19:40:07");
+        await evening.PassUntilAsync("19:46");
         return evening;
     }
 

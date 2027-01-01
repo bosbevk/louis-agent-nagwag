@@ -108,8 +108,11 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
             noticed = null;
         }
 
-        if (isFound) _people = head.People;
         var hangs = _standing?.Number == head.Number || (isFound && _noticedLast <= head.PhotoAt);
+        // With no sensor's words behind it the time would stand there alone, so what is said of the photo stands there.
+        if (isFound && noticed is null && !hangs) return;
+
+        if (isFound) _people = head.People;
         if (noticed is not null) _notice = null;
         if (noticed is not null && isFound)
         {

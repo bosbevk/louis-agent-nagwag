@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Nagwag.Packs.Watch.Movements.Waking.Words;
 using static Nagwag.Packs.Watch.Telling.Kinds.EyeNews;
 
 namespace Nagwag.Bench.Cli.Tests.Telling;
@@ -31,6 +32,31 @@ public sealed class ToldLinesTests
 
         await rig.UntilSaidAsync(FirstRadar, "I can't hear the Eye since 18:00:05, so I may miss something.",
             "18:10:05 The radar noticed something at 18:00:05.");
+    }
+
+    /// <summary>
+    /// The listening and a look each find out that the Eye is away, and the person reads of it once, whoever is first.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AnEyeThatIsAway_IsToldOnce(bool isHeardFirst)
+    {
+        await using var rig = new ToldLinesRig();
+        var away = new AwakeNews(rig.Clock.GetUtcNow(), Said: null, NoLook.EyeAway);
+        if (isHeardFirst) rig.Tell(EyeLost);
+        rig.Told.Say("I can't reach the Eye.", offer: null, away);
+        if (!isHeardFirst) rig.Tell(EyeLost);
+        rig.Told.SayBeside("After it.");
+
+        const string lost = "I can't hear the Eye since 18:00:00, so I may miss something.";
+        await rig.UntilSaidAsync(isHeardFirst ? lost : "I can't reach the Eye.", "After it.");
+
+        // Heard again and away once more is something new.
+        rig.Pass(60);
+        rig.Tell(EyeHeard);
+        rig.Told.Say("I can't reach the Eye.", offer: null, away);
+        await rig.UntilSaidAsync(isHeardFirst ? lost : "I can't reach the Eye.", "After it.",
+            "I hear the Eye again.", "I can't reach the Eye.");
     }
 
     /// <summary>Five minutes of movement at an open question are one text with one number.</summary>

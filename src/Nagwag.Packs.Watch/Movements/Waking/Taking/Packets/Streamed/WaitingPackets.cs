@@ -4,7 +4,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Streamed;
 
 /// <summary>
 /// The packets that wait while a model reads another. The newest is always handed out first, so the watch is never
-/// behind, and the older ones follow when there is time.
+/// behind, and the older ones follow while there is time.
 /// </summary>
 internal sealed class WaitingPackets
 {
@@ -80,6 +80,20 @@ internal sealed class WaitingPackets
 
             _waiting.RemoveAt(_waiting.Count - 1);
             return newest;
+        }
+    }
+
+    /// <summary>
+    /// The photos are over, so only the newest whole packet stays, and the short one that came after it. Says how many
+    /// older ones were let go.
+    /// </summary>
+    public int KeepTheNewest()
+    {
+        lock (_gate)
+        {
+            var old = Math.Max(0, _waiting.Count - (_waiting is [.., { IsFinalCheck: true }] ? 2 : 1));
+            _waiting.RemoveRange(0, old);
+            return old;
         }
     }
 

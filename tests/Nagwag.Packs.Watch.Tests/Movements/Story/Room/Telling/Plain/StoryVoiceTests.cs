@@ -35,6 +35,14 @@ public sealed class StoryVoiceTests
         }));
     }
 
+    /// <summary>What they hold is left out when it isn't clear what it is, and the bag beside it stays.</summary>
+    [TestCase("something that isn't clear", "Somebody is standing in the middle.")]
+    [TestCase("unclear object", "Somebody is standing in the middle.")]
+    [TestCase("something that isn't clear, red backpack", "Somebody is standing with a red backpack, in the middle.")]
+    [TestCase("clear bottle", "Somebody is standing with a clear bottle, in the middle.")]
+    public void AThingThatIsNotClear_IsLeftOut(string holds, string told) =>
+        Assert.That(new PlayedVisit().Tell(Who(One, "standing", holds: holds)), Is.EqualTo(told));
+
     /// <summary>Two who do the same are told of together, and told apart by their clothes when one goes.</summary>
     [Test]
     public void TwoPeople_AreToldApartOnlyWhereTheyMustBe()

@@ -102,6 +102,15 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
+    /// <summary>
+    /// Whether the visit goes on with no look due but one that waits by itself, and no failure that has to rest first.
+    /// </summary>
+    public bool MayLookSooner()
+    {
+        if (IsOver()) End();
+        return !IsNew && _moved.Count == 0 && _rest is null;
+    }
+
     /// <summary>A turn begins now: gives every movement it is told of, none of which the next one hears.</summary>
     public IReadOnlyList<Moved> BeginTurn()
     {

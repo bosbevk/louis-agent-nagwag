@@ -10,6 +10,7 @@ using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Reading.Story.Others;
 using static Nagwag.Packs.Watch.Reading.Story.StoryForm;
 
 namespace Nagwag.Packs.Watch.Reading.Story.Parsing;
@@ -142,8 +143,8 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
 
     private void ReadOther(JsonElement entry, bool isInItsList)
     {
-        var kind = _fields.ReadChoice(entry, NameOf(nameof(Other.Kind)), OtherKind.Thing);
         var name = _fields.FindWords(entry, NameOf(nameof(Other.Name)), limits.FewLetters) ?? "";
+        var kind = FixedThings.KindOf(_fields.ReadChoice(entry, NameOf(nameof(Other.Kind)), OtherKind.Thing), name);
         var (like, isElse) = ReadMatch(entry, isInItsList);
         var (place, area) = ReadPlace(entry);
         var other = new StoryOther(kind, name,

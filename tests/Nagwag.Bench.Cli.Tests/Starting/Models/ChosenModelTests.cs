@@ -137,7 +137,7 @@ public sealed class ChosenModelTests
     /// </summary>
     [TestCase("anthropic", null, null, 2)]
     [TestCase("sonnet", null, null, 2)]
-    [TestCase("gemma", 6, 120, 1)]
+    [TestCase("gemma", 6, 300, 1)]
     [TestCase("ollama", null, null, 1)]
     [TestCase("yours", 1, 1000, 1)]
     public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens, int atOnce)

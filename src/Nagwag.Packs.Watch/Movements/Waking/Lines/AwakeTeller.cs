@@ -244,7 +244,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Tells the person this, and with it which sensors and which kept photo it is about.</summary>
     public void Tell(AwakeNews news, OfferedPhoto? photo)
     {
-        Signs.NoteLine();
+        Signs.NoteLine(news.PhotoAt);
         // Nobody has to get up for a parked car, so only a photo with somebody in it is asked about.
         if (photo is { } shown && IsAnybody(shown.People)) news = news with { Asks = visit.TryAsk() };
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));

@@ -186,9 +186,6 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         return Other.Kind != known.Kind;
     }
 
-    /// <summary>More is known of their hair, face and age. What a look told of it stays.</summary>
-    public void Learn(PersonDetails more) => Last = Last with { Details = Last.Details.FillFrom(more) };
-
     /// <summary>A clear look didn't list them.</summary>
     public void Miss() => Missed++;
 

@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Waking.Signs.Ending;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.State;
@@ -26,6 +27,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
 {
     private readonly Lock _gate = new();
     private readonly SilenceWatch _silence = new(log, limits.VisitOverAfter, clock);
+    private readonly LastLook _last = new();
     private SensorsNow _sensors;
 
     /// <summary>What the last look saw, and what the last one saw clearly.</summary>
@@ -34,6 +36,9 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
 
     /// <summary>When the person got the last line of the watchman's.</summary>
     private long? _saidAt;
+
+    /// <summary>When the newest photo was taken that the person was told of; none before the first.</summary>
+    private DateTimeOffset? _toldOfPhotoAt;
 
     private bool _isLooking;
     private bool _sawInThisLook;
@@ -70,6 +75,20 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         }
     }
 
+    /// <summary>
+    /// Whether every sensor is quiet while somebody was there in the last photo, or may have been, and nobody looked
+    /// since. One more look then says whether they stayed or went.
+    /// </summary>
+    public bool OwesALook
+    {
+        get
+        {
+            lock (_gate) return _last.MayTry && ((IsSomebodyHeld && !_last.IsDone) || MayHoldMore());
+        }
+    }
+
+    private bool IsSomebodyHeld => FindRoom() is { } room && room.HoldsSomebody();
+
     /// <summary>Runs one look, and then says what is due.</summary>
     /// <param name="look">The look.</param>
     public async Task LookAsync(Func<Task> look)
@@ -85,6 +104,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate)
         {
             _sensors = now;
+            _last.Hear(now is SensorsNow.Nothing);
             _silence.Hear(now is SensorsNow.Notices && !isQuiet());
             if (!_isLooking) TellQuiet();
             TellQuietAgain();
@@ -92,9 +112,15 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     }
 
     /// <summary>The person got a line of the watchman's, so none of these is due for a while.</summary>
-    public void NoteLine()
+    /// <param name="photoAt">When the photo it was about was taken; none when it was about none.</param>
+    public void NoteLine(DateTimeOffset? photoAt = null)
     {
-        lock (_gate) (_saidAt, _saidInThisLook) = (clock.GetTimestamp(), true);
+        lock (_gate)
+        {
+            (_saidAt, _saidInThisLook) = (clock.GetTimestamp(), true);
+            if (photoAt is { } at && !(at <= _toldOfPhotoAt)) _toldOfPhotoAt = at;
+        }
+
         _silence.NoteLine();
     }
 
@@ -134,7 +160,11 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     /// <summary>A look begins, which has seen and said nothing yet.</summary>
     private void BeginLook()
     {
-        lock (_gate) (_isLooking, _sawInThisLook, _failedInThisLook, _saidInThisLook) = (true, false, false, false);
+        lock (_gate)
+        {
+            (_isLooking, _sawInThisLook, _failedInThisLook, _saidInThisLook) = (true, false, false, false);
+            _last.Begin();
+        }
     }
 
     /// <summary>Says what a look that has ended leaves due.</summary>
@@ -143,9 +173,10 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         lock (_gate)
         {
             _isLooking = false;
+            var isClear = _sawInThisLook && _latest is { People: not PeopleSeen.CannotTell };
+            _last.End(isClear);
             if (FindRoom() is { } room)
             {
-                var isClear = _sawInThisLook && _latest is { People: not PeopleSeen.CannotTell };
                 QuietAgain.Take(room.HoldsSomebody(), isClear && !MayHoldMore());
                 TellQuietAgain();
             }
@@ -173,7 +204,8 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private void TellQuiet()
     {
         if (isQuiet()) _owesQuiet = false;
-        if (!_owesQuiet || _sensors is not SensorsNow.Nothing) return;
+        // Whoever was there is looked for once more, and no older photo says that they still are.
+        if (!_owesQuiet || _sensors is not SensorsNow.Nothing || (IsSomebodyHeld && !_last.IsDone)) return;
 
         _owesQuiet = false;
         // Hours later, as after a sensor was out, an old photo says nothing of now.
@@ -201,7 +233,12 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
     private void Tell(SignKind kind, Sight seen, DateTimeOffset at)
     {
         if (FindRoom() is not { } room || seen.People is PeopleSeen.CannotTell) Show(kind, seen, at);
-        else if (room.TakeStillThere() is { Length: > 0 } words) Show(SignKind.StillThere, seen, at, words);
+        // Only a newer photo than the one they were told of says that anybody is still there.
+        else if (!(seen.PhotoAt <= _toldOfPhotoAt) && room.TakeStillThere() is { Length: > 0 } words)
+        {
+            _toldOfPhotoAt = seen.PhotoAt;
+            Show(SignKind.StillThere, seen, at, words);
+        }
     }
 
     private void Show(SignKind kind, Sight seen, DateTimeOffset at, string words = "")

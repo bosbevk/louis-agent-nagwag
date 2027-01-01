@@ -62,6 +62,13 @@ internal sealed class LineWords(TimeProvider clock, ILogger log)
         return sound.Length == 0 ? null : _words.Message(new GatheredNews(sound));
     }
 
+    /// <summary>These texts as one, each on a line of its own; none when there is nothing to say.</summary>
+    public static string? Join(IEnumerable<string?> texts)
+    {
+        var said = texts.OfType<string>().ToArray();
+        return said.Length == 0 ? null : string.Join('\n', said);
+    }
+
     /// <summary>How this news is meant: what a sensor noticed, what is wrong, or neither.</summary>
     public static ChatVoice VoiceOf(News? line, GatheredNews? message)
     {

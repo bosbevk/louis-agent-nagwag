@@ -32,6 +32,28 @@ public sealed class CatchUpTests
         });
     }
 
+    /// <summary>
+    /// Once the photos are over only the newest packet is still read. The older ones say nothing of now, so they are
+    /// counted and let go.
+    /// </summary>
+    [Test]
+    public async Task AfterTheLastPhoto_OnlyTheNewestIsStillRead()
+    {
+        await using var rig = new StreamRig();
+        var first = Hold();
+        rig.Follow.ShowInTurn(Nobody, () => first.Task, Sits, Sits, Sits);
+        await rig.MoveAsync();
+        await rig.TakeAsync(7);
+        await rig.UntilAskedAsync(2);
+        await rig.TakeAsync(18);
+        await rig.EndBySensorsAsync();
+        first.SetResult(PacketBurstRig.Sits);
+        await rig.UntilEndsAsync(1);
+
+        Assert.That(Newest(rig), Is.EqualTo(new[] { 7, 25 }));
+        Assert.That(rig.Ends.Single(), Does.Contain("dropped: 2"));
+    }
+
     /// <summary>A new movement's packets go before what is left of the one before it.</summary>
     [Test]
     public async Task ANewMovement_GoesBeforeWhatIsLeftOfTheLast()

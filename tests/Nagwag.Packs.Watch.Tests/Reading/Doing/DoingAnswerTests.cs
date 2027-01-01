@@ -3,8 +3,6 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Failures;
-using Nagwag.Packs.Watch.Reading.People.Details;
-using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
 namespace Nagwag.Packs.Watch.Tests.Reading.Doing;
@@ -33,24 +31,6 @@ public sealed class DoingAnswerTests
         }));
         Assert.That((reading.Now, reading.Seen), Is.EqualTo(("stands by the table", DoingSeen.Clear)));
         Assert.That(reading.Faults, Is.Empty);
-    }
-
-    /// <summary>How each person looks is read beside the steps, and what can't be told stays so.</summary>
-    [Test]
-    public async Task HairFaceAndAge_AreReadOfEachPerson()
-    {
-        var reading = await ReadAsync("""
-            {"steps":[],"now":"waits","seen":"clear","people":2,"persons":[
-             {"spot":"left","hair":"long_grey_hair","face":"glasses","age":"old"},
-             {"spot":"right","hair":"curly","face":"cannot_tell","age":"adult"}]}
-            """);
-
-        Assert.That(reading.Persons, Is.EqualTo(new[]
-        {
-            new DoingLooks(StorySpot.Left, new PersonDetails(HairKind.LongGreyHair, FaceKind.Glasses, AgeKind.Old)),
-            new DoingLooks(StorySpot.Right,
-                new PersonDetails(HairKind.CannotTell, FaceKind.CannotTell, AgeKind.Adult))
-        }));
     }
 
     /// <summary>A word the form doesn't offer, or a photo that isn't there, costs that one step.</summary>

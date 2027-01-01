@@ -10,6 +10,7 @@ using LouisAgent.Core.Logging;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.ModelView;
+using Nagwag.Bench.Cli.Thinking.Forms;
 using Nagwag.Bench.Cli.Thinking.Spent;
 using Nagwag.Packs.Watch.Reading.Efforts;
 
@@ -52,11 +53,14 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
         return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey), usual));
     }
 
-    /// <summary>This client, watched for answers spent on thinking where the server is on this computer.</summary>
+    /// <summary>
+    /// This client, and where the server is on this computer, its forms sent whole and its answers watched for
+    /// thinking.
+    /// </summary>
     private IChatClient WatchForThinking(IChatClient client, LlmOptions options) =>
         HasOwnServer && Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) &&
         BenchComposition.IsThisComputer(address)
-            ? new SpentThinkingClient(client, FindLog)
+            ? new SpentThinkingClient(new WholeFormClient(client), FindLog)
             : client;
 
     /// <inheritdoc />

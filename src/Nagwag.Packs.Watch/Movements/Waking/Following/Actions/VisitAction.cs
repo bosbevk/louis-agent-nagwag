@@ -110,13 +110,10 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         foreach (var one in earlier.Where(one => question.Photos.Any(sent => sent.Number == one.Number)))
             story.Passed.Pass(one.Photo, stop, quietChanges);
         story.Passed.Pass(current, stop, quietChanges);
-        // The visit it is about, since another may have begun by the time the answer comes.
-        var (visited, at) = (story.Room, current.TakenAt ?? clock.GetUtcNow());
         try
         {
             var said = await story.ReadActionAsync(question, answer, stop);
             var whole = KeepClear(said);
-            if (!stop.IsCancellationRequested) visited.Learn(whole?.Persons ?? [], at);
             Record(story, current, question, earlier, whole, null, judged.Judge(said), stop);
             return OneObservation(whole);
         }

@@ -233,12 +233,12 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     private void DrawRows(ChatText text)
     {
         _isAfterTalk |= Answer.Interrupt();
-        // The framework has just gone back to where "You:" began, so the empty row is the one above.
-        if (_room.IsRightAbove && findWidth() is not null) screen.Write(BackOverRoom);
         // What an answer cut off from the lines above it says its own time.
         if (_isAfterTalk && text is { Hangs: true, Alone: { } alone })
             text = text with { Words = alone, Hangs = false };
         var rows = _rows.Draw(text, findWidth());
+        // The framework has just gone back to where "You:" began, so the empty row is the one above.
+        if (_room.GivesWayTo(rows) && findWidth() is not null) screen.Write(BackOverRoom);
         if (_isAfterTalk && !rows.StartsWith(Environment.NewLine, StringComparison.Ordinal))
             screen.Write(Environment.NewLine);
         screen.Write(rows);
@@ -270,10 +270,10 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
         text = text.Replace(RichYou, $"{ChatColours.Time}{You}", StringComparison.Ordinal)
             .Replace(ScreenCodes.Grey, ChatColours.Quiet, StringComparison.Ordinal);
         var words = ScreenCodes.FindWords(text);
-        if (_isUnderRows && text.AsSpan(words).StartsWith(You, StringComparison.Ordinal))
+        if (text.AsSpan(words).StartsWith(You, StringComparison.Ordinal))
         {
-            screen.Write(Environment.NewLine);
-            _room.Put();
+            if (_isUnderRows) screen.Write(Environment.NewLine);
+            _room.Put(isOurs: _isUnderRows, isFree: !_isAfterTalk);
         }
 
         _room.Follow(text);

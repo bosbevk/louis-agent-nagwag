@@ -109,7 +109,7 @@ public sealed class PairFilesTests
             Assert.That(looking.HasPrice, Is.True);
             Assert.That(limits.Reading.LookSide, Is.EqualTo(800));
             Assert.That(limits.Waking.PacketPhotos, Is.EqualTo(6));
-            Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(120));
+            Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(300));
             // Two questions at once, and the helper model's two flags last, so they are easy to leave off.
             Assert.That(settings["ModelServers:gemma:StartWith"], Does.Contain(" --ctx-size 32768 ")
                 .And.Contain(" --parallel 2 ").And.Contain(" --reasoning off ")

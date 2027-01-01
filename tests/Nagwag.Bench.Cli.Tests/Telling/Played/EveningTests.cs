@@ -79,6 +79,51 @@ public sealed class EveningTests
             """));
     }
 
+    /// <summary>
+    /// A visit from its beginning to its end: they come, open the gate and leave. They are looked for once more when
+    /// the sensors are quiet, so it ends with them gone and then with quiet.
+    /// </summary>
+    [Test]
+    public async Task AWholeVisit_EndsWithGoneAndQuiet()
+    {
+        await using var evening = await Evenings.AWholeVisitAsync();
+
+        Assert.That(evening.Screen.Draw(80), Is.EqualTo("""
+
+            ● 19:20:00  The motion sensor noticed something
+              ├ RF-DETR         1 person, 92% sure
+              └ Looking agent   1 person · A person in a grey coat is walking along the
+                                path
+              Somebody is walking along the path, in the middle. Want to see it?
+
+            ● 19:20:08  They seem to be trying a gate, a door or a car: opening the gate.
+                        Want to see it?
+
+            ● 19:20:14  They are gone. I didn't see which way they went.
+
+            ● 19:25  It is quiet again. Nobody came back.
+
+            """));
+    }
+
+    /// <summary>What may have been a person has its end in the same visit, though the sensors are quiet.</summary>
+    [Test]
+    public async Task MaybeSomebody_HasAnEnd()
+    {
+        await using var evening = await Evenings.MaybeSomebodyAsync();
+
+        Assert.That(evening.Screen.Draw(80), Is.EqualTo("""
+
+            ● 19:40:00  The motion sensor noticed something
+              ├ RF-DETR         1 person, 81% sure
+              └ Looking agent   nobody · a garden with bushes
+              Maybe a person, in the middle. I'm still looking.
+
+            ● 19:41  I no longer see what may have been a person.
+
+            """));
+    }
+
     /// <summary>A car that comes, stops and drives off is told of three times, and never as gone after that.</summary>
     [Test]
     public async Task ACarThatArrives_IsToldUntilItDrivesOff()

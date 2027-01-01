@@ -3,13 +3,11 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
-using Nagwag.Packs.Watch.Movements.Story.Room.Members.Learnt;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
-using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
@@ -117,12 +115,6 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
                 Counted = counted
             };
         }
-    }
-
-    /// <summary>A packet whose newest photo was taken then says how these look.</summary>
-    internal void Learn(IReadOnlyList<DoingLooks> looks, DateTimeOffset at)
-    {
-        lock (_gate) PacketLooks.Fill(_members, looks, at);
     }
 
     /// <summary>The person was told what this look left untold, in these words.</summary>

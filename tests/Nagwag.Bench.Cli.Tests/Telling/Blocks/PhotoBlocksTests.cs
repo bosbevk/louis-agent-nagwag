@@ -85,6 +85,28 @@ public sealed class PhotoBlocksTests
     }
 
     /// <summary>
+    /// A block that no sensor began has its words behind its time, and not the helpers' rows, so no time ever stands
+    /// there with nothing behind it. What is said later of the same photo goes below.
+    /// </summary>
+    [Test]
+    public async Task WithoutASensor_TheWordsStandBehindTheTime()
+    {
+        await using var rig = new ToldLinesRig(awaitsPhotos: true);
+        var host = HostOf(rig);
+        Look(host, seconds: 7, nobody: false);
+        rig.Pass(7);
+        host.Tell(Steps("They are standing at the fence now.", 7), Origin);
+        host.Tell(Steps("The one in the blue dress looks away.", 7), Origin);
+
+        await rig.UntilDrawnAsync("""
+
+                                  ● 18:00:07  They are standing at the fence now.
+                                    The one in the blue dress looks away.
+
+                                  """);
+    }
+
+    /// <summary>
     /// However often a sensor notices something with nobody there, it is said once in ten minutes, and again after
     /// anything else was told.
     /// </summary>
@@ -178,11 +200,17 @@ public sealed class PhotoBlocksTests
         Look(host, seconds: 6, nobody: false);
         Look(host, seconds: 8, nobody: false);
         host.Tell(Steps("They are sitting on the left now.", 8), Origin);
-        host.TellFinding(Finder("1 person, 88% sure", seconds: 12) with { People = 1 });
-        host.TellFinding(Model("2 people", seconds: 12) with { People = 2 });
+        await rig.UntilSaidAsync($"{Noticed}\n{rows}", $"18:00:05 The radar noticed something\n{rows}",
+            "They are sitting on the left now.");
+
+        rig.Pass(60);
+        rig.Tell(EyeNews.RadarNoticed);
+        host.TellFinding(Finder("1 person, 88% sure", seconds: 66) with { People = 1 });
+        host.TellFinding(Model("2 people", seconds: 66) with { People = 2 });
 
         await rig.UntilSaidAsync($"{Noticed}\n{rows}", $"18:00:05 The radar noticed something\n{rows}",
-            "They are sitting on the left now.", $"18:00:12\n{Row}1 person, 88% sure\n{LastRow}2 people");
+            "They are sitting on the left now.",
+            $"18:01:05 The radar noticed something\n{Row}1 person, 88% sure\n{LastRow}2 people");
     }
 
     /// <summary>A photo that failed is told at once under the sensor's line, and never as nobody.</summary>
@@ -224,10 +252,11 @@ public sealed class PhotoBlocksTests
         await using var rig = new ToldLinesRig(awaitsPhotos: true);
         var host = HostOf(rig);
 
+        rig.Tell(EyeNews.MotionNoticed);
         host.TellFinding(Finder(found, finder));
         host.TellFinding(Model(told, model));
 
-        await rig.UntilSaidAsync($"18:00:00\n{Row}{found}\n{LastRow}{told}");
+        await rig.UntilSaidAsync($"{Noticed}\n{Row}{found}\n{LastRow}{told}");
     }
 
     /// <summary>Without the finder's word it never says that both agree.</summary>
@@ -251,11 +280,12 @@ public sealed class PhotoBlocksTests
     [Test]
     public async Task ALateAnswer_SaysTheTimeOfItsPhoto()
     {
-        await using var rig = new ToldLinesRig();
+        await using var rig = new ToldLinesRig(awaitsPhotos: true);
         var host = HostOf(rig);
+        rig.Tell(EyeNews.MotionNoticed);
         host.TellFinding(Finder("1 person, 88% sure"));
         rig.Pass(3.1);
-        const string first = $"18:00:00\n{Row}1 person, 88% sure";
+        const string first = $"{Noticed}\n{Row}1 person, 88% sure";
         await rig.UntilSaidAsync(first);
 
         host.TellFinding(Model("1 person"));

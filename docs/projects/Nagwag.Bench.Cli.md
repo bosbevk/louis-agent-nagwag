@@ -948,7 +948,12 @@ window gets the pair's title only after that, and only with `--settings`.
 The command has the server answer two questions at once, and has it not think. A server started with thinking on may
 spend a short answer on it and send nothing. `SpentThinkingClient` watches for that at a server on this computer that is
 spoken to as OpenAI's: an answer with no word and no tool call in it, which came with a hidden thought or stopped at its
-token limit. The log then says to start the server with `--reasoning off`, and nothing the model thought.
+token limit. The log then says to start the server with `--reasoning off`, and nothing the model thought. Sometimes the
+whole form stands in that thought, and then `ThoughtForm` takes it from there as the answer.
+
+Gemma may think even with that switch, and a thinking model isn't held to a form. So for each question with a form
+`WholeFormClient` tells your own server three things the usual client can't: the form with its limits whole, to spend
+nothing on thinking, and to write no line breaks, which are tokens that say nothing.
 
 The three profiles beside `anthropic` carry the aliases `nagwag-sonnet`, `nagwag-qwen` and `nagwag-gemma`, since
 no two profiles may share an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
@@ -1024,7 +1029,9 @@ Walk past the motion sensor and the chat says "14:02:10 The motion sensor notice
 computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the other
 sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. When the Eye is
 gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
-again." One sensor that falls silent has a line of its own, which also says that it still hears the other. If the photos
+again." A look finds out the same and has its own line, "I can't reach the Eye. Check that it's on." `AwayOnce` has you
+read only the first of the two. One sensor that falls silent has a line of its own, which also says that it still hears
+the other. If the photos
 that open by themselves are on, a line says what became of each one the camera was asked for, and with them off a movement
 has its line all the same. And should the listening end by a fault, the chat says so before its log does. No AI is asked
 because of any of these lines, and none is told of them.
@@ -1083,7 +1090,8 @@ pipe and a single question have no such line, and nothing else changes there.
 
 The framework puts that line under "You:", and under the sign that turns while Orbi thinks, and then goes back up to
 where you type. The painter follows the cursor there with `RoomOverYou`, so an event still takes the place of the empty
-row over "You:", and `TurningSign` writes its row again with the line under it. A warning never comes between the two: it
+row over "You:", the one that ends the opening too, and `TurningSign` writes its row again with the line under it.
+A warning never comes between the two: it
 waits until both stand. The painter gives the line the chat's own grey, since the framework's is hard to read there.
 
 ### 14. The AI that is woken
@@ -1163,6 +1171,10 @@ alone, with the time the sensor noticed, and the helpers hang under it when they
 ends too, so what a sensor noticed isn't lost because a model hangs. When something else was said in between, the photo's own time
 stands above its next line, unless a later time is on the screen already. `PhotoBlocks` puts a photo's lines together, and
 `BlockPlace` finds their place on the screen.
+
+Once somebody is there the program goes on looking, and no sensor began those photos. Their sentence stands right behind
+the time, as in "● 18:00:07  They are standing at the fence now.", and the helpers' rows aren't shown. They are kept with
+the event all the same.
 
 Somebody who stays is on photo after photo. Once you have read of them, a photo in which both count the same number of
 people shows nothing, and neither does the sensor's line before it. Its rows come after all when there is something to
@@ -1349,7 +1361,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1403,6 +1415,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
 | `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
+| `Telling/Away/AwayOnce.cs` | Whether you know already that the Eye is away |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
@@ -1505,7 +1518,7 @@ same command when the key is missing.
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there for the others | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
-| `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelPictures:<profile>:PacketAnswerTokens` | blank, `300` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
 | `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
 | `ModelScenes:<profile>:Forms` | `json`, and `text` for `gemma` | The forms in which that model gets the scene as Manager agent, one to three of `text`, `json` and `svg` in their order; none is `json`, and any other list stops the start |
 | `Scenes:BackgroundFile` | blank | An SVG drawing of the place; blank, places in the scene are "not known", and a file that can't be used stops the start |
@@ -1630,7 +1643,8 @@ over the program's own settings and under all others, and that a key in it stops
 `Settings/`, holds that each shipped file gives its pair and holds nothing else, and `PairStartTests`, in the integration
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
-when the log says that an answer was spent on thinking.
+when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
+is told with a form.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
 counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
 `Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `WatchPhotoCountTests`

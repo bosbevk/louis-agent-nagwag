@@ -99,6 +99,33 @@ public sealed class ChatPainterTests
             $"Assistant: You: \n  Three.{line}"));
     }
 
+    /// <summary>
+    /// The framework ends its opening with an empty row, and the first event takes that one's place, so never two stand
+    /// above it. With no empty row there, nothing of the opening goes.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TheFirstEvent_HasOneEmptyRowAboveIt(bool endsEmpty)
+    {
+        var (opening, back) = endsEmpty ? ("Opening.\n\n", "\e[1A\r\e[0J") : ("Opening.\n", "");
+        var line = Environment.NewLine;
+        using var screen = new StringWriter();
+        using var painter = new ChatPainter(screen, hasColour: false, () => 80, TimeProvider.System);
+        var slip = "";
+        var show = painter.Draw(given =>
+        {
+            slip = given;
+            return _ => true;
+        });
+        foreach (var piece in (string[])[opening, "\r\e[0J", "You: "]) painter.Write(piece);
+
+        show("18:00  One.");
+        foreach (var piece in (string[])["\r\e[0J", $"* {slip}\n"]) painter.Write(piece);
+
+        Assert.That(screen.ToString(),
+            Is.EqualTo($"{opening}\r\e[0JYou: \r\e[0J{back}{line}● 18:00  One.{line}"));
+    }
+
     /// <summary>"You:" has the approved green, and no other word or code is touched or held back.</summary>
     [Test]
     public void AllElse_GoesThrough()

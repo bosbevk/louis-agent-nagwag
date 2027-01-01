@@ -129,6 +129,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             {
                 TakeInNotices();
                 _teller.Maybe.TellDue();
+                if (!_quiet.IsNow && _visit.MayLookSooner()) _next.SetTheLast();
                 if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {
                     _looked = false;
@@ -250,7 +251,12 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     }
 
     /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>
-    public void Hear(SensorsNow now) => _packets.Hear(now);
+    public void Hear(SensorsNow now)
+    {
+        _packets.Hear(now);
+        // Once they are quiet the loop may owe whoever was there a last look.
+        if (now is SensorsNow.Nothing) _notices.Nudge();
+    }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>
     private void EndForAnotherEye()

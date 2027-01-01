@@ -43,7 +43,10 @@ public sealed class FollowedSignTests
         visit.Show(FollowRig.AMan());
         await visit.LookAsync(Told);
         await UntilNextIsSetAsync(visit, 1);
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(4));
+        visit.Show(FollowRig.AMan(like: 1));
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
+        await visit.Rig.UntilAsync(() => visit.Rig.Signs.Count > 0, "The line");
         visit.Rig.Watch.Hear(SensorsNow.Notices);
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
         visit.Rig.Clock.Advance(visit.Rig.Limits.QuietAgainAfter);

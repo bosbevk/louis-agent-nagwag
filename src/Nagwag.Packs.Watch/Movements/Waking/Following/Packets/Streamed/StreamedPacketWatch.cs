@@ -16,7 +16,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 /// <remarks>
 /// Producer and consumer: taking the photos in and reading them are two tasks with room for a minute of packets between
 /// them, so photos go on coming however long a model thinks, those of the next movement too. The newest is read first
-/// and the rest after it, so the watch is never behind.
+/// and the rest after it while the photos still come, so the watch is never behind.
 /// </remarks>
 internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, StreamSource source, VisitAction action,
     WakeLimits limits, TimeProvider clock)
@@ -117,8 +117,8 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     }
 
     /// <summary>
-    /// Has the packets read as they come, those that had to wait too, and after the last photo no longer than the burst
-    /// allows. What is left then is counted.
+    /// Has the packets read as they come, those that had to wait too, and after the last photo only the newest, no
+    /// longer than the burst allows. What isn't read is counted.
     /// </summary>
     private async Task ReadAsync(WaitingPackets waiting, PacketReading reading, PacketBurst burst, Task taken)
     {
@@ -145,6 +145,8 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         async Task CountDownAsync()
         {
             await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            // What an older one shows is no news any more, and its photos are kept.
+            for (var old = waiting.KeepTheNewest(); old > 0; old--) burst.Tally.NoteDropped();
             late.CancelAfter(burst.ReadsWithin);
         }
     }

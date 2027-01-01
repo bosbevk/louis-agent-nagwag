@@ -13,6 +13,9 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 /// <summary>How somebody or something was, as it stands in a sentence after "is".</summary>
 internal static class SightingWords
 {
+    /// <summary>How a model or the program says that it can't make out a thing.</summary>
+    private static readonly string[] Unclear = ["n't clear", "not clear", "unclear"];
+
     /// <summary>
     /// What a person does and where, such as "walking along the road, in the middle" or "standing in the middle";
     /// "there" when nothing is known.
@@ -20,7 +23,7 @@ internal static class SightingWords
     public static string Tell(Sighting seen)
     {
         var doing = TellDoing(seen);
-        if (seen.Holds is { Length: > 0 } holds)
+        if (LeaveOutUnclear(seen.Holds ?? "") is { Length: > 0 } holds)
             doing = Fill(PlainMessage.With, doing.Length == 0 ? Text(PlainMessage.There) : doing, AddArticle(holds));
         if (doing.Length > 0 || !seen.IsPartTold) return AddSpot(doing, seen.Spot);
 
@@ -58,6 +61,14 @@ internal static class SightingWords
         if (first.Length == 0 || isCounted || isSeveral) return words;
 
         return Fill("aeiou".Contains(first[0], StringComparison.Ordinal) ? PlainMessage.An : PlainMessage.A, words);
+    }
+
+    /// <summary>What they hold, without the things of which it is only said that they aren't clear.</summary>
+    private static string LeaveOutUnclear(string holds)
+    {
+        var things = holds.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(", ", things.Where(thing => !Unclear.Any(words =>
+            thing.Contains(words, StringComparison.OrdinalIgnoreCase))));
     }
 
     /// <summary>How they hold themselves too, where that says more than what they do.</summary>

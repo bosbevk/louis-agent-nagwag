@@ -7,7 +7,6 @@ using Nagwag.Packs.Watch.Messages.Doing.Holes;
 using Nagwag.Packs.Watch.Messages.Reader;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
-using Nagwag.Packs.Watch.Reading.People.Details;
 
 namespace Nagwag.Packs.Watch.Reading.Doing.Asking;
 
@@ -30,9 +29,7 @@ internal static class DoingRequest
         var sent = question.Way == DoingWay.Collage ? DoingMessage.CollageSent : DoingMessage.OneByOneSent;
         var told = new FieldsHoles(limits.Steps, Kinds);
         var fields = MessageText.Format(DoingMessage.Fields, told);
-        var words = new LooksHoles(List<HairKind>(), List<AgeKind>());
-        var looks = MessageText.Format(DoingMessage.Looks, words);
-        var people = $"{MessageText.Format(CloseUpMessage.PacketPeople)}\n\n{looks}";
+        var people = MessageText.Format(CloseUpMessage.PacketPeople);
         var hasCloseUps = question.CloseUps.Count > 0;
 
         // The close-ups' own question asks for the form, so its fields stand right behind that.
@@ -55,7 +52,7 @@ internal static class DoingRequest
         var options = new ChatOptions
         {
             MaxOutputTokens = limits.AnswerTokens,
-            ResponseFormat = DoingForm.FormatFor(question.CloseUps.Count),
+            ResponseFormat = DoingForm.FormatFor(question.CloseUps.Count, limits.Steps),
             Reasoning = new ReasoningOptions { Effort = question.Effort }
         };
         return new ReadingRequest([

@@ -27,4 +27,15 @@ internal sealed class NextLook(bool canLook, AwakeTeller teller, VisitFollower f
             teller.Money.LookOn(clock.GetUtcNow(), !looked || teller.LastFailed, atOnce, follower.SawNothing);
         else teller.Money.RestWithoutCredit();
     }
+
+    /// <summary>
+    /// Once every sensor is quiet, has one more look come by itself when somebody was there in the last photo, so no
+    /// visit ends with somebody nobody looked for again. It is asked only while no look is due at once.
+    /// </summary>
+    public void SetTheLast()
+    {
+        if (!canLook || teller.Money.IsOutOfCredit || !teller.Signs.OwesALook) return;
+
+        teller.Money.LookOn(clock.GetUtcNow(), teller.LastFailed, atOnce: true, sawNothing: false);
+    }
 }

@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Messages.Eye;
 using Nagwag.Bench.Cli.Messages.LinesLog;
+using Nagwag.Bench.Cli.Telling.Away;
 using Nagwag.Bench.Cli.Telling.Blocks;
 using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Typing;
@@ -38,6 +39,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     private readonly WaitingText _last;
     private readonly WaitingText _passing;
     private readonly BlockPlace _place;
+    private readonly AwayOnce _away;
     private readonly ShowLine _show;
     private readonly NoticingSensors _sensors;
     private readonly TimeProvider _clock;
@@ -64,8 +66,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         _show = _place.Show;
         _last = new WaitingText(_show);
         _passing = new WaitingText(_show);
-        _sensors = sensors;
-        _clock = clock;
+        (_sensors, _clock, _away) = (sensors, clock, new AwayOnce(clock));
         _telling = Task.Run(TellAsync);
     }
 
@@ -109,6 +110,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
     public void Say(ChatText text, ShownOffer? offer, AwakeNews? news = null, PhotoHead? head = null) =>
         _turns.Writer.TryWrite(() =>
     {
+        if (_away.LeavesOut(news, _door.CantHear)) return;
+
         // What stands above it is never put in other words from now on, or it would tell something newer than this.
         _last.LetGo();
         if (head is null) _show(text);
@@ -165,7 +168,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         // The door knows what was said before as told now, so that text is never replaced any more.
         _last.LetGo();
         _show(answer);
-        if (Join([.. lines.Select(WordsOf), _words.For(message)]) is { } told) _last.Show(told);
+        if (LineWords.Join([.. lines.Select(WordsOf), _words.For(message)]) is { } told) _last.Show(told);
     });
 
     /// <inheritdoc />
@@ -259,6 +262,7 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         bool held = _last.IsWaiting();
         var (line, message) = _door.Take(news, held);
         if (line is { ComesLast: true }) _lastWord = line;
+        if (_away.LeavesOut(line?.Kind)) line = null;
 
         string? said = WordsOf(line);
         string? gathered = _words.For(message);
@@ -267,8 +271,8 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         {
             var voice = LineWords.VoiceOf(line, message);
             var at = voice is ChatVoice.Sensor && gathered is null ? line?.LastAt ?? line?.When : null;
-            SayLast(Join([said, gathered]) is { } all ? new ChatText(all) { Voice = voice, NoticedAt = at } : null,
-                held);
+            var all = LineWords.Join([said, gathered]);
+            SayLast(all is null ? null : new ChatText(all) { Voice = voice, NoticedAt = at }, held);
             return;
         }
 
@@ -308,11 +312,4 @@ internal sealed class ToldLines : ITypedAnswers, IAsyncDisposable
         { } ended when WordsOf(ended) is { } said => said,
         _ => MessageText.Format(_sensors is NoticingSensors.None ? TypedUserText.NoSensor : usual)
     };
-
-    /// <summary>These texts as one, each on a line of its own; none when there is nothing to say.</summary>
-    private static string? Join(IEnumerable<string?> texts)
-    {
-        var said = texts.OfType<string>().ToArray();
-        return said.Length == 0 ? null : string.Join('\n', said);
-    }
 }
