@@ -36,6 +36,9 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
 
     private int _asked;
 
+    /// <summary>How often the program heard that the person got no answer.</summary>
+    private int _unreached;
+
     /// <summary>Which model the last piece of an answer says it is of.</summary>
     private string? _model;
 
@@ -51,7 +54,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
 
         var said = await AskAsync(Chat, isWatching: isWatching);
 
-        Assert.That(said, Is.EqualTo(expected));
+        Assert.That((said, _unreached), Is.EqualTo((expected, 1)));
         // A warning would stand in the chat too, as would the framework's about a model with no name.
         Assert.That(_log.Single(), Does.StartWith("Information: the chat got no answer").And
             .Contain("(IOException, HttpRequestException)").And.Not.Contain("10.0.0.1"));
@@ -95,7 +98,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
         Assert.That(asking.IsCompleted, Is.False);
 
         _clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.That(await asking.WaitAsync(Patience), Is.EqualTo("Good evening."));
+        Assert.That((await asking.WaitAsync(Patience), _unreached), Is.EqualTo(("Good evening.", 0)));
     }
 
     /// <summary>A busy moment is asked again first, and the sentence comes only once that failed too.</summary>
@@ -198,6 +201,7 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
             FindLog = () => this,
             Clock = _clock,
             IsWatching = () => isWatching,
+            WhenUnreached = () => _unreached++,
             IsMeasured = isMeasured
         };
         var client = provider.Create(new LlmOptions { Model = "any", MaxRetries = 1 });

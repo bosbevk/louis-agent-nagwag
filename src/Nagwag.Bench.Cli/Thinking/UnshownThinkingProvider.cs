@@ -71,6 +71,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Whether the watch goes on, which a person is told when the model can't be reached.</summary>
     public Func<bool> IsWatching { get; init; } = () => false;
 
+    /// <summary>Hears each time a person got the plain sentence in place of an answer.</summary>
+    public Action WhenUnreached { get; init; } = () => { };
+
     /// <summary>
     /// Whether a program measures the answers. A model that can't be reached is then a failure, never an answer.
     /// </summary>
@@ -102,7 +105,7 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
         if (IsMeasured) return client;
 
         var patient = new RetryingChatClient(client, inner.CreateFailures(options), options.MaxRetries);
-        return new PlainFailureClient(client, patient, options.Model, IsWatching, FindLog);
+        return new PlainFailureClient(client, patient, options.Model, IsWatching, FindLog, WhenUnreached);
     }
 
     /// <summary>
