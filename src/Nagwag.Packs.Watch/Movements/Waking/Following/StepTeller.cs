@@ -1,4 +1,3 @@
-using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Story.Room;
@@ -7,6 +6,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain.Warned;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Aside;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -15,7 +15,6 @@ using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Before;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
-using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
@@ -135,7 +134,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         _isWithoutAnAnswer = end.Finding is null || (borneOut.Length > 0 && told.Length == 0);
         if (told.Length > 0 && end.IsPast && !BorneOutWords.Warns(told) && !HasFirstWord)
         {
-            KeepAside(movementAt, told, end.Marks);
+            WordsAside.Keep(parts, limits, look, movementAt, told, end.Marks);
             told = "";
         }
 
@@ -175,21 +174,6 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
                                         one.Number == person.Number &&
                                         (person.Number is not null || one.Stranger == person.Stranger));
         return wasSaid ? person with { HasWaited = false, CameUnheard = false } : person;
-    }
-
-    /// <summary>
-    /// The person knows of something newer by now, so words about a moment before are kept with the event alone.
-    /// </summary>
-    private void KeepAside(DateTimeOffset movementAt, string told, LabelledMarks? marks)
-    {
-        var clean = new NameWall(parts.People)
-            .TakeOut(OriginWords.TakeOut(OutsideWords.Clean(told, limits.AnswerLetters)));
-        var news = new AwakeNews(movementAt, marks?.TakeOutAll(clean) ?? clean, Why: null, PhotoAt: look.InRoom.At)
-        {
-            People = look.InRoom.People
-        };
-        parts.Host.KeepAside(news, look.Seen.Seen!);
-        parts.Log.Write(movementAt, AwakeLogMessage.KeptAside);
     }
 
     /// <summary>
