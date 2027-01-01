@@ -284,6 +284,10 @@ refuses one that isn't a number or is endless, then a negative one, naming `Metr
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
 
+Beside the two stands `HeatMovements`, how many new movements the heat sensor has felt since it was started. Somebody can
+rest and move again between two readings, and then both say yes. The count tells them apart. It stays inside the device:
+the presence tool's answer, `PresenceReply`, doesn't have it.
+
 A radar can also sense someone without knowing how far off they are. The real radar has an output line that goes
 high when it senses someone, beside the frames that carry the distance, and when only the line says so, nothing
 measured a distance. That reading has `Detected` true and `Metres` empty, written as `null` in the JSON. It is never
@@ -705,7 +709,7 @@ This is the place to look things up.
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
 | `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
-| `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
+| `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat`, with `HeatMovements`, how many new movements the heat sensor has counted |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative, or empty when someone is sensed at no distance measured |
 | `Presence/HeatReading.cs` | `Detected` |

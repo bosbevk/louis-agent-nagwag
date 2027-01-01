@@ -17,6 +17,7 @@ public sealed class ContractCasesTests
     [TestCase(typeof(AimMountContract))]
     [TestCase(typeof(PresenceSensorContract))]
     [TestCase(typeof(PresenceFaultContract))]
+    [TestCase(typeof(PresenceMovementContract))]
     public void TheCases_NameEveryCheck(Type contract)
     {
         var cases = CasesOf(contract).Select(each => (Runs: CheckOf(each).Name, As: each.TestName));

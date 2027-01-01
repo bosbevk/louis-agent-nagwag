@@ -177,7 +177,7 @@ public sealed class WatchLoopTests
     /// <summary>Somebody moves, and a program asks for the watch.</summary>
     private static void Ask(WatchLease lease)
     {
-        lease.Read(new PresenceReply(new RadarReading(true, 3), new HeatReading(true), [], [], []));
+        lease.Read(new PresenceReply(new RadarReading(true, 3), new HeatReading(true), [], [], []), 0);
         lease.Renew();
     }
 

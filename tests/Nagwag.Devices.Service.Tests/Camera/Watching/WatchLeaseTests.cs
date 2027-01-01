@@ -421,7 +421,7 @@ public class WatchLeaseTests
         {
             ["look"] = () => lease.Look(Cool),
             ["ask"] = () => lease.Renew(),
-            ["read"] = () => lease.Read(new(null, null, [], [], []))
+            ["read"] = () => lease.Read(new(null, null, [], [], []), heatMovements: 0)
         };
 
         Assert.That(clock.MakesWait(calls[first], calls[second]), Is.True);

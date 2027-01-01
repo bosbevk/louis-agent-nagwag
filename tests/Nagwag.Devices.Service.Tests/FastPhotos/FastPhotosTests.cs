@@ -82,6 +82,30 @@ public sealed class FastPhotosTests
     }
 
     /// <summary>
+    /// Somebody the heat sensor alone notices keeps moving for longer than a minute. Its rests are over before the next
+    /// sample, so it says yes all the time, and the camera stays open all the same.
+    /// </summary>
+    [Test]
+    public async Task SomebodyWhoKeepsMoving_KeepsTheCameraOpen_ByOneSensorAlone()
+    {
+        await using var scenario = CameraScenario.WithFastPhotos("--Bench:PicturesInWatching=True");
+        await scenario.StartWatchingAsync();
+        await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
+        FeelSomebodyMove(scenario);
+        await OpenAsync(scenario);
+
+        for (var seconds = 0; seconds < 120; seconds += 4)
+        {
+            FeelSomebodyMove(scenario);
+            await AskAsync(scenario);
+            await scenario.PassTimeAsync(TimeSpan.FromSeconds(4));
+        }
+
+        var said = await AskAsync(scenario);
+        Assert.That((said.State, Camera(scenario).Closings), Is.EqualTo((WatchState.Open, 0)));
+    }
+
+    /// <summary>
     /// The Eye goes to a state that allows no photos, by the same switch that forbids single ones. The camera closes
     /// at once, with no clock moving, and the watch says why.
     /// </summary>
@@ -151,6 +175,13 @@ public sealed class FastPhotosTests
     /// <summary>The radar sees somebody.</summary>
     private static void Notice(CameraScenario scenario) =>
         scenario.Presence.Sense(new PresenceReading(new RadarReading(true, 4), new HeatReading(false)));
+
+    /// <summary>The heat sensor rests and feels somebody again between two reads, and the radar sees nobody.</summary>
+    private static void FeelSomebodyMove(CameraScenario scenario)
+    {
+        scenario.Presence.Sense(new PresenceReading(new RadarReading(false, 0), new HeatReading(false)));
+        scenario.Presence.Sense(new PresenceReading(new RadarReading(false, 0), new HeatReading(true)));
+    }
 
     /// <summary>Asks for the watch and lets time pass until it is open.</summary>
     private static Task OpenAsync(CameraScenario scenario) =>

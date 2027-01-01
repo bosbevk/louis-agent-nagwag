@@ -14,13 +14,15 @@ public sealed class WatchSenses(WatchLease lease)
     public long? Movement => Volatile.Read(ref _visit) is > 0 and var visit ? visit : null;
 
     /// <summary>
-    /// Hears one reading of the sensors, with only the halves that count, and the newest movement's number, 0 before
-    /// the first.
+    /// Hears one reading of the sensors, with only the halves that count.
     /// </summary>
-    public void Read(PresenceReply kept, long visit)
+    /// <param name="kept">The halves that count.</param>
+    /// <param name="heatMovements">How many new movements the heat sensor has counted by then.</param>
+    /// <param name="visit">The newest movement's number, 0 before the first.</param>
+    public void Read(PresenceReply kept, long heatMovements, long visit)
     {
         // The number first, so no photo that this sign opens the camera for is told as the movement's before it.
         Volatile.Write(ref _visit, visit);
-        lease.Read(kept);
+        lease.Read(kept, heatMovements);
     }
 }
