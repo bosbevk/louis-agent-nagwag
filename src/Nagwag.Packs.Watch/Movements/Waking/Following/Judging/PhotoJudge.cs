@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
@@ -5,7 +6,10 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.CloseUps;
+using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
@@ -88,6 +92,18 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>The photos of this visit that the finder looked at, the oldest first, and what it found.</summary>
     public IReadOnlyList<(DateTimeOffset At, StillFinds Finds)> ListLooked() =>
         [.. book.ListFound().Where(one => one.Finds.HasLooked).DistinctBy(one => one.At).OrderBy(one => one.At)];
+
+    /// <summary>
+    /// The photo that was taken then, with the finder's own boxes on it; none when it isn't kept any more.
+    /// </summary>
+    public OfferedPhoto? FindShown(DateTimeOffset takenAt)
+    {
+        if (book.Shown.Find(takenAt) is not var (photo, finds) || finds.Answer is not Spotted spotted) return null;
+
+        var people = FoundPerson.ListIn(finds).Count;
+        var marks = new KeptSight([.. spotted.Boxes, .. spotted.Vehicles ?? []], Story: null).ToMarks();
+        return new OfferedPhoto(photo, marks, LookReading.CountMost(PeopleSeen.CannotTell, people), people);
+    }
 
     /// <summary>A new visit begins, of which nobody is known.</summary>
     public void BeginVisit()

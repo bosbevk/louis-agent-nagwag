@@ -64,7 +64,7 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
                     // One that no look showed has to be told by its boxes, for the next look may be too late for it.
                     if (Cars.Find(way) is { } car && way.Legs.Last(leg => !leg.IsStill) is var drive &&
                         drive.To.At >= from)
-                        hasNews |= Tell(car, drive, way.Points);
+                        hasNews |= Tell(car, drive, way);
                     continue;
                 }
 
@@ -74,15 +74,29 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
                 if (way.Legs.LastOrDefault(leg => !leg.IsStill) is not { } walk) continue;
 
                 _points[member] = [.. way.Points.Select(point => new SeenPoint(point.At, point.Area))];
-                if (walk.To.At >= from) hasNews |= Tell(member, walk, way.Points);
+                if (walk.To.At >= from) hasNews |= Tell(member, walk, way);
                 member.WayOff = !way.Legs[^1].IsStill && _told.TryGetValue(member, out var told)
                     ? WordsOf(told.Across, told.Depth)
                     : "";
             }
 
-            return hasNews ? untold.List() : null;
+            return DropCame() || hasNews ? untold.List() : null;
         }
     }
+
+    /// <summary>
+    /// What is untold, in which a car that drives is told of by its way alone and not also as there. It is called with
+    /// the gate held.
+    /// </summary>
+    public IReadOnlyList<RoomStep> ListUntold()
+    {
+        DropCame();
+        return untold.List();
+    }
+
+    /// <summary>Drops that a car came whose way the person was told or is about to be.</summary>
+    private bool DropCame() => untold.Drop(step => step.Kind is StepKind.Came && Cars.FindDriving(step) is { } way &&
+        _told.Values.Any(told => way.Points.Any(point => IsSame(point, told.To))));
 
     /// <summary>
     /// Who stands in these boxes of one photo, when and where; empty for nobody. Who it is, is only said of somebody
@@ -104,10 +118,10 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
     }
 
     /// <summary>Notes this walk as far as it goes another way than the person was told.</summary>
-    private bool Tell(RoomMember member, MoveLeg walk, IReadOnlyList<BoxPoint> points)
+    private bool Tell(RoomMember member, MoveLeg walk, SeenWay way)
     {
         // Whoever waited for a number becomes somebody else here, and their walk was told all the same.
-        var before = _told.Values.Where(told => points.Any(point => IsSame(point, told.To)))
+        var before = _told.Values.Where(told => way.Points.Any(point => IsSame(point, told.To)))
             .MaxBy(told => told.To.At) ?? _told.GetValueOrDefault(member);
         if (before is not null) _told[member] = before;
         // A packet that is read late shows them where they were before the walk that was told last.
@@ -130,7 +144,8 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
 
         // Nobody is told of a walk before they are told of who walked.
         var at = walk.To.At < member.HereSince ? member.HereSince : walk.To.At;
-        untold.Note(member, at, StepKind.Went, WordsOf(across, depth), mustBeTold: true);
+        var shown = way.Kind is SpottedKind.Vehicle ? PassingCars.FindBest(way).At : way.NewestAt;
+        untold.Note(member, at, StepKind.Went, WordsOf(across, depth), mustBeTold: true, shownAt: shown);
         return true;
     }
 

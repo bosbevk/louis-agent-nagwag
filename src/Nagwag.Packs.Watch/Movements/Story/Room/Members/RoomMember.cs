@@ -131,6 +131,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public static RoomMember Of(SeenPerson person, Sighting now, DateTimeOffset at) =>
         new(person.Number, MemberName.NameOf(person), other: null, now, at) { Stranger = person.Stranger };
 
+    /// <summary>Whether no look showed it, and only the person finder's boxes did.</summary>
+    public bool IsOfNoLook { get; init; }
+
     /// <summary>Whether the first look of the visit showed it, so nobody saw it come.</summary>
     public bool WasThereFirst { get; init; }
 

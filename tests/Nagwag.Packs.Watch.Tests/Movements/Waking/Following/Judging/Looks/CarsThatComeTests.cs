@@ -20,7 +20,7 @@ public sealed class CarsThatComeTests
         Show(rig, Car);
         await rig.LookToTheEndAsync();
 
-        Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { "A silver sedan is standing in the middle." }));
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { "A silver sedan is in the middle." }));
         Assert.That(rig.Follow.Rig.Told[0] is { HasPhoto: true, Asks: true }, Is.True);
     }
 

@@ -97,6 +97,9 @@ internal sealed class PlayedVisit
     /// <summary>When the last look was.</summary>
     public DateTimeOffset Now => Last.At;
 
+    /// <summary>The boxes gave these ways, and nothing is told of them before the next look.</summary>
+    public void NoteWays(params SeenWay[] ways) => _room.Ways.Take(ways, Last.At);
+
     /// <summary>What the chat says once the person finder's boxes gave these ways; empty for nothing.</summary>
     public string TellWays(DateTimeOffset from, params SeenWay[] ways)
     {

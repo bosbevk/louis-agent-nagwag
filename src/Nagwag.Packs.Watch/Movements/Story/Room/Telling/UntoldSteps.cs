@@ -33,11 +33,13 @@ internal sealed class UntoldSteps(RoomLimits limits)
     /// Whether the person has to hear of it. That a vehicle only stands there never has to by itself.
     /// </param>
     /// <param name="isAside">Whether it stays in the story alone.</param>
+    /// <param name="shownAt">When the photo was taken that shows it best; none when that is the picture.</param>
     public void Note(RoomMember? member, DateTimeOffset at, StepKind kind, string words, bool mustBeTold,
-        bool isAside = false)
+        bool isAside = false, DateTimeOffset? shownAt = null)
     {
         var step = member?.MakeStep(at, kind, words, mustBeTold, limits.SameStepAgainAfter) ??
                    new RoomStep(at, kind, "", words) { MustBeTold = mustBeTold };
+        if (shownAt is not null) step = step with { ShownAt = shownAt };
         member?.Note(step, limits.Steps);
         if (!isAside && !(IsOfACrowd && step.IsOfOneInACrowd)) Keep(step);
     }
@@ -48,6 +50,9 @@ internal sealed class UntoldSteps(RoomLimits limits)
         _steps.Add(step);
         if (_steps.Count > limits.Untold) _steps.RemoveAt(Math.Max(_steps.FindIndex(one => !one.MustBeTold), 0));
     }
+
+    /// <summary>Drops each step like this, since another says more of the same. Whether there was any.</summary>
+    public bool Drop(Predicate<RoomStep> isSaid) => _steps.RemoveAll(isSaid) > 0;
 
     /// <summary>Drops what one line about a crowd says by itself.</summary>
     public void DropCrowd() => _steps.RemoveAll(step => step.IsOfOneInACrowd || step.Kind is StepKind.Crowd);

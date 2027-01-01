@@ -47,6 +47,33 @@ public sealed class CarsSoonerTests
         Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { "The car went to the left." }));
     }
 
+    /// <summary>
+    /// The photo that goes with the line is the one that shows the car best, with its box, and not the last look's,
+    /// which is empty.
+    /// </summary>
+    [Test]
+    public async Task ItsLine_HasThePhotoThatShowsTheCarBest()
+    {
+        await using var rig = await EmptyYardAsync();
+        var wide = new ViewArea(0.3, 0.6, 0.33, 0.37);
+
+        foreach (var (left, width) in new[] { (0.82, 0.18), (0.6, 0.25), (wide.Left, wide.Width), (0, 0.25) })
+        {
+            Show([new ViewArea(left, wide.Top, width, wide.Height)]);
+            await TakeAsync(rig, 2);
+        }
+
+        Show();
+        await TakeAsync(rig, 4);
+
+        var offered = rig.Follow.Rig.Offered.LastOffer!;
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { "The car went to the left." }));
+        Assert.That(offered.Marks?.All.Select(mark => (mark.Mark.Area, mark.Mark.Name)),
+            Is.EqualTo(new[] { (wide, "car") }));
+        Assert.That(rig.Follow.Rig.Told[^1].Asks, Is.True);
+        Assert.That(rig.Follow.Rig.Told[^1].PhotoAt, Is.EqualTo(offered.Photo.TakenAt));
+    }
+
     /// <summary>A watch in which the first look found nobody and nothing, and no model ever describes a car.</summary>
     private async Task<StreamRig> EmptyYardAsync()
     {
@@ -66,9 +93,10 @@ public sealed class CarsSoonerTests
     }
 
     /// <summary>From now on the finder has a car here, or none.</summary>
-    private void Show(params double[] lefts)
+    private void Show(params double[] lefts) => Show([.. lefts.Select(left => new ViewArea(left, 0.6, 0.33, 0.37))]);
+
+    private void Show(ViewArea[] areas)
     {
-        ViewArea[] areas = [.. lefts.Select(left => new ViewArea(left, 0.6, 0.33, 0.37))];
         _finder.Vehicles = [.. areas.Select(area => new SpottedBox(SpottedKind.Vehicle, area, 0.96) { Name = "car" })];
         _finder.Things = [.. areas.Select(area => new SpottedThing(ThingKind.Car, area, 0.96))];
     }

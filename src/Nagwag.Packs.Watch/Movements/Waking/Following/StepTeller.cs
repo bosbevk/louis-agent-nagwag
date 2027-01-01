@@ -106,10 +106,11 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         TellMaybeMore(movementAt, moved, due);
         // A line offers one photo, so it tells of that one alone. What may be so has a line of its own, behind all that
         // is sure in the same photo.
-        due = [.. due.OrderBy(step => step.At).ThenBy(step => step.IsWarning)];
+        due = [.. due.OrderBy(step => step.At).ThenBy(step => step.ShownAt).ThenBy(step => step.IsWarning)];
         while (due.Count > 0)
         {
-            var alike = due.TakeWhile(step => (step.At, step.IsWarning) == (due[0].At, due[0].IsWarning)).Count();
+            var alike = due.TakeWhile(step => (step.At, step.ShownAt, step.IsWarning) ==
+                                              (due[0].At, due[0].ShownAt, due[0].IsWarning)).Count();
             var fits = Math.Max(1, Enumerable.Range(1, alike)
                 .TakeWhile(count => StepWords.Tell(due[..count]).Length <= limits.AnswerLetters).LastOrDefault());
             TellInOneLine(movementAt, moved, due[..fits]);
@@ -265,18 +266,16 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     private void TellInOneLine(DateTimeOffset movementAt, IReadOnlyList<Moved> moved, List<RoomStep> steps,
         string? unsure = null)
     {
-        var (seen, words) = (look.FindSeen(steps[0]), StepWords.Tell(steps));
+        var (offered, words) = (look.Offer(steps[0], parts.Story?.Judge), StepWords.Tell(steps));
         var plain = unsure ?? room.TellPlainly(steps);
-        // The program's words point at nothing by a letter, so only people get a box.
-        var offered = new OfferedPhoto(seen.Seen!, seen.Marks?.KeepTold(""), seen.MostPeople, seen.Names!.Count);
         var hasPhoto = parts.Offered.TryKeep(offered);
         parts.Lines.DropSeen(moved);
         visit.NoteTold(look.Seen.MostPeople);
-        var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
+        var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: offered.Photo.TakenAt)
         {
             Steps = plain,
-            // Nobody has to get up for a parked car, but one that came is worth a look.
-            Asks = hasPhoto && steps.Any(HasCome),
+            // Nobody has to get up for a parked car, but one that came or drives is worth a look.
+            Asks = hasPhoto && steps.Any(step => HasCome(step) || step.IsACarsWay),
             IsUnsure = unsure is not null || steps[0].IsWarning
         };
         teller.Tell(news, hasPhoto ? offered : null);
