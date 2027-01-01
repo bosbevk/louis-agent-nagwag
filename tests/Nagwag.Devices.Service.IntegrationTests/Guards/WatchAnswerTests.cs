@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
@@ -81,7 +82,8 @@ public sealed class WatchAnswerTests
         var kept = service.Services.GetRequiredService<KeptPictures>();
         FillWithPhotos(kept);
         using var patience = new CancellationTokenSource(Patience);
-        await using var line = await EyeWatchLine.OpenAsync(new Uri(Address), PhotoLimits.Default, patience.Token);
+        var log = new WatchLog(NullLogger.Instance);
+        await using var line = await EyeWatchLine.OpenAsync(new Uri(Address), PhotoLimits.Default, log, patience.Token);
 
         var end = await line.FindEndAsync(kept.Start, patience.Token);
         var after = await line.ReadAsync(new KeptNumber(kept.Start, end.ReadUpTo!.Place - 1), patience.Token);

@@ -1876,8 +1876,8 @@ Those old photos mostly stay at the Eye, since each one that is fetched holds up
 `QueueReader` first asks what comes after a number far past the end. The Eye answers that with no photo and with its last
 number. How far the reader goes back from there depends on whether the camera was open when it moved, which it knows from
 its own last ask. An open camera went on taking photos, so it goes back two for each second since the movement began, and
-five more to be safe. A closed one took none until the Eye said yes, so it goes back just one, and two more for each
-second since that yes.
+five more to be safe. A closed one took none until the Eye was asked early, or else until it said yes, so it goes back
+just one, and two more for each second since then.
 
 The first photo that comes must surely be from before the movement. If it isn't, the reader goes back twice as far and
 looks again, at most to where it had stopped the last time. That happens when the Eye took them faster, or when another
@@ -1887,6 +1887,20 @@ starts, one ordinary read comes first, since the reader doesn't know the name of
 
 Each read has a line in the log, with how many photos it brought, their bytes, how long it took, how old the newest
 was once it was here, and whether the camera was open when something moved.
+
+A closed camera takes some seconds to open, and somebody who walks past is gone by then. So the watch asks for it early:
+as soon as the movement's own single photo is asked for, and not only once that photo is here. The Eye takes the single
+one first and opens its camera right after it. It is never asked before the single photo, or that one would have to wait
+for the opening. The early ask is a help and no more. When it fails, or the Eye says no, the watch asks again once the
+single photo is here, just as it would have done, so no photo is lost by it.
+
+The Eye also drops the photo it is taking at the moment a sensor wakes it. A sensor's news can reach the watch just before
+the Eye has woken, and a photo asked for then comes to nothing. So when the Eye's health still says `Watching`,
+`PhotoLock` looks again every tenth of a second, and asks for the photo once the Eye is awake, or after half a second at
+the latest. Only a movement's first ask waits like this.
+
+Each time the Eye holds no camera open, the log has a line with the Eye's own `state` and `reason`, or with the code of a
+refusal by its gate. The chat says less: each reason once, in plain words.
 
 Once its camera has closed, the Eye leaves it alone for 5 seconds, and nobody has half-second photos then. So whoever
 comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn
@@ -2447,10 +2461,10 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Asking/PhotoTimes.cs` | How long one try may wait and take |
 | `Photos/Asking/IPhotoLine.cs`, `EyePhotoLine.cs` | The line one photo is asked for and fetched over, and the real one, on an `EyeConnection` |
 | `Photos/Losing/` | `LossBook` counts the watch's photos and the lost ones and gathers what is to be told; `PhotoCount`, what `WatchPack.PhotoCount` reads; `PhotoLoss` with its `LossCause`; `CountedAsks`, whether a single photo that failed had been taken; and `IPhotoStore`, where a single one goes on arrival |
-| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask; `Progress` is how far it is; `QueueReader` does each read and leaves the old photos at the Eye, and `TimedCalls` gives up on a word that takes too long; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
+| `Photos/Streaming/Following/EyePhotoStream.cs` | Follows the Eye's queue of a photo every half second: `RunAsync(run, enough, stop)` hands on each `StreamPart`, a photo or a gap, by what the `StreamRun` says, and ends with a `StreamTrouble`, why the Eye gives none; `GoOnAsync` has a camera that is still open go on for somebody new, by what `OpenWatch` knows of the last ask, and `AskAheadAsync` has a closed one opened for a run that is likely to begin; `Progress` is how far it is; `QueueReader` does each read and leaves the old photos at the Eye, and `TimedCalls` gives up on a word that takes too long; in the folder above `StreamLimits`, `StreamSource` and `IWatchLine`, and in `Reading/` the real line, `EyeWatchLine`, with `WatchLog`, which writes each refusal in the log, and `KeptGroup`, which checks one read and throws `OlderEyeException` where an older Eye leaves out a fact |
 | `Movements/Waking/Following/Packets/Streamed/StreamedPacketWatch.cs` | Follows a movement with those photos and has the packets read beside that; `StreamTaking` stores each and makes the packets, `ReadingTurns`, in `Movements/Waking/Turns/Looks/`, lets as many packets be read at once as the model may, the newest movement's first, `SinglePhotosInstead` remembers why the Eye gives none, and `BurstLog` writes all this in the log |
 | `Movements/Waking/Taking/Packets/Streamed/PacketMaker.cs`, `WaitingPackets.cs` | Makes the packets of three seconds, and holds those that wait, the newest handed out first and the two oldest joined by `EvenPick` when they are too many |
-| `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, and of one the Eye refused without taking anything |
+| `Photos/IAskGuard.cs` | Has the last say before the camera is asked for a photo nobody asked for, hears of each ask that is made, of one that is on its way, and of one the Eye refused without taking anything |
 | `Photos/EyePhoto.cs` | The photo: `Jpeg`, the Eye's sentence, `Said`, and what the Eye told of the strip under it, `Strip`, or none; `IsLightUnsettled`, whether its colours may be wrong; `ToPictureToRead()` is the photo as a model reads it |
 | `Photos/PhotoLimits.cs` | How much one reply may hold, how long one try may take, how many of the Eye's letters are kept and how long a person waits for the turn: `Default` has 16 MiB, 30 seconds, 500 and 20 seconds, and the range each may be set in. Also the 11 seconds the Eye has to answer, which has none |
 | `Photos/TakenPicture.cs` | The picture the Eye says it took, read from its answer by `Of`; `CodeOf`, the code a refusal carries; `FailureOf`, the failure a refusal is; and `ReadPhoto`, which checks what was fetched against it, the strip's rows too |
