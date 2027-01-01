@@ -1,3 +1,6 @@
+using LouisAgent.Abstractions.Messages;
+using Nagwag.Bench.Cli.Messages.ModelView;
+
 namespace Nagwag.Bench.Checks.Typed.Screen;
 
 /// <summary>
@@ -30,6 +33,10 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
     /// <summary>How the chat starts the line about what broke a turn off.</summary>
     private const string Error = "Error: ";
 
+    /// <summary>What the chat says, on a line of its own, in place of an answer when its model gave none.</summary>
+    private static readonly string[] NotReached =
+        [MessageText.Format(NowText.NotReached), MessageText.Format(NowText.NotReachedWatching)];
+
     /// <summary>
     /// The calls that ran or got a no, in order, each written as its question writes it. One nobody was asked about is
     /// among them too.
@@ -58,10 +65,11 @@ public sealed record ScreenTurn(string Text, IReadOnlyList<string> Asked, bool H
     public string Words => string.Join('\n', Lines.Where(line => !IsAboutACall(line))).Trim();
 
     /// <summary>
-    /// Whether the chat broke the turn off with an error. What it writes after that may come from the model's server,
-    /// which can repeat the key it was sent, so such a turn's text is never shown.
+    /// Whether the chat broke the turn off, with an error or by saying that it couldn't reach its AI. What it writes
+    /// after an error may come from the model's server, which can repeat the key, so such a turn's text is never shown.
     /// </summary>
-    public bool HasFailed => Text.Split('\n').Any(line => line.StartsWith(Error, StringComparison.Ordinal));
+    public bool HasFailed => Text.Split('\n').Any(line => line.StartsWith(Error, StringComparison.Ordinal)) ||
+                             Lines.Any(line => NotReached.Contains(line.TrimEnd()));
 
     /// <summary>Every line of it, the first of a reply without the word that announces it.</summary>
     private IEnumerable<string> Lines => Text.Split('\n').Select(line =>
