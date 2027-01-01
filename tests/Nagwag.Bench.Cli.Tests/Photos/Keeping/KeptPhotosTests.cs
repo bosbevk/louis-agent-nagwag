@@ -57,13 +57,13 @@ public sealed class KeptPhotosTests : IDisposable
             _ = kept.KeepAsync(Event(Began.AddHours(1)), Photo(3));
         }
 
-        var first = Path.Combine(Root, "2026-12-31", "20-15-03");
-        using var index = JsonDocument.Parse(File.ReadAllText(Path.Combine(first, "what-it-saw.json")));
+        var first = Path.Combine(Root, "2026-12-31", "20-15-03", "photos");
+        using var index = JsonDocument.Parse(File.ReadAllText(IndexOf("20-15-03")));
         var root = index.RootElement;
         var photos = root.GetProperty("photos");
         Assert.Multiple(() =>
         {
-            Assert.That(NamesIn(first), Is.EqualTo(new[] { "photo-1.jpg", "photo-2.jpg", "what-it-saw.json" }));
+            Assert.That(NamesIn(first), Is.EqualTo(new[] { "photo-1.jpg", "photo-2.jpg" }));
             Assert.That(File.ReadAllBytes(Path.Combine(first, "photo-1.jpg")), Is.EqualTo(new byte[] { 7, 8, 9 }));
             Assert.That(files, Is.EqualTo(new[] { Path.Combine(first, "photo-1.jpg"), null }));
             Assert.That(root.GetProperty("startedAt").GetString(), Is.EqualTo("2026-12-31T18:15:03Z"));
@@ -99,8 +99,7 @@ public sealed class KeptPhotosTests : IDisposable
             });
         }
 
-        using var index = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(Root, "2026-12-31", "20-15-03", "what-it-saw.json")));
+        using var index = JsonDocument.Parse(File.ReadAllText(IndexOf("20-15-03")));
         var photo = index.RootElement.GetProperty("photos")[0];
         Assert.That(photo.GetProperty("readings").GetArrayLength(), Is.Zero);
         Assert.That(photo.GetProperty("found")[0].GetRawText(), Does.Contain("\"person\"").And.Contain("0.87"));
@@ -138,11 +137,12 @@ public sealed class KeptPhotosTests : IDisposable
             """;
         Assert.Multiple(() =>
         {
-            Assert.That(File.ReadAllText(Path.Combine(folder, "scene.json")),
+            Assert.That(File.ReadAllText(Path.Combine(folder, "agents", "scene.json")),
                 Is.EqualTo(expected.ReplaceLineEndings("")));
-            Assert.That(File.ReadAllText(Path.Combine(folder, "scene-for-model.svg")), Is.EqualTo("model can't"));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "agents", "scene-for-model.svg")),
+                Is.EqualTo("model can't"));
             Assert.That(File.ReadAllText(Path.Combine(folder, "scene.svg")), Is.EqualTo("person can't"));
-            Assert.That(NamesIn(folder), Has.Length.EqualTo(6), "nothing half written stays");
+            Assert.That(NamesIn(Path.Combine(folder, "agents")), Has.Length.EqualTo(3), "nothing half written stays");
         });
     }
 
@@ -157,7 +157,7 @@ public sealed class KeptPhotosTests : IDisposable
         {
             _ = kept.KeepAsync(Event(Began), Photo(1));
             _ = kept.KeepAsync(Event(Began), Photo(2));
-            kept.NoteTold(new ToldLine(Began.AddSeconds(9), "Of the first.", null, Photo(1)));
+            kept.NoteTold(new ToldLine(Began.AddSeconds(9), "Of the first.", null, Photo(1)) { IsAside = true });
             _ = kept.KeepAsync(Event(Began.AddHours(1)), Photo(3));
             kept.NoteTold(new ToldLine(Began.AddHours(1), "Of the second.", null, Photo(2)));
             kept.NoteTold(new ToldLine(Began.AddHours(1), "Of the third.", null, Photo(3)));
@@ -165,11 +165,14 @@ public sealed class KeptPhotosTests : IDisposable
 
         Assert.That(ToldIn("20-15-03"), Is.EqualTo(new[] { ("Of the first.", 1) }));
         Assert.That(ToldIn("21-15-03"), Is.EqualTo(new[] { ("Of the third.", 1) }));
+        Assert.That(StoryOf("20-15-03"), Does.Not.Contain("Of the first."), "they never read that one");
+        Assert.That(StoryOf("21-15-03"), Does.Contain("Of the third."));
+
+        string StoryOf(string time) => File.ReadAllText(Path.Combine(Root, "2026-12-31", time, "story.txt"));
 
         (string?, int)[] ToldIn(string time)
         {
-            var file = Path.Combine(Root, "2026-12-31", time, "what-it-saw.json");
-            using var index = JsonDocument.Parse(File.ReadAllText(file));
+            using var index = JsonDocument.Parse(File.ReadAllText(IndexOf(time)));
             return [.. index.RootElement.GetProperty("told").EnumerateArray()
                 .Select(line => (line.GetProperty("said").GetString(), line.GetProperty("photo").GetInt32()))];
         }
@@ -210,8 +213,11 @@ public sealed class KeptPhotosTests : IDisposable
         Assert.Multiple(() =>
         {
             Assert.That(AllowedIn(folder.GetAccessControl()), Is.SubsetOf(ThePersonAndWindows()));
-            Assert.That(folder.GetFiles(), Has.Length.EqualTo(2));
-            foreach (var file in folder.GetFiles())
+            var files = folder.GetFiles("*", SearchOption.AllDirectories);
+            Assert.That(files, Has.Length.EqualTo(3));
+            foreach (var one in folder.GetDirectories())
+                Assert.That(AllowedIn(one.GetAccessControl()), Is.SubsetOf(ThePersonAndWindows()), one.Name);
+            foreach (var file in files)
                 Assert.That(AllowedIn(file.GetAccessControl()), Is.SubsetOf(ThePersonAndWindows()), file.Name);
             if (!isTheirOwnFolder)
                 Assert.That(AllowedIn(new DirectoryInfo(root).GetAccessControl()), Is.SubsetOf(ThePersonAndWindows()));
@@ -274,11 +280,11 @@ public sealed class KeptPhotosTests : IDisposable
         await using (var kept = Open())
         {
             Assert.That(await kept.KeepAsync(Event(Began), Photo(1)), Is.Null);
-            Assert.That(File.Exists(Path.Combine(folder, "photo-1.jpg")), Is.True);
+            Assert.That(File.Exists(Path.Combine(folder, "photos", "photo-1.jpg")), Is.True);
             kept.NoteLost(Event(Began), [new PhotoLoss(LossCause.Network, 3, Began, TimeSpan.FromSeconds(12))]);
         }
 
-        var file = Path.Combine(folder, "what-it-saw.json");
+        var file = IndexOf("20-15-03");
         using var index = JsonDocument.Parse(await File.ReadAllTextAsync(file));
         var lost = index.RootElement.GetProperty("lost")[0];
         Assert.That((lost.GetProperty("cause").GetString(), lost.GetProperty("photos").GetInt64(),
@@ -287,7 +293,7 @@ public sealed class KeptPhotosTests : IDisposable
         var before = index.Deserialize<Dictionary<string, JsonElement>>()!;
         before.Remove("lost");
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(before));
-        Assert.That(KeptEvent.Read(folder)?.Lost, Is.Empty);
+        Assert.That(KeptEvent.Read(Path.Combine(folder, "agents"))?.Lost, Is.Empty);
 
         Assert.That(DiskFault.FindCause(DiskFault.MakeFull()), Is.EqualTo(LossCause.DiskFull));
     }
@@ -320,8 +326,8 @@ public sealed class KeptPhotosTests : IDisposable
     }
 
     /// <summary>
-    /// Five minutes of a photo every half second, given in packets of six, are all kept, past the most of one folder.
-    /// Each packet is on the disk well before the next one would come.
+    /// Five minutes of a photo every half second, given in packets of six, are all kept in one folder. Each packet is
+    /// on the disk well before the next one would come.
     /// </summary>
     [Test]
     public async Task FiveMinutesOfFastPhotos_AreAllKept()
@@ -347,7 +353,7 @@ public sealed class KeptPhotosTests : IDisposable
         Assert.Multiple(() =>
         {
             Assert.That(slowest, Is.LessThan(TimeSpan.FromSeconds(3)));
-            Assert.That(NamesIn(Path.Combine(Root, "2026-12-31")), Is.EqualTo(new[] { "20-15-03", "20-15-03-2" }));
+            Assert.That(NamesIn(Path.Combine(Root, "2026-12-31")), Is.EqualTo(new[] { "20-15-03" }));
             Assert.That(CountPhotos(), Is.EqualTo(packets * 6));
             Assert.That(_said, Is.Empty);
         });
@@ -386,11 +392,13 @@ public sealed class KeptPhotosTests : IDisposable
     /// <summary>Which photos of the event at this time were asked for, as its index has them.</summary>
     private bool[] AskedForIn(string time)
     {
-        var file = Path.Combine(Root, "2026-12-31", time, "what-it-saw.json");
-        using var index = JsonDocument.Parse(File.ReadAllText(file));
+        using var index = JsonDocument.Parse(File.ReadAllText(IndexOf(time)));
         return [.. index.RootElement.GetProperty("photos").EnumerateArray()
             .Select(photo => photo.GetProperty("askedFor").GetBoolean())];
     }
+
+    private string IndexOf(string time) =>
+        Path.Combine(Root, "2026-12-31", time, "agents", "what-it-saw.json");
 
     private static PhotoEvent Event(DateTimeOffset at, NoticingSensors by = NoticingSensors.MotionSensor) =>
         new(at, by);

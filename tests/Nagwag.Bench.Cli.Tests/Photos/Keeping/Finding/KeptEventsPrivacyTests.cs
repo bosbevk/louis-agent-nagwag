@@ -192,7 +192,7 @@ public sealed class KeptEventsPrivacyTests : IDisposable
     public async Task ALinkedFile_IsNotRead(string file, string? text)
     {
         await _written.WriteAsync();
-        var (link, elsewhere) = (Path.Combine(_written.Folder, file), Path.Combine(_written.Root, "elsewhere"));
+        var (link, elsewhere) = (Path.Combine(_written.Agents, file), Path.Combine(_written.Root, "elsewhere"));
         if (text is null) File.Move(link, elsewhere);
         else await File.WriteAllTextAsync(elsewhere, text);
         try
@@ -239,7 +239,7 @@ public sealed class KeptEventsPrivacyTests : IDisposable
             while (!over.IsCancellationRequested) _written.Read();
         });
 
-        var folder = _written.Folder;
+        var folder = _written.Agents;
         var failed = 0;
         for (var turn = 0; turn < 200; turn++)
         {
@@ -271,7 +271,9 @@ public sealed class KeptEventsPrivacyTests : IDisposable
         Assert.That((drawing.How, drawing.Lines.Count), Is.EqualTo((EventLookUp.NoDrawing, 0)));
     }
 
-    private void PlantScene(string file, string text) => File.WriteAllText(Path.Combine(_written.Folder, file), text);
+    /// <summary>Writes one of the three files of the scene. The person's own drawing lies at the top.</summary>
+    private void PlantScene(string file, string text) =>
+        File.WriteAllText(Path.Combine(file == "scene.svg" ? _written.Folder : _written.Agents, file), text);
 
     /// <summary>
     /// Every file and folder there, with when each file was last written and how long it is. Windows writes a folder's

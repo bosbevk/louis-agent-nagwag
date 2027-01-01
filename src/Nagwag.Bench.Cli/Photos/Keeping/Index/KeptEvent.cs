@@ -90,6 +90,13 @@ internal sealed record KeptEvent(
         lock (Turn) File.Move(saving, Path.Combine(folder, FileName), overwrite: !isFirst);
     }
 
+    /// <summary>Whether one lies in this folder, whole or not.</summary>
+    public static bool LiesIn(string folder)
+    {
+        // Even this question can be in the way of a write on Windows.
+        lock (Turn) return File.Exists(Path.Combine(folder, FileName));
+    }
+
     /// <summary>The one in this folder; none when what stands there is no whole index of ours.</summary>
     /// <exception cref="IOException">It can't be read now, or isn't there.</exception>
     public static KeptEvent? Read(string folder)

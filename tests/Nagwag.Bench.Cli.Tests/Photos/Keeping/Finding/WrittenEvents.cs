@@ -48,6 +48,9 @@ internal sealed class WrittenEvents : IDisposable
     /// <summary>The folder of the event the program wrote.</summary>
     public string Folder => Path.Combine(Root, "2026-12-31", "20-15-03");
 
+    /// <summary>Where the files for the program and its agents lie in that event, its index too.</summary>
+    public string Agents => Path.Combine(Folder, "agents");
+
     /// <summary>What a test looks things up in, in a new start of the program.</summary>
     public IKeptEvents Events => new KeptEvents(Root, new TwoHoursAhead(Began.AddDays(1)));
 

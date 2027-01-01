@@ -417,16 +417,18 @@ starts:
 Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
 ```
 
-Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
-and `what-it-saw.json`, which says when each was taken, which sensors noticed something, all that was read on it and by
-which model, and what the chat told you. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
-administrators.
+Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`. Only your Windows account
+can open it, beside Windows itself and the computer's administrators. Start with `story.txt`. It says what happened, in
+the words you saw in the chat, with the times. When the chat said nothing, it says which sensor noticed something. The
+photos as they were taken are in `photos`, `photo-1.jpg` and on.
 
-Beside them is what the watchman was told in place of the photo. `scene.json` has it for each look, with its time, its
-photo and whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its
-words, the one an AI may read.
+The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
+which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in
+UTC. `scene.json` has what the watchman was told in place of the photo, for each look, with its time, its photo and
+whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its words, the one
+an AI may read. An event from before this has all its files together, and everything works with it as ever.
 
-`scene.svg` is a picture for you, which you can open in a browser. It shows everybody who was there during the event
+`scene.svg`, beside the story, is a picture for you, which you can open in a browser. It shows everybody who was there during the event
 where they were last seen, each with a short plate, such as "blue shirt" and "11:44 to 11:45" under it. Whoever is gone
 is paler, and a dashed line means maybe a person. It is on your own drawing of the place if you
 [gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene), and else on a plain ground.
@@ -449,8 +451,9 @@ that reads your photos, as with any other question about a picture.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
-Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
-event's `what-it-saw.json` is damaged, its photos and scenes still go once they are too old, and that file stays. How long,
+Whatever else you put in that folder is left alone, unless you give it the name of one of our files inside an event, such
+as `photo-1.jpg`. When an event's `what-it-saw.json` is damaged, the rest of it still goes once it is too old, and that
+file stays. How long,
 how much and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
 
 The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat

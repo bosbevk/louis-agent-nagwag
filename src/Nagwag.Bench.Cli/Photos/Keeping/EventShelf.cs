@@ -36,7 +36,7 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
         var events = List();
         var taken = events.Sum(one => one.Bytes);
         var oldest = clock.GetLocalNow().DateTime - stay;
-        foreach (var one in events.Where(one => one.Path != open))
+        foreach (var one in events.Where(one => one.Paths.Folder != open))
         {
             var isOld = one.Name.Began < oldest;
             if (!isOld && taken + wanted <= room) break;
@@ -71,8 +71,10 @@ internal sealed class EventShelf(string root, TimeSpan stay, long room, TimeProv
             return false;
         }
 
+        foreach (var folder in one.Paths.Folders) EmptyFolder.TryRemove(folder);
         // The day goes with its last event.
-        if (EmptyFolder.TryRemove(one.Path)) EmptyFolder.TryRemove(Path.GetDirectoryName(one.Path)!);
+        if (EmptyFolder.TryRemove(one.Paths.Folder))
+            EmptyFolder.TryRemove(Path.GetDirectoryName(one.Paths.Folder)!);
         return true;
     }
 }

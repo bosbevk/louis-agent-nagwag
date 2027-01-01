@@ -109,7 +109,7 @@ public sealed class WatchNotes(TimeProvider clock)
 
     /// <summary>Keeps words the person didn't read, with the event of their photo alone.</summary>
     public void KeepAside(DateTimeOffset at, EyePhoto photo, string sentence) =>
-        Keeper?.NoteTold(new ToldLine(at, sentence, InFull: null, photo));
+        Keeper?.NoteTold(new ToldLine(at, sentence, InFull: null, photo) { IsAside = true });
 
     /// <summary>
     /// The program opened this photo for the person, which the AI hears with their next line. One it was never told of

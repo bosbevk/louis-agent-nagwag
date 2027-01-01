@@ -142,7 +142,9 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     /// </summary>
     private static byte[]? ReadFile(FittingPhoto photo)
     {
-        var file = new FileInfo(Path.Combine(photo.Place.Path, EventFolder.NameOf(photo.Number)));
+        if (photo.Place.Paths is not { } paths) return null;
+
+        var file = new FileInfo(paths.Photo(photo.Number));
         var isOurs = file is { Exists: true, LinkTarget: null, Length: <= MostBytes };
         return isOurs ? File.ReadAllBytes(file.FullName) : null;
     }

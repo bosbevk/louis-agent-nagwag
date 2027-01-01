@@ -203,6 +203,28 @@ public sealed class KeptPicturesTests : IDisposable
         Assert.That(found.Unreadable, Is.EqualTo(2));
     }
 
+    /// <summary>
+    /// An event of before, with its files together, and one of now are found side by side, each photo once. A copy with
+    /// boxes or a strip is no photo.
+    /// </summary>
+    [Test]
+    public async Task AnEventOfBeforeAndOneOfNow_AreFoundTogether()
+    {
+        _written.PlantPhotos("19-00-00", [1], WrittenEvents.Wearing("blue", "shirt"));
+        await _written.WriteAsync();
+        foreach (var other in new[] { "with-boxes/photo-1.jpg", "strips/strip-1.jpg" })
+            await File.WriteAllTextAsync(Path.Combine(_written.Folder, other), "NO-PHOTO");
+
+        var found = Find([]).Photos;
+
+        Assert.That(found.Select(one => (one.Event, one.Number)), Is.EqualTo(new[]
+        {
+            ("2026-12-31 19-00-00", 1), (WrittenEvents.Name, 1), (WrittenEvents.Name, 2)
+        }));
+        Assert.That(found.Select(one => one.Photo.Jpeg.ToArray()),
+            Is.All.EqualTo(WrittenEvents.Photo(1).Jpeg.ToArray()));
+    }
+
     /// <summary>A photo's file or an event's folder that is only a link to elsewhere isn't followed.</summary>
     [TestCase(true)]
     [TestCase(false)]

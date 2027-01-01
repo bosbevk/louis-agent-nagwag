@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Finding.Scenes;
@@ -27,9 +28,9 @@ internal static class PlainScene
     /// The newest look's scene as JSON on one line, without the name of its photo; none when there is none that may be
     /// given.
     /// </summary>
-    public static string? ReadJson(string folder)
+    public static string? ReadJson(EventPaths paths)
     {
-        if (EventPlace.Try(() => SceneFiles.FindNewest(folder)) is not { } newest) return null;
+        if (EventPlace.Try(() => SceneFiles.FindNewest(paths)) is not { } newest) return null;
         if (newest.Json.ValueKind is not JsonValueKind.Object || !IsPlain(newest.Json)) return null;
 
         var json = JsonSerializer.Serialize(newest.Json, OneLine);
@@ -37,8 +38,8 @@ internal static class PlainScene
     }
 
     /// <summary>The simple drawing; none when there is none that may be given.</summary>
-    public static string? ReadDrawing(string folder) =>
-        EventPlace.Try(() => SceneFiles.ReadForModel(folder)) is { } text ? SimpleDrawing.Clean(text) : null;
+    public static string? ReadDrawing(EventPaths paths) =>
+        EventPlace.Try(() => SceneFiles.ReadForModel(paths)) is { } text ? SimpleDrawing.Clean(text) : null;
 
     /// <summary>Whether this text can be a scene's: not too long, and no picture, address or path.</summary>
     public static bool IsPlain(string text) => text.Length <= LongestText &&

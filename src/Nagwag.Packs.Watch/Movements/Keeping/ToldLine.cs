@@ -8,4 +8,8 @@ namespace Nagwag.Packs.Watch.Movements.Keeping;
 /// <param name="InFull">All that was seen, when those words are only a part of it.</param>
 /// <param name="Photo">The photo it speaks of; none when it has none.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0046-dates-are-utc.md">the framework's ADR 0046: dates are UTC</seealso>
-public sealed record ToldLine(DateTimeOffset At, string Sentence, string? InFull, EyePhoto? Photo);
+public sealed record ToldLine(DateTimeOffset At, string Sentence, string? InFull, EyePhoto? Photo)
+{
+    /// <summary>Whether it is only kept, and the person never read it.</summary>
+    public bool IsAside { get; init; }
+}

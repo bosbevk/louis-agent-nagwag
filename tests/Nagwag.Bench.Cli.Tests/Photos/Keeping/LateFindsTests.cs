@@ -47,7 +47,7 @@ public sealed class LateFindsTests : IDisposable
         }
 
         using var index = JsonDocument.Parse(await File.ReadAllTextAsync(
-            Path.Combine(FolderOf("20-15-03"), KeptEvent.FileName)));
+            Path.Combine(FolderOf("20-15-03"), "agents", KeptEvent.FileName)));
         var found = index.RootElement.GetProperty("photos").EnumerateArray()
             .Select(photo => photo.GetProperty("found")).ToList();
         Assert.That(found[0][0].GetRawText(), Does.Contain("\"person\"").And.Contain("0.87"));
@@ -179,7 +179,7 @@ public sealed class LateFindsTests : IDisposable
     private string FolderOf(string time) =>
         Path.Combine(_person, "Documents", "louis-agent Eye", "events", "2026-12-31", time);
 
-    private KeptEvent Read(string time) => KeptEvent.Read(FolderOf(time))!;
+    private KeptEvent Read(string time) => KeptEvent.Read(Path.Combine(FolderOf(time), "agents"))!;
 
     /// <summary>A reading of these photos together that counted so many people; none when it couldn't tell.</summary>
     private static WatchPhotoRead Set(IReadOnlyList<EyePhoto> photos, int? people, ReadingFailure? failure = null)

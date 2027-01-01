@@ -11,6 +11,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Finding.Pictures;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Keeping.Late;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
@@ -136,7 +137,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     /// <inheritdoc />
     public void NoteTold(ToldLine line)
     {
-        var (capture, told) = (line.Photo?.CaptureSequence, new KeptLine(line.At, line.Sentence, line.InFull, null));
+        var capture = line.Photo?.CaptureSequence;
+        var told = new KeptLine(line.At, line.Sentence, line.InFull, null) { IsAside = line.IsAside };
         Queue(() =>
         {
             // Without a photo only its time says which event it is about.
@@ -171,7 +173,8 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         if (_open is { } open && Path.GetFullPath(open.Folder.Path) == Path.GetFullPath(folder))
             open.Folder.NoteLater(notes);
-        else EventPlace.Try(() => KeptEvent.Read(folder))?.With(notes)?.Write(folder, isFirst: false);
+        else if (EventPaths.Find(folder) is { Agents: var agents })
+            EventPlace.Try(() => KeptEvent.Read(agents))?.With(notes)?.Write(agents, isFirst: false);
     }
 
     /// <summary>Writes what still waits, for a few seconds at most.</summary>

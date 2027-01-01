@@ -845,8 +845,19 @@ stays. With your consent off or in quiet the watch looks at nothing, so then onl
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
 for the documents isn't used, since that may lead to OneDrive.
 
-`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken
-and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
+`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time. At its top you find only what you open first,
+`story.txt` and `scene.svg`, beside four folders. `photos` has `photo-1.jpg` and on as they were taken, `agents` has the
+files for the program and its agents, and `with-boxes` and `strips` are for the copies with boxes and the film strips.
+`EventPaths` alone knows where each file lies, so whoever writes, reads or clears one away asks it. An event of before
+has all its files together. It is known by where its index lies, stays as it is, and is found and cleared away as ever.
+
+`StoryFile` writes the story anew with each line you read in the chat, each with its time. A line the watch only kept
+for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
+event, such as `20:17:50. The motion sensor noticed something. Nothing was written in the chat.` An event no sensor
+noticed, of a photo you asked for, has no story until there is a line. It is written after the photo, so on a full disk
+it takes no photo's room, and one that can't be written is tried again with the next photo.
+
+The index is `what-it-saw.json` in `agents`. It names a photo just before its file is written, and gets the reading once
 there is one. What RF-DETR found stands there too, under `found`, of every photo it looked at, also one that nobody read
 or whose reading failed. An empty list means that it looked and found nothing, and `null` that it hasn't looked yet.
 Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
@@ -865,8 +876,9 @@ itself. A photo you asked for has `askedFor` there.
 Photo and index are each
 written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
 folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
-photo and no empty folders. A second event in the same second gets `-2` after its name, and so does the rest of a visit
-past 500 photos.
+photo and no empty folders. A file that is half written lies in `agents`, never where you look. A second event in the
+same second gets `-2` after its name. A long visit stays in one folder, however many photos it has. The index is written
+again with each, which took about 23 milliseconds with 3,000 photos in it.
 
 Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
 worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
@@ -946,7 +958,8 @@ inside it. Its own rules let it load nothing, and it stands in the private folde
 The agent hears the list in words, never a picture. It is a match by what was read of the clothes and the rest, so
 photos of different events may show different people.
 
-The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
+The scene of each look is kept with the event, in three files that `SceneFiles` writes: `scene.svg` at the top, for you,
+and the other two in `agents`. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
 forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
 a picture of the event for you, on your own drawing of the place. Those two are written over at each look. A scene whose
@@ -963,13 +976,15 @@ The end of the program waits five seconds at most for what is still to be writte
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
-folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index,
-the photos that index names and the three scene files. Only those count as room taken. It follows no link, and a day or
-an event it can't look into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
+folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the files
+with names of ours: the index, the story, the scenes, and the photos, copies and strips by the numbers that index has.
+Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event
+alone when one of its folders is a link. A day or an event it can't look into is left for a later time, while it goes on
+with the rest. Nothing is cleared while the program is closed.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
-for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` and the scene files go,
-with their `.saving` ones. The index and all else in it stay. A folder with no index at all is never touched.
+for ever either: once it is past its days, every file in it with a name of ours goes, half written ones too. In an event
+of before those are `photo-1.jpg` to `photo-500.jpg` and the scene files. The index and all else in it stay. A folder with no index at all is never touched.
 
 ### 12. What the camera sees
 
@@ -1617,7 +1632,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
+| `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
+| `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
 | `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
 | `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
@@ -1963,8 +1979,9 @@ answered through the watch's and the chat's own code, and holds all you read.
 the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
 stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk looks like, who
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
-behind, and `EventShelfTests` what is cleared away and what
-never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
+behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
+what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
+`StoryFileTests` what the story says. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
 again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptBoxesTests` holds the boxes that
