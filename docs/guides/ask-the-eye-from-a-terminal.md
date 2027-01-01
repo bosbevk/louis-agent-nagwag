@@ -452,6 +452,10 @@ face, so they may be different people. A photo that was never read in full can't
 how many of those there are. Ask about one of them, such as "what does the man hold?", and that photo goes to the model
 that reads your photos, as with any other question about a picture.
 
+When you [keep only people, cars and animals](the-settings.md#the-photos-kept-on-your-pc), the photos with nothing on
+them are moved to the folder `empty-photos` once their event is over, and deleted a day later. Until then you can look
+through them there. Asking for all photos shows only those that stayed, under the numbers they always had.
+
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
 Whatever else you put in that folder is left alone, unless you give it the name of one of our files inside an event, such

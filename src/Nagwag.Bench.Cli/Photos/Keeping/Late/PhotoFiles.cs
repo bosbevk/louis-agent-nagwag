@@ -44,6 +44,15 @@ internal sealed class PhotoFiles
         lock (_gate) return place.Written;
     }
 
+    /// <summary>The numbers of these photos in this event; none when one of them isn't on the disk there.</summary>
+    public IReadOnlyList<int>? FindNumbers(string folder, IEnumerable<EyePhoto> photos)
+    {
+        var files = photos.Select(Find).ToList();
+        return files.All(file => file?.Folder == folder)
+            ? [.. files.OfType<PhotoFile>().Select(file => file.Number)]
+            : null;
+    }
+
     /// <summary>This became known of that photo. Of one that isn't kept it is let go.</summary>
     public void Add(EyePhoto photo, LateNote note)
     {

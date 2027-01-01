@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Camera.Strip;
@@ -223,6 +224,24 @@ public sealed class KeptPicturesTests : IDisposable
         }));
         Assert.That(found.Select(one => one.Photo.Jpeg.ToArray()),
             Is.All.EqualTo(WrittenEvents.Photo(1).Jpeg.ToArray()));
+    }
+
+    /// <summary>
+    /// Once an empty photo is put away, all photos are those that stayed, each under its old number, and none is told
+    /// to be unreadable.
+    /// </summary>
+    [Test]
+    public async Task APhotoPutAway_IsLeftOut_AndNotCalledUnreadable()
+    {
+        await _written.WriteAsync();
+        var kept = KeptEvent.Read(_written.Agents)!;
+        var away = kept.Photos[0] with { PutAwayAt = kept.StartedAt.AddMinutes(2) };
+        (kept with { Photos = [away, kept.Photos[1]] }).Write(_written.Agents, isFirst: false);
+        File.Delete(Path.Combine(_written.Folder, "photos", "photo-1.jpg"));
+
+        var found = Find([]);
+
+        Assert.That((found.Photos.Single().Number, found.Unreadable, found.NotRead), Is.EqualTo((2, 0, 0)));
     }
 
     /// <summary>A photo's file or an event's folder that is only a link to elsewhere isn't followed.</summary>

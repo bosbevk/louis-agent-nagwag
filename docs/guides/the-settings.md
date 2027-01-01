@@ -591,10 +591,17 @@ to have them there. Half a path counts from the program's folder. A folder that 
 and each event in it is closed to other people. So the disk must be one that keeps rights, such as NTFS. On an exFAT
 disk, as many USB sticks are, no photo is kept and the chat says so once.
 
-`KeptPhotos:OnlyPeopleCarsAnimals` is `false` by default. Set it to `true` to see which photos have nobody and nothing on
-them. No photo is moved or deleted for it: it only makes the list. A minute after the last news of an event, and when the
-program ends, `what-it-saw.json` in the event's folder says under `stays` why each photo stays, and the log counts the
-photos that nothing keeps. A photo stays for a person, and also for the weakest sign of one, for an animal, for a car that
+`KeptPhotos:OnlyPeopleCarsAnimals` is `false` by default. Set it to `true` to keep only the photos with a person, an
+animal or a moving car on them. A minute after the last news of an event, and when the program ends, each empty photo
+moves to `empty-photos` in the same folder, under the same day and time. There you can still look through them for a day,
+and then they are deleted. They count in `KeptPhotos:Gigabytes`, and when room is short they go before any event does. To
+keep one, copy it out of there. `what-it-saw.json` in the event's folder keeps the line of each photo, with under `stays`
+why it stays and under `putAwayAt` when it was put away. Events from before you turned this on keep all their photos, and
+when you turn it off no more photos go, but those put away already are still deleted after their day.
+
+RF-DETR has to have gone through an empty photo with the whole view and five pieces, as it does on
+[the graphics card](#the-chats-numbers). On the processor it looks at two pieces, so there every photo with nothing on it
+counts as not checked and stays. A photo stays for a person, and also for the weakest sign of one, for an animal, for a car that
 comes, drives or goes, when you asked for it, and when it wasn't checked. A parked car keeps none, and neither does an
 animal that has been at the same place for a minute, until it moves. `nothing` is for a photo that RF-DETR and the
 Looking agent both looked at, with none of this on it.

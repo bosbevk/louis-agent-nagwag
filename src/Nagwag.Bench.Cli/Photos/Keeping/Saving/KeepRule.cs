@@ -16,6 +16,11 @@ internal static class KeepRule
     /// <summary>How sure it has to be of a vehicle.</summary>
     public const double LeastVehicleScore = 0.2;
 
+    /// <summary>
+    /// The fewest places of a photo it has to look at before its finding nothing counts: the whole view and 5 pieces.
+    /// </summary>
+    public const int LeastPlaces = 6;
+
     /// <summary>This event with why each of its photos stays; none when all of that stands there already.</summary>
     public static KeptEvent? Judge(KeptEvent found)
     {
@@ -55,6 +60,7 @@ internal static class KeepRule
     /// <summary>Whether both looked for all there is to find, and the Looking agent could tell each time.</summary>
     private static bool IsChecked(KeptPhoto photo) => photo is
     {
-        Found: not null, FoundVehicles: not null, FoundFaintPerson: not null, Looker: not null, LookerWasUnsure: false
+        Found: not null, FoundVehicles: not null, FoundFaintPerson: not null, PlacesLooked: >= LeastPlaces,
+        Looker: not null, LookerWasUnsure: false
     };
 }

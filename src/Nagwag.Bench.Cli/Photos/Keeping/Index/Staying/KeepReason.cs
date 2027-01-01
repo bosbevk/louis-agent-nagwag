@@ -19,7 +19,7 @@ internal enum KeepReason
     /// <summary>The person asked for it.</summary>
     AskedFor,
 
-    /// <summary>The person finder or the Looking agent didn't look at it, or couldn't tell.</summary>
+    /// <summary>The person finder or the Looking agent didn't look at all of it, or couldn't tell.</summary>
     NotChecked,
 
     /// <summary>Both looked, and nothing in it keeps it.</summary>
