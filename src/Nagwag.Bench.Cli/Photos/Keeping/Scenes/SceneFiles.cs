@@ -19,7 +19,7 @@ internal sealed class SceneFiles(string folder)
     /// <summary>The newest scene as a model may read it, with nothing of the background.</summary>
     public const string ForModel = "scene-for-model.svg";
 
-    /// <summary>The newest scene on the person's own background. No model ever gets it.</summary>
+    /// <summary>A picture of the event so far for the person, on their own background. No model ever gets it.</summary>
     public const string ForPerson = "scene.svg";
 
     private const string Saving = ".saving";

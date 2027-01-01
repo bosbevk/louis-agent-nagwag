@@ -74,7 +74,8 @@ public sealed class PassedPhotosTests : IPhotoKeeper
         Assert.That(scene.IsMaybe, Is.False);
         Assert.That(scene.Json, Does.StartWith("{\"place\":").And.Contain("P1"));
         Assert.That(scene.Text, Does.Contain("PEOPLE\nP1: sure"));
-        Assert.That(scene.ForPerson, Does.Contain("water-tank"));
+        Assert.That(scene.ForPerson,
+            Does.Contain("water-tank").And.Not.Contain("P1").And.Not.Contain("first seen"));
         Assert.That(scene.ForModel, Does.Contain("P1").And.Not.Contain("water-tank").And.Not.Contain("background"));
     }
 
