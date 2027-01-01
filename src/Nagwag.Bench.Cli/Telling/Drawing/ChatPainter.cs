@@ -68,7 +68,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     private AnswerRows Answer =>
         field ??= new AnswerRows(screen, new ChatColours(hasColour), () => (findWidth(), FindHeight()), ShowDue);
 
-    private AnswerReader Reader => field ??= new AnswerReader(screen, Answer, ShowDue);
+    private AnswerReader Reader => field ??= new AnswerReader(screen, Answer);
 
     private HeldTexts Held => field ??= new HeldTexts(clock, OnTime);
 
@@ -223,7 +223,7 @@ internal sealed class ChatPainter(TextWriter screen, bool hasColour, Func<int?> 
     /// <summary>Shows a warning that is due, and has the answer go on after it.</summary>
     private void ShowDue()
     {
-        if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking || Answer.Sign.IsAtBar) return;
+        if (!Held.IsAnswering || !Held.IsDue || Answer.IsAsking) return;
 
         foreach (var held in Held.TakeWarnings()) DrawRows(held.Text);
         Answer.Resume();

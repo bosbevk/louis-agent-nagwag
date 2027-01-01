@@ -13,6 +13,7 @@ public sealed class BottomBarTests
     private readonly ConcurrentQueue<string> _drawn = new();
     private volatile string _spent = "Spent: R0";
     private volatile bool _hasPlace = true;
+    private (int Width, int Height) _size = (120, 40);
 
     /// <summary>It stands there as the chat opens, and is drawn again only when the money or photos changed.</summary>
     [Test]
@@ -30,7 +31,7 @@ public sealed class BottomBarTests
 
         Assert.That(_drawn, Is.EqualTo(new[]
         {
-            "Spent: R0", "Spent: R0,42", "Spent: R0,42 · Photos lost: 3 of 10, 70% success (network)"
+            "Spent: R0", "Spent: R0,42", "Spent: R0,42 · Photos lost: 3 of 10, 70% success (network)", ""
         }));
     }
 
@@ -46,7 +47,22 @@ public sealed class BottomBarTests
         await PassSecondsAsync(1);
         await bar.DisposeAsync();
 
-        Assert.That(_drawn, Is.EqualTo(new[] { "Spent: R0", "Spent: R0,09" }));
+        Assert.That(_drawn, Is.EqualTo(new[] { "Spent: R0", "Spent: R0,09", "" }));
+    }
+
+    /// <summary>A window of another size has another last row, so the same words are drawn there.</summary>
+    [Test]
+    public async Task AnotherWindow_HasItDrawnAgain()
+    {
+        await using var bar = Make();
+        bar.Start();
+        await PassSecondsAsync(1);
+
+        _size = (120, 50);
+        await PassSecondsAsync(2);
+        await bar.DisposeAsync();
+
+        Assert.That(_drawn, Is.EqualTo(new[] { "Spent: R0", "Spent: R0", "" }));
     }
 
     /// <summary>A chat with no place for it breaks nothing, and gets the bar once there is one.</summary>
@@ -66,7 +82,7 @@ public sealed class BottomBarTests
         Assert.Multiple(() =>
         {
             Assert.That(plain, Is.Empty);
-            Assert.That(_drawn, Is.EqualTo(new[] { "Spent: R0" }));
+            Assert.That(_drawn, Is.EqualTo(new[] { "Spent: R0", "" }));
         });
     }
 
@@ -80,7 +96,7 @@ public sealed class BottomBarTests
     }
 
     /// <summary>A bar over this test's money, photos and screen.</summary>
-    private BottomBar Make() => new(() => () => _spent, _photos, TrySet, () => 120, _clock);
+    private BottomBar Make() => new(() => () => _spent, _photos, TrySet, () => _size, _clock);
 
     /// <summary>The chat's place for the bar.</summary>
     private bool TrySet(string text)

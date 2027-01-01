@@ -3,6 +3,7 @@ using System.Text;
 using LouisAgent.Cli.Lines;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Telling.Drawing;
+using Nagwag.Bench.Cli.Telling.Drawing.Bottom;
 using Nagwag.Bench.Cli.Typing.Answering;
 
 namespace Nagwag.Bench.Cli.Launching;
@@ -26,6 +27,7 @@ internal sealed class ChatTerminal : IDisposable
     private readonly Encoding? _encoding;
     private readonly uint? _mode;
     private readonly ChatPainter _painter;
+    private readonly LastRow _lastRow;
 
     /// <summary>Whose background the window has now. Several threads change it, each in one step.</summary>
     private Background _window = Background.Theirs;
@@ -49,10 +51,12 @@ internal sealed class ChatTerminal : IDisposable
         }
 
         _before = Console.Out;
-        _painter = new ChatPainter(_before, hasColour, () => isTerminal ? Find(() => Console.WindowWidth) : null,
+        // A screen without colour obeys no code, so there the line has no place.
+        _lastRow = new LastRow(_before, () => isTerminal && hasColour ? FindSize() : null);
+        _painter = new ChatPainter(_lastRow, hasColour, () => isTerminal ? Find(() => Console.WindowWidth) : null,
             TimeProvider.System)
         {
-            FindHeight = () => isTerminal ? Find(() => Console.WindowHeight) : null
+            FindHeight = () => isTerminal ? Find(() => Console.WindowHeight) - _lastRow.Taken : null
         };
         Console.SetOut(_painter);
         TakeWindow();
@@ -69,6 +73,12 @@ internal sealed class ChatTerminal : IDisposable
     /// <summary>The chat's place for a line of the program's own.</summary>
     public ShowLine ShowIn(ChatLines lines) =>
         _painter.Draw(text => lines.TryShow(text, out var line) ? line.TryReplace : null);
+
+    /// <summary>Keeps this on the window's last row. It says no where a terminal can't do that.</summary>
+    public bool TrySetLastRow(string line) => _lastRow.TrySet(line);
+
+    /// <summary>Clears that row, so the program's last words stand alone under the chat.</summary>
+    public void HideLastRow() => _lastRow.Hide();
 
     /// <summary>Where the AI's answers are written.</summary>
     public IAnswerPlace Answers => _painter;
@@ -92,6 +102,7 @@ internal sealed class ChatTerminal : IDisposable
     private void OnEnd(object? sender, EventArgs ended)
     {
         _painter.WriteWaiting();
+        _lastRow.Hide();
         if (Interlocked.Exchange(ref _window, Background.Closed) is Background.Ours)
             _painter.WriteCode(ChatColours.CloseWindow);
     }
@@ -103,15 +114,29 @@ internal sealed class ChatTerminal : IDisposable
     private void OnCancel(object? sender, ConsoleCancelEventArgs pressed)
     {
         if (Interlocked.CompareExchange(ref _window, Background.Theirs, Background.Ours) is Background.Ours)
+        {
+            _lastRow.Hide();
             _painter.WriteCode(ChatColours.CloseWindow);
+        }
+
         Task.Delay(TimeSpan.FromSeconds(1)).ContinueWith(_ => TakeWindow(), TaskScheduler.Default);
     }
 
+    /// <summary>Gives the window the chat's background and last line, unless it has them or is closed.</summary>
     private void TakeWindow()
     {
-        if (Interlocked.CompareExchange(ref _window, Background.Ours, Background.Theirs) is Background.Theirs)
-            _painter.WriteCode(ChatColours.OpenWindow);
+        if (Interlocked.CompareExchange(ref _window, Background.Ours, Background.Theirs) is not Background.Theirs)
+            return;
+
+        _painter.WriteCode(ChatColours.OpenWindow);
+        _lastRow.Show();
     }
+
+    /// <summary>The window as it is now; none where nobody can say.</summary>
+    private static (int Width, int Height)? FindSize() =>
+        Find(() => Console.WindowWidth) is { } width && Find(() => Console.WindowHeight) is { } height
+            ? (width, height)
+            : null;
 
     /// <summary>A size of the window as it is now; none where nobody can say.</summary>
     private static int? Find(Func<int> read)

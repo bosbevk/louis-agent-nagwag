@@ -1,7 +1,8 @@
-using System.Globalization;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Telling.Drawing;
+using Nagwag.Bench.Cli.Telling.Drawing.Bottom;
+using Nagwag.Bench.Cli.Tests.Telling.Drawing.Bottom;
 
 namespace Nagwag.Bench.Cli.Tests.Telling.Drawing.Answers;
 
@@ -15,7 +16,7 @@ internal sealed class WrittenChat : IDisposable
     private const string Plain = "\e[0m";
     private const string Grey = "\e[90m";
 
-    private readonly StringWriter _screen = new();
+    private readonly LastRow _lastRow;
     private readonly List<Action> _later = [];
     private bool _isAsking;
     private string _colour = Plain;
@@ -23,10 +24,12 @@ internal sealed class WrittenChat : IDisposable
     /// <summary>One in a window of this many cells and rows.</summary>
     public WrittenChat(int width = 60, int height = 40)
     {
-        Painter = new ChatPainter(_screen, hasColour: true, () => width, Clock)
+        Window = new PretendWindow(width, height);
+        _lastRow = new LastRow(Window, () => Window.Size);
+        Painter = new ChatPainter(_lastRow, hasColour: true, () => width, Clock)
         {
             Later = _later.Add,
-            FindHeight = () => height
+            FindHeight = () => height - _lastRow.Taken
         };
         Show = Painter.Draw(Give);
     }
@@ -38,63 +41,25 @@ internal sealed class WrittenChat : IDisposable
     /// <summary>Where the program puts a line of its own.</summary>
     public ShowLine Show { get; }
 
-    /// <summary>What stands in the row under what the person types or waits for; none as it starts.</summary>
-    public string Bar { get; init; } = "";
+    /// <summary>The window it writes to.</summary>
+    public PretendWindow Window { get; }
+
+    /// <summary>What stands on the window's last row; none as it starts.</summary>
+    public string Bar
+    {
+        init => _lastRow.TrySet(value);
+    }
 
     /// <summary>All that was written, codes too.</summary>
-    public string Raw => _screen.ToString();
+    public string Raw => Window.Raw;
 
-    /// <summary>The rows as they stand in the window, without colour.</summary>
-    public string Rows
-    {
-        get
-        {
-            List<string> rows = [""];
-            var (row, column) = (0, 0);
-            // Not ReplaceLineEndings, which would take a "\r" alone for the end of a row.
-            var text = Raw.Replace("\r\n", "\n", StringComparison.Ordinal);
-            for (var at = 0; at < text.Length; at++)
-            {
-                switch (text[at])
-                {
-                    case '\n':
-                        (row, column) = (row + 1, 0);
-                        if (row == rows.Count) rows.Add("");
-                        break;
-                    case '\r':
-                        column = 0;
-                        break;
-                    case '\e':
-                        var end = at + 2;
-                        while (!char.IsAsciiLetter(text[end])) end++;
-                        Obey(text[end], text[(at + 2)..end]);
-                        at = end;
-                        break;
-                    default:
-                        rows[row] = $"{rows[row][..column++]}{text[at]}";
-                        break;
-                }
-            }
-
-            return string.Join('\n', rows);
-
-            void Obey(char code, string number)
-            {
-                if (code is 'A') row -= int.Parse(number, CultureInfo.InvariantCulture);
-                if (code is 'C') column += int.Parse(number, CultureInfo.InvariantCulture);
-                if (code is not 'J') return;
-
-                rows.RemoveRange(row + 1, rows.Count - row - 1);
-                rows[row] = rows[row][..column];
-            }
-        }
-    }
+    /// <summary>The rows of the chat, without colour, those that left the window at its top too.</summary>
+    public string Rows => Window.ToCursor;
 
     /// <summary>Asks for a line, and once that is written what waited for it is done.</summary>
     public void Ask()
     {
         Write(Plain, Accent, "You: ", Plain);
-        if (Bar.Length > 0) WriteLast("You: ");
         _isAsking = true;
         foreach (var act in _later.ToList()) act();
         _later.Clear();
@@ -103,13 +68,6 @@ internal sealed class WrittenChat : IDisposable
     /// <summary>The person types this, and the AI begins to answer.</summary>
     public void Type(string line)
     {
-        // With each key the whole row is written again, and Enter takes the bar away.
-        if (Bar.Length > 0)
-        {
-            WriteLast("You: ", line);
-            Write("\r", "\e[0J", Accent, "You: ", Plain);
-        }
-
         Write($"{line}{Environment.NewLine}");
         _isAsking = false;
         Painter.BeginAnswer();
@@ -153,7 +111,7 @@ internal sealed class WrittenChat : IDisposable
     public void Dispose()
     {
         Painter.Dispose();
-        _screen.Dispose();
+        Window.Dispose();
     }
 
     private Func<string, bool>? Give(string slip)
@@ -164,15 +122,6 @@ internal sealed class WrittenChat : IDisposable
         return _ => false;
     }
 
-    /// <summary>
-    /// The last row in the place of the one before it, with the bar under it. The row is then written once more, which
-    /// is how the framework puts the cursor back in it.
-    /// </summary>
-    private void WriteLast(string start, string rest = "")
-    {
-        if (Bar.Length > 0) Write("\r", "\e[0J");
-        Write(Accent, start, Plain, rest);
-        if (Bar.Length > 0)
-            Write(Environment.NewLine, Grey, Bar, Plain, "\r", "\e[1A", Accent, start, Plain, rest);
-    }
+    /// <summary>The chat's last row, in the place where the cursor stands.</summary>
+    private void WriteLast(string start, string rest = "") => Write(Accent, start, Plain, rest);
 }

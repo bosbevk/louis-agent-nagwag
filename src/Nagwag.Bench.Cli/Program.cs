@@ -55,7 +55,8 @@ if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuo
 
 // From here on a failure nobody else catches is said in one sentence, and logged whole where the logs are by then.
 var logFolder = Path.Combine(AppContext.BaseDirectory, "logs");
-LastCatch.Listen(() => logFolder);
+ChatTerminal? open = null;
+LastCatch.Listen(() => logFolder, () => open?.HideLastRow());
 
 // Opened before anything is looked for, so a start that stops for a missing key still clears the photos left behind.
 // The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
@@ -179,6 +180,7 @@ try
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
     using var terminal = SingleQuestion.IsIn(args) ? null : ChatTerminal.Open();
+    open = terminal;
     var shown = host.Services.GetRequiredService<ChatLines>();
     ShowLine show = terminal?.ShowIn(shown) ?? (_ => null);
 
@@ -191,9 +193,9 @@ try
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
         SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
-    // What the chat cost so far and how its photos fared, under what the person is typing. It only tells, and stops
-    // nothing.
-    await using var bar = BottomBar.For(host.Services, shown, new WatchPhotoCount(() => pack.PhotoCount));
+    // What the chat cost so far and how its photos fared, on the window's last row. It only tells, and stops nothing.
+    await using var bar = BottomBar.For(host.Services, text => terminal?.TrySetLastRow(text) ?? false,
+        new WatchPhotoCount(() => pack.PhotoCount));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
@@ -223,6 +225,8 @@ try
         Version = VersionLine.Of(stamp, TimeProvider.System)
     };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
+    // Gone before any last words, which the screen gets past the chat.
+    await bar.DisposeAsync();
     if (!lines.HasEnded) return 0;
 
     // An Eye that could be read at the opening had its last line in the chat already.

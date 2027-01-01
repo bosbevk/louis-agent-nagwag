@@ -6,7 +6,8 @@ namespace Nagwag.Bench.Cli.Telling.Drawing.Answers;
 internal static class ScreenCodes
 {
     /// <summary>
-    /// The framework's colour for what stands behind the chat, such as the bar. On our background it is hard to read.
+    /// The framework's colour for what stands behind the chat, such as what a turn cost. On our background it is hard
+    /// to read.
     /// </summary>
     public const string Grey = "\e[90m";
 

@@ -32,6 +32,9 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
     /// <summary>How hard the agent thinks on it; none when nobody set that.</summary>
     public ThinkingEffort? Effort { get; init; }
 
+    /// <summary>How hard it thinks when it is woken; none if it never is, or when nobody set that.</summary>
+    public ThinkingEffort? WokenEffort { get; init; }
+
     /// <summary>
     /// The model these settings give this agent, with what these prices say of it. Where nobody looked for them, it is
     /// taken to have a price.

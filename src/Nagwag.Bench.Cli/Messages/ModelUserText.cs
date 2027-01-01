@@ -47,7 +47,9 @@ public enum ModelUserText
     [Holes(typeof(AgentEffortHoles))]
     AgentEffort,
 
-    [Description("effort not set")] NoEffort,
+    [Description("effort {Woken}, chat {Chat}")]
+    [Holes(typeof(TwoEffortsHoles))]
+    TwoEfforts,
 
     [Description("gets no photo")] GetsNoPhoto,
 

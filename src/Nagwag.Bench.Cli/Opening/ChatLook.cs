@@ -40,13 +40,22 @@ public static class ChatLook
     }
 
     /// <summary>One agent, by the name its setting has, and the model it is on.</summary>
-    private static CliStatus DescribeAgent(ModelUserText agent, ChosenModel model, string note) =>
+    private static CliStatus DescribeAgent(ModelUserText agent, ChosenModel model, string? note) =>
         new(MessageText.Format(agent), model.Name) { Note = note };
 
-    /// <summary>How hard this agent thinks, or that nobody set it.</summary>
-    private static string DescribeEffort(ChosenModel model)
+    /// <summary>
+    /// How hard this agent thinks, when it is woken first and then in the chat where that is another; nothing when
+    /// nobody set it.
+    /// </summary>
+    private static string? DescribeEffort(ChosenModel model)
     {
-        if (model.Effort is not { } effort) return MessageText.Format(ModelUserText.NoEffort);
+        if (model.Effort is not { } effort) return null;
+
+        if (model.WokenEffort is { } woken && woken != effort)
+        {
+            var two = new TwoEffortsHoles(woken.Wire(), effort.Wire());
+            return MessageText.Format(ModelUserText.TwoEfforts, two);
+        }
 
         var written = new AgentEffortHoles(effort.Wire());
         return MessageText.Format(ModelUserText.AgentEffort, written);

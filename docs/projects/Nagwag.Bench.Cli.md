@@ -450,14 +450,18 @@ plain lines. Under the card stand a row about the Eye's camera and one for each 
 
 ```
   Camera          ok                 pretend
-  Looking agent   claude-haiku-5-5   effort not set
-  Manager agent   claude-haiku-5-5   effort not set
+  Looking agent   claude-haiku-5-5
+  Manager agent   claude-haiku-5-5   effort low, chat medium
 ```
 
-An agent's row says which model it is on and the effort you wrote for it. The Looking agent's says `gets no photo`
-instead when no photo may go out, or its model can't see. In the camera's row the first word after the name is the health the Eye reports for it: `ok`, `degraded`, `unavailable`, `not_fitted` or
-`not_monitored`. The last says whether the camera is `real` or `pretend`, so a pretend camera that works never passes
-for a real one. A camera that isn't fitted, or that nobody watches, is never called real: the row ends after its health.
+An agent's row says which model it is on and how hard that thinks. The Manager agent's has the effort its requests
+really go out with: first the one it is woken with as the watchman, then your chat's where that is another. Without a
+watch it is the chat's alone, and where nobody set one and the model doesn't think by itself, as Gemma, the row ends
+after the model. The Looking agent's has the `Effort` you wrote for it, or nothing, and `gets no photo` instead when no
+photo may go out, or its model can't see. In the camera's row the first word after the name is the health the Eye
+reports for it: `ok`, `degraded`, `unavailable`, `not_fitted` or `not_monitored`. The last says whether the camera is
+`real` or `pretend`, so a pretend camera that works never passes for a real one. A camera that isn't fitted, or that
+nobody watches, is never called real: the row ends after its health.
 `ChatLook` makes the card and the row from the same health read as the lines below. When that read failed, says nothing
 of the camera, or says that the Eye can't see its camera now, there is no row at all, since a green `ok` would claim
 what nobody knows. The row is about the camera alone. For the rest of the Eye you need the lines under it.
@@ -1109,12 +1113,12 @@ of it comes later.
 
 #### The line at the bottom
 
-Under what you type stands one short line that stays, such as `Spent: R0,42`. It is what this chat cost since it opened,
-the chat, the Looking agent and the watchman together, and the requests that keep a model loaded too. It adds up the
-records the framework writes for every request, in the currency the chat shows costs in, and on models of your own it is
-`Spent: R0`. When a request's cost can't be known, because its model has no price or a paid answer was stopped, it says
-`Spent: at least R0,42`. With `Agent:UsageLedger` off nobody counts, and it says `Spent: not counted`. It only tells: no
-amount stops anything.
+On the window's last row stands one short line that stays, such as `Spent: R0,42`. It is what this chat cost since it
+opened, the chat, the Looking agent and the watchman together, and the requests that keep a model loaded too. It adds up
+the records the framework writes for every request, in the currency the chat shows costs in, and on models of your own
+it is `Spent: R0`. When a request's cost can't be known, because its model has no price or a paid answer was stopped, it
+says `Spent: at least R0,42`. With `Agent:UsageLedger` off nobody counts, and it says `Spent: not counted`. It only tells:
+no amount stops anything.
 
 The photos of the watch have a place beside it: `Photos: 10, none lost`, or `Photos lost: 3 of 10, 70% success
 (network)`, where the 10 has the lost ones in it, the percentage is rounded down and the last reason stands in brackets.
@@ -1128,15 +1132,21 @@ Behind either stands how many photos are kept that no look was given, because ne
 `Photos: 155, none lost, 48 not looked at`. Each counts once, it is left out while there are none, and a narrow window
 loses it before all else.
 
-It looks for a change once a second and is drawn again only for one. The framework takes it away while an answer comes
-in, and keeps the old one while a question waits for your yes. A window too narrow for the amount, a plain console, a
-pipe and a single question have no such line, and nothing else changes there.
+It looks for a change once a second and is drawn again only for one, or when the window has another size. It stays there
+while an answer comes in and while a question waits for your yes. A window too narrow for the amount or with fewer than
+three rows, a plain console, a pipe and a single question have no such line, and nothing else changes there.
 
-The framework puts that line under "You:", and under the sign that turns while Orbi thinks, and then goes back up to
-where you type. The painter follows the cursor there with `RoomOverYou`, so an event still takes the place of the empty
-row over "You:", the one that ends the opening too, and `TurningSign` writes its row again with the line under it.
-A warning never comes between the two: it
-waits until both stand. The painter gives the line the chat's own grey, since the framework's is hard to read there.
+The line stands on the window's last row from the start of the chat, however little stands above it. The framework can
+only put one right under "You:", so the program doesn't use that and draws the line itself, in the chat's own grey.
+`LastRow` stands between the painter and the screen. Before each piece of the chat it clears the line, and after it
+makes sure that one row is free under the cursor and draws the line again, all in one write. So the window scrolls as
+it does without a line: every row of the chat can be scrolled back to, and no old line stands among them. The terminal
+is never told to scroll only a part of the window, so a program that is killed leaves no such setting behind.
+
+In a window you make bigger or smaller the line moves to the new last row within a second. When you make a half-empty
+window much lower, Windows Terminal keeps the line and the empty rows over it, and moves the chat's upper rows out of
+sight. You can scroll back to them. As the chat ends, with Ctrl+C or in a crash too, the line goes and the cursor stays
+under the chat.
 
 ### 14. The AI that is woken
 
@@ -1457,6 +1467,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Telling/Blocks/PhotoBlocks.cs`, `BlockWords.cs` | Shows what each helper found in a photo and the answer below it, `Take(finding)` and `TryAnswer(news, said, offer)`; and the words of those lines |
 | `Telling/Blocks/BlockPlace.cs`, `HeldNotice.cs` | Puts a photo's lines under what the sensor noticed, `ShowOf(head, text)`; and what a sensor noticed, while it waits for its photo |
 | `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
+| `Telling/Drawing/Bottom/LastRow.cs` | Keeps one line on the window's last row, under all the chat writes |
 | `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
 | `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
 | `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
@@ -1693,10 +1704,12 @@ when the log says that an answer was spent on thinking. `WholeFormTests`, in `Th
 is told with a form.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
 counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
-`Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `WatchPhotoCountTests`
-holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests' `BenchCli/Awake/Fast/`, holds
-on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet` stops both, and that the line waits
-for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`, holds what you read of a refused Eye.
+`Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `LastRowTests`, in `Bottom/`,
+holds that it stays on the last row of a pretend window, and that every row of the chat can be scrolled back to.
+`WatchPhotoCountTests` holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests'
+`BenchCli/Awake/Fast/`, holds on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet`
+stops both, and that the line waits for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`,
+holds what you read of a refused Eye.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
 `PersonFinderTests` holds that the finder is loaded only where something looks, and that missing files cost one line in the

@@ -6,8 +6,7 @@ namespace Nagwag.Bench.Cli.Telling.Drawing.Answers;
 /// </summary>
 /// <param name="screen">Where a question of the chat goes as it is.</param>
 /// <param name="rows">The rows of the answer.</param>
-/// <param name="onWhole">Is told once the sign and the bar under it both stand.</param>
-internal sealed class AnswerReader(TextWriter screen, AnswerRows rows, Action onWhole)
+internal sealed class AnswerReader(TextWriter screen, AnswerRows rows)
 {
     /// <summary>How the framework begins what it tells of a tool.</summary>
     private const string ToolIndent = "  ";
@@ -39,25 +38,17 @@ internal sealed class AnswerReader(TextWriter screen, AnswerRows rows, Action on
             if (end < 0) end = text.Length;
             if (!isCode) Take(text[at..end]);
             else if (text[end - 1] is 'm') rows.Ink = ScreenCodes.FindInk(text[at..end]);
-            else if (rows.Sign.IsAtBar && ScreenCodes.CountRowsUp(text[at..end]) > 0) LeaveBar();
             at = end;
         }
-    }
-
-    /// <summary>The bar stands, so a warning that fell due while it was written may come now.</summary>
-    private void LeaveBar()
-    {
-        rows.Sign.ReturnFromBar();
-        onWhole();
     }
 
     private void Take(string piece)
     {
         if (rows.Sign.Stands)
         {
-            // The framework takes its turning sign away with this, or goes up from the bar, and else writes beside it.
-            if (piece is not "\r") rows.Sign.WriteBeside(piece, rows.Room - 1);
-            else if (!rows.Sign.IsAtBar) rows.Sign.Erase();
+            // The framework takes its turning sign away with this, and else writes beside it.
+            if (piece is "\r") rows.Sign.Erase();
+            else rows.Sign.WriteBeside(piece, rows.Room - 1);
             return;
         }
 

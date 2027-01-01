@@ -438,7 +438,7 @@ over the chat says how many and why, one line for each reason:
 3 photos were lost: the network was away for 12 seconds.
 ```
 
-The line at the bottom, under what you type, counts them for the whole chat, beside what it cost: `Spent: R0,42 · Photos
+The line on the window's last row counts them for the whole chat, beside what it cost: `Spent: R0,42 · Photos
 lost: 3 of 10, 70% success (network)`.
 
 When the Eye itself was started again nobody can count them, so it says `Photos may be missing: the Eye started again at

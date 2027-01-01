@@ -52,8 +52,8 @@ public sealed class ShownBar : IAsyncDisposable
         return true;
     }
 
-    /// <summary>It asks how wide the window is at each look, so that is when it looked.</summary>
-    private int NoteLook()
+    /// <summary>It asks how big the window is at each look, so that is when it looked.</summary>
+    private (int Width, int Height) NoteLook()
     {
         lock (_gate)
         {
@@ -61,7 +61,7 @@ public sealed class ShownBar : IAsyncDisposable
             _lookedAt = TimeProvider.System.GetTimestamp();
         }
 
-        return 120;
+        return (120, 40);
     }
 
     /// <summary>The longest time so far. The gate is held.</summary>
