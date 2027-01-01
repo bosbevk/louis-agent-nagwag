@@ -7,13 +7,8 @@ namespace Nagwag.Spotter.RfDetr.Numbers;
 /// <summary>Reads the model's two outputs of one run into what was found, set into the whole view.</summary>
 internal static class FoundNumbers
 {
-    private const int Rows = 300;
-
-    /// <summary>A box is four numbers: its middle across and down, its width and its height.</summary>
-    private const int Sides = 4;
-
-    /// <summary>The last piece's thirds aren't exact, so a hair short of the photo's side is its side.</summary>
-    private const double Hair = 1e-9;
+    /// <summary>How many rows each output has.</summary>
+    public const int Rows = 300;
 
     /// <summary>
     /// All of ours in these outputs that scores at least <paramref name="lowest"/>, from a run that looked at
@@ -27,7 +22,7 @@ internal static class FoundNumbers
     public static FoundInRun Read(
         TensorValues dets, TensorValues labels, ViewArea place, int run, double lowest, double cutEdge)
     {
-        Check(dets, Sides);
+        Check(dets, PlacedRow.Sides);
         Check(labels, DetrClasses.Count);
 
         var finds = new List<RawFind>();
@@ -36,12 +31,11 @@ internal static class FoundNumbers
         for (var row = 0; row < Rows; row++)
         {
             var scores = labels.Numbers.AsSpan(row * DetrClasses.Count, DetrClasses.Count);
-            var said = dets.Numbers.AsSpan(row * Sides, Sides);
+            var placed = PlacedRow.Of(dets.Numbers.AsSpan(row * PlacedRow.Sides, PlacedRow.Sides), place, cutEdge);
             var vehicle = FindBest(scores, DetrClasses.AnyVehicle, SpottedKind.Vehicle);
             var surest = ScoreOf(scores[vehicle]);
-            if (surest >= lowest &&
-                SetInView(SpottedKind.Vehicle, said, place, surest, cutEdge) is { Box: var drawn })
-                vehicles.Add(drawn with { Name = DetrClasses.NameOf(vehicle) });
+            if (surest >= lowest && placed is { } drawn)
+                vehicles.Add(drawn.ToBox(SpottedKind.Vehicle, surest) with { Name = DetrClasses.NameOf(vehicle) });
 
             var best = FindBest(scores, DetrClasses.Person, SpottedKind.Person, SpottedKind.Animal);
             // A row an animal wins may still hold a person, and where a find might be one, doubt keeps it.
@@ -52,14 +46,16 @@ internal static class FoundNumbers
                 if (score < lowest)
                     continue;
 
-                var leads = !scores.ContainsAnyInRange(MathF.BitIncrement(scores[number]), float.MaxValue);
-                var find = SetInView(DetrClasses.KindOf(number)!.Value, said, place, score, cutEdge);
-                hasOneOutside |= find is null;
-                if (find is null)
+                hasOneOutside |= placed is null;
+                if (placed is not { } seen)
                     continue;
 
-                var box = find.Box with { Animal = DetrClasses.AnimalOf(number) };
-                finds.Add(find with { Box = box, Run = run, LeadsItsRow = leads });
+                var leads = !scores.ContainsAnyInRange(MathF.BitIncrement(scores[number]), float.MaxValue);
+                var box = seen.ToBox(DetrClasses.KindOf(number)!.Value, score) with
+                {
+                    Animal = DetrClasses.AnimalOf(number)
+                };
+                finds.Add(new RawFind(box, run, seen.IsCut, leads));
             }
         }
 
@@ -67,7 +63,7 @@ internal static class FoundNumbers
     }
 
     /// <summary>What the model wrote for a class as a score from 0 to 1.</summary>
-    private static double ScoreOf(float written) => 1 / (1 + Math.Exp(-written));
+    public static double ScoreOf(float written) => 1 / (1 + Math.Exp(-written));
 
     /// <summary>Refuses an output that isn't 300 rows of this width, all finite, for one photo.</summary>
     private static void Check(TensorValues values, int width)
@@ -88,26 +84,5 @@ internal static class FoundNumbers
         }
 
         return best;
-    }
-
-    /// <summary>
-    /// A row's box, said in shares of the place, as a find in the whole view, or none when it has no part in the view.
-    /// </summary>
-    private static RawFind? SetInView(
-        SpottedKind kind, ReadOnlySpan<float> said, ViewArea place, double score, double cutEdge)
-    {
-        double left = said[0] - (said[2] / 2), right = said[0] + (said[2] / 2);
-        double top = said[1] - (said[3] / 2), bottom = said[1] + (said[3] / 2);
-        double leftInView = place.Left + (left * place.Width), rightInView = place.Left + (right * place.Width);
-        double topInView = place.Top + (top * place.Height), bottomInView = place.Top + (bottom * place.Height);
-        if (!SpottedBox.ReachesTheView(leftInView, topInView, rightInView, bottomInView))
-            return null;
-
-        var box = SpottedBox.FromEdges(kind, leftInView, topInView, rightInView, bottomInView, score);
-
-        // The pieces are as high as the photo, so only their left and right sides can cut it.
-        var isCut = (place.Left > 0 && left <= cutEdge) ||
-            (place.Left + place.Width < 1 - Hair && right >= 1 - cutEdge);
-        return new RawFind(box, Run: 0, isCut, LeadsItsRow: false);
     }
 }

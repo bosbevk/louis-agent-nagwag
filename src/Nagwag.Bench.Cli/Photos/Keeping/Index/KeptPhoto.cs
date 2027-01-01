@@ -26,6 +26,9 @@ internal sealed record KeptPhoto(
     /// </summary>
     public IReadOnlyList<KeptFind>? FoundVehicles { get; init; }
 
+    /// <summary>The other things it was fairly sure of, such as a bag or a knife; none in an older event.</summary>
+    public IReadOnlyList<KeptFind>? FoundThings { get; init; }
+
     /// <summary>The strip under it; none when it has none, and in an older event, which doesn't say.</summary>
     public KeptStrip? Strip { get; init; }
 
@@ -46,6 +49,7 @@ internal sealed record KeptPhoto(
     }
 
     /// <summary>Whether every list in it is whole. The serializer lets a null into one.</summary>
-    public bool IsWhole() => (Found ?? []).Concat(FoundVehicles ?? []).All(find => find is not null) &&
-                             Readings.All(reading => reading is not null && reading.IsWhole());
+    public bool IsWhole() =>
+        (Found ?? []).Concat(FoundVehicles ?? []).Concat(FoundThings ?? []).All(find => find is not null) &&
+        Readings.All(reading => reading is not null && reading.IsWhole());
 }

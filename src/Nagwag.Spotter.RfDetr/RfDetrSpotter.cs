@@ -6,6 +6,7 @@ using Nagwag.Spotter.RfDetr.Faint;
 using Nagwag.Spotter.RfDetr.Numbers;
 using Nagwag.Spotter.RfDetr.Pieces;
 using Nagwag.Spotter.RfDetr.Running;
+using Nagwag.Spotter.RfDetr.Things;
 
 namespace Nagwag.Spotter.RfDetr;
 
@@ -113,6 +114,7 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
 
         var finds = new List<RawFind>();
         var vehicles = new List<SpottedBox>();
+        var things = new FoundThings(_limits.Things, _limits.Join);
         var hasOneOutside = false;
         foreach (var (place, square) in places.Zip(squares))
         {
@@ -124,6 +126,7 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
             // One that two places show stands here twice, which changes nothing of whether a vehicle is there.
             vehicles.AddRange(found.Vehicles);
             hasOneOutside |= found.HasOneOutside;
+            things.Add(dets, labels, LookPieces.All[place], place);
         }
 
         // Asked before anything is noted as seen, so a look nobody waits for doesn't use up a faint find's one call.
@@ -139,6 +142,6 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         return new Spotted(
             photo.Number, photo.TakenAt, boxes, callsForALook || hasOneOutside, photo.Care,
             [.. places.Select(LookPieces.LookedAt)])
-        { Vehicles = vehicles };
+        { Vehicles = vehicles, Things = things.Join(boxes) };
     }
 }

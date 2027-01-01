@@ -17,4 +17,7 @@ public sealed record PhotoFind(string Kind, double Sure, ViewArea Area)
         var kind = box.Animal?.Wire() ?? box.Kind.Wire();
         return new PhotoFind(box.Name.Length > 0 ? box.Name : kind, box.Score, box.Area);
     }
+
+    /// <summary>The same for a thing, by its own name.</summary>
+    public static PhotoFind Of(SpottedThing thing) => new(thing.Kind.Wire(), thing.Score, thing.Area);
 }

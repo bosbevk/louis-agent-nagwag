@@ -1,5 +1,6 @@
 using Nagwag.Spotter.RfDetr.Faint;
 using Nagwag.Spotter.RfDetr.Pieces;
+using Nagwag.Spotter.RfDetr.Things;
 
 namespace Nagwag.Spotter.RfDetr;
 
@@ -12,9 +13,10 @@ public sealed record RfDetrLimits
     /// <param name="faintScore">The score from which a find calls for a closer look.</param>
     /// <param name="join">When two boxes are one; its defaults when none is given.</param>
     /// <param name="still">When a faint find counts as still; its defaults when none is given.</param>
+    /// <param name="things">Which things are told of; its defaults when none is given.</param>
     /// <exception cref="ArgumentOutOfRangeException">A number is outside its range.</exception>
     public RfDetrLimits(int threads = 4, double boxScore = 0.3, double faintScore = 0.15, JoinLimits? join = null,
-        StillLimits? still = null)
+        StillLimits? still = null, ThingLimits? things = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(threads, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(faintScore, boxScore);
@@ -24,6 +26,7 @@ public sealed record RfDetrLimits
         FaintScore = RfDetrRanges.FaintScore.Hold(faintScore);
         Join = join ?? new JoinLimits();
         Still = still ?? new StillLimits();
+        Things = things ?? new ThingLimits();
     }
 
     /// <summary>How many threads the model runs on, at least 1.</summary>
@@ -40,4 +43,7 @@ public sealed record RfDetrLimits
 
     /// <summary>When a faint find counts as still, and stops calling.</summary>
     public StillLimits Still { get; }
+
+    /// <summary>Which things are told of beside the people and animals.</summary>
+    public ThingLimits Things { get; }
 }

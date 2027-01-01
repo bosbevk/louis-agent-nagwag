@@ -37,12 +37,20 @@ public sealed record SpottedBox(SpottedKind Kind, ViewArea Area, double Score)
     public static SpottedBox FromEdges(SpottedKind kind, double left, double top, double right, double bottom,
         double score)
     {
-        var across = SideInView(Finite(left, nameof(left)), Finite(right, nameof(right)), nameof(right));
-        var down = SideInView(Finite(top, nameof(top)), Finite(bottom, nameof(bottom)), nameof(bottom));
+        var area = PlaceOf(left, top, right, bottom);
         if (score is not (>= 0 and <= 1))
             throw new ArgumentOutOfRangeException(nameof(score));
 
-        return new SpottedBox(kind, new ViewArea(across.Start, down.Start, across.Length, down.Length), score);
+        return new SpottedBox(kind, area, score);
+    }
+
+    /// <summary>The part of the view within these four edges, cut back and widened as a box of them is.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The edges say no place in the view.</exception>
+    public static ViewArea PlaceOf(double left, double top, double right, double bottom)
+    {
+        var across = SideInView(Finite(left, nameof(left)), Finite(right, nameof(right)), nameof(right));
+        var down = SideInView(Finite(top, nameof(top)), Finite(bottom, nameof(bottom)), nameof(bottom));
+        return new ViewArea(across.Start, down.Start, across.Length, down.Length);
     }
 
     /// <summary>Whether a box with these edges has any part in the view, its very border counted.</summary>

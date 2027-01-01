@@ -1509,7 +1509,10 @@ of their own, on top of the list of people's.
 
 A model that gives no places gets its marks from the person finder. `FoundMarks` takes the finder's boxes of that same
 photo: each person who is sure, each animal, and each vehicle with a score of 0.3 or more. Any other kind the finder
-gives with a box gets one too. Somebody who only may be there gets none. There are at most 20, people first. In the
+gives with a box gets one too. Somebody who only may be there gets none. The other things it is fairly sure of, a
+`SpottedThing` each, come last with their own name, such as "backpack" or "knife", and two names at one place give one
+box, of the surer. There are at most 20, people first, so no thing takes somebody's box. Such a thing wakes nobody and
+is no news, and its label isn't named to the AI. In the
 short form `FoundPlaces` has put people in their boxes already, and says of each box whether it can only be theirs: the
 model gave that very place, or has nobody else in that third of the photo, where the finder has no other box. The long
 form says no place, so there only one person alone is known. Everybody else is a "person", since no clothes are better
@@ -2066,7 +2069,8 @@ the photo or the packet go to the model. So a slow spotter holds the model back 
 broken or missing loses no photo. When you ask for quiet during the wait, the photo goes to no model any more. The
 verdict on a reading that failed isn't kept with the photo. It is in the log and the test recording alone. What the
 spotter found is kept with its photo either way, as a `PhotoFind` for each box, so `ReadEvent` can tell it later. The
-vehicles it saw, faint ones too, are kept beside those in a list of their own, `FoundInPhoto`. An empty
+vehicles it saw, faint ones too, and its other things are kept beside those, each in a list of their own in
+`FoundInPhoto`. An empty
 list says that it found nobody, and no list that it didn't look.
 
 What it finds goes along to the model. `CloseUpChoice` takes the surest boxes, people before animals, two at most as it
@@ -2363,7 +2367,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/BoundedSpotter.cs` | One look at a time, each within its time, round any spotter |
 | `Spotting/Recovery/` | `RecoveringSpotter`, which makes another spotter when one hangs, and `RecoveryNews`, what it tells |
 | `Spotting/Answers/` | `Spotted`, with its boxes and each `LookedPlace`, or `NotSpotted`, with a `SpotterFailure`: `Busy`, `TooSlow`, `Stuck`, `Failed`, `Remaking` or `GivenUp` |
-| `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges` |
+| `Spotting/Boxes/` | `SpottedBox`, what it is round (`SpottedKind`), where and how sure, and `FromEdges`; and `SpottedThing`, a thing that is no box of somebody, with its `ThingKind` |
 | `Spotting/FittedSpotter.cs`, `SpotLimits.cs` | The spotter a program hands the pack, how long it is waited for and how many close-ups go along |
 | `Spotting/Stills/` | `StillBook`, one look for each photo, kept with it, and `StillFinds`, what was found on one |
 | `Spotting/Sharing/SharedSpotter.cs` | One spotter for the watch and for a person's own questions, one after the other |

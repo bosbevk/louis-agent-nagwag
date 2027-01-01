@@ -30,6 +30,15 @@ public sealed record Spotted(
     /// </summary>
     public IReadOnlyList<SpottedBox>? Vehicles { get; init; }
 
+    /// <summary>
+    /// The things it is fairly sure of, vehicles among them; none when it looks for none. They are no boxes, so none
+    /// takes the place of somebody, and none calls for a look.
+    /// </summary>
+    public IReadOnlyList<SpottedThing> Things { get; init; } = [];
+
+    /// <summary>Those of them that are no vehicle, such as a bag, since a vehicle has a box of its own.</summary>
+    public IReadOnlyList<SpottedThing> ListLooseThings() => [.. Things.Where(thing => !thing.Kind.IsVehicle())];
+
     /// <summary>Whether this look would likely have found somebody who stood here.</summary>
     public bool WouldShow(ViewArea somebody) => Looked.Any(place => place.WouldShow(somebody));
 }

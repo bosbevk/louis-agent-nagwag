@@ -801,7 +801,9 @@ for the documents isn't used, since that may lead to OneDrive.
 and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
 there is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are
 apart from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to
-check afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. A photo you asked
+check afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. The other things it
+was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under `foundThings` with their box
+and score. Each has its box and name on an opened photo, and is never told of in the chat by itself. A photo you asked
 for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you. Photo and index are each
 written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
 folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
