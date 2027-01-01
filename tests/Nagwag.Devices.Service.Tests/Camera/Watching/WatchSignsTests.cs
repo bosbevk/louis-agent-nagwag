@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Watching;
+using Nagwag.Devices.Contract.Presence;
 using static Nagwag.Devices.Service.Tests.Camera.Watching.WatchScene;
 
 namespace Nagwag.Devices.Service.Tests.Camera.Watching;
@@ -76,6 +77,49 @@ public class WatchSignsTests
         _scene.See(radar: true, heat: false);
 
         Assert.That(Said(_scene.Ask(Cool)), Is.EqualTo(AloneTooLong));
+    }
+
+    /// <summary>
+    /// Somebody keeps moving, and the heat sensor says yes the whole time. Each rise of its line is a new movement, so
+    /// the camera stays open past the first minute, until the hour's fifteen are gone.
+    /// </summary>
+    [Test]
+    public void EachRiseUnderOneLongYes_IsANewMovement()
+    {
+        _scene.See(radar: false, heat: false);
+        _scene.See(radar: false, heat: true);
+        var open = TimeSpan.Zero;
+
+        for (var count = 0; count < 60; count++)
+        {
+            open += _scene.AskFor(TimeSpan.FromSeconds(30), heat: true);
+            _scene.RiseAgain();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(open, Is.EqualTo(FifteenMinutes));
+            Assert.That(Said(_scene.Ask(Cool)), Is.EqualTo(UsedUp));
+        });
+    }
+
+    /// <summary>
+    /// A rise while the heat sensor's word doesn't count opens nothing then. It counts once the sensor is trusted again
+    /// and still says yes, and not when it says no by then.
+    /// </summary>
+    [TestCase(true, WatchState.Open)]
+    [TestCase(false, WatchState.NotAllowed)]
+    public void ARiseWhileTheSensorWasOut_CountsOnlyWithAYes(bool saysYesAfter, WatchState expected)
+    {
+        _scene.See(radar: false, heat: false);
+        _scene.RiseAgain(heat: null);
+        var whileOut = _scene.Ask(Cool).State;
+
+        // Put in the sensor's own word, with no rise of its own.
+        _scene.Lease.Read(new PresenceReply(null, new HeatReading(saysYesAfter), [], [], []), 1);
+        _scene.Lease.Read(new PresenceReply(null, new HeatReading(true), [], [], []), 1);
+
+        Assert.That((whileOut, _scene.Ask(Cool).State), Is.EqualTo((WatchState.NotAllowed, expected)));
     }
 
     /// <summary>Each new movement allows a minute, whichever sensor notices it, with no word of the other.</summary>

@@ -2228,13 +2228,15 @@ and it never means that nobody is there: when the radar's word doesn't count, th
 How long it goes on depends on who noticed, which `WatchSigns` keeps. Both sensors within 10 seconds of each other give
 five minutes, and each time they do it again the five minutes begin again. Either sensor alone is enough to open the
 camera too, and nothing waits for the other. But one sensor that says yes for hours may be a loose wire, so alone it
-gets one minute for each new movement. A new movement is a yes that follows a no of the same sensor. A wire that is
-stuck on yes therefore has its one minute and no more, and the answer after it is `one_sensor_alone`. It also means that
-somebody who keeps moving for longer than a minute, without the sensor ever saying no, has single photos after that
-minute until the sensor was quiet and notices them again.
+gets one minute for each new movement. For the radar a new movement is a yes that follows a no. For the heat sensor it is
+a rise of its own line, which [its driver counts](Nagwag.Devices.Drivers.md), since the driver holds a yes for two
+seconds and may join several movements into one. So somebody who keeps moving has a new minute with each rise, though
+the sensor says yes all the while. A wire that is stuck on yes has its one minute and no more, and the answer after it
+is `one_sensor_alone`.
 
-A sensor whose word doesn't count for a while is no sensor that says no: what it said last still holds. And at the start
-of the service nobody has seen it quiet yet, so a yes that is already there is no movement either.
+A radar whose word doesn't count for a while is no radar that says no: what it said last still holds. What the heat
+sensor counted while its word didn't count is taken up once it counts again, but only while it still says yes. And at
+the start of the service nobody has seen either of them quiet yet, so a yes that is already there is no movement.
 
 A wire that comes and goes looks like one movement after another. So `TimeAlone` counts how long the camera was open by
 one sensor alone, one count for both sensors together, and no hour may have more than fifteen minutes of it. The time is
@@ -2290,9 +2292,9 @@ too: it goes on while somebody asks, is called off once nobody has for ten secon
 again, even if it didn't hear. After an opening that failed, the next try waits 10 seconds. Whatever breaks in a look, the
 log and the clock too, stays in that look: the camera is let go, and the next look comes half a second later.
 
-The signs reach the lease from `PresenceSampler`, which hands `WatchSenses` each reading with only the halves that count
-and the number of the movement. `EyeConditions` says the rest: how warm the camera is, from its driver, and whether the
-state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
+The signs reach the lease from `PresenceSampler`, which hands `WatchSenses` each reading with only the halves that count,
+how many movements the heat sensor has counted and the number of the visit. `EyeConditions` says the rest: how warm the
+camera is, from its driver, and whether the state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
 
 `HeldPhotos` picks the photos. It keeps one every half second, however fast the camera is, and tells each one that was
 due and didn't come as missing. A photo that came too early to be the next one is passed over, and takes the place of the
@@ -3136,7 +3138,9 @@ Eye's state before all of it. It holds that a sensor that doesn't count is neith
 nothing and asking opens nothing, that after a stop or a refusal an old sign opens nothing, that a watch that ran out
 needs a new sign, since when each answer holds, and that a time of day set back makes nothing longer. `WatchSignsTests`
 holds what one sensor alone may do: one that says yes for a day has the camera open for one minute of it, one that comes
-and goes for fifteen minutes in any hour, and both sensors share that count. Both work through `WatchScene`.
+and goes for fifteen minutes in any hour, and both sensors share that count. It holds too that each rise under one long
+yes is a new movement, and that one while the sensor's word didn't count opens the camera only if it still says yes
+after. Both work through `WatchScene`.
 
 The `Kept/` tests hold a watch's photos, through `KeptScene`. `KeptPicturesTests` holds what a reader gets: a full queue
 drops the oldest and names the first still held, a repeated read gives the same again, and a photo whose strip isn't
@@ -3148,9 +3152,9 @@ once, as a photo or as a loss.
 
 The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on,
 over MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock
-moving, a warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one
-sensor's minute a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through
-`WatchedRig`: a loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second
+moving, a warm camera gives single photos and is never opened, a service that stops leaves no camera open, somebody who
+keeps moving keeps it open by the heat sensor alone, and after one sensor's minute a single photo is taken as on any
+day. `WatchedCameraTests` holds the camera's owner, through `WatchedRig`: a loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second
 owner and a camera that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works.
 `EyeConditionsTests` holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests`
 holds which photos are kept and which are told as missing, for an opening and for a failure, `StripWorkerTests` the

@@ -68,6 +68,22 @@ public sealed class PresenceSensorDriverScene : IAsyncDisposable
     /// <summary>The heat sensor's line can't be read from now on.</summary>
     public void FailHeatLine() => _pir.FailReads();
 
+    /// <summary>The heat sensor's line goes high, and the driver has read it so once this ends.</summary>
+    public Task RaiseHeatLineAsync()
+    {
+        _pir.Set(true);
+        return WaitForAReadAsync();
+    }
+
+    /// <summary>The heat sensor's line goes low, and the driver has read it so for its lasting low by then.</summary>
+    public async Task RestHeatLineAsync()
+    {
+        _pir.Set(false);
+        await WaitForAReadAsync();
+        await Task.Delay(PresenceLimits.Provisional.LastingLow);
+        await WaitForAReadAsync();
+    }
+
     /// <summary>Stops the frames, then signals the driver's loops to end.</summary>
     public async ValueTask DisposeAsync()
     {
@@ -75,6 +91,20 @@ public sealed class PresenceSensorDriverScene : IAsyncDisposable
         await _resending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Driver.DisposeAsync();
         _ending.Dispose();
+    }
+
+    /// <summary>Waits until the driver has taken in a read of the heat sensor's line that began after now.</summary>
+    private async Task WaitForAReadAsync()
+    {
+        // One read may be under way already, and the last one counted may not have reached the driver's watch yet.
+        var taken = _pir.Reads + 3;
+        using var patience = new CancellationTokenSource(Patience);
+        while (_pir.Reads < taken)
+        {
+            if (patience.IsCancellationRequested)
+                Assert.Fail("The heat sensor's line was never read.");
+            await Task.Delay(TimeSpan.FromMilliseconds(10), CancellationToken.None);
+        }
     }
 
     /// <summary>

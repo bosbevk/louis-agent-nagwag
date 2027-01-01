@@ -35,6 +35,10 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
     private bool _shown;
     private bool _latched;
 
+    // Whether a low lasted since the last high, so that the next high is a new movement.
+    private bool _hasRested;
+    private long _movements;
+
     /// <summary>
     /// Whether the heat sensor says someone is there at that time: the line was last read high, or was read high within
     /// the sighting hold. It says nobody before the first read, and nothing of whether the sensor is healthy.
@@ -43,6 +47,19 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
     {
         lock (_gate)
             return new HeatReading(_high || IsHeld(now));
+    }
+
+    /// <summary>
+    /// How many new movements the line has shown: each high that came after a low that lasted. A line that bounces
+    /// makes none, and nor does one that is high from the first read.
+    /// </summary>
+    public long Movements
+    {
+        get
+        {
+            lock (_gate)
+                return _movements;
+        }
     }
 
     /// <summary>
@@ -130,9 +147,14 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
         return _faulted ? Unavailable(PartReason.BadReadings) : PartHealth.Ok(DevicePart.HeatSensor);
     }
 
-    /// <summary>A read of the line high: a fault once no low has lasted for longer than the bound.</summary>
+    /// <summary>
+    /// A read of the line high: a new movement after a low that lasted, and a fault once no low has lasted for longer
+    /// than the bound.
+    /// </summary>
     private IReadOnlyList<PresenceCause> TakeHigh(long at)
     {
+        if (_hasRested) _movements++;
+        _hasRested = false;
         if (_faulted || time.GetElapsedTime(_notStuckAt, at) <= limits.StuckHighBound) return [];
 
         // The fault's onset counts in the window, and the one that fills it is given as the lockout alone.
@@ -157,7 +179,7 @@ internal sealed class HeatSensorWatch(PresenceLimits limits, TimeProvider time)
 
         // A loose wire touches low for a moment now and then, so only a low as long as a working sensor's counts.
         var lowFor = time.GetElapsedTime(_lowSince, at);
-        if (lowFor >= limits.LastingLow) _notStuckAt = at;
+        if (lowFor >= limits.LastingLow) (_notStuckAt, _hasRested) = (at, true);
         if (!_faulted || !_shown || lowFor < limits.ClearingHold) return [];
 
         _faulted = false;

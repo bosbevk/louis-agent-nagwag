@@ -24,6 +24,10 @@ internal sealed class WatchScene
     /// <summary>A camera its heat has stopped.</summary>
     public static readonly WatchConditions Hot = HeatOf(WarmthStage.Stopped, PartReason.Overheated);
 
+    // What the heat sensor's driver would count, and whether its last word was a no.
+    private long _heatMovements;
+    private bool _wasHeatQuiet;
+
     /// <summary>A lease nobody has asked for.</summary>
     public WatchScene() => Lease = new WatchLease(Clock);
 
@@ -47,12 +51,25 @@ internal sealed class WatchScene
         return Lease.Look(now);
     }
 
-    /// <summary>One reading of the two sensors, each none when its word doesn't count.</summary>
+    /// <summary>
+    /// One reading of the two sensors, each none when its word doesn't count. The heat sensor counts a movement when it
+    /// says yes after a no, as its driver does.
+    /// </summary>
     public void See(bool? radar, bool? heat)
     {
+        if (heat is true && _wasHeatQuiet) _heatMovements++;
+        _wasHeatQuiet = heat is { } said ? !said : _wasHeatQuiet;
+
         var radarHalf = radar is { } byRadar ? new RadarReading(byRadar, byRadar ? 3 : 0) : null;
         var heatHalf = heat is { } byHeat ? new HeatReading(byHeat) : null;
-        Lease.Read(new PresenceReply(radarHalf, heatHalf, [], [], []));
+        Lease.Read(new PresenceReply(radarHalf, heatHalf, [], [], []), _heatMovements);
+    }
+
+    /// <summary>The heat sensor's line rises again, before any reading says that it was quiet.</summary>
+    public void RiseAgain(bool? heat = true)
+    {
+        _heatMovements++;
+        See(radar: false, heat);
     }
 
     /// <summary>The radar notices a new movement after both were quiet, and the heat sensor doesn't.</summary>

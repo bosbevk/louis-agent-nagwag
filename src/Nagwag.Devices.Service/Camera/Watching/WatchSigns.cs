@@ -9,16 +9,17 @@ namespace Nagwag.Devices.Service.Camera.Watching;
 /// </summary>
 /// <remarks>
 /// One sensor that says yes for hours may be a loose wire or a neighbour, and no camera may stay open for that. So only
-/// a yes that follows a no of the same sensor is a new movement, and the count holds a wire that comes and goes.
-/// Whoever holds this keeps it to one thread at a time.
+/// a yes of the radar that follows its no is a new movement, or one more that the heat sensor's driver counted on its
+/// line, and the time alone in an hour holds a wire that comes and goes. Whoever holds this keeps it to one thread at
+/// a time.
 /// </remarks>
 internal sealed class WatchSigns(TimeProvider clock)
 {
     private readonly TimeAlone _alone = new(clock);
 
-    // Nobody saw a sensor quiet yet, so one that says yes from the start makes no movement of it.
+    // Nobody saw the radar quiet or heard a count yet, so a sensor that says yes from the start makes no movement.
     private bool _wasRadarQuiet;
-    private bool _wasHeatQuiet;
+    private long? _heatMovements;
     private long? _radarAt;
     private long? _heatAt;
     private long? _radarCountedAt;
@@ -64,18 +65,20 @@ internal sealed class WatchSigns(TimeProvider clock)
     /// <summary>How long ago the time of an open camera was over, or nothing when it isn't.</summary>
     public TimeSpan FindTimeOverdue() => FindTimeSince(FindTheEnd());
 
-    /// <summary>Hears one reading of the sensors, each half none when its sensor's word doesn't count.</summary>
-    public void Read(PresenceReply kept)
+    /// <summary>Hears one reading of the sensors.</summary>
+    /// <param name="kept">What each sensor said, none when its word doesn't count.</param>
+    /// <param name="heatMovements">How many new movements the heat sensor has counted by then.</param>
+    public void Read(PresenceReply kept, long heatMovements)
     {
         var now = clock.GetTimestamp();
         if (kept.Radar is not null) _radarCountedAt = now;
 
         var byRadar = kept.Radar is { Detected: true };
         var byHeat = kept.Heat is { Detected: true };
-        if ((byRadar && _wasRadarQuiet) || (byHeat && _wasHeatQuiet)) _movedAt = now;
+        if ((byRadar && _wasRadarQuiet) || (byHeat && heatMovements > _heatMovements)) _movedAt = now;
         // A sensor whose word doesn't count says neither, so what it said last still holds.
         if (kept.Radar is not null) _wasRadarQuiet = !byRadar;
-        if (kept.Heat is not null) _wasHeatQuiet = !byHeat;
+        if (kept.Heat is not null) _heatMovements = heatMovements;
         if (byRadar) _radarAt = now;
         if (byHeat) _heatAt = now;
 

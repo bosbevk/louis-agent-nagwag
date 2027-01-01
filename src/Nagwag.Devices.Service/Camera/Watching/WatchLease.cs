@@ -58,9 +58,11 @@ public sealed class WatchLease(TimeProvider clock)
     /// Hears one reading of the sensors, with only the halves that count. A half that is missing says nothing, neither
     /// that somebody is there nor that nobody is.
     /// </summary>
-    public void Read(PresenceReply kept)
+    /// <param name="kept">The halves that count.</param>
+    /// <param name="heatMovements">How many new movements the heat sensor has counted by then.</param>
+    public void Read(PresenceReply kept, long heatMovements)
     {
-        lock (_gate) _signs.Read(kept);
+        lock (_gate) _signs.Read(kept, heatMovements);
     }
 
     /// <summary>

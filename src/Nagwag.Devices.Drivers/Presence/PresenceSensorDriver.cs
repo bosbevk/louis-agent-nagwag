@@ -89,8 +89,11 @@ public sealed class PresenceSensorDriver : IPresenceSensor, IQualifies, IStops, 
         var now = _time.GetTimestamp();
         if (TakeOnset(now) is { } onset) return Task.FromException<PresenceReading>(onset);
 
+        // Counted before the reading, so a movement in between is told with the next one, and never as a count that
+        // this reading still says no to.
+        var movements = _heat.Movements;
         // Both halves answer, a faulted one too: the service leaves out whichever its health says not to trust.
-        var reading = new PresenceReading(_radar.Reading(now), _heat.Reading(now));
+        var reading = new PresenceReading(_radar.Reading(now), _heat.Reading(now)) { HeatMovements = movements };
         return Task.FromResult(reading);
     }
 

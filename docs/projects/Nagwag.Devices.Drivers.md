@@ -554,6 +554,17 @@ not a tick longer. A low read doesn't end the hold, and nor does being asked, si
 presence tool both ask. Before the first read it says nobody. A read that fails changes neither the last level nor the
 hold, but neither counts then, since the sensor's health is `no_response` and the service leaves its half out.
 
+**Each rise of the line is counted.** Somebody who keeps moving gives one short high after another, and the hold may
+join them into one long yes. Whoever reads only that answer can't tell the second movement from the first. So the watch
+counts the movements on the line itself, in `Movements`, and the driver gives the count with each reading, as
+`HeatMovements`. A high is a new movement when a low of at least `LastingLow` came since the last high. That second is
+chosen well below what a working sensor does: the shortest low of
+[the bench record](../../hardware/eye/bench/2026-12-24-pir-highs-and-lows/README.md) is 2.18 s. A line that bounces has
+shorter lows, so it makes no new movement however often it falls. A line that is high from the first read makes none
+either, since nobody saw it rise. A read that fails in the middle of a high doesn't split it in two, and one that fails
+between a lasting low and a high doesn't hide that high. The count only ever goes up, so a reader that misses a reading
+still sees at the next that something moved.
+
 **Only that answer is held.** The stuck time, the clearing hold and the lockout go by the line's own levels. So a
 working sensor that sees somebody move for minutes on end, with a lasting low between its highs, is never called stuck,
 though the answer may say someone all the while. A line that stays high is, and so is one that only touches low. A line
@@ -2747,7 +2758,7 @@ both chips are `unreadable`, never on their way, and nobody sees whether the cam
 | `Stopping/BoundedRelease.cs` | A letting go that is waited for only so long: `Run(letGo, longest)`, and `Longest`, 2 seconds. A failure in time is thrown as it is, and one that hangs finishes later on its own |
 | `Presence/Hardware/Serial/SerialRadarPort.cs` | The board's serial port to the radar, made from its name, a blank one refused: `OpenAsync(token)`, a new port at 256000 baud, eight data bits, no parity, one stop bit and no flow control, opened for each link |
 | `Presence/Hardware/Serial/SerialRadarConnection.cs` | One link that owns its port: `ReadAsync(buffer, token)`, the port's stream read, and `DisposeAsync()`, which disposes the port once |
-| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `FailedSpells`, how many there were, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading(now)`, someone while the line was last read high and for the sighting hold after |
+| `Presence/HeatSensor/HeatSensorWatch.cs` | The heat sensor's line watched: `Observe(high, at)`, which gives back what changed, `ObserveUnreadable()`, which gives back the start of a spell of failed reads, `FailedSpells`, how many there were, `Report(now)`, `HealthAt(now)`, the same health without it counting as shown, both no response once the last good read is stale, and `Reading(now)`, someone while the line was last read high and for the sighting hold after, and `Movements`, how many highs came after a low that lasted |
 | `Presence/Radar/RadarWatch.cs` | The radar's health from its frames and its line: `ObserveFrame(report, at)`, `ObserveRefused(count, at)`, `ObserveOut(high, at)`, `ObserveOutUnreadable(at)` and `ObserveLinkLost(at)`, each giving back what changed, `BeginOutRead(at)`, told as a read of the line begins, so one that never ends is a lost line, `Report(now)`, which also shows the fault it answers, `HealthAt(now)`, the same health without it counting as shown, and `Reading(now)`, the contract's `RadarReading`, at no distance when only its line says someone is there |
 | `Presence/Notes/PresenceCause.cs` | What a watch found: the heat sensor's `HeatSensorStuckHigh`, `HeatSensorRecovered`, `HeatSensorLockedOut` or `HeatSensorLineUnreadable`, and the radar's `RadarSilent`, `RadarFramesRefused`, `RadarNoiseDetection`, `RadarCrossCheckFailed`, `RadarLineUnreadable`, `RadarLineLost`, `RadarLinkLost` or `RadarRecovered` |
 | `Presence/Notes/PresenceNote.cs` | A `Part`, a `Cause` and the `Failure` behind it, if any |
@@ -3044,8 +3055,11 @@ response while a sighting is held. `LastingLowTests`, within the limits the devi
 a minute that touches low for one read every eight seconds is stuck, noted once at its first high read past the bound;
 that highs of 1.9 s with lows of 2.3 s are no fault; that a low of exactly a second starts the stuck time again and one
 a tick shorter doesn't; that two short lows don't add up; and that the first low after a failed read starts the time
-again however short it is. `FaultWindowTests`, in `Faults/`, holds that three faults inside the window fill it,
-that one exactly a window old no longer counts, and that faults further apart than the window never fill it.
+again however short it is. `HeatMovementTests`, within the same limits, holds that the six highs one person gave on the
+bench are six movements; that a rise under a held sighting is one; that a low of exactly a second is enough and one a
+tick shorter isn't; that a line that bounces for a minute is one movement; that a line high from the start is none; and
+that a failed read neither makes a movement nor hides one. `FaultWindowTests`, in `Faults/`, holds that three faults
+inside the window fill it, that one exactly a window old no longer counts, and that faults further apart than the window never fill it.
 
 `PresenceLimitsTests`, in `Presence/Hardware/`, holds that a stuck bound or a heat line stale age of two periods or less
 is refused while one just over is kept, that a sighting hold of one period or less is refused while one just over is
@@ -3203,7 +3217,8 @@ The presence sensor's driver also keeps the same contract the pretend presence s
 run every check of `PresenceSensorContract`, from `Nagwag.Devices.Contract.Testing`, on this driver in three scenes, an
 unheard radar, an empty room and someone there, as [the pretend devices' doc](Nagwag.Devices.Emulators.md) tells.
 With someone there they run `PresenceFaultContract` on it too: a sensor that breaks for good costs one read at most,
-and the other one still answers.
+and the other one still answers. In the empty room they run `PresenceMovementContract`, which holds that two movements
+between two reads are both counted, and that one that goes on is counted once.
 
 The camera's adapter is tested twice. `Nagwag.Devices.Drivers.Tests`, in `Camera/Hardware/Rpicam/`, runs every rule of
 the adapter on a double of the child, `FakeStillChild`, on a fake clock, with the limits, the arguments and the cold

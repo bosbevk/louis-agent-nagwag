@@ -29,7 +29,8 @@ public sealed class PretendPresenceSensor : IPresenceSensor
 
     /// <summary>
     /// Makes the sensors read this from now on. A radar that sees no one can't give a distance, so that reading is
-    /// refused; someone at no distance it measured is taken.
+    /// refused; someone at no distance it measured is taken. It counts the heat sensor's movements itself, one for each
+    /// yes that follows a no.
     /// </summary>
     public void Sense(PresenceReading reading)
     {
@@ -37,7 +38,10 @@ public sealed class PretendPresenceSensor : IPresenceSensor
             throw new ArgumentException(null, nameof(reading));
 
         lock (_gate)
-            _reading = reading;
+        {
+            var isNew = reading.Heat.Detected && !_reading.Heat.Detected;
+            _reading = reading with { HeatMovements = _reading.HeatMovements + (isNew ? 1 : 0) };
+        }
     }
 
     /// <summary>Makes the radar or the heat sensor answer this health from now on.</summary>
