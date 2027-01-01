@@ -85,7 +85,12 @@ internal sealed class PlainFailureClient(IChatClient inner, IChatClient patient,
         findLog().Log(LogLevel.Information, ModelLogMessage.NoAnswer, fault);
         whenUnreached();
 
-        var told = isWatching() ? NowText.NotReachedWatching : NowText.NotReached;
+        var told = (ModelRefusals.Of(failure), isWatching()) switch
+        {
+            (ModelRefusal.TooLong, _) => NowText.TooLong,
+            (_, true) => NowText.NotReachedWatching,
+            _ => NowText.NotReached
+        };
         // The framework looks for a price by this name, and warns in the chat when there is none.
         return new ChatResponseUpdate(ChatRole.Assistant, $"{(hasSpoken ? "\n\n" : "")}{MessageText.Format(told)}")
         { ModelId = model };

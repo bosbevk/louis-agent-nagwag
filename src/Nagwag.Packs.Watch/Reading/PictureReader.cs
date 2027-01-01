@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
+using Nagwag.Packs.Watch.Reading.Turns;
 using Nagwag.Pictures.Opening;
 using static Nagwag.Packs.Watch.Reading.Failures.WholeAnswer;
 
@@ -273,14 +274,17 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     private Task<T> ThinkAsync<T>(Func<ReasoningEffort?, Task<T>> ask) =>
         Thinking is { } thinking ? thinking.ReadAsync(effort => ask(effort)) : ask(null);
 
-    /// <summary>Sends the model one request about these pictures, within this time, and reads its answer.</summary>
+    /// <summary>
+    /// Sends the model one request about these pictures and reads its answer. This time counts from when the model
+    /// begins on it, and a wait before that has a limit of its own.
+    /// </summary>
     private async Task<T> SendAsync<T>(IReadOnlyList<PictureToRead> pictures, Func<ReadingRequest> build,
         Func<ChatResponse, T> read, TimeSpan longest, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!limits.Allows(pictures)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
-        using var bound = new CancellationTokenSource(longest, time);
+        using var bound = new ReadingTime(longest, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
         try
         {
@@ -294,12 +298,8 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         {
             throw new OperationCanceledException(cancellationToken);
         }
-        catch (ReadingFailedException)
-        {
-            throw;
-        }
         // What went wrong isn't kept underneath, since its words may be the model's.
-        catch (Exception failure)
+        catch (Exception failure) when (failure is not ReadingFailedException)
         {
             throw new ReadingFailedException(WhyOf(failure));
         }
@@ -314,7 +314,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
         OperationCanceledException => ReadingFailure.TimedOut,
         _ => refusalOf?.Invoke(failure) switch
         {
-            ModelRefusal.BadRequest => ReadingFailure.BadRequest,
+            ModelRefusal.BadRequest or ModelRefusal.TooLong => ReadingFailure.BadRequest,
             ModelRefusal.CreditUsedUp => ReadingFailure.NoCredit,
             ModelRefusal.BudgetReached => ReadingFailure.BudgetReached,
             _ => ReadingFailure.ModelFailed

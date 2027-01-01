@@ -1450,11 +1450,12 @@ or takes too long is broken off. You still read who came or left, as "Somebody i
 to see it?"
 
 So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
-of its own and at most one request to the model at a time. With a Manager in the cloud neither waits for the other, so
-somebody who comes while you wait for an answer, or have a question open, is looked at and told of all the same. A model
-on your own computer is asked one thing at a time, so with Gemma as the Manager a request of one lane waits until the
-other's is answered, and then goes out. A Looking agent in the cloud still reads the photos meanwhile, and the program
-tells you who is there. When Gemma is the Looking agent too, the photo waits as well. `quiet` and the end of the listening
+of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you
+wait for an answer, or have a question open, is looked at and told of all the same. The Looking agent and the Manager
+never wait for each other either, also when both are Gemma on your own computer. Her server answers two questions at once,
+which `ModelServers:gemma:AnswersAtOnce` says. Looking keeps one place for itself where she looks too, and the Manager has
+the rest. So with Gemma as both, the Manager has one place and the two lanes take turns there: the photo is read and told
+of at once, and the woken turn comes after your answer. `quiet` and the end of the listening
 break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
 that call only, whatever the watchman tells you meanwhile. A line that comes while an answer is written waits for the
 answer's end. One that warns comes in between after five seconds, behind a whole sentence, and after one second more
@@ -1507,7 +1508,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `OneAtATimeClient`, in `Queueing/`, which asks such a server one thing at a time, whichever agent asks, with `QuestionLine`, which lets a movement's first look go first, until it is done, and the others in the order they came; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `LineByRoleClient`, in `Queueing/`, which gives the looking and the Manager agent a line of their own at such a server, `OneAtATimeClient`, which asks it no more at once than that line has places and stops a reading's time while it waits, and `QuestionLine`, which lets a movement's first look go first, until it is done, and the others in the order they came; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1658,6 +1659,7 @@ same command when the key is missing.
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `Llm:Profiles:gemma` | `gemma-4-e4b`, at `http://127.0.0.1:8080/v1` | A model on this computer that sees photos, on a llama server you start yourself |
 | `ModelServers:<profile>:StartWith` | a `llama serve` command for `gemma` | What the start shows when that model's server doesn't answer or runs another model; blank, or not there, the start doesn't look |
+| `ModelServers:<profile>:AnswersAtOnce` | `2` for `gemma`, else `1` | How many questions that server answers at once, 1 to 8, the same as `--parallel` in its command. Looking keeps one place where the same model looks too, and the Manager agent has the rest, never fewer than one |
 | `Agents:LookingAgent:Profile`, `Agents:ManagerAgent:Profile` | blank | The profile the agent that reads the photos, and the one you talk to, run on; blank is the one `Llm:Profile` names |
 | `Agents:LookingAgent:Effort`, `Agents:ManagerAgent:Effort` | blank | How hard each thinks: `off`, `low`, `medium` or `high`. Blank leaves it to `Awake:Thinking` and the profile's `Thinking`; written, it wins over both |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no`, and `yes` for `gemma` | Whether that model can see a picture: `yes`, `no` or `untried` |
@@ -1795,8 +1797,10 @@ tests, that the real program stops when the file or the model's server isn't the
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
 is told with a form. `QuestionLineTests`, in `Thinking/Queueing/`, holds that a movement's first look goes before all
-that wait, and that one which fails holds nobody up. `UnreachedModelTests`, in `Thinking/Failing/`, holds when the chat says that it couldn't reach its
-AI, and when a failure still comes through.
+that wait, and that one which fails holds nobody up. `LineByRoleTests` beside it holds that the looking and the Manager
+agent never wait for each other at one server, and `WaitingReadingTests` that a wait takes nothing off a reading's time
+and ends after a minute. `UnreachedModelTests`, in `Thinking/Failing/`, holds when the chat says that it couldn't reach
+its AI or that the chat got too long for it, and when a failure still comes through.
 `BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
 counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
 `Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `LastRowTests`, in `Bottom/`,
@@ -1927,8 +1931,8 @@ past its bounds is broken off. `ListedSomebodyTests` beside it holds the name th
 they open, and that somebody keeps their name on a photo the person then asks for. `TwoLanesTests`, in `Lanes/` there,
 holds what the two lanes may not do to each other: that a warning reaches the chat only with the next line and in its
 order, that ending one lane leaves the other, and that no warning answers a question. `LanesOfTheProgramTests` beside it
-holds in the real program that neither waits for the other with Haiku as the Manager, and that with Gemma the second
-waits for the first and then comes.
+holds in the real program that neither waits for the other, but where Gemma is both agents: there they take turns, and
+the photos are read and told of meanwhile.
 `FirstSightTests`, in `Story/` there,
 holds that who is there at first sight is read before the AI's words, and never after them.
 

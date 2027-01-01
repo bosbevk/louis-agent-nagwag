@@ -36,11 +36,8 @@ namespace Nagwag.Bench.Cli.Thinking;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md">the framework's ADR 0003: provider strategies</seealso>
 public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
 {
-    /// <summary>
-    /// The one place at each server on this computer, by its address, for every agent of this program together. They
-    /// live as long as the program does.
-    /// </summary>
-    private static readonly ConcurrentDictionary<string, QuestionLine> Lines = new();
+    /// <summary>The one line there is for each agent at each server. They live as long as the program does.</summary>
+    private static readonly ConcurrentDictionary<LineKey, QuestionLine> Lines = new();
 
     /// <inheritdoc />
     public string Name => inner.Name;
@@ -67,6 +64,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
 
     /// <summary>Whether its models run on a server that a person can start with thinking on or off.</summary>
     public bool HasOwnServer { get; init; }
+
+    /// <summary>How many questions of the Manager agent such a server answers at once, beside the looking.</summary>
+    public int ManagerAtOnce { get; init; } = 1;
 
     /// <summary>Whether the watch goes on, which a person is told when the model can't be reached.</summary>
     public Func<bool> IsWatching { get; init; } = () => false;
@@ -109,15 +109,22 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     }
 
     /// <summary>
-    /// This client, and where the server is on this computer, asked one thing at a time, its forms sent whole and its
-    /// answers watched for thinking.
+    /// This client, and where the server is on this computer, asked in a line for each agent, its forms sent whole and
+    /// its answers watched for thinking.
     /// </summary>
-    private IChatClient WatchForThinking(IChatClient client, LlmOptions options) =>
-        HasOwnServer && Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) &&
-        BenchComposition.IsThisComputer(address)
-            ? new SpentThinkingClient(new WholeFormClient(new OneAtATimeClient(client,
-                Lines.GetOrAdd(address.Authority, _ => new QuestionLine()))), FindLog)
-            : client;
+    private IChatClient WatchForThinking(IChatClient client, LlmOptions options)
+    {
+        if (!HasOwnServer || !Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) ||
+            !BenchComposition.IsThisComputer(address)) return client;
+
+        var looking = new OneAtATimeClient(client, LineOf(new LineKey(address.Authority, IsLooking: true, Places: 1)));
+        var manager = new OneAtATimeClient(client,
+            LineOf(new LineKey(address.Authority, IsLooking: false, ManagerAtOnce)));
+        return new SpentThinkingClient(new WholeFormClient(new LineByRoleClient(looking, manager)), FindLog);
+    }
+
+    /// <summary>The line of one agent at one server.</summary>
+    private static QuestionLine LineOf(LineKey key) => Lines.GetOrAdd(key, one => new QuestionLine(one.Places));
 
     /// <inheritdoc />
     public IUsageMapper CreateUsageMapper() => inner.CreateUsageMapper();
@@ -137,4 +144,7 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
 
     /// <inheritdoc />
     public IModelFailures CreateFailures(LlmOptions options) => inner.CreateFailures(options);
+
+    /// <summary>Whose line it is, at which server, and how many questions are answered there at once.</summary>
+    private sealed record LineKey(string Address, bool IsLooking, int Places);
 }

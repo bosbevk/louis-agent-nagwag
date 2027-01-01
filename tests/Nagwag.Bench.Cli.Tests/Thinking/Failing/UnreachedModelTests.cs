@@ -112,6 +112,20 @@ public sealed class UnreachedModelTests : ILlmProvider, IChatClient, ILogger
         Assert.That((await AskAsync(Chat), _asked), Is.EqualTo((expected, 2)));
     }
 
+    /// <summary>A chat that no longer fits in the model is told as that, at once and with the way out.</summary>
+    [Test]
+    public async Task AChatThatGotTooLong_IsToldWithTheWayOut()
+    {
+        // As llama's server says it.
+        var refused = new HttpRequestException("request (16507 tokens) exceeds the available context size", null,
+            HttpStatusCode.BadRequest);
+        _answers = [_ => Break(refused)];
+
+        Assert.That(await AskAsync(Chat, isWatching: true),
+            Is.EqualTo("This chat got too long for my AI. Close me and start me again for a new chat."));
+        Assert.That(_asked, Is.EqualTo(1));
+    }
+
     /// <summary>A person who stops the answer, and a limit that money sets, are told of as before.</summary>
     [Test]
     public async Task AStopAndAnAccountLimit_ComeThrough()

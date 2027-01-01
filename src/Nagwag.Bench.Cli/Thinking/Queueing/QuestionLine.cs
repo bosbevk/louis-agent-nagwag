@@ -1,10 +1,11 @@
 namespace Nagwag.Bench.Cli.Thinking.Queueing;
 
 /// <summary>
-/// The one place at a model's server, and who waits for it. From its first question until it is done, a movement's
-/// first look goes before all others, which keep the order they came in.
+/// The places one agent has at a model's server, and who waits for one. From its first question until it is done, a
+/// movement's first look goes before all others, which keep the order they came in.
 /// </summary>
-internal sealed class QuestionLine
+/// <param name="places">How many questions may be answered at once.</param>
+internal sealed class QuestionLine(int places = 1)
 {
     private readonly Lock _gate = new();
     private readonly LinkedList<TaskCompletionSource> _first = [];
@@ -13,10 +14,10 @@ internal sealed class QuestionLine
     /// <summary>The first looks that go on. One may ask its next question only once it has its last answer.</summary>
     private readonly HashSet<Task> _looks = [];
 
-    private bool _isTaken;
+    private int _taken;
 
     /// <summary>
-    /// Waits for the place, which the caller then has until <see cref="Leave"/>. It is never taken from a question
+    /// Waits for a place, which the caller then has until <see cref="Leave"/>. It is never taken from a question
     /// that is being answered.
     /// </summary>
     /// <param name="look">The first look that asks, done when that is; none for any other question.</param>
@@ -43,7 +44,7 @@ internal sealed class QuestionLine
     {
         lock (_gate)
         {
-            _isTaken = false;
+            _taken--;
             GiveToTheNext();
         }
     }
@@ -84,14 +85,17 @@ internal sealed class QuestionLine
         }
     }
 
-    /// <summary>Lets the next one in when the place is free. It is called with the gate held.</summary>
+    /// <summary>Lets the next ones in while a place is free. It is called with the gate held.</summary>
     private void GiveToTheNext()
     {
-        var queue = _first.Count > 0 ? _first : _others;
-        if (_isTaken || queue.First is not { } next || (_first.Count == 0 && _looks.Count > 0)) return;
+        while (_taken < places)
+        {
+            var queue = _first.Count > 0 ? _first : _others;
+            if (queue.First is not { } next || (_first.Count == 0 && _looks.Count > 0)) return;
 
-        _isTaken = true;
-        queue.Remove(next);
-        next.Value.SetResult();
+            _taken++;
+            queue.Remove(next);
+            next.Value.SetResult();
+        }
     }
 }
