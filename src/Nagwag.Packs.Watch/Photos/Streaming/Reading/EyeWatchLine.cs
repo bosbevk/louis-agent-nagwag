@@ -104,6 +104,7 @@ internal sealed class EyeWatchLine : IWatchLine
         (WatchState.Open, _) => null,
         (_, WatchReason.Heat) => StreamTrouble.TooWarm,
         (_, WatchReason.HeatUnread) => StreamTrouble.WarmthUnread,
+        (_, WatchReason.OneSensorUsedUp) => StreamTrouble.OneSensorUsedUp,
         _ => StreamTrouble.NotAllowed
     };
 

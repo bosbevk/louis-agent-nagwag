@@ -15,6 +15,9 @@ public enum StreamTrouble
     /// <summary>Nobody can tell how warm its camera is, which counts as too warm.</summary>
     [WireName("nobody can tell how warm its camera is")] WarmthUnread,
 
+    /// <summary>Only one of its sensors notices movement, and what one alone may have in an hour is used up.</summary>
+    [WireName("only one sensor notices movement, and its fast photos for this hour are used up")] OneSensorUsedUp,
+
     /// <summary>The Eye says no for another reason, such as sensors that noticed nothing.</summary>
     [WireName("the Eye doesn't allow them now")] NotAllowed,
 

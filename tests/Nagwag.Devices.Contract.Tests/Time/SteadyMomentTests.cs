@@ -44,9 +44,9 @@ public sealed class SteadyMomentTests
         Assert.That(moment.FindTimeLeft(clock), Is.LessThanOrEqualTo(TimeSpan.FromSeconds(0.9)));
     }
 
-    /// <summary>Of two moments the earlier one is found, whichever is asked first.</summary>
+    /// <summary>Of two moments the earlier and the later one are found, whichever is asked first.</summary>
     [Test]
-    public void OfTwo_TheEarlierIsFound()
+    public void OfTwo_TheEarlierAndTheLaterAreFound()
     {
         var clock = new CountingClock(frequency: 1000) { Count = 1 };
         var soon = SteadyMoment.After(TimeSpan.FromSeconds(1), clock);
@@ -54,6 +54,8 @@ public sealed class SteadyMomentTests
 
         Assert.That(SteadyMoment.FindEarlier(soon, late), Is.EqualTo(soon));
         Assert.That(SteadyMoment.FindEarlier(late, soon), Is.EqualTo(soon));
+        Assert.That(SteadyMoment.FindLater(soon, late), Is.EqualTo(late));
+        Assert.That(SteadyMoment.FindLater(late, soon), Is.EqualTo(late));
     }
 
     /// <summary>One that nobody made is over, so whatever forgets to say until when gets no time at all.</summary>

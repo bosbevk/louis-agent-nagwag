@@ -58,6 +58,10 @@ public enum SignUserText
     [Description("The Eye doesn't allow a photo every half second now. I go on with single photos.")]
     SinglesNotAllowed,
 
+    [Description("Only one sensor notices movement, and the 15 minutes of fast photos for this hour are used up. " +
+                 "I go on with single photos.")]
+    SinglesOneSensorUsedUp,
+
     [Description("I can't get the Eye's photos of every half second. I go on with single photos.")]
     SinglesEyeLost
 }

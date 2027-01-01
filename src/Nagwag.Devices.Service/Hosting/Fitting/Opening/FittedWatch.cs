@@ -9,6 +9,7 @@ using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.FastPhotos;
 using Nagwag.Devices.Service.FastPhotos.Keeping;
 using Nagwag.Devices.Service.FastPhotos.Reading;
+using Nagwag.Devices.Service.FastPhotos.StayingOn;
 using Nagwag.Devices.Service.Frames.Keeping;
 using Nagwag.Devices.Service.Frames.Strip.Drawing;
 using Nagwag.Devices.Service.Frames.Strip.Warming;
@@ -73,6 +74,9 @@ internal static class FittedWatch
         services.AddSingleton<HeldPhotos>();
         services.AddSingleton(CreateSlowedPhotos);
         services.AddSingleton(CreateWatchedCamera);
+        services.AddSingleton(provider => new AlwaysOnCamera(
+            provider.GetRequiredService<IOptions<CameraFeedOptions>>().Value.AlwaysOn,
+            provider.GetRequiredService<TimeProvider>()));
         services.AddHostedService(provider => provider.GetRequiredService<StripWorker>());
         services.AddHostedService<WatchLoop>();
     }

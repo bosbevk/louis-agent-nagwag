@@ -5,8 +5,8 @@ namespace Nagwag.Devices.Service.Settings.Feed;
 
 /// <summary>
 /// Whether the real camera may be kept open between pictures, how many it then takes, and how long it may take to
-/// prove itself, and whether programs may have photos fast from it. Both switches are off as shipped, and then it takes
-/// single photos alone.
+/// prove itself, whether programs may have photos fast from it, and whether it stays open with nobody there. The
+/// switches are off as shipped, and then it takes single photos alone.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0004-a-devices-limits-live-in-the-device.md">decision record 0004: a device's limits live in the device</seealso>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0139-a-hosts-settings-are-options-appsettings-their-defaults.md">the framework's ADR 0139: a host's settings are options, appsettings their defaults</seealso>
@@ -26,6 +26,12 @@ public sealed record CameraFeedOptions
     /// It is read once, as the service starts.
     /// </summary>
     public bool FastPhotos { get; init; }
+
+    /// <summary>
+    /// Whether the camera stays open though nobody was noticed, for as long as its heat allows, which needs fast
+    /// photos. It is read once, as the service starts.
+    /// </summary>
+    public bool AlwaysOn { get; init; }
 
     /// <summary>How many pictures a second a camera that is kept open takes, two unless set.</summary>
     public int PicturesPerSecond { get; init; } = new FeedSettings(new StillSettings()).PicturesPerSecond;

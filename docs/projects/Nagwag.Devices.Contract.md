@@ -284,6 +284,10 @@ refuses one that isn't a number or is endless, then a negative one, naming `Metr
 the sensor. A reading is written into a tool's JSON answer, and .NET's JSON writer refuses a number that isn't
 finite, so no such reading is ever made.
 
+Beside the two stands `HeatMovements`, how many new movements the heat sensor has felt since it was started. Somebody can
+rest and move again between two readings, and then both say yes. The count tells them apart. It stays inside the device:
+the presence tool's answer, `PresenceReply`, doesn't have it.
+
 A radar can also sense someone without knowing how far off they are. The real radar has an output line that goes
 high when it senses someone, beside the frames that carry the distance, and when only the line says so, nothing
 measured a distance. That reading has `Detected` true and `Metres` empty, written as `null` in the JSON. It is never
@@ -634,8 +638,10 @@ one start only: photos nobody had read when the Eye's service starts again are l
 A program that asks for a watch hears a `WatchReply`: a `WatchState`, the `WatchReason` it isn't open, and since when.
 Only `open` has no reason, and an answer that breaks that can't be made. When no sensor noticed anything, the reason is
 `no_sign` only while the radar's word counts. Otherwise it is `sensors_not_counted`, since somebody may be there
-unnoticed. When one sensor still notices something but alone had its time, it is `one_sensor_alone`. `SinceUtc` is the
-Eye's time of day, which can be set meanwhile, so it is no way to count how long something lasted.
+unnoticed. When one sensor still notices something, but nothing new, and alone had its time for it, it is
+`one_sensor_alone`. When one sensor alone noticed a new movement and the time it may have in an hour is gone, it is
+`one_sensor_used_up`. `SinceUtc` is the Eye's time of day, which can be set meanwhile, so it is no way to count how long
+something lasted.
 
 The tool `camera_watch` answers with that `WatchReply`. The photos come from the resource `camera_watch_photos`, whose
 addresses `KeptAddress` writes and reads: `nagwag://camera/<device>/watch` for all there are, and with `/<start>/<place>`
@@ -695,7 +701,7 @@ This is the place to look things up.
 | `Camera/Open/OpenCameraEnd.cs` | Why a hold ended: `By` and, for the heat and a loss, the module's `Reason` |
 | `Camera/Open/OpenCameraEndedBy.cs` | `Asked`, `State`, `Silence`, `Heat`, `Lost` or `Stopped` |
 | `Camera/Open/OpenCameraLimits.cs` | 5 s without a word, 7 s for a closing, 5 s of rest after a hold, and ten pictures waiting; `FindLongestUntil(until, clock)`, how long a word holds the camera |
-| `Time/SteadyMoment.cs` | A moment on the steady clock, which setting the time of day never moves: `After`, `FindEarlier` and `FindTimeLeft(clock)`; one nobody made is long over |
+| `Time/SteadyMoment.cs` | A moment on the steady clock, which setting the time of day never moves: `After`, `FindEarlier`, `FindLater` and `FindTimeLeft(clock)`; one nobody made is long over |
 | `Kept/Reading/KeptAddress.cs` | Where a device's watch photos are read: `All`, `Template`, `WriteAfter(number)`, `WriteNameOf(number)` and `TryRead`, which takes only the one text an address has |
 | `Kept/Reading/KeptGroupReply.cs`, `WatchWire.cs` | What one read tells beside the photos: `Start`, `Pictures`, `Gaps`, `ReadUpTo` and `FirstHeld`; and the JSON options for all a watch answers |
 | `Camera/SceneLight.cs` | How lit the scene is, as the camera judges it: `Dark`, `Light` or `Unknown` |
@@ -703,7 +709,7 @@ This is the place to look things up.
 | `Camera/FrameReply.cs` | What a program is told beside a picture's link, in the link's `_meta` under `nagwag/picture`: `TakenAtUtc`, `Aim`, or none on a device that doesn't turn, `IsAdjusted`, whether it had settings of its own, `Reading` and `Strip`; `WriteMeta()` writes it and `FindIn(meta)` reads it back |
 | `Camera/Strip/StripReply.cs`, `StripOutcome.cs` | What became of the strip under a photo: `put_on` or `not_put_on`, with `StripRows` and `PhotoRows`, both above 0 when it was put on and both 0 when not, else refused |
 | `Presence/IPresenceSensor.cs` | The radar and the heat sensor: `Parts`, the two parts it answers for, said once, `RadarReachMetres`, the furthest its radar senses, `ReadAsync(cancellationToken)`, and each one's health through `IReportsHealth` |
-| `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat` |
+| `Presence/PresenceReading.cs` | The two readings side by side: `Radar` and `Heat`, with `HeatMovements`, how many new movements the heat sensor has counted |
 | `Presence/PresenceReply.cs` | What the presence tool answers: `Radar` and `Heat`, each empty unless its sensor was trusted from before the read to after it, `LeftOut`, the `PartHealth` of each sensor not ok after the read, `Unseen`, the `MonitoringFault` naming each sensor its health check can't see after the read, and `ChangedDuringRead`, each sensor whose trust changed between the checks before and after the read |
 | `Presence/RadarReading.cs` | `Detected`, and `Metres`, finite and never negative, or empty when someone is sensed at no distance measured |
 | `Presence/HeatReading.cs` | `Detected` |
@@ -766,7 +772,7 @@ This is the place to look things up.
 | `Kept/GapReason.cs` | Why a number has no photo: `QueueFull`, `TooOld`, `TooLarge`, `StripFailed`, `StripsBehind`, `CameraClosed`, `CameraOpening`, `CameraFailed`, `Heat` or `ReasonForgotten`, each with the name it travels by |
 | `Camera/Watching/WatchReply.cs` | What a program that asks for a watch hears: its `State`, the `Reason` it isn't open, none exactly when it is, and `SinceUtc` |
 | `Camera/Watching/WatchState.cs` | `NotAllowed`, `Open`, `Slowed` or `Stopped`, each with the name it travels by |
-| `Camera/Watching/WatchReason.cs` | Why a watch isn't open: `Heat`, `HeatUnread`, `DeviceState`, `NotRenewed`, `NoSign`, `OneSensorAlone` or `SensorsNotCounted`, each with the name it travels by |
+| `Camera/Watching/WatchReason.cs` | Why a watch isn't open: `Heat`, `HeatUnread`, `DeviceState`, `NotRenewed`, `NoSign`, `OneSensorAlone`, `OneSensorUsedUp` or `SensorsNotCounted`, each with the name it travels by |
 
 ## Configuration
 
