@@ -161,6 +161,29 @@ public sealed class ToldAsSeenTests
     }
 
     /// <summary>
+    /// The full description came to nothing, or listed nobody, while the finder was silent. What the short answer says
+    /// they wear is told then, and without that the count alone.
+    /// </summary>
+    [TestCase("A woman in a blue dress stands at a fence", true, "Somebody in a blue dress is there.")]
+    [TestCase("A man wearing a red hooded jacket", false, "Somebody in a red jacket is there.")]
+    [TestCase("A black hat and a gray coat", true, "Somebody in a grey coat is there.")]
+    [TestCase("A man in a red shirt beside a black jacket", true, "I count 1 person.")]
+    [TestCase("One person stands in a field between two metal fences", true, "I count 1 person.")]
+    [TestCase("A person in a blue and white shirt", true, "I count 1 person.")]
+    [TestCase("A woman near a blue car, jacket open", true, "I count 1 person.")]
+    public async Task WhatTheShortAnswerSaysTheyWear_IsTold(string what, bool hasFailed, string told)
+    {
+        await using var rig = new JudgeRig(null, JudgeRig.Person);
+        rig.Finder.Failure = new InvalidOperationException("still starting");
+        rig.Follow.Show(hasFailed ? "no form" : Counting(1, FollowRig.Nobody));
+        rig.Follow.ShowCount(1, what);
+
+        await rig.LookUntilToldAsync(1);
+
+        Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { told }));
+    }
+
+    /// <summary>
     /// The description counts more people than it lists. Those it lists and the short answer say how many there may be,
     /// and its bare count only goes to the log.
     /// </summary>

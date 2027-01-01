@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Short;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -90,7 +91,8 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         var isPerson = story is not null && judged.Verdict.Verdict is PersonVerdict.Person;
         // Before it is asked who may be there, since whoever only the description counts is one of them.
         if (isPerson) finds.Visit.NoteMore(finds, judged.Look, JudgedReading.CountMost(story!, judged));
-        var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, finds.Visit.Maybes.HasOpen);
+        var read = JudgedReading.Of(ShortWords.AddTo(story ?? JudgedReading.StandIn(count!), count), judged,
+            finds.Visit.Maybes.HasOpen);
         if (isPerson && FindingWords.TellMore(story!, count) is { } more)
             hear(more, HelperSight.Somebody, story!.MostPeople);
         if (reader.GivesPlaces) return read;

@@ -900,21 +900,24 @@ they held or did is of its own photo and finds no other.
 A model also calls one car a silver car, a black sedan and a silver sedan. So for a car, truck, bus, motorcycle, bicycle
 or animal `FoundThings` adds what RF-DETR found on the photo, as long as that is sure enough for a box. With a colour,
 as in "black car", the model's words of that vehicle have to fit as well. Where RF-DETR never looked, a sedan counts as
-a car by the model's word. Where it looked in vain it doesn't, since a model may go on naming a car that has left.
+a car by the model's word. Where it looked in vain the model's word counts for nothing, whether you ask for a car or a
+sedan, since a model may go on naming a car that has left.
 
 When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you
 who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
 twelve: the first of each half minute of an event, then the last of each, then those between, the newest half minutes
-first. What it leaves out is counted and the program tells you how many, and so are the photos never read in full and
-those that were lost, since neither can be found by words. One photo opens as any other does. Several open together on
-one page in your browser, oldest first, each under its own day and time. Either way `KeptSights` takes RF-DETR's boxes
-of that photo out of `what-it-saw.json`, and they are drawn on a copy, so the kept file never changes. On a page lines
-and letters are twice as large, since the photos stand small there. RF-DETR may have been too slow when a photo was
-taken, or never have looked, as in an older event. Then `LateLook` has it look as the photo opens, and what it finds is
-written into that event. After three seconds in all the photos open plain. A photo it found nothing on isn't looked at
-again. `PhotoPage` writes that page with the pictures inside it. Its own rules let it load nothing, and it stands in the
-private folder of section 11 and goes with the chat. The agent hears the list in words, never a picture. It is a match
-by what was read of the clothes and the rest, so photos of different events may show different people.
+first. Those between go by halves, the middle one before the quarters. Of a vehicle or an animal only one photo of every
+2.5 seconds or more is shown, also when fewer than twelve fit. What it leaves out is counted and the program tells you
+how many, and so are the photos never read in full and those that were lost, since neither can be found by words. One
+photo opens as any other does. Several open together on one page in your browser, oldest first, each under its own day
+and time. Either way `KeptSights` takes RF-DETR's boxes of that photo out of `what-it-saw.json`, and they are drawn on a
+copy, so the kept file never changes. On a page lines and letters are twice as large, since the photos stand small
+there. RF-DETR may have been too slow when a photo was taken, or never have looked, as in an older event. Then
+`LateLook` has it look as the photo opens, and what it finds is written into that event. After three seconds in all the
+photos open plain. A photo it found nothing on isn't looked at again. `PhotoPage` writes that page with the pictures
+inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and goes with the chat.
+The agent hears the list in words, never a picture. It is a match by what was read of the clothes and the rest, so
+photos of different events may show different people.
 
 The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever

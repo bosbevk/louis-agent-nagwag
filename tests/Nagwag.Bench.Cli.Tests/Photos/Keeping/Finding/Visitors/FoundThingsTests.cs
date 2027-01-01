@@ -40,14 +40,66 @@ public sealed class FoundThingsTests : IDisposable
     [TestCase("bus", "")]
     [TestCase("dogs", "5")]
     [TestCase("animal", "5")]
-    [TestCase("vehicle", "1,2,3,5")]
-    [TestCase("black sedan", "2,3")]
+    [TestCase("vehicle", "1,2,5")]
+    [TestCase("black sedan", "2")]
     public void AThing_IsFoundByTheFindersWordToo(string words, string photos)
     {
         var search = new PhotoSearch(Search(words), OnlySure: false);
         var found = _written.Pictures.Find(search, CancellationToken.None).Photos;
 
         Assert.That(string.Join(',', found.Select(photo => photo.Number)), Is.EqualTo(photos));
+    }
+
+    /// <summary>
+    /// Of a car in a photo every half second one opens of every few seconds, over the whole time, and never more than
+    /// twelve. The rest is counted.
+    /// </summary>
+    [TestCase(12, "1,6,11")]
+    [TestCase(200, "1,31,56,61,91,116,121,151,176,181,191,196")]
+    public void ACarInEachHalfSecond_OpensOnceInAFewSeconds(int seen, string photos)
+    {
+        using var written = new WrittenEvents { SecondsApart = 0.5 };
+        written.PlantThings("21-00-00", [.. Enumerable.Repeat<(string[], KeptFind[]?, KeptFind[]?)>(
+            ([], [], [Find("car", 0.96)]), seen)]);
+
+        var found = written.Pictures.Find(new PhotoSearch(Search("car"), OnlySure: false), CancellationToken.None);
+
+        Assert.That(string.Join(',', found.Photos.Select(photo => photo.Number)), Is.EqualTo(photos));
+        Assert.That(found.Photos.Count + found.More, Is.EqualTo(seen));
+        Assert.That(found.Photos.All(photo => photo.Sight?.Boxes.Count == 1), Is.True);
+    }
+
+    /// <summary>
+    /// As in a kept event of today: of 154 photos half a second apart the finder has two cars on one,
+    /// and that one opens with two boxes, whatever the model went on naming.
+    /// </summary>
+    [TestCase("car")]
+    [TestCase("vehicle")]
+    [TestCase("sedan")]
+    public void TwoCarsOnOnePhotoOfAnEvent_OpenThatOne(string word)
+    {
+        using var written = new WrittenEvents { SecondsApart = 0.5 };
+        written.PlantThings("14-35-30", [.. Enumerable.Range(1, 154).Select<int, (string[], KeptFind[]?, KeptFind[]?)>(
+            number => (number > 148 ? ["grey sedan"] : [], [],
+                number == 149 ? [Find("car", 0.96), Find("car", 0.94)] : []))]);
+
+        var found = written.Pictures.Find(new PhotoSearch(Search(word), OnlySure: false), CancellationToken.None);
+
+        Assert.That(found.Photos.Select(photo => photo.Number), Is.EqualTo(new[] { 149 }));
+        Assert.That(found.Photos[0].Sight?.Boxes, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>Of two photos of one moment the one with a box opens, not the one without.</summary>
+    [Test]
+    public void OfTwoCloseTogether_TheOneWithABoxOpens()
+    {
+        using var written = new WrittenEvents { SecondsApart = 0.5 };
+        written.PlantThings("21-00-00", (["silver car"], null, null), ([], [], [Find("car", 0.96)]));
+
+        var found = written.Pictures.Find(new PhotoSearch(Search("car"), OnlySure: false), CancellationToken.None);
+
+        Assert.That(found.Photos.Select(photo => photo.Number), Is.EqualTo(new[] { 2 }));
+        Assert.That(found.More, Is.EqualTo(1));
     }
 
     /// <summary>The photo opens with the boxes the index has, and its words say what was seen.</summary>

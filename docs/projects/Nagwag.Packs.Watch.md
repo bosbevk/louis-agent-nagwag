@@ -2242,6 +2242,11 @@ the higher number comes from the list or from the short answer, never from that 
 counted and how many it listed. When it lists nobody but counts somebody, or an entry of its list was lost, the count
 stands, so nobody is dropped.
 
+When nobody is listed, or the description came to nothing, `ShortWords`, in `Looks/Short/`, looks in the words of the
+short answer. Where it counts one person in one garment of one colour, say "a woman in a blue dress", you read "Somebody
+in a blue dress is there." Only the form's own colours and garments are taken from it, never a word of the model's.
+Where it says less, you read "I count 1 person."
+
 Somebody who only may be there is kept by `MaybePeople`, and `MaybeTeller` tells of them: "Maybe a person, on the left.
 I'm still looking.", and later that it is a person or can't be seen any more. It says at most one such line a minute,
 and that a maybe is a person after all never waits. A maybe that is new wakes the Manager, as [how long it
