@@ -108,12 +108,13 @@ public sealed class WatchLoopTests
         }, "the open camera");
 
         var photos = 0;
+        var newest = DateTimeOffset.MinValue;
         KeptNumber? readUpTo = null;
         List<GapReason> missing = [];
         while (rig.Camera.Closings == 0)
         {
             rig.Pass(0.5);
-            await ControllerRig.UntilAsync(() => rig.Camera.Closings == 1 || HasANewPhoto(), "the next photo");
+            await ControllerRig.UntilAsync(() => rig.Camera.Closings == 1 || HasThePhotoOfNow(), "the next photo");
         }
 
         await rig.UntilNoneBecauseAsync(GapReason.CameraClosed);
@@ -133,12 +134,25 @@ public sealed class WatchLoopTests
         Assert.That(photos, Is.GreaterThan(10));
         Assert.That(missing, Is.All.EqualTo(GapReason.CameraOpening));
 
+        // An older photo still unread is not enough: the clock would run on ahead of whoever reads the camera, and
+        // the watch would end long after the last photo that one has.
+        bool HasThePhotoOfNow()
+        {
+            while (HasANewPhoto())
+            {
+                // Every one kept by now, up to the newest.
+            }
+
+            return newest > rig.Clock.GetUtcNow() - HeldPhotos.Pace;
+        }
+
         bool HasANewPhoto()
         {
             rig.Kept.DrawNext();
             var group = rig.Kept.Pictures.ReadAfter(readUpTo, 1);
             readUpTo = group.ReadUpTo;
             photos += group.Pictures.Count;
+            newest = group.Pictures.Select(picture => picture.Facts.TakenAtUtc).Append(newest).Max();
             missing.AddRange(group.Gaps.Select(gap => gap.Reason));
             return group.Pictures.Count > 0;
         }
