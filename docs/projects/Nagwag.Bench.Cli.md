@@ -248,10 +248,12 @@ The program also mends the answer itself. After a read of the sensors alone it t
 that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
 adds who that was and when, such as "I last saw the woman in the blue dress at 07:29:10.", before a question at the end.
 
-When the newest photo the watch has read is at most 15 seconds old and shows somebody, that photo is the answer to
+When the newest photo the watch has looked at is at most 15 seconds old as you ask and shows somebody, that photo is the answer to
 "anybody there now?": "Yes. The one in the blue shirt was there at 11:49:39, in the middle." `ToldNotesWords` puts it
-before your line, and the AI may say so with no read of the sensors. A "no" is taken out then, and an answer without the
-photo's time gets the sentence from the program. What a sensor notices still needs a read. When a sensor notices
+before your line. The program says that sentence at once, before the AI has thought: a slow model may need so long that
+nobody is there any more. So the AI's own yes or no, and its words that somebody is there, are taken out of what follows. When nothing was
+known as you asked, the newest photos are asked again once the AI answers: whoever they still show gets that yes, and of
+whoever left within the last minute it is said when they were there and "They are gone now." `WatchNotes.TellSeen` gives it. What a sensor notices still needs a read. When a sensor notices
 something, the newest look answers in the same way for five minutes, so a slow model costs you no yes:
 `WatchNotes.TellShownLately` gives it. The yes and who it is then come before all else the AI says.
 

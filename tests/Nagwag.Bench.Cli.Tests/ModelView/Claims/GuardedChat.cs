@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.ModelView.Claims;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Seen;
 using Nagwag.Packs.Watch.Photos.Showing;
 
 namespace Nagwag.Bench.Cli.Tests.ModelView.Claims;
@@ -54,6 +55,9 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     /// <summary>Who the watch's newest look showed, some time ago.</summary>
     public string ShownLately { get; init; } = "";
 
+    /// <summary>Who the newest photos show once the model answers.</summary>
+    public SeenLately Seen { get; init; } = SeenLately.Nobody;
+
     /// <summary>Whether the Eye can't be heard, so that only the kept events are offered.</summary>
     public bool IsOfKeptAlone { get; init; }
 
@@ -64,7 +68,7 @@ internal sealed class GuardedChat(params string[] answers) : IChatClient
     public async Task<string> AskAsync(bool isStreamed = true)
     {
         using var loop = new ChatClientBuilder(new ClaimGuardClient(this, () => LastSeen, () => NullLogger.Instance)
-        { IsOfKeptAlone = () => IsOfKeptAlone, TellShownLately = () => ShownLately })
+        { IsOfKeptAlone = () => IsOfKeptAlone, TellShownLately = () => ShownLately, TellSeen = () => Seen })
             .UseFunctionInvocation(NullLoggerFactory.Instance).Build();
         List<AITool> tools = [];
         if (HasSensors) tools.Add(AIFunctionFactory.Create(() => Note(Presence, Sensed), Presence));

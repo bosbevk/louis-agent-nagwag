@@ -89,6 +89,11 @@ internal sealed partial class OwedWords(Func<string> tellLastSeen)
                 yield return string.IsNullOrWhiteSpace(said)
                     ? MessageText.Format(NowText.YesSeen, answer)
                     : turn.SeenNow;
+            if (turn.IsYesSaid && turn.SeenBefore.Length > 0) yield return turn.SeenBefore;
+        }
+        else if (turn.SeenBefore.Length > 0)
+        {
+            if (!said.Contains(turn.SeenBefore, StringComparison.Ordinal)) yield return turn.SeenBefore;
         }
         else if (turn.HasReadSensors && tellLastSeen() is { Length: > 0 } seen && !TellsLastSeen(said, seen))
             yield return seen;

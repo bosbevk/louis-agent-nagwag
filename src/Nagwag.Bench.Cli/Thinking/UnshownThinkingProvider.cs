@@ -16,6 +16,7 @@ using Nagwag.Bench.Cli.Thinking.Failing;
 using Nagwag.Bench.Cli.Thinking.Forms;
 using Nagwag.Bench.Cli.Thinking.Queueing;
 using Nagwag.Bench.Cli.Thinking.Spent;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Seen;
 using Nagwag.Packs.Watch.Reading.Efforts;
 
 namespace Nagwag.Bench.Cli.Thinking;
@@ -55,6 +56,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Who the watch's newest look showed, when that was lately; empty else.</summary>
     public Func<string> TellShownLately { get; init; } = () => "";
 
+    /// <summary>Who the newest photos show at the moment it is asked.</summary>
+    public Func<SeenLately> TellSeen { get; init; } = () => SeenLately.Nobody;
+
     /// <summary>Writes words for the person with nobody called by a number.</summary>
     public Func<string, string> NameByClothes { get; init; } = words => words;
 
@@ -86,7 +90,8 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
         var guarded = new ClaimGuardClient(view, TellLastSeen)
         {
             IsOfKeptAlone = IsOfKeptAlone,
-            TellShownLately = TellShownLately
+            TellShownLately = TellShownLately,
+            TellSeen = TellSeen
         };
         var named = new WornNamesClient(guarded, NameByClothes);
         // Kept with the client, so what is learned of this model isn't taken for true of another.

@@ -1,6 +1,9 @@
+using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.AI;
+using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
+using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 using Nagwag.Bench.Cli.ModelView.Claims.Words;
 using Nagwag.Devices.Contract.Tools;
@@ -8,6 +11,7 @@ using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Seen;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Showing;
 
@@ -86,6 +90,7 @@ internal sealed class ChatTurn
 
     /// <summary>A photo of a moment ago tells who is there, though never what a sensor notices.</summary>
     private bool ClaimsNow(string sentence) => _asked.SeenNow.Length > 0
+        || SeenNow.Length > 0
         ? NowClaims.IsOfSensors(sentence)
         : NowClaims.IsIn(sentence, hasLookedUp: _answers.Count > 0);
 
@@ -101,9 +106,43 @@ internal sealed class ChatTurn
         get
         {
             if (_asked.Wants is not ClaimKind.Now) return "";
-            return _asked.SeenNow.Length == 0 && SensorWords.Notices(SensorAnswer) ? ShownLately : _asked.SeenNow;
+            if (_asked.SeenNow.Length > 0) return _asked.SeenNow;
+            if (Seen.Now.Length > 0) return Seen.Now;
+            return SensorWords.Notices(SensorAnswer) ? ShownLately : "";
         }
     }
+
+    /// <summary>Gives who the newest photos show, which is asked once the model answers and not before.</summary>
+    public Func<SeenLately> TellSeen { get; init; } = () => SeenLately.Nobody;
+
+    private SeenLately Seen => field ??= TellSeen();
+
+    /// <summary>
+    /// Who was there last and that they are gone, when the line asks who is there and nobody is any more; empty else.
+    /// After a yes of the program's own only that they are gone.
+    /// </summary>
+    public string SeenBefore
+    {
+        get
+        {
+            if (_asked.Wants is not ClaimKind.Now || Seen.Before.Length == 0) return "";
+
+            var gone = Seen.IsGone ? MessageText.Format(NowText.GoneNow) : "";
+            if (IsYesSaid) return gone;
+            return SeenNow.Length > 0 ? "" : $"{Seen.Before} {gone}".TrimEnd();
+        }
+    }
+
+    /// <summary>
+    /// What the program answers before the model says a word, since a photo from right before the line has it; empty
+    /// else. A slow model may need so long that whoever was there is gone by then.
+    /// </summary>
+    public string YesAtOnce => IsChat && IsYesSaid && Said.Length == 0 && _answers.Count == 0
+        ? MessageText.Format(NowText.YesSeen, new SeenNowHoles(SeenNow))
+        : "";
+
+    /// <summary>Whether the program says the yes by itself, so that the model needn't.</summary>
+    public bool IsYesSaid => _asked is { Wants: ClaimKind.Now, SeenNow.Length: > 0 };
 
     /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
     public FunctionCallContent? FindCall(ClaimKind claim)

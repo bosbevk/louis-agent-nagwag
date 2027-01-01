@@ -277,6 +277,7 @@ public static class BenchComposition
                 ManagerEffort = managerEffort,
                 TellLastSeen = pack.Notes.TellLastSeen,
                 TellShownLately = pack.Notes.TellShownLately,
+                TellSeen = pack.Notes.TellSeen,
                 NameByClothes = words => AwakeWords.NameByClothes(words, pack.People),
                 IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
                 IsWatching = () => pack.Watching is WatchCondition.On,

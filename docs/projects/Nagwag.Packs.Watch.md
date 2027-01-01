@@ -1013,7 +1013,9 @@ story of a visit that is over stays until a new visit has had its first look.
 The newest look's time and the time now go with every line once there was a look, since the story is handed over only
 once and "is he still there?" turns on how old it is. While that look is at most 15 seconds old, `NewNotes.SeenNow` has
 who it showed, when and where, in the program's own words from `ShownWords`. Once it is older, or when it showed nobody,
-that is empty.
+that is empty. The person finder is done with a photo long before a model is. So when its newest photo is newer than the
+look, that photo alone says who is there, by `FoundNow`: "Somebody was there at 14:36:28, in the middle." Somebody a look
+knows keeps their clothes when their boxes lead on from there. Once the newest photo is without them nobody says yes.
 
 To open the photo that AI has `ShowToldPhoto`, in the set `told`. It takes a number and opens that thing's photo with its
 marks, from memory: the Eye is asked for nothing and no model gets the picture. It answers with the time and the words of
@@ -2410,6 +2412,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
+| `Movements/Waking/Told/Seen/` | `FoundLately`, who the person finder has in the newest photo, and `SeenLately`, what an answer to "is anybody there now?" may say of it |
 | `Movements/Waking/Told/Asking/`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question; `EarlierPhoto`, which finds the one of an earlier day; `AskedNumber`, what the model wrote for the number; `MeantPerson`, who is meant; `CloserPicture`, what of it the model gets; and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, in `Plainer/` how the rest is said shorter, and in `Before/` `LastTold`, what was last read of each person |
@@ -2471,6 +2474,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
 | `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along; in `Looks/Placing/`, `FoundVehicles`, whether the finder bears a vehicle out, and `VehiclesBefore`, whether it came |
+| `Movements/Waking/Following/Judging/Newest/` | `FoundNow`, who the person finder has in the newest photo, for "is anybody there now?" |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |

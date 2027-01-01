@@ -3,7 +3,10 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Legs;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Stills;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Ways;
@@ -178,6 +181,42 @@ public sealed class VisitWaysTests
         _visit.Tell(At(Man, 0.2), At(Woman, 0.21));
 
         Assert.That(Ways(Way(0.7, -0.05), Way(0.2, 0.05)), Is.Empty);
+    }
+
+    /// <summary>
+    /// A look that misread their clothes made somebody new of whoever stood there. Their one way is still told, as
+    /// that of the one who was seen last.
+    /// </summary>
+    [Test]
+    public void OneWhoBecameTwo_IsStillTold()
+    {
+        _visit.Tell(At(Woman, There));
+        var from = _visit.Now;
+        _visit.Tell(At(Man, There));
+        double[] lefts = [There, There, There, There, 0.35, 0.25, 0.15];
+        List<BoxPoint> points = [.. lefts.Select((left, at) => new BoxPoint(from.AddSeconds(at), Box(left)))];
+        var newest = new SpottedBox(SpottedKind.Person, points[^1].Area, 0.9);
+        var way = new SeenWay(SpottedKind.Person, newest, points[^1].At, points, MoveLegs.FindLegs(points));
+
+        Assert.That(Ways(way), Does.EndWith("went to the left."));
+    }
+
+    /// <summary>
+    /// On a busy computer the finder has a photo each three seconds alone. Two of them tell no way, and a third does.
+    /// </summary>
+    [TestCase(2, "")]
+    [TestCase(3, "They went to the left.")]
+    [TestCase(5, "They went to the left.")]
+    public void AFinderThatIsLate_TellsTheWayFromTheThirdPhoto(int photos, string told)
+    {
+        _visit.Tell(At(Woman, 0.88));
+        double[] lefts = [0.88, 0.81, 0.69, 0.58, 0.46];
+        double[] seconds = [0, 1.5, 4.5, 7.5, 10.5];
+        var found = lefts.Zip(seconds, (left, at) => new FoundAt(_visit.Now.AddSeconds(at), new StillFinds(
+            new Spotted(1, null, [new SpottedBox(SpottedKind.Person, Box(left), 0.9)], false,
+                SpotterCare.AllPieces, []), null))).Take(photos);
+
+        Assert.That(Ways([.. SeenWays.Find(found)]), Is.EqualTo(told));
     }
 
     /// <summary>A car is told of as moving only when its box moved, whatever the model said of it.</summary>

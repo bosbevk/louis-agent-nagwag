@@ -25,6 +25,9 @@ public enum NowText
     [Holes(typeof(SeenNowHoles))]
     YesSeen,
 
+    [Description("They are gone now.")]
+    GoneNow,
+
     [Description("What do you see of {What}?")]
     [Holes(typeof(LookedAtHoles))]
     WhatDoYouSee,

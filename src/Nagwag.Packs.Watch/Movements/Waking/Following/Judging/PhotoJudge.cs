@@ -71,6 +71,10 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         verdict is { Verdict: PersonVerdict.Nobody, Finder: SpotterSaid.None, TooFaint: 0 } &&
         book.FindDone(photo) is { Boxes.Count: 0 } finds && !Vehicles.ShowsNew(photo, finds);
 
+    /// <summary>The photos of this visit that the finder looked at, the oldest first, and what it found.</summary>
+    public IReadOnlyList<(DateTimeOffset At, StillFinds Finds)> ListLooked() =>
+        [.. book.ListFound().Where(one => one.Finds.HasLooked).DistinctBy(one => one.At).OrderBy(one => one.At)];
+
     /// <summary>A new visit begins, of which nobody is known.</summary>
     public void BeginVisit()
     {

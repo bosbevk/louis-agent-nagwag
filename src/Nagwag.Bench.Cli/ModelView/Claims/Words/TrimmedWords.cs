@@ -16,8 +16,12 @@ internal static partial class TrimmedWords
     public static string Trim(string sentence, ChatTurn turn)
     {
         if (turn.HasShownKept && IsWrongOfPhotos(sentence, turn)) return "";
+        // The program said so as they asked. By now it may be otherwise, so the model doesn't say it again.
+        if (turn.IsYesSaid && (Yes.IsMatch(sentence) || NowClaims.SaysWhoIsThere(sentence))) return "";
         // Somebody was there a moment ago, so "no" is wrong, and "yes" rests on more than the sensors.
         if (turn.SeenNow.Length > 0) return NowClaims.Denies(sentence) || LastSaw.IsMatch(sentence) ? "" : sentence;
+        // The program says who was there last, from a newer photo than any look the AI knows of.
+        if (turn.SeenBefore.Length > 0 && LastSaw.IsMatch(sentence)) return "";
         if (!turn.KnowsSensorsAlone) return sentence;
         if (NowClaims.SaysWhoIsThere(sentence)) return "";
 
@@ -36,11 +40,14 @@ internal static partial class TrimmedWords
         ((OwedWords.HasMore(turn) || OwedWords.HasOtherNames(turn)) && NoPhotos.IsMatch(sentence));
 
     /// <summary>
-    /// The first sentence of an answer to who is there, with the yes and who it is before it unless it says yes.
+    /// The first sentence of an answer to who is there, with the yes and who it is before it
+    /// unless it says yes, or who was there last.
     /// </summary>
     public static string PutYesFirst(string sentence, ChatTurn turn)
     {
-        if (turn.SeenNow.Length == 0 || Yes.IsMatch(sentence) || string.IsNullOrWhiteSpace(sentence)) return sentence;
+        if (Yes.IsMatch(sentence) || string.IsNullOrWhiteSpace(sentence)) return sentence;
+        if (turn.SeenNow.Length == 0)
+            return turn.SeenBefore.Length == 0 ? sentence : $"{turn.SeenBefore} {sentence}";
 
         var seen = new SeenNowHoles(turn.SeenNow);
         return $"{MessageText.Format(NowText.YesSeen, seen)} {sentence}";

@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Newest;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -326,6 +327,7 @@ public sealed class WatchPack : IAgentPack
             .WithSpotter(Spotter, PacketInput, _waking)
             .WithReaders(_makeReader(), _photographer, _waking, NoteRead, _passed);
         (Notes.Photos, Notes.Story, Notes.Keeper) = (offered, () => parts.Story?.Newest, _passed.Keeper);
+        Notes.Found = () => FoundNow.In(parts.Story, at => Notes.TimeOfStill(at));
         return parts;
     }
 

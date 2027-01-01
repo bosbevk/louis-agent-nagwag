@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Messages.Room;
 using Nagwag.Packs.Watch.Messages.Room.Holes;
 using Nagwag.Packs.Watch.Messages.Scene;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves;
@@ -71,6 +72,25 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
         }
     }
 
+    /// <summary>
+    /// Who stands in these boxes of one photo, when and where; empty for nobody. Who it is, is only said of somebody
+    /// whose way leads from where a look had them to this very box.
+    /// </summary>
+    /// <param name="people">Everybody the finder has in the photo.</param>
+    /// <param name="ways">The way of each, as far as the boxes tell it.</param>
+    /// <param name="at">When the photo was taken, in UTC.</param>
+    /// <param name="tellTime">Writes a time as the person reads times.</param>
+    public string TellShown(IReadOnlyList<FoundPerson> people, IReadOnlyList<SeenWay> ways, DateTimeOffset at,
+        Func<DateTimeOffset, string> tellTime)
+    {
+        lock (gate) return ShownWords.Tell([.. people.Select(one => (FindWho(one), one.Area))], at, tellTime);
+
+        RoomMember? FindWho(FoundPerson found) => ways.FirstOrDefault(way => way.Kind is SpottedKind.Person &&
+            way.NewestAt == at && way.Newest.Area == found.Area) is { } way
+            ? PickNewest([.. members.Where(one => one.Other is null && IsIn(one, way))])
+            : null;
+    }
+
     /// <summary>Notes this walk as far as it goes another way than the person was told.</summary>
     private bool Tell(RoomMember member, MoveLeg walk, IReadOnlyList<BoxPoint> points)
     {
@@ -132,18 +152,27 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
     private RoomMember? FindMember(SeenWay way, IReadOnlyList<SeenWay> ways)
     {
         List<RoomMember> here = [.. members.Where(one => one.Presence is Presence.Here && IsOfItsKind(one, way))];
-        switch (here.FindAll(one => IsIn(one, way)))
+        var them = here.FindAll(one => IsIn(one, way));
+        if (them.Count == 0)
         {
-            case [var one]:
-                _first[one] = way.Points[0];
-                return one;
-            case []:
-                return here.FindAll(one => _first.TryGetValue(one, out var first) && IsSame(first, way.Points[0]) &&
-                    !ways.Any(other => IsIn(one, other))) is [var before] ? before : null;
-            default:
-                return null;
+            return here.FindAll(one => _first.TryGetValue(one, out var first) && IsSame(first, way.Points[0]) &&
+                !ways.Any(other => IsIn(one, other))) is [var before] ? before : null;
         }
+
+        if (PickNewest(them) is not { } newest) return null;
+
+        _first[newest] = way.Points[0];
+        return newest;
     }
+
+    /// <summary>
+    /// Whose one way it is: of those whom different photos had in it, the one seen last. A look that can't tell who it
+    /// sees makes somebody new of them. None when one photo had two in it.
+    /// </summary>
+    private static RoomMember? PickNewest(List<RoomMember> them) =>
+        them.FindAll(one => them.TrueForAll(other => other.LastSeenAt <= one.LastSeenAt)) is [var newest]
+            ? newest
+            : null;
 
     private static bool IsIn(RoomMember member, SeenWay way) => member.Last.Area is { } area &&
         way.Points.Any(point => point.At == member.LastSeenAt && Overlap.AreAlike(point.Area, area));

@@ -9,6 +9,7 @@ using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 using Nagwag.Bench.Cli.ModelView.Claims.Words;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
+using Nagwag.Packs.Watch.Movements.Waking.Told.Seen;
 
 namespace Nagwag.Bench.Cli.ModelView.Claims;
 
@@ -37,6 +38,9 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
     /// <summary>Who the newest look showed, when a sensor's yes can still be of them; empty else.</summary>
     public Func<string> TellShownLately { get; init; } = () => "";
 
+    /// <summary>Who the newest photos show at the moment it is asked.</summary>
+    public Func<SeenLately> TellSeen { get; init; } = () => SeenLately.Nobody;
+
     /// <inheritdoc />
     public override Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -55,7 +59,16 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         List<ChatMessage> sent = [.. messages];
         var isOfChat = ChatTurn.IsOfChat(options);
         if (isOfChat && IsOfKeptAlone()) options = OfferKeptAlone(options!);
-        var turn = new ChatTurn(sent, options) { IsChat = isOfChat, ShownLately = isOfChat ? TellShownLately() : "" };
+        var turn = new ChatTurn(sent, options)
+        {
+            IsChat = isOfChat,
+            ShownLately = isOfChat ? TellShownLately() : "",
+            TellSeen = TellSeen
+        };
+        // It is so at this moment, and may not be any more once the model has thought.
+        var yes = turn.YesAtOnce;
+        if (yes.Length > 0) yield return new ChatResponseUpdate(ChatRole.Assistant, yes);
+
         var updates = base.GetStreamingResponseAsync(sent, options, cancellationToken);
         if (!turn.IsChat)
         {
@@ -63,8 +76,10 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
             yield break;
         }
 
-        var read = new ReadWords(turn.Said);
-        var hasBegun = false;
+        var said = turn.Said + yes;
+        var read = new ReadWords(said);
+        var hasBegun = turn.IsYesSaid;
+        var gap = hasBegun && !char.IsWhiteSpace(said[^1]) ? " " : "";
         var held = new HeldWords(sentence => read.Has(sentence) ? null : turn.FindClaim(sentence), Mend);
         var calls = false;
         ChatResponseUpdate? last = null;
@@ -79,7 +94,8 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         var before = held.Passed;
         var rest = held.TakeRest();
         // Words before a call aren't the answer yet.
-        if (held.Claim is null && !calls) rest = _owed.AddTo(turn, before, rest);
+        if (held.Claim is null && !calls) rest = _owed.AddTo(turn, yes + before, rest);
+        if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) rest = gap + rest;
         List<AIContent> end = [.. HeldWords.ToContent(rest)];
         if (held.Claim is { } claim && !calls) end.Add(CallInstead(turn, claim));
         if (end.Count == 0) yield break;
@@ -94,7 +110,10 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         {
             var left = read.Has(sentence) ? "" : TrimmedWords.Trim(sentence, turn);
             if (!hasBegun) left = TrimmedWords.PutYesFirst(left, turn);
-            hasBegun |= left.Length > 0;
+            if (left.Length == 0) return "";
+
+            hasBegun = true;
+            (left, gap) = (gap + left, "");
             return left;
         }
     }
