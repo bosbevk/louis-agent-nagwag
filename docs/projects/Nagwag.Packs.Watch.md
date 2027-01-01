@@ -1627,8 +1627,8 @@ has no number, and is somebody all the same: you are told of them and the next l
 
 One photo shows how somebody stands, and a few in a row show what they do. `ReadDoingAsync` asks a model exactly that.
 You give it a `DoingQuestion`: the photos with their numbers and times, sent either as
-[one collage](Nagwag.Pictures.md) with the newest photo whole after it, or each as a picture of its own, the newest
-last. It is a small request of its own. It has no tools, no story, no list of people and no name.
+[one collage](Nagwag.Pictures.md) with the newest photo whole after it, whole on one film strip, or each as a picture
+of its own, the newest last. It is a small request of its own. It has no tools, no story, no list of people and no name.
 
 The answer holds what happened, a few steps at most, and one line of what goes on now. Each step says who, by where they
 stand, what they did in one of a fixed set of words, from which photo to which, and what it was about. It is read one
@@ -1652,12 +1652,24 @@ The answer may take 15 seconds, or as long as one photo may where `ReadingLimits
 longer than `WakeLimits.WordsWithin` where that is set, so thinking never holds up the words about a person.
 `Awake:ReadVisitActions` is off by default.
 
-A model on your own computer can't take that much. So `WakeLimits.PacketPhotos` has the photos go one by one, that many
+A model on your own computer can't take that much. So `WakeLimits.PacketPhotos` has the photos go whole, that many
 at most, spread evenly over what there is and always with the newest. `WakeLimits.PacketAnswerTokens` bounds the answer,
 and every picture of the request, the collage too, is made no longer than `ReadingLimits.LookSide`. The photos before
 the newest may be smaller still, by `ReadingLimits.EarlierSide`, since they only show how somebody moved. The photo that
 is kept stays as it was taken. An answer that is cut off counts as far as it came. With none of the four set, nothing
 differs from the collage and the whole photo. A packet of the burst below is asked about in the same way.
+
+`WakeLimits.PacketWay` says how those whole photos go, and left out they go one by one. As a [film
+strip](Nagwag.Pictures.md#6-or-lay-them-on-a-film-strip) they are one picture, which such a model reads sooner than six.
+Over each photo stands its number and its own time, the whole date with it, in the place's time zone. The words before
+it say how many photos there really are, which is the oldest and which the newest, and that they are half a second apart
+only where all of them are. The strip goes out at the size it was drawn, so neither `LookSide` nor `EarlierSide` holds
+for it. When the newest photo can't be drawn, or fewer than two can, they go one by one after all.
+
+A strip goes only together with a close-up. On one without, the local model easily misses somebody, and there it is the
+second opinion on a person finder that found nobody, had no answer in time or isn't there. So
+`DoingQuestion.WithCloseUps` then gives the same photos one by one, with the same numbers, and `LookSide` and
+`EarlierSide` hold for them again.
 
 #### A burst of stills, on the pretend camera only
 
@@ -2306,7 +2318,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
 | `Reading/Story/` | The short form and what it says, `StoryReading`, with its limits; in `Asking/`, what goes along with it; in `Choices/`, its fixed words; and in `Parsing/`, how an answer is read field by field |
-| `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
+| `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage, a film strip or separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
 | `Movements/Story/Room/Members/Parked/`, `Members/Fixed/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; which names and lines are about a fence or a gate, `FixedThings`, and which of those was opened or shut, `StandingBook`, with each `StandingTurn`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
@@ -2643,27 +2655,27 @@ and holds what its scene says and what it calls not known, and `SceneNamesTests`
 name and a name written as an id. `PlainerWordsTests`, in `Waking/Following/Due/Plainer/`, holds which of the AI's words say
 nothing, and how the rest is said.
 
-`DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, both ways, and that it has no tools.
+`DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, each way, and that it has no tools.
 `OneByOneTests`, in `Movements/Waking/Following/Actions/`, holds which photos of a packet go when only a few may, that
-they go out small, and that the kept photo stays whole.
-`DoingAnswerTests`, beside it, holds that an odd step costs only itself, that "can't tell" never reads as nothing
-happening, and that the model is stopped when its time is up.
-`GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as gone: never on one reading alone while a
-sensor notices something, and nothing is said of whoever is missed once. `WalkingTests`, beside `FollowedVisitTests`,
-holds which steps come of somebody who gets up, crosses the room and sits down, and that pacing up and down wakes the AI
-each time, or less often once a time is set. `MissedOnceTests` there holds that no line takes somebody for gone after
-one look without them, and that it is no failed look. `ListedAnimalTests`,
-beside `GonePeopleTests`, holds that an animal put among the people gets no number. `VisitDoubtTests` there holds what a
-doubt says, that whoever one look missed is still held against their clear looks, and that a doubted look never counts
-as one without them, and `StillTheSameTests`, in `Doubts/`, that nobody is doubted who is still there in the same clothes.
-`FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you want to see its
-photo. `LookSizeTests`, beside
-`WalkingTests`, holds which looks are small and which are at full size, and the one more look for whoever is missed.
-`LooksBesideTests`, in `Movements/Waking/Taking/`, holds that photos go on coming while a model reads or answers, that
-whoever comes meanwhile is told of at once, that such a look is counted with its turn, and that the Eye's no, quiet, another
-Eye and the end of the chat stop it. `VisitPhotosTests` there holds which photo is read next and which is let go first.
-`StoryPictureSizeTests`, in `Reading/Story/`, holds that a place said of a small copy lands on the same spot of the whole
-photo, and which readings get the copy when the model keeps to it.
+they go out small, and that the kept photo stays whole. `FilmStripQuestionTests`, beside it, holds the strip: that it
+goes out at its full size, its numbers and times, and that a broken photo never costs the question. `DoingAnswerTests`,
+beside it, holds that an odd step costs only itself, that "can't tell" never reads as nothing happening, and that the
+model is stopped when its time is up. `GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as
+gone: never on one reading alone while a sensor notices something, and nothing is said of whoever is missed once.
+`WalkingTests`, beside `FollowedVisitTests`, holds which steps come of somebody who gets up, crosses the room and sits
+down, and that pacing up and down wakes the AI each time, or less often once a time is set. `MissedOnceTests` there
+holds that no line takes somebody for gone after one look without them, and that it is no failed look.
+`ListedAnimalTests`, beside `GonePeopleTests`, holds that an animal put among the people gets no number.
+`VisitDoubtTests` there holds what a doubt says, that whoever one look missed is still held against their clear looks,
+and that a doubted look never counts as one without them, and `StillTheSameTests`, in `Doubts/`, that nobody is doubted
+who is still there in the same clothes. `FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you
+want to see its photo. `LookSizeTests`, beside `WalkingTests`, holds which looks are small and which are at full size,
+and the one more look for whoever is missed. `LooksBesideTests`, in `Movements/Waking/Taking/`, holds that photos go on
+coming while a model reads or answers, that whoever comes meanwhile is told of at once, that such a look is counted with
+its turn, and that the Eye's no, quiet, another Eye and the end of the chat stop it. `VisitPhotosTests` there holds
+which photo is read next and which is let go first. `StoryPictureSizeTests`, in `Reading/Story/`, holds that a place
+said of a small copy lands on the same spot of the whole photo, and which readings get the copy when the model keeps to
+it.
 
 The bursts have their own tests, all on a pretend camera or none. `VisitPacketWatchTests`, in
 `Movements/Waking/Taking/Packets/`, holds the half-second pace, the packet that waits and the one that is dropped, the

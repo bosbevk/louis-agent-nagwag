@@ -199,10 +199,13 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
 
     /// <summary>
     /// The same question with each of its pictures no longer than a look's may be, and the earlier photos of one by one
-    /// no longer than theirs; as it is when nobody set a size.
+    /// no longer than theirs; as it is when nobody set a size. A film strip keeps the size it was drawn at.
     /// </summary>
     internal DoingQuestion MakeSmaller(DoingQuestion question)
     {
+        // Its photos are small on it already, and smaller still nobody would be seen in them.
+        if (question.Way is DoingWay.FilmStrip) return question;
+
         // A collage is one picture with all the photos in it, so the size of an earlier photo never holds for it.
         var earlier = question.Way is DoingWay.Separate ? limits.EarlierSide ?? limits.LookSide : limits.LookSide;
         return question with
