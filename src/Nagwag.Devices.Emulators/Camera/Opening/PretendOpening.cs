@@ -17,7 +17,13 @@ internal sealed class PretendOpening : IOpenCamera
     /// <summary>How far apart its pictures are.</summary>
     private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>How much too early a timer may come and still be the one that was due.</summary>
+    private static readonly TimeSpan Early = Pace / 10;
+
     private readonly Lock _gate = new();
+
+    /// <summary>Held while pictures are taken, since a late timer may come twice at once.</summary>
+    private readonly Lock _taking = new();
     private readonly Channel<CameraFrame> _waiting = Channel.CreateBounded<CameraFrame>(
         new BoundedChannelOptions(OpenCameraLimits.MostWaiting) { FullMode = BoundedChannelFullMode.DropOldest });
     private readonly TaskCompletionSource<OpenCameraEnd> _ended =
@@ -28,6 +34,8 @@ internal sealed class PretendOpening : IOpenCamera
     private readonly ITimer _camera;
     private readonly ITimer _silence;
     private readonly TimeProvider _clock;
+    private readonly long _began;
+    private long _sent;
     private TaskCompletionSource<CameraFrame?> _next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     // When it closes by itself unless its owner says more before then, or none until the owner has said anything.
@@ -42,8 +50,10 @@ internal sealed class PretendOpening : IOpenCamera
         _silence = clock.CreateTimer(_ => End(new OpenCameraEnd(OpenCameraEndedBy.Silence)), null,
             Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
+        _began = clock.GetTimestamp();
+
         // Last, since its first picture needs all of the above.
-        _camera = clock.CreateTimer(_ => SendNext(), null, Pace, Pace);
+        _camera = clock.CreateTimer(_ => SendDue(), null, Pace, Pace);
     }
 
     /// <inheritdoc />
@@ -91,10 +101,31 @@ internal sealed class PretendOpening : IOpenCamera
     }
 
     /// <summary>
-    /// Takes the picture that is due now, unless the module's health says that it may not or can't, which ends the
-    /// hold.
+    /// Sends each picture that is due by now, with the time it was due. A camera keeps its own beat, however late a
+    /// busy computer's timer is.
     /// </summary>
-    private void SendNext()
+    private void SendDue()
+    {
+        lock (_taking)
+        {
+            var passed = _clock.GetElapsedTime(_began);
+            var due = (passed + Early).Ticks / Pace.Ticks;
+            // No more of them are kept, so after a long sleep the rest needn't be taken.
+            _sent = Math.Max(_sent, due - OpenCameraLimits.MostWaiting);
+            while (_sent < due)
+            {
+                _sent++;
+                var late = passed - _sent * Pace;
+                SendNext(late > TimeSpan.Zero ? late : TimeSpan.Zero);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Takes the next picture, unless the module's health says that it may not or can't, which ends the hold.
+    /// </summary>
+    /// <param name="late">How long ago it was due.</param>
+    private void SendNext(TimeSpan late)
     {
         if (EndOf(_askTheModule()) is { } end)
         {
@@ -106,6 +137,8 @@ internal sealed class PretendOpening : IOpenCamera
         try
         {
             picture = _take();
+            if (late > TimeSpan.Zero)
+                picture = new CameraFrame(picture.Jpeg.Span, picture.TakenAtUtc - late, picture.Reading);
         }
         catch (Exception)
         {
