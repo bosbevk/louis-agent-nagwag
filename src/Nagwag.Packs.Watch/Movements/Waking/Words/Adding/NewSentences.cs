@@ -67,9 +67,17 @@ internal static partial class NewSentences
     /// <summary>The sentences of these words that this holds for, each as it was written.</summary>
     private static string KeepThose(string words, Func<string, bool> isNews)
     {
-        var kept = "";
-        foreach (var part in Ends.Split(words.Trim()).Where(part => part.Length > 0 && isNews(part)))
+        var (kept, holdsUnclear) = ("", false);
+        foreach (var part in Ends.Split(words.Trim()).Where(part => part.Length > 0))
         {
+            // That nobody can make out what somebody holds is part of the news that they hold it.
+            if (!(holdsUnclear && WhatIsHeld.IsMatch(part)) && !isNews(part))
+            {
+                holdsUnclear = false;
+                continue;
+            }
+
+            holdsUnclear = HoldsSomething.IsMatch(part);
             // Half a sentence that stands by itself now is a whole one.
             var isHalf = kept.EndsWith(';');
             if (kept.Length > 0) kept += ' ';
@@ -78,6 +86,19 @@ internal static partial class NewSentences
 
         return kept.EndsWith(';') ? $"{kept[..^1]}." : kept;
     }
+
+    /// <summary>"He holds something small", and not "he holds a bag".</summary>
+    [GeneratedRegex(@"\b(?:hold(?:s|ing)?|carr(?:y|ies|ying))\b[^.!?;]*\b(?:something|object|item|thing)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HoldsSomething { get; }
+
+    /// <summary>"I can't make out what", and not "I can't make out what they do".</summary>
+    [GeneratedRegex("""
+        ^(?:but\s+)?(?:i\s+)?(?:can['’]t|cannot|can\ not|couldn['’]t|could\ not|don['’]t)\s+
+        (?:make\ out|tell|say|see|know)\s+(?:clearly\s+|exactly\s+)?what
+        (?:\s+(?:it|that|this)\s+is|\s+it['’]s)?(?:\s+(?:exactly|clearly|yet|from\s+here))?\s*[.;!?]?$
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
+    private static partial Regex WhatIsHeld { get; }
 
     /// <summary>Where a sentence ends, or the half of one.</summary>
     [GeneratedRegex(@"(?<=[.!?;])\s+")]

@@ -43,7 +43,7 @@ internal sealed class PlayedEye(IReadOnlyList<PlayedPhoto> photos, DateTimeOffse
 
         var photo = photos[number];
         await WaitUntilAsync(photo.Taken, ending);
-        (_now, Finder.Boxes) = (photo, photo.Boxes);
+        (_now, Finder.Boxes, Finder.Vehicles) = (photo, photo.Boxes, photo.Vehicles);
         var reply = new FrameReply(At(photo.Taken), null, IsAdjusted: false, PictureReading.NotSaid,
             StripReply.WithoutStrip(StripOutcome.NotPutOn));
         var link = new ResourceLinkBlock

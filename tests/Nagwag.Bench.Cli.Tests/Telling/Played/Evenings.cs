@@ -179,6 +179,27 @@ internal static class Evenings
         return evening;
     }
 
+    /// <summary>Somebody walks past an orange gate, which the model takes for a vehicle in every photo.</summary>
+    public static async Task<PlayedEvening> AGateLikeAVehicleAsync()
+    {
+        var gate = Vehicle("orange", "stands stationary in a clearing", "middle", "orange");
+        var evening = new PlayedEvening("19:50:00",
+            new PlayedPhoto("19:50:01.6", "19:50:05.0", "19:50:06.2", 1, "A person beside an orange gate")
+            {
+                Boxes = [Found(SpottedKind.Person, 0.9)],
+                Persons = [Somebody("walks along the path")],
+                Others = [gate],
+                HasAGate = true
+            },
+            Empty("19:50:08.2", "19:50:11.4", "19:50:12.5", gate) with { HasAGate = true },
+            Empty("19:50:14.5", "19:50:17.7", "19:50:18.9", gate) with { HasAGate = true });
+
+        await evening.MoveAsync("19:50:00");
+        await evening.QuietAsync("19:50:18.8");
+        await evening.PassUntilAsync("19:56");
+        return evening;
+    }
+
     /// <summary>Something moves, and no photo ever comes.</summary>
     public static async Task<PlayedEvening> NoPhotoComesAsync()
     {

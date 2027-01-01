@@ -124,6 +124,18 @@ public sealed class EveningTests
             """));
     }
 
+    /// <summary>A gate the model calls a vehicle in every photo is none, since the finder has none there.</summary>
+    [Test]
+    public async Task AGateLikeAVehicle_IsNeverTold()
+    {
+        await using var evening = await Evenings.AGateLikeAVehicleAsync();
+
+        var screen = evening.Screen.Draw(80);
+
+        Assert.That(screen, Does.Contain("Somebody is walking along the path").And.Contain("They are gone."));
+        Assert.That(screen, Does.Not.Contain("orange is").And.Not.Contain("vehicle").IgnoreCase);
+    }
+
     /// <summary>A car that comes, stops and drives off is told of three times, and never as gone after that.</summary>
     [Test]
     public async Task ACarThatArrives_IsToldUntilItDrivesOff()

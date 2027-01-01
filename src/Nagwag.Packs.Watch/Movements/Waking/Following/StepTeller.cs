@@ -280,7 +280,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     private void NoteTold(ToldBefore words)
     {
         var names = new NamesSaid(words.Said);
-        var added = words.Doubts?.Named.Select(person => person.TellName()).ToHashSet() ?? [];
+        var added = Doubts.ListRead(look.Seen.Names ?? [], words.Said, words.Doubts)
+            .Select(person => person.TellName()).ToHashSet();
         List<RoomStep> read =
         [
             .. look.InRoom.Untold.Where(step => !step.MustBeTold || !step.IsOfAPerson ||

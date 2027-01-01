@@ -16,12 +16,15 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room.Members;
 /// <param name="sent">The numbers of those the reader could name.</param>
 internal sealed class OthersMatch(IReadOnlyList<RoomMember> known, IReadOnlySet<int> sent)
 {
-    /// <summary>The animals and things among these, as a reader is given them to tell them by.</summary>
+    /// <summary>
+    /// The animals and things among these, as a reader is given them to tell them by. A maybe stays out: a reader that
+    /// took a gate for a car would only hear its own words back.
+    /// </summary>
     public static IReadOnlyList<ListedOther> List(IEnumerable<RoomMember> members) =>
     [
         .. from member in members
            let other = member.Other
-           where other is not null
+           where other is not null && !member.IsMaybe
            let number = member.Number.GetValueOrDefault()
            orderby number
            select new ListedOther(number, other.Kind, member.Name.What, other.Colour, other.Size)

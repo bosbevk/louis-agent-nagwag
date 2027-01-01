@@ -79,17 +79,23 @@ internal sealed class KnownPerson(ListedPerson first)
     /// differ than are the same.
     /// </summary>
     public bool Allows(DescribedPerson person) =>
-        MayBeCalled(person.Word) && !person.Looks.SpeakAgainst(First.Looks);
+        MayBeCalled(person.Word) && !person.Looks.SpeakAgainst(First.Looks) && !LeftInAnotherTop(person);
 
     /// <summary>
-    /// Whether both the word and the looks speak against it, each read clearly. One of them alone may be read wrong.
+    /// Whether both the word and the looks speak against it, each read clearly, or whether they went and this one came
+    /// in another top. A word or a look alone may be read wrong.
     /// </summary>
     public bool IsClearlyNot(DescribedPerson person) =>
-        !MayBeCalled(person.Word) && person.Looks.SpeakAgainst(First.Looks);
+        (!MayBeCalled(person.Word) && person.Looks.SpeakAgainst(First.Looks)) || LeftInAnotherTop(person);
 
     /// <summary>Whether their looks alone know them again, by the easier rules.</summary>
     public bool Fits(DescribedPerson person) => !IsPoor(person) && MayBeCalled(person.Word) &&
-                                                person.Looks.SpeakFor(First.Looks, isNearAllowed: true);
+                                                person.Looks.SpeakFor(First.Looks, isNearAllowed: true) &&
+                                                !LeftInAnotherTop(person);
+
+    /// <summary>Whether they aren't here any more, and this one wears plainly something else.</summary>
+    public bool LeftInAnotherTop(DescribedPerson person) =>
+        Whereabouts is not Whereabouts.Here && person.Looks.WearsAnotherTop(First.Looks);
 
     /// <summary>
     /// Whether it is no news that this may be them: when the reader named them and they surely look so, or when the

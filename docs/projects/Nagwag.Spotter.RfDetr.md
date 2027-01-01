@@ -99,9 +99,12 @@ One look can be up to six runs. `LookPieces` names the places: the whole view, a
 as high as it is, each half a piece further on. Somebody small is larger in a piece, and so easier to find.
 
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
-use eleven of them: a person, and ten animals. A box in a piece is set back into the whole view at once. An output of
-another shape, or with one number that isn't finite, is a fault, so it can't pass for an empty photo. One box that lies
-wholly outside the view is no reason to lose the whole photo. That row is left out, and the look asks for a closer one.
+use sixteen of them: a person, ten animals, and a bicycle, car, motorcycle, bus and truck. The vehicles come out of the
+same run and are kept apart: they get no box in the chat and call for no look, and only
+[bear out what a model calls a vehicle](Nagwag.Packs.Watch.md). For that a faint one is enough. A box in a piece is set
+back into the whole view at once. An output of another shape, or with one number that isn't finite, is a fault, so it
+can't pass for an empty photo. One box that lies wholly outside the view is no reason to lose the whole photo. That row
+is left out, and the look asks for a closer one.
 
 `FoundSplit` holds the two thresholds. A person whose score reaches the higher one is a box, whatever else scores higher in
 that row. The model scores each class on its own, so a person at 0.6 is just as sure a find beside an animal at 0.7. An

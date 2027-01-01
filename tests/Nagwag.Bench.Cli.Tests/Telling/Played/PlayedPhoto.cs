@@ -14,6 +14,13 @@ internal sealed record PlayedPhoto(string Taken, string Counted, string Read, in
     /// <summary>What the finder found.</summary>
     public IReadOnlyList<SpottedBox> Boxes { get; init; } = [];
 
+    /// <summary>Whether the vehicle the full reading lists is really a gate, so the finder has none there.</summary>
+    public bool HasAGate { get; init; }
+
+    /// <summary>The vehicles the finder found: one for each that is really there.</summary>
+    public IReadOnlyList<SpottedBox> Vehicles =>
+        HasAGate ? [] : [.. Others.Select(_ => Found(SpottedKind.Vehicle, 0.8))];
+
     /// <summary>Everybody the full reading lists, in the model's own form.</summary>
     public IReadOnlyList<string> Persons { get; init; } = [];
 

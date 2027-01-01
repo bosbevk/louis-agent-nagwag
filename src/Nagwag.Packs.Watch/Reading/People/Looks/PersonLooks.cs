@@ -33,10 +33,29 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     private static readonly string[][] Near =
     [
         [ClothingKind.Hoodie.Wire(), ClothingKind.Shirt.Wire(), ClothingKind.Jacket.Wire(), ClothingKind.Coat.Wire()],
-        [
-            ClothingColour.Black.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Blue.Wire(),
-            ClothingColour.Brown.Wire()
-        ]
+        Dark
+    ];
+
+    private static string[] Dark =>
+    [
+        ClothingColour.Black.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Blue.Wire(),
+        ClothingColour.Brown.Wire()
+    ];
+
+    /// <summary>
+    /// Garments that are one top. A shirt is none with a jacket or a coat, and a hoodie is read as any of them.
+    /// </summary>
+    private static readonly string[][] OneTop =
+    [
+        [ClothingKind.Hoodie.Wire(), ClothingKind.Jacket.Wire(), ClothingKind.Coat.Wire()],
+        [ClothingKind.Hoodie.Wire(), ClothingKind.Shirt.Wire()]
+    ];
+
+    /// <summary>Colours one thing is read as from photo to photo: dark ones, and red, which turns orange.</summary>
+    private static readonly string[][] OneColour =
+    [
+        Dark,
+        [ClothingColour.Red.Wire(), ClothingColour.Orange.Wire(), ClothingColour.Brown.Wire()]
     ];
 
     /// <summary>Every choice with the form's part it is for, always in the same order.</summary>
@@ -70,6 +89,20 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
         var (same, different) = Compare(before, isNearAllowed: true);
         return different > same;
     }
+
+    /// <summary>
+    /// Whether their top is plainly another than that of before, in its garment and in its colour. One of the two alone
+    /// may be read wrong, and what the picture doesn't show tells nothing either way.
+    /// </summary>
+    public bool WearsAnotherTop(PersonLooks before) =>
+        NameGarment().Length > 0 && before.NameGarment().Length > 0 &&
+        NameColour().Length > 0 && before.NameColour().Length > 0 &&
+        !AreOne(OneTop, Clothing.Wire(), before.Clothing.Wire()) &&
+        !AreOne(OneColour, Colour.Wire(), before.Colour.Wire());
+
+    /// <summary>Whether two choices are the same, or stand in one of these rows.</summary>
+    private static bool AreOne(string[][] rows, string now, string then) =>
+        now == then || rows.Any(row => row.Contains(now) && row.Contains(then));
 
     /// <summary>These looks, with what they don't say as it was before.</summary>
     public PersonLooks FillFrom(PersonLooks before) => new(

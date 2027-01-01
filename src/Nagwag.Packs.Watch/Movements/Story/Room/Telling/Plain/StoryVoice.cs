@@ -34,6 +34,7 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
         {
             // One without a number who turned out to be somebody of before isn't there twice.
             _around.RemoveWhere(one => !members.Contains(one));
+            _known.RemoveWhere(one => !members.Contains(one));
             var (kind, isOfAPerson) = (alike.Key.Kind, alike.Key.IsOfAPerson);
             said.AddRange(isOfAPerson ? TellPeople(kind, [.. alike], untold) : alike.Select(OtherWords.Tell));
             if (!isOfAPerson) continue;
@@ -145,9 +146,10 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
                 Fill(PlainMessage.Wearing, SubjectOf(who, _around, byClothes: false), step.Words),
             StepKind.Unsure => Fill(PlainMessage.CannotTellIfStill,
                 IsAlone(who, _around) ? Text(PlainMessage.Them) : Call(who, _around, byClothes: false)),
-            StepKind.TurnedOutKnown => IsAlone(who, _known)
-                ? Text(PlainMessage.LikeBefore)
-                : Fill(PlainMessage.LikeOne, Call(who, _known)),
+            // That they look like the one in the middle would say nothing: that is where they are themselves.
+            StepKind.TurnedOutKnown => !IsAlone(who, _known) && CallByClothes(who, _known) is { } dressed
+                ? Fill(PlainMessage.LikeOne, dressed)
+                : Text(PlainMessage.LikeBefore),
             _ when step.IsWarning => WarnedWords.Tell(step, IsAlone(who, _around) ? null : Call(who, _around),
                 WarnedParts.TellDetail(step, untold)),
             _ => StepWords.Tell([step])
@@ -168,12 +170,7 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
     private static string Call(RoomMember who, IEnumerable<RoomMember> among, bool byClothes = true)
     {
         List<RoomMember> others = [.. among.Where(one => one != who)];
-        if (byClothes && ClothesOf(who) is { Length: > 0 } worn && !others.Exists(one => ClothesOf(one) == worn))
-        {
-            // "In black" says so by itself already.
-            var clothes = worn.StartsWith("in ", StringComparison.Ordinal) ? worn : Fill(PlainMessage.InThe, worn);
-            return Fill(PlainMessage.TheOne, clothes);
-        }
+        if (byClothes && CallByClothes(who, others) is { } dressed) return dressed;
 
         var place = StateWords.TellSpot(who.Last.Spot);
         if (place.Length > 0 && !others.Exists(one => one.Last.Spot == who.Last.Spot))
@@ -182,6 +179,17 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
         return who.Number is { } number
             ? Fill(PlainMessage.Numbered, number.ToString(CultureInfo.InvariantCulture))
             : Text(PlainMessage.TheUnplaced);
+    }
+
+    /// <summary>"The one in the black jacket"; none when they wear nothing that tells them from these others.</summary>
+    private static string? CallByClothes(RoomMember who, IEnumerable<RoomMember> among)
+    {
+        var worn = ClothesOf(who);
+        if (worn.Length == 0 || among.Any(one => one != who && ClothesOf(one) == worn)) return null;
+
+        // "In black" says so by itself already.
+        var clothes = worn.StartsWith("in ", StringComparison.Ordinal) ? worn : Fill(PlainMessage.InThe, worn);
+        return Fill(PlainMessage.TheOne, clothes);
 
         static string ClothesOf(RoomMember one) => one.Last.Looks?.TellClothing() ?? "";
     }

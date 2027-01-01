@@ -46,6 +46,30 @@ public sealed class FoundNumbersTests
         Assert.That(find.Box.Score, Is.EqualTo(0.6).Within(1e-6));
     }
 
+    /// <summary>
+    /// Every kind of vehicle is kept apart from the finds, also under a chair's higher score, and neither an airplane
+    /// nor a faint one is kept. None of them makes a look needed.
+    /// </summary>
+    [TestCase(2, 0.9, 1)]
+    [TestCase(3, 0.9, 1)]
+    [TestCase(4, 0.9, 1)]
+    [TestCase(6, 0.9, 1)]
+    [TestCase(8, 0.2, 1)]
+    [TestCase(8, 0.1, 0)]
+    [TestCase(5, 0.9, 0)]
+    [TestCase(7, 0.9, 0)]
+    public void AVehicle_IsKeptApartFromTheFinds(int number, double score, int expected)
+    {
+        var outputs = new Outputs().Box(0, 0.5, 0.5, 0.2, 0.2).Score(0, Chair, 0.95).Score(0, number, score);
+
+        var found = ReadRun(outputs);
+
+        Assert.That((found.Finds.Count, found.HasOneOutside, found.Vehicles.Count),
+            Is.EqualTo((0, false, expected)));
+        Assert.That(found.Vehicles.Select(box => (box.Kind, Math.Round(box.Area.Left, 3))),
+            Is.All.EqualTo((SpottedKind.Vehicle, 0.4)));
+    }
+
     /// <summary>A row an animal wins may still be a person, so the person's score is found too, as faint.</summary>
     [Test]
     public void APersonUnderAnAnimalsHigherScore_IsStillFound()

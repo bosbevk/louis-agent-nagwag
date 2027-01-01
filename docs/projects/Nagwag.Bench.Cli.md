@@ -1367,9 +1367,9 @@ client drops the words, so that one is told as a look that failed.
 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
 "They're back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
-him out, the program adds "I also see somebody who looks like the man in the black coat." after them. Once you read that,
-you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
-says he is somebody else, you read "There's a man, I can't tell yet if I've seen them before.", and the next clear one decides. If it
+him out and tell of another, the program adds "I also see somebody who looks like the man in the black coat." after
+them. Once you read that, you hear it again only when he clearly looks different, or when he left and somebody like him
+came. When one photo alone says he is somebody else, you read "There's a man, I can't tell yet if I've seen them before.", and the next clear one decides. If it
 says so too, you read "I haven't seen them before." `PlacingWords` writes both, also after the AI's words. Whoever has
 no better word than "person 1" is "somebody" to you, and a second one "somebody else": `SomebodyWords` puts that in every
 such line, whoever wrote it. After "I don't see" it is "them" or "the other person". For what may

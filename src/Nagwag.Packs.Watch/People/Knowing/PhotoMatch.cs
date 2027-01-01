@@ -134,5 +134,14 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// couldn't know.
     /// </summary>
     private bool IsUnsure(DescribedPerson person, int at) => _kept[at] is { } before &&
-        (person.IsSomebodyElse || !before.IsNoNews(person, _isNamed[at]));
+        (person.IsSomebodyElse || !(before.IsNoNews(person, _isNamed[at]) || IsMisnamed(person, before)));
+
+    /// <summary>
+    /// Whether the reader only took somebody who is still here for another who left, in another top. Their own clothes
+    /// say who they are, so that wrong number is no doubt about them.
+    /// </summary>
+    private bool IsMisnamed(DescribedPerson person, KnownPerson before) =>
+        before.Whereabouts is Whereabouts.Here && before.Allows(person) &&
+        person.Looks.SpeakFor(before.First.Looks, isNearAllowed: false) &&
+        known.Any(one => one.First.Number == person.Like && one.LeftInAnotherTop(person));
 }

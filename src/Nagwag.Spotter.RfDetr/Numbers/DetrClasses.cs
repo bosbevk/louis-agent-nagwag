@@ -10,6 +10,9 @@ internal static class DetrClasses
 
     public const int Person = 1;
 
+    /// <summary>The first of the vehicles, which a search for the best of them begins with.</summary>
+    public const int AnyVehicle = 2;
+
     /// <summary>Bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe run from here to there.</summary>
     private const int FirstAnimal = 16;
 
@@ -22,11 +25,15 @@ internal static class DetrClasses
         AnimalKind.Elephant, AnimalKind.Bear, AnimalKind.Zebra, AnimalKind.Giraffe
     ];
 
+    /// <summary>Bicycle, car, motorcycle, bus and truck. Between them are an airplane and a train.</summary>
+    private static readonly int[] Vehicles = [AnyVehicle, 3, 4, 6, 8];
+
     /// <summary>What a box of this class is drawn round, or nothing when we don't use the class.</summary>
     public static SpottedKind? KindOf(int number) => number switch
     {
         Person => SpottedKind.Person,
         >= FirstAnimal and <= LastAnimal => SpottedKind.Animal,
+        _ when Vehicles.Contains(number) => SpottedKind.Vehicle,
         _ => null
     };
 

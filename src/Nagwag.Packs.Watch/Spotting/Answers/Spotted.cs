@@ -24,6 +24,12 @@ public sealed record Spotted(
     IReadOnlyList<LookedPlace> Looked)
     : SpotterAnswer(Number, TakenAt)
 {
+    /// <summary>
+    /// The vehicles it found, faint ones too; none when it doesn't look for any. They are no boxes, so nobody counts a
+    /// car as somebody, and they only bear out what a model calls one.
+    /// </summary>
+    public IReadOnlyList<SpottedBox>? Vehicles { get; init; }
+
     /// <summary>Whether this look would likely have found somebody who stood here.</summary>
     public bool WouldShow(ViewArea somebody) => Looked.Any(place => place.WouldShow(somebody));
 }

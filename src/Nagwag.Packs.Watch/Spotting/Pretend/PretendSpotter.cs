@@ -24,6 +24,9 @@ public sealed class PretendSpotter(TimeProvider clock) : ISpotter
     /// <summary>What it finds. At first that is nothing.</summary>
     public IReadOnlyList<SpottedBox> Boxes { get; set; } = [];
 
+    /// <summary>The vehicles it finds. At first it looks for none.</summary>
+    public IReadOnlyList<SpottedBox>? Vehicles { get; set; }
+
     /// <summary>Whether it says that something faint calls for a look. At first it doesn't.</summary>
     public bool CallsForALook { get; set; }
 
@@ -66,7 +69,8 @@ public sealed class PretendSpotter(TimeProvider clock) : ISpotter
         if (Failure is { } failure)
             throw failure;
 
-        return new Spotted(photo.Number, photo.TakenAt, Boxes, CallsForALook, photo.Care, Looked);
+        return new Spotted(photo.Number, photo.TakenAt, Boxes, CallsForALook, photo.Care, Looked)
+        { Vehicles = Vehicles };
     }
 
     /// <inheritdoc />

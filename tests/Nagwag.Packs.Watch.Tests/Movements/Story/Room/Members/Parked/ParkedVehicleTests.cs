@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Story.Room.Members.Parked;
@@ -92,6 +93,25 @@ public sealed class ParkedVehicleTests
         visit.See(What("vehicle orange small", name, does));
 
         Assert.That(visit.Last.Untold, Has.Count.EqualTo(1));
+        Assert.That(visit.Scene, Does.Contain("C1: sure"));
+    }
+
+    /// <summary>
+    /// While the person finder gave no answer, even one with a name that moves is a maybe, however many looks have it.
+    /// Once it found one, it is told.
+    /// </summary>
+    [Test]
+    public void AVehicleNobodyBoreOut_IsAMaybe_UntilItIsFound()
+    {
+        var (visit, van) = (new PlayedVisit(), What("vehicle orange small", "van", "drives in"));
+        foreach (var unproved in Enumerable.Repeat(van with { Proof = VehicleProof.NotLooked }, 3))
+        {
+            Assert.That(visit.See(unproved), Is.Empty);
+            Assert.That(visit.Scene, Does.Contain("C1: maybe"));
+        }
+
+        Assert.That(visit.CountListed(), Is.Zero, "the model isn't asked whether its own gate is there again");
+        Assert.That(visit.See(van with { Proof = VehicleProof.Found }), Does.Contain("The van is there"));
         Assert.That(visit.Scene, Does.Contain("C1: sure"));
     }
 

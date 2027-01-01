@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Efforts;
@@ -58,6 +59,10 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         }
 
         story = story is null ? null : CopiedPeople.LeaveOut(story, judged.Look, count);
+        // A finder that was too late for the question may have its answer by now.
+        story = story is null
+            ? null
+            : new FoundVehicles(question.Others).BearOut(story, finds.Newest ?? judge.FindDone(finds.Photo));
         var isPerson = story is not null && judged.Verdict.Verdict is PersonVerdict.Person;
         // Before it is asked who may be there, since whoever only the description counts is one of them.
         if (isPerson) finds.Visit.NoteMore(finds, judged.Look, JudgedReading.CountMost(story!, judged));

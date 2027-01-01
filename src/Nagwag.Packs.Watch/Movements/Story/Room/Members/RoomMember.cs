@@ -44,6 +44,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
 
     private bool _wasInTwoLooks;
 
+    /// <summary>What bore it out as a vehicle. Once one was found, no later look takes that back.</summary>
+    private VehicleProof _proof = first.Proof;
+
     /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
     public bool IsDoubtWaiting { get; private set; }
 
@@ -113,11 +116,16 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public bool WasThereFirst { get; init; }
 
     /// <summary>
-    /// Whether it only may be there: a vehicle that was called nothing but that, did nothing, and wasn't in two looks
-    /// in a row yet. A model takes a gate for one, and no person finder looks for vehicles.
+    /// Whether it only may be there: a vehicle that the person finder gave no answer of yet. Where nothing looks for
+    /// vehicles, it is one that was called nothing but that, did nothing, and wasn't in two looks in a row yet.
     /// </summary>
-    public bool IsMaybe => Other is { Kind: OtherKind.Vehicle } && LastDid.Length == 0 && !_wasInTwoLooks &&
-                           Name.What.EndsWith(OtherKind.Vehicle.Wire(), StringComparison.Ordinal);
+    public bool IsMaybe => Other is { Kind: OtherKind.Vehicle } && _proof switch
+    {
+        VehicleProof.Found => false,
+        VehicleProof.NotLooked => true,
+        _ => LastDid.Length == 0 && !_wasInTwoLooks &&
+             Name.What.EndsWith(OtherKind.Vehicle.Wire(), StringComparison.Ordinal)
+    };
 
     /// <summary>
     /// Whether such a step is only that a vehicle stands as it stood, which is never news. One that just drove, or that
@@ -134,6 +142,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     {
         var stood = Stands;
         _wasInTwoLooks |= this is { Presence: Presence.Here, Missed: 0 };
+        if (_proof is not VehicleProof.Found) _proof = now.Proof;
         _didMore = Presence is not Presence.Here || !stood || now.IsElsewhere(Last);
         if (now.Does.Length > 0) LastDid = now.Does;
         // "Stands with a door open" begins as "stands parked" does, and is more than that.

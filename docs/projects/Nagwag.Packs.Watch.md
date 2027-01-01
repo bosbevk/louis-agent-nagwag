@@ -653,9 +653,15 @@ was known to be there. A maybe that was there in the look before too doesn't wak
 empty yard never do. `ParkedWords` reads "parked" or "stands" from the reader's words, and in doubt it isn't parked:
 with a door open, its lights on or a broken window it is news. A vehicle that is there at the first look, with no
 word on what it does, is taken as standing. One that comes later without a word is news,
-and one that drove in and then parks is news once more. One that is gone or back is news too. A model may take a gate for
-a vehicle. So one it has no better name for than "vehicle", and that does nothing, is a maybe in the scene and in no line
-of the program's until it is there in two looks in a row.
+and one that drove in and then parks is news once more. One that is gone or back is news too.
+
+A model may take a gate for a vehicle, so the finder that looks first has a say. `FoundVehicles` holds each vehicle of the
+description against the ones the finder has: one it looked for and didn't find is left out, for you and for the AI. For
+the model's only vehicle one anywhere in the photo will do, since a model is often wrong about the place. A car you know
+already stays when the finder misses it in one photo. While the finder gave no answer, a vehicle is a maybe in the scene
+and in no line of the program's, however many looks have it. With a finder that looks for no vehicles there is only the
+model's word. Then one it has no better name for than "vehicle", and that does nothing, is a maybe until it is there in
+two looks in a row. What you see of the finder in the chat is still its people and animals alone.
 
 Each turn is paid for, and nothing here stops for what
 it costs: that limit is the provider's, and the pack only hears of it as a refusal. `IAwakeHost.BeginTurn` tells the host
@@ -1082,6 +1088,11 @@ people share one:
    people than numbers to keep, or both their word and their looks are clearly another's. One of those two alone may be
    read wrong, so a man read as a woman once stays man 1.
 
+One thing outweighs even the number the reader gave. When somebody has gone and whoever comes next plainly wears another
+top, in its garment and in its colour too, they are new at once: a red jacket after a blue shirt. A hoodie may be read as
+a shirt or a jacket, and red as orange, so those are no other top, and what a photo doesn't show proves nothing. Of
+somebody who is still in view you read instead that they wear something else now, and that it may be somebody else.
+
 When a number went to the wrong one after all, the next clear photo gives it back: clear clothes count for more than the
 wrong place of one photo. You then read that they look like man 1. That the program had it wrong it doesn't say.
 
@@ -1126,11 +1137,16 @@ them. It names three people at most in each of these ways, and says "Some others
 there are more. The AI's own note of what it told you has all of that too. The numbers are for the AI and the program. On
 your screen the host writes what somebody wears in a number's place, such as "the man in the black coat".
 
+The AI may use those clothes itself, or say that somebody "looks like the one seen before". `NamesSaid` takes both for
+what they are, so the program doesn't say the doubt again. And of the only person in a photo it never adds "I also see",
+which would make two of them.
+
 When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each whole
 sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be told. With
 nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone stays until
 the program told just that of that very person, by the number when there are more of them. A thing that came or moved
-stays too. So in doubt you read something twice.
+stays too. So in doubt you read something twice. One thing that couldn't be told always stays: what somebody holds, as in
+"He holds something small; I can't make out what."
 
 Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That it
 can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and not
@@ -1890,6 +1906,9 @@ never says nobody is there.
 
 `Spotted` also says yes or no to `CallsForALook`: the spotter saw something too faint for a box that is worth a closer
 look. It tells no place, kind or score of it, so nobody can take it for a box.
+
+In `Vehicles` stand the vehicles it found, apart from the boxes, so nobody counts a car as somebody. A spotter that looks
+for none leaves that out.
 
 And it says in `Looked` where it looked. A quick look goes over the whole view roughly and over one part of it closely, so
 somebody small on the other side isn't found, and that says nothing about them. Each `LookedPlace` is a place with the

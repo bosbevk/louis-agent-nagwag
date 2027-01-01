@@ -35,7 +35,7 @@ public sealed class NewSentencesTests
     /// <summary>What adds something stays as it was written, and only whole sentences go.</summary>
     [TestCase("Woman 1 is walking along the fence. She holds a crowbar.", "She holds a crowbar.")]
     [TestCase("I can't tell what she wears; she is trying the gate.", "She is trying the gate.")]
-    [TestCase("She holds something; I can't make out what.", "She holds something.")]
+    [TestCase("She holds something; I can't make out what.", "She holds something; I can't make out what.")]
     [TestCase("Get up and look now. Woman 1 is at your van, trying the door.",
         "Get up and look now. Woman 1 is at your van, trying the door.")]
     [TestCase("She is still standing there with a crowbar.", "She is still standing there with a crowbar.")]
@@ -130,6 +130,23 @@ public sealed class NewSentencesTests
     [TestCase("It is too dark to see much.", "It is too dark to see much.")]
     public void WhatIsNews_Stays(string words, string kept) =>
         Assert.That(NewSentences.TakeOutNothings(words, Look(PersonWord.Woman)), Is.EqualTo(kept));
+
+    /// <summary>
+    /// That somebody holds what nobody can make out is told with that doubt. Any other doubt behind it goes, and so
+    /// does this one where nothing is held.
+    /// </summary>
+    [TestCase("Man 1 stands at the gate. He holds something small; I can't make out what.", true)]
+    [TestCase("She holds a small object. I can't tell what it is.", true)]
+    [TestCase("She is carrying something, but I can't make out what.", true)]
+    [TestCase("She holds something small; I can't make out what she does.", false)]
+    [TestCase("She stands at the gate; I can't make out what.", false)]
+    public void WhatSomebodyHoldsUnclearly_KeepsItsDoubt(string words, bool isKept)
+    {
+        var without = words.Replace(';', '.').Split(". I can't")[0];
+
+        Assert.That(NewSentences.TakeOutNothings(words, Look(PersonWord.Woman)),
+            Is.EqualTo(isKept ? words : $"{without}."));
+    }
 
     private static string Keep(string words) => Keep(words, Told, PersonWord.Woman);
 

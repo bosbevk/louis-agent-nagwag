@@ -9,5 +9,8 @@ public enum SpottedKind
     [WireName("person")] Person,
 
     /// <summary>An animal.</summary>
-    [WireName("animal")] Animal
+    [WireName("animal")] Animal,
+
+    /// <summary>A car, a bus, a truck, a motorcycle or a bicycle.</summary>
+    [WireName("vehicle")] Vehicle
 }

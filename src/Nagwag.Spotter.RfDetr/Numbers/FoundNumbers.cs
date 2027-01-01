@@ -16,7 +16,7 @@ internal static class FoundNumbers
     private const double Hair = 1e-9;
 
     /// <summary>
-    /// The people and animals in these outputs that score at least <paramref name="lowest"/>, from a run that looked at
+    /// All of ours in these outputs that scores at least <paramref name="lowest"/>, from a run that looked at
     /// <paramref name="place"/>. A box whose edge is as near a piece's side as <paramref name="cutEdge"/>, a share of
     /// the piece's width, counts as cut by it.
     /// </summary>
@@ -31,17 +31,23 @@ internal static class FoundNumbers
         Check(labels, DetrClasses.Count);
 
         var finds = new List<RawFind>();
+        var vehicles = new List<SpottedBox>();
         var hasOneOutside = false;
         for (var row = 0; row < Rows; row++)
         {
             var scores = labels.Numbers.AsSpan(row * DetrClasses.Count, DetrClasses.Count);
             var said = dets.Numbers.AsSpan(row * Sides, Sides);
-            var best = FindBestOfOurs(scores);
+            var vehicle = scores[FindBest(scores, DetrClasses.AnyVehicle, SpottedKind.Vehicle)];
+            if (ScoreOf(vehicle) >= lowest &&
+                SetInView(SpottedKind.Vehicle, said, place, ScoreOf(vehicle), cutEdge) is { Box: var drawn })
+                vehicles.Add(drawn);
+
+            var best = FindBest(scores, DetrClasses.Person, SpottedKind.Person, SpottedKind.Animal);
             // A row an animal wins may still hold a person, and where a find might be one, doubt keeps it.
             int[] ofOurs = best == DetrClasses.Person ? [best] : [best, DetrClasses.Person];
             foreach (var number in ofOurs)
             {
-                var score = 1 / (1 + Math.Exp(-scores[number]));
+                var score = ScoreOf(scores[number]);
                 if (score < lowest)
                     continue;
 
@@ -56,8 +62,11 @@ internal static class FoundNumbers
             }
         }
 
-        return new FoundInRun(finds, hasOneOutside);
+        return new FoundInRun(finds, hasOneOutside, vehicles);
     }
+
+    /// <summary>What the model wrote for a class as a score from 0 to 1.</summary>
+    private static double ScoreOf(float written) => 1 / (1 + Math.Exp(-written));
 
     /// <summary>Refuses an output that isn't 300 rows of this width, all finite, for one photo.</summary>
     private static void Check(TensorValues values, int width)
@@ -67,13 +76,13 @@ internal static class FoundNumbers
             throw new InvalidDataException();
     }
 
-    /// <summary>The person's or animal's class that scores highest in a row.</summary>
-    private static int FindBestOfOurs(ReadOnlySpan<float> scores)
+    /// <summary>The class of these kinds that scores highest in a row, and the first one when none does.</summary>
+    private static int FindBest(ReadOnlySpan<float> scores, int first, params ReadOnlySpan<SpottedKind> kinds)
     {
-        var best = DetrClasses.Person;
+        var best = first;
         for (var number = 0; number < scores.Length; number++)
         {
-            if (DetrClasses.KindOf(number) is not null && scores[number] > scores[best])
+            if (DetrClasses.KindOf(number) is { } kind && kinds.Contains(kind) && scores[number] > scores[best])
                 best = number;
         }
 

@@ -181,7 +181,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
             PhotoAt: end.Seen?.TakenAt)
         { IsOlder = end.IsOlder, People = names }, hasPhoto ? offered : null);
         parts.Lines.Withdraw(moved);
-        NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
+        NoteTold(Doubts.ListRead(names, said, doubts));
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
     }
 

@@ -42,7 +42,7 @@ public sealed class VisitRoomTests
             visit.See(cat),
             visit.See(cat),
             visit.See(Who("man overall green beanie shoes else", "standing"), cat),
-            visit.See(Who("man overall green beanie shoes else", "standing"), cat)
+            visit.See(Who("man overall green beanie shoes 3", "standing"), cat)
         ];
 
         Assert.That(told, Is.EqualTo(new[]
@@ -61,8 +61,9 @@ public sealed class VisitRoomTests
             "Man 2 has left.",
             "",
             "Man 1 is no longer seen, and wasn't seen leaving.",
-            "A man is there: in the middle, standing. I can't tell yet if it's man 1 or man 2.",
-            "The man I couldn't place is new: man 3."
+            // In another garment of another colour he is neither of the two who left.
+            "Man 3 is there: in the middle, standing.",
+            ""
         }));
     }
 

@@ -47,6 +47,9 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>Has the finder look at a still beside all else, unless it is still busy with another one.</summary>
     public void NoteStill(EyePhoto still, CancellationToken stop) => book.LookBeside(still, stop);
 
+    /// <summary>All that is known by now of what the finder made of this photo; none while it still looks.</summary>
+    public StillFinds? FindDone(EyePhoto photo) => book.FindDone(photo);
+
     /// <summary>What was found in this photo by now, for whoever keeps it; none while it wasn't looked at.</summary>
     public IReadOnlyList<PhotoFind>? ListFound(EyePhoto photo) =>
         book.FindDone(photo) is { HasLooked: true } finds ? [.. finds.Boxes.Select(PhotoFind.Of)] : null;

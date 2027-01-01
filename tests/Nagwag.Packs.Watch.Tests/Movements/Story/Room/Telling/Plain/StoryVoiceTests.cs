@@ -43,6 +43,23 @@ public sealed class StoryVoiceTests
     public void AThingThatIsNotClear_IsLeftOut(string holds, string told) =>
         Assert.That(new PlayedVisit().Tell(Who(One, "standing", holds: holds)), Is.EqualTo(told));
 
+    /// <summary>
+    /// Somebody who couldn't be placed turns out to be one of before. They are told apart by clothes only, since "the
+    /// one in the middle" is where they are themselves.
+    /// </summary>
+    [TestCase("woman dress red none sandals ?", "The one I couldn't place looks like the one in the black jacket.")]
+    [TestCase("woman jacket black none sandals ?", "They look like the one from before.")]
+    public void WhoTurnsOutToBeKnown_IsNeverToldByTheirPlace(string beside, string told)
+    {
+        var visit = new PlayedVisit();
+        visit.Tell(Who(One, "standing"), Who(beside, "standing", spot: "right"));
+        visit.Tell(Who(beside.Replace("?", "2"), "standing", spot: "right"));
+        visit.Tell(Who(One.Replace("1", "else"), "standing"), Who(beside.Replace("?", "2"), "standing", spot: "right"));
+
+        Assert.That(visit.Tell(Who(One, "standing"), Who(beside.Replace("?", "2"), "standing", spot: "right")),
+            Is.EqualTo(told));
+    }
+
     /// <summary>Two who do the same are told of together, and told apart by their clothes when one goes.</summary>
     [Test]
     public void TwoPeople_AreToldApartOnlyWhereTheyMustBe()
