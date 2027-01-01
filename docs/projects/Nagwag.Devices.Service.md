@@ -2342,7 +2342,8 @@ All of it is there only with `CameraFeed:FastPhotos` on. Off, as shipped, the se
 neither the tool nor the resource. On, the start says so in one line. It is refused without `CameraFeed:KeepOpen`. With the
 real camera it is also refused unless the presence sensors are the Eye's own real ones, by `MovementPhotoValidator`, since
 only what they notice may open that camera. A camera the service doesn't know is refused by `FastPhotosValidator`. The
-event flow must still be the pretend one, as beside any real part. So far a watch has run on the pretend camera only.
+event flow must still be the pretend one, as beside any real part. A watch has run on the real camera since 1 January
+2027, in a heat test of ten minutes and for the chat. A camera that stays on has run on the pretend one only.
 
 Quiet mode and a person's yes to photos are kept on the main computer. The Eye knows neither, and to it both look the same:
 nobody asks any more. Closing then begins ten seconds after the last time somebody asked, at the latest, and the camera's
