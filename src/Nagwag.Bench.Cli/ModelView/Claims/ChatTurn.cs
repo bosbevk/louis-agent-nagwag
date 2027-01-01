@@ -141,6 +141,22 @@ internal sealed class ChatTurn
         ? MessageText.Format(NowText.YesSeen, new SeenNowHoles(SeenNow))
         : "";
 
+    /// <summary>
+    /// What the program does by itself when the line asks for all that happened on a day: it looks the day up, and then
+    /// gives the events in their order. None where that isn't asked or nothing was found, and the model answers.
+    /// </summary>
+    public AIContent? OfAWholeDay
+    {
+        get
+        {
+            if (!IsChat || !_asked.IsOfAWholeDay) return null;
+            if (_answers.Count == 0) return Said.Length == 0 ? FindCall(ClaimKind.Record) : null;
+            return InShort.ReadFrom(AnswerOf(nameof(EventTools.FindEvents))) is { Length: > 0 } events
+                ? new TextContent(events)
+                : null;
+        }
+    }
+
     /// <summary>Whether the program says the yes by itself, so that the model needn't.</summary>
     public bool IsYesSaid => _asked is { Wants: ClaimKind.Now, SeenNow.Length: > 0 };
 

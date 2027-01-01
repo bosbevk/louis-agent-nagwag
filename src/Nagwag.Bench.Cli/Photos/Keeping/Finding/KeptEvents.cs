@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Bench.Cli.Messages.Keeping.Events;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding.Scenes;
+using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Telling;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 
@@ -25,7 +26,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         if (EventPlace.Try(() => EventPlace.ListIn(root)) is not { } places)
             return EventLines.Of(EventLookUp.CantBeRead);
 
-        List<string> lines = [];
+        List<string> lines = [], briefly = [];
         var (unreadable, notCounted) = (0, 0);
         foreach (var place in places.Reverse())
         {
@@ -53,14 +54,26 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
             {
                 string?[] told = [words.TellShortly(place.Name.Tell()), words.TellEverybody(), .. shown];
                 lines.Add(string.Join(' ', told.OfType<string>()));
+                briefly.Add(TellBriefly(place.Name.Began, kept, people));
             }
         }
 
         return new EventLines(EventLookUp.Read, lines)
         {
             Unreadable = unreadable,
-            NobodyCounted = notCounted
+            NobodyCounted = notCounted,
+            Brief = search is { Words.Count: 0, People: PeopleWanted.Any } ? BriefWords.Tell(briefly, unreadable) : null
         };
+    }
+
+    private string TellBriefly(DateTime began, KeptEvent kept, int? people)
+    {
+        string[] came =
+        [
+            .. EverybodyWords.NameAll(kept.Photos),
+            .. kept.Photos.SelectMany(FoundThings.NameOn).Distinct().Select(BriefWords.AddArticle)
+        ];
+        return BriefWords.TellOne(began, clock.GetLocalNow().DateTime, came, people);
     }
 
     /// <inheritdoc />

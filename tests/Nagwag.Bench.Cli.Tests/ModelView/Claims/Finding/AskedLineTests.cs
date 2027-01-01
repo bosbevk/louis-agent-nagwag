@@ -46,6 +46,18 @@ public sealed class AskedLineTests
         Assert.That((asked.Words, asked.Day), Is.EqualTo((words, day)));
     }
 
+    /// <summary>Only a line that asks for a whole day and nothing more is answered without the model.</summary>
+    [TestCase("What happened today?", true)]
+    [TestCase("ok, what has all happened here last night", true)]
+    [TestCase("Today, what happened?", true)]
+    [TestCase("what happened", false)]
+    [TestCase("what happened today at 14:31?", false)]
+    [TestCase("what happened today and yesterday", false)]
+    [TestCase("what happened to the man today", false)]
+    [TestCase("who was here today?", false)]
+    public void AWholeDay_IsKnown(string line, bool isIt) =>
+        Assert.That(new AskedLine(line).IsOfAWholeDay, Is.EqualTo(isIt));
+
     /// <summary>What the watch told stands before the line, and none of it is taken for what they ask.</summary>
     [Test]
     public void TheNotesBeforeIt_AreNoPartOfTheLine()

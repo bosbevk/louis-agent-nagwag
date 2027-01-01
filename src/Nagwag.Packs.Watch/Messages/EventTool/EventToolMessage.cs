@@ -20,6 +20,10 @@ the event's name.
     [Holes(typeof(FoundHoles))]
     Found,
 
+    [Description("In short, in the order they happened: {Events}")]
+    [Holes(typeof(InShortHoles))]
+    InShort,
+
     [Description("""
 No kept event fits. It is {Now} now. That never means that nobody was there: old events are cleared away, and not every
 photo was read.

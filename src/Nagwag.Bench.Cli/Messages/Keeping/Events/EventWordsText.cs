@@ -24,6 +24,45 @@ public enum EventWordsText
     [Holes(typeof(CameHoles))]
     Came,
 
+    [Description("At {At} {Who}.")]
+    [Holes(typeof(CameAtHoles))]
+    CameAt,
+
+    [Description("{Who} in {Clothes}")]
+    [Holes(typeof(ClothedHoles))]
+    Clothed,
+
+    [Description("maybe {Words}")]
+    [Holes(typeof(JustWordsHoles))]
+    MaybeOne,
+
+    [Description("a {Words}")]
+    [Holes(typeof(JustWordsHoles))]
+    OneOfThem,
+
+    [Description("an {Words}")]
+    [Holes(typeof(JustWordsHoles))]
+    OneBeforeVowel,
+
+    [Description("{Count} more")]
+    [Holes(typeof(HowManyMoreHoles))]
+    CameMore,
+
+    [Description("nobody that I saw")] CameNobody,
+
+    [Description("somebody")] CameSomebody,
+
+    [Description("something, and I can't tell what")]
+    CameUnknown,
+
+    [Description("The newest: {Events} Before those came {More} more.")]
+    [Holes(typeof(NewestHoles))]
+    Newest,
+
+    [Description("I couldn't read {Count} more.")]
+    [Holes(typeof(HowManyMoreHoles))]
+    MoreUnreadable,
+
     [Description("At {At}: {Words}")]
     [Holes(typeof(AtThatTimeHoles))]
     AtThatTime,

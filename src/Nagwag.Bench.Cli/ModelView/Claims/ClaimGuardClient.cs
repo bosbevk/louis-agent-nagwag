@@ -65,6 +65,12 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
             ShownLately = isOfChat ? TellShownLately() : "",
             TellSeen = TellSeen
         };
+        if (turn.OfAWholeDay is { } ofAWholeDay)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [ofAWholeDay]);
+            yield break;
+        }
+
         // It is so at this moment, and may not be any more once the model has thought.
         var yes = turn.YesAtOnce;
         if (yes.Length > 0) yield return new ChatResponseUpdate(ChatRole.Assistant, yes);

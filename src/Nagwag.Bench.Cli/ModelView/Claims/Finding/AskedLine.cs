@@ -111,6 +111,9 @@ internal sealed partial record AskedLine(string Line)
         _ => false
     };
 
+    /// <summary>Whether it asks for all that happened on a day, and for nothing more particular.</summary>
+    public bool IsOfAWholeDay => WholeDay.IsMatch(Days.Replace(Line, "", 1)) && Day.Length > 0;
+
     /// <summary>The day it names, as the look-up takes it; empty for none.</summary>
     public string Day => Days.Match(Line).Value.ToLowerInvariant();
 
@@ -153,6 +156,12 @@ internal sealed partial record AskedLine(string Line)
         @"\b(?:was|were|did|has)\s+(?:there\s+)?(?:anybody|anyone|somebody|someone|anything)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Visitors { get; }
+
+    /// <summary>"What happened" and "so what has all happened here", once the day is out of it.</summary>
+    [GeneratedRegex(
+        @"^\W*(?:(?:so|and|ok|okay|hi|hey|orbi)\W+)*what(?:'s| has)?(?: all)? happened(?: here| outside)?" +
+        @"(?: so far)?(?:\W+please)?\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WholeDay { get; }
 
     /// <summary>How it is, asked of the Eye or of the watchman it is.</summary>
     [GeneratedRegex(

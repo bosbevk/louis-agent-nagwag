@@ -1047,8 +1047,9 @@ and for a motorbike. Other near words, such as "blue jacket" beside "blue shirt"
 the day and the times as a person says them, "today", "last night" or "thursday", and a date in the usual ways, and
 `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once more, more loosely: the
 clothes whoever wore them, and then their colour alone. The answer then says that nobody fits all of it, and who was
-found. Each answer has the time now, since a model may guess the day. The second reads one event, or the simple drawing
-of its scene. Both only read. The host's `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it
+found. When no words are looked for, the first line is `InShort`: the
+events in a few words, in the order they happened. Each answer has the time now, since a model may guess the day. The
+second reads one event, or the simple drawing of its scene. Both only read. The host's `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it
 keeps none the tools say so. An answer comes in pages of 6000 characters at most, each inside the frame for outside
 words. When nothing fits, it says that this never means nobody was there. It counts the events it couldn't read, and
 those of which it isn't known whether somebody was there: a photo was lost, not read, or nobody could be counted on it.
