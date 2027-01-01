@@ -118,7 +118,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, Count.Known);
             var seen = people.Name(look, sentPeople, keepsMissed: true, mayBeMore: counted is { Maybes: > 0 });
             Crowd.Take(kept, counted, at);
-            var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone);
+            var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone, counted is not null);
             // Writing in the picture switches no warning off, so these go by all that was read.
             foreach (var (member, warning) in _warned.TakeNew(reading, at, here, limits.AtOnce))
                 _untold.Note(member, at, warning.Kind, warning.Words, mustBeTold: true);
@@ -189,14 +189,14 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
     /// <summary>Takes in the people of a look, and gives who each of them is.</summary>
     private List<RoomMember> TakePeople(StoryReading reading, DateTimeOffset at, IReadOnlyList<SeenPerson> seen,
-        int missedWhenGone)
+        int missedWhenGone, bool hasAFinder)
     {
         var isEverybody = PeopleInThisChat.ShowsEverybody(reading.ToLook());
         var here = new List<RoomMember>();
         foreach (var (index, person) in seen.Index())
         {
             var known = FindPerson(person, at);
-            var now = Sighting.SightingOf(reading.Persons[index], reading.IsLightUnsettled);
+            var now = Sighting.SightingOf(reading.Persons[index], reading.IsLightUnsettled, hasAFinder);
             var member = See(known, () => RoomMember.Of(person, now, at), now, at,
                 isUnsure: person is { OnlyLooksAlike: true, IsStillHere: false }, isNewDoubt: person.IsUnsure);
             here.Add(member);
