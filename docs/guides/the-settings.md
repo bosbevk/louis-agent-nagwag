@@ -359,8 +359,8 @@ Some AIs count in thousandths of the photo's width and height instead, whatever 
 the few photos we tried. For such an AI set `Places` to `thousandths`. It needs neither size, and any left there are not
 used. When you don't know how an AI counts, leave `none`: with the wrong word a box can stand in the wrong place.
 
-For photos without marks, and a look that costs a little less, set `Places` to `none`. The chat then says at its start
-"This model can't point at things on a photo."
+With `Places` at `none` a look costs a little less, and the AI isn't asked where things are. The boxes on your photos are
+then the ones RF-DETR found, round people, animals and vehicles. Without RF-DETR your photos have no marks.
 
 ## A model that is ready before anybody comes
 

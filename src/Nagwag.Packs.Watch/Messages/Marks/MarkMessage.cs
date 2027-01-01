@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Marks.Holes;
 using Nagwag.Packs.Watch.Messages.Marks.Holes.Asking;
+using Nagwag.Packs.Watch.Messages.Marks.Holes.Labels;
 
 namespace Nagwag.Packs.Watch.Messages.Marks;
 
@@ -107,6 +108,13 @@ public enum MarkMessage
     [Description("{Name} {Label}")]
     [Holes(typeof(TitleHoles))]
     Title,
+
+    [Description("unnamed person")]
+    UnnamedPerson,
+
+    [Description("{Name} ({Number})")]
+    [Holes(typeof(AnotherHoles))]
+    Another,
 
     [Description("{Clothing}, {Posture}")]
     [Holes(typeof(ClothingAndPostureHoles))]

@@ -106,8 +106,7 @@ the camera, such as `Camera   ok   pretend`, a row for each agent with its model
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
 - `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
-  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on. After it comes
-  `This model can't point at things on a photo.` when that model gives no places.
+  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
 anything, ask `how is the Eye?`, which names the pretend parts.
@@ -308,10 +307,16 @@ without them. A second window with the boxes follows after some seconds, with "H
 come when you type `quiet` or open another photo first.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
-under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
-or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
-plain photo opens, and the chat's start says "This model can't point at things on a photo." Of the models that come with
-the program only `anthropic` does this; `sonnet` ships without.
+under its own name, and no AI ever gets the copy.
+
+All of that is with a model whose settings say it gives places (`Places` at `pixels` or `thousandths`, in
+[the settings](the-settings.md#whether-the-ai-marks-your-photos)). Of the models that come with the program only
+`anthropic` does. With any other, such as Gemma, the boxes come from RF-DETR, the program on your PC that finds people.
+Then there is a box round each person it is sure of, and round each animal and vehicle it found. Beside the box stands a
+short name instead of a number or a letter: what somebody wears, such as "blue shirt", or "person" when nobody knows
+that, and "dog" or "vehicle" for the rest. Somebody who only may be there has no box. Nothing is said of a gate or a
+bottle without one, since RF-DETR doesn't look for those. When it found nothing, is off or was too late, the plain photo
+opens.
 
 It keeps looking while you wait for an answer or for your own yes to a question, so you can hear of somebody right after
 it. What it tells you never answers that question for you.

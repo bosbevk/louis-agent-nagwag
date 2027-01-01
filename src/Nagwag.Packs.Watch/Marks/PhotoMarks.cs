@@ -12,6 +12,12 @@ public sealed record PhotoMarks(IReadOnlyList<PhotoMark> Marks, int LeftOut)
     /// <summary>What each thing is called that got no mark, though it has a name to go by.</summary>
     public IReadOnlyList<string> Unplaced { get; init; } = [];
 
+    /// <summary>
+    /// Whether these are the person finder's own boxes, since the model gives no places. What it doesn't know, such as
+    /// a gate, isn't missing then.
+    /// </summary>
+    public bool AreFound { get; init; }
+
     /// <summary>No marks, and none left out.</summary>
     public static PhotoMarks None { get; } = new([], 0);
 }

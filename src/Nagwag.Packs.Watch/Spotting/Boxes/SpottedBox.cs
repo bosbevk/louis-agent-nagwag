@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Nagwag.Devices.Contract.Camera.Pictures;
 
 namespace Nagwag.Packs.Watch.Spotting.Boxes;
@@ -13,6 +14,17 @@ public sealed record SpottedBox(SpottedKind Kind, ViewArea Area, double Score)
 
     /// <summary>Whether this person lies inside an animal's box, so it may be that animal.</summary>
     public bool MayBeAnimal { get; init; }
+
+    /// <summary>What the spotter calls it, such as "car"; blank when it says no more than the kind.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>The short name it has on a photo: the spotter's, or the animal it is sure of; else blank.</summary>
+    public string TellShortName() => this switch
+    {
+        { Name.Length: > 0 } => Name,
+        { Animal: { } animal, IsUnsure: false } => animal.Wire(),
+        _ => ""
+    };
 
     /// <summary>
     /// Makes a box of the four edges a model gives, in shares of the view: cut back to the view, and widened when a

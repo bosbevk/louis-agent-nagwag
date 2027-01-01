@@ -38,17 +38,6 @@ public sealed class ChatOpeningTests
         Assert.That(Describe(Eye([DevicePart.CameraModule, DevicePart.Radar])), Is.EqualTo(
             $"{Watching}\nThis is a pretend Eye.\n{Goes}"));
 
-    /// <summary>That a model gives no places is said once, and only where photos go to it.</summary>
-    [Test]
-    public void AModelThatCantPoint_IsSaidOnce([Values] bool picturesGo)
-    {
-        var said = ChatOpening.Describe(Eye([DevicePart.CameraModule]), picturesGo, Off, EyeParts.Everything,
-            Both(Model with { GivesPlaces = false }), wakes: true);
-
-        Assert.That(said.Split("This model can't point at things on a photo."),
-            Has.Length.EqualTo(picturesGo ? 2 : 1));
-    }
-
     /// <summary>
     /// A real Eye with nothing wrong is watched, in two lines. Any other pretend part is left to the log.
     /// </summary>

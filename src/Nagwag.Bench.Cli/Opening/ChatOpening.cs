@@ -126,8 +126,7 @@ public static class ChatOpening
         return
         [
             goes,
-            .. model.Sight == PictureSight.Untried ? [MessageText.Format(ModelUserText.SightUntried)] : (string[])[],
-            .. model.GivesPlaces ? (string[])[] : [MessageText.Format(ModelUserText.CantPoint)]
+            .. model.Sight == PictureSight.Untried ? [MessageText.Format(ModelUserText.SightUntried)] : (string[])[]
         ];
     }
 

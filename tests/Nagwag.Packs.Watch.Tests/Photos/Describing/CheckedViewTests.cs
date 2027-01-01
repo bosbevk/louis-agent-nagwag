@@ -22,6 +22,7 @@ using Nagwag.Packs.Watch.Tests.Movements;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
+using Nagwag.Testing;
 
 namespace Nagwag.Packs.Watch.Tests.Photos.Describing;
 
@@ -40,6 +41,7 @@ public sealed class CheckedViewTests
     private readonly PretendSpotter _finder = new(TimeProvider.System);
     private readonly DoubtScreen _screen = new();
     private int _counted;
+    private string _reading = Reading;
 
     /// <summary>The description has a man that neither the finder nor the short question sees.</summary>
     [Test]
@@ -73,6 +75,34 @@ public sealed class CheckedViewTests
         var told = await AskAsync(isDescribed: true);
 
         Assert.That(told, Does.Contain("orange shirt").And.Contain("Sure: 1 person. There may be more, up to 2"));
+    }
+
+    /// <summary>
+    /// The photo opens bare, and its copy with the finder's box follows. The AI knows him by his number, and nothing is
+    /// said of what has no box.
+    /// </summary>
+    [Test]
+    public async Task ThePhotoTheyAskedFor_GetsTheFindersBoxes([Values] bool isDescribed)
+    {
+        (_finder.Boxes, _counted) = ([Left], 1);
+        _camera.Still = File.ReadAllBytes(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        _reading = Reading.Replace("\"writing_to_you\"", $"{Listed},\"writing_to_you\"", StringComparison.Ordinal);
+
+        var told = await AskAsync(isDescribed);
+
+        Assert.That(_screen.Opened, Is.EqualTo(new[] { "bare", "marked" }));
+        Assert.That(_screen.Followed.Single(), Is.EqualTo(new OpenedPhoto(ShownPhoto.Shown, IsMarked: true)));
+        Assert.That(told, Does.Contain("man 1").And.Not.Contain("letter in brackets"));
+    }
+
+    /// <summary>With nobody found the photo stays as it opened, and nothing more is said.</summary>
+    [Test]
+    public async Task WithNothingFound_ThePhotoStaysBare()
+    {
+        await AskAsync(isDescribed: true);
+
+        Assert.That((_screen.Opened.Single(), _screen.Followed.Count), Is.EqualTo(("bare", 0)));
     }
 
     /// <summary>A finder that fails loses nothing of the photo, and isn't told as one that saw nobody.</summary>
@@ -134,12 +164,19 @@ public sealed class CheckedViewTests
         {"what":"A car stands on the left.","pictures":[1]}],"cannot_tell":[],"people":"one","writing_to_you":false}
         """;
 
+    /// <summary>The same man on the list of people.</summary>
+    private const string Listed =
+        """
+        "persons":[{"word":"man","looks":{"clothing":"shirt","colour":"orange","hat":"cap","shoes":"boots",
+        "carries":"bag"}}]
+        """;
+
     private Task<ChatResponse> Count() =>
         LookRig.Reply($$"""{"seen":"clear","what":"","people":{{_counted}}}""");
 
     private Task<string> AskAsync(bool isDescribed)
     {
-        var reader = ReaderOf(new PretendModel(_ => LookRig.Reply(Reading)) { Counts = Count });
+        var reader = ReaderOf(new PretendModel(_ => LookRig.Reply(_reading)) { Counts = Count });
         var asked = new AskedPhotoTools(Photographer(), _screen, () => true,
             new PeopleInThisChat(PeopleLimits.Default), PictureSight.Yes, new PhotoOpener(_screen))
         { MakeReader = () => reader, MakeCheck = _ => CheckOf(reader) };
@@ -167,8 +204,28 @@ public sealed class CheckedViewTests
         public string? WhyNot() => null;
 
         /// <inheritdoc />
-        public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken) =>
-            Task.FromResult<string?>(null);
+        public Task<string?> ShowAsync(EyePhoto photo, CancellationToken cancellationToken)
+        {
+            Opened.Add("bare");
+            return Task.FromResult<string?>(null);
+        }
+
+        /// <summary>What opened, in order: a photo as it was taken, or a copy with marks.</summary>
+        public List<string> Opened { get; } = [];
+
+        /// <inheritdoc />
+        public Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked,
+            CancellationToken cancellationToken)
+        {
+            Opened.Add("marked");
+            return Task.FromResult(true);
+        }
+
+        /// <summary>What was said of each copy that followed.</summary>
+        public List<OpenedPhoto> Followed { get; } = [];
+
+        /// <inheritdoc />
+        public void TellFollowed(OpenedPhoto opened) => Followed.Add(opened);
 
         /// <inheritdoc />
         public void ShowPeopleUnknown() => Doubts++;

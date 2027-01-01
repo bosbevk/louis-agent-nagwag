@@ -535,8 +535,9 @@ handed to the person too.
 The photo opens at once, as it was taken. `MarkedReading` then has it read, and a model that gives places says in that one
 answer where everybody and everything is. The copy with the [marks](#marks-on-a-photo) opens beside the photo when they
 are drawn, with "Here it is with the marks." So the boxes and the words come from one and the same reading. `ShowPhoto`
-does all of this too, where a photo may be read. With a model that gives no places the photo stays as it opened, and the
-reader is asked for no more than the reading.
+does all of this too, where a photo may be read. A model that gives no places still lists the people when a person finder
+is fitted, and the finder's boxes are the marks. With neither, the photo stays as it opened, and the reader is asked for
+no more than the reading.
 
 Where a program fits a person finder, `AskedPhotoCheck` holds the people in such a photo against it, as the watch does
 for its own. The finder looks first, for at most 3 seconds. Then the model describes the photo, and beside that it is
@@ -1038,8 +1039,8 @@ told to say "a man I can't place yet".
 Your photo may be read while the watch reads one of its own, and then neither reader knows of a number the other's photo
 is about to give. `PeopleInThisChat` therefore names one photo at a time, and holds the second against the numbers there
 are by then, so one person doesn't get two. Your own photo keeps nothing from you either: `NoteShown` notes only that
-those names aren't new to you, and somebody the watch has yet to tell you of stays news. A model that gives no places is
-asked for no list of people on such a photo, so nobody has a number there.
+those names aren't new to you, and somebody the watch has yet to tell you of stays news. A model that gives no places, in
+a program without a person finder, is asked for no list of people on such a photo, so nobody has a number there.
 
 For the first look of a turn `PictureReader.ReadLookAsync` asks for one part more in the form: everybody in the picture,
 one by one. The reader picks each word and each look, such as clothing and its colour, from a fixed list, so nothing it
@@ -1430,6 +1431,20 @@ and vehicle, what somebody holds or carries, whatever else the reading named, an
 place's own furniture gets none, unless something is odd about it. So an answer that breaks off loses the things first
 and the names next, and never the reading. A wrong mark costs that mark alone. The places have 1,500 tokens and 5 seconds
 of their own, on top of the list of people's.
+
+A model that gives no places gets its marks from the person finder. `FoundMarks` takes the finder's boxes of that same
+photo: each person who is sure, each animal, and each vehicle with a score of 0.3 or more. Any other kind the finder
+gives with a box gets one too. Somebody who only may be there gets none. There are at most 20, people first. In the
+short form `FoundPlaces` has put people in their boxes already. The long form only lists them from left to right, so they
+are matched in that order, and only when there are as many boxes as people. Else each is a "person", since nobody can
+say whose box is whose.
+
+These plates have no number and no letter. Somebody's has what they wear, with how they hold themselves under it, or
+"person" when that isn't known. A thing's has the finder's short name for it, such as "dog". A vehicle the finder has no
+name for takes the plain word of the description, such as "car", or "vehicle". With no letters there is nothing for the
+watchman to point with, so every box stays on the photo, told of or not, and no sentence says what RF-DETR can't know.
+The watchman can still look closer at each of them. For that it gets labels you never see: the person's name or id,
+"unnamed person", "dog", and "dog (2)" for a second one.
 
 Models count places in two ways, and the settings say which: an `IPlaceWay`, which gives the `PlaceScale` of one picture.
 Both run over the whole picture that was sent, a strip below the photo with it. In both, `FindPlace` turns the numbers
@@ -2725,7 +2740,10 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 in `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
 raises. `ToldAsSeenTests`, in `Looks/` below them, holds that a person the full description invents is read nowhere, and
 that a second one only it counts is a doubt. `CheckedViewTests`, in `Photos/Describing/`, holds the same for a photo
-somebody asks for, in `DescribeView`, `ShowPhoto` and `LookNow`.
+somebody asks for, in `DescribeView`, `ShowPhoto` and `LookNow`, and that the finder's boxes follow on a copy.
+`FoundMarksTests`, in `Looks/Placing/`, holds which of the finder's boxes become marks. `FoundMarksOnPhotosTests` follows
+them to the photo that is offered, and from the watchman's `LookCloser` to the cut the reader gets. `FoundLabelsTests`,
+in `Marks/Found/`, holds their plates and labels.
 `MaybePeopleTests` holds who may be there from photo to photo, and `FoundPlacesTests`, in `Looks/Placing/`, whose box is
 whose. `JudgedKeepingTests`, beside them, holds that a photo is kept before the finder or the model gets it, also with a
 finder that is broken or never answers, and that your line, the scene and the kept file count the same people.

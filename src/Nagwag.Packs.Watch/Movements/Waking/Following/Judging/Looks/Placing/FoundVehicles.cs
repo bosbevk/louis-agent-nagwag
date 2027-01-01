@@ -56,7 +56,8 @@ internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
     private static bool IsFound(StoryOther other, IReadOnlyList<SpottedBox> found, int said) =>
         found.Any(box => said == 1 || ReachesInto(box.Area, other.Spot));
 
-    private static bool ReachesInto(ViewArea area, StorySpot spot) => spot switch
+    /// <summary>Whether a box has a part in this third of the photo.</summary>
+    public static bool ReachesInto(ViewArea area, StorySpot spot) => spot switch
     {
         StorySpot.Left => area.Left < 1.0 / 3,
         StorySpot.Right => area.Left + area.Width > 2.0 / 3,

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.Finding;
 using Nagwag.Packs.Watch.Messages.Finding.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing.Checking;
 using Nagwag.Packs.Watch.Reading;
@@ -59,7 +60,14 @@ internal sealed class AskedPhotoCheck(FittedSpotter finder, PictureReader reader
         var count = await counting;
         var judged = judge.Judge(finds, count is null ? JudgedLook.OpinionOf(look) : ModelOpinion.Of(count),
             _ => { }, stop);
-        return new CheckedLook(JudgedLook.Cut(look, judged), Tell(finds.Newest, count, judged, look));
+        var cut = JudgedLook.Cut(look, judged);
+        if (!reader.GivesPlaces)
+        {
+            var found = new FoundMarks(judged.Look, finds.Newest ?? judge.FindDone(photo));
+            cut = cut with { Marks = found.MarkLook(cut) };
+        }
+
+        return new CheckedLook(cut, Tell(finds.Newest, count, judged, look));
     }
 
     private async Task<CountReading?> TryCountAsync(PictureToRead picture, PhotoFinds finds, CancellationToken stop)

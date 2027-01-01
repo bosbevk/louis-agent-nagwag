@@ -60,16 +60,18 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
 
         story = story is null ? null : CopiedPeople.LeaveOut(story, judged.Look, count);
         // A finder that was too late for the question may have its answer by now.
-        story = story is null
-            ? null
-            : new FoundVehicles(question.Others).BearOut(story, finds.Newest ?? judge.FindDone(finds.Photo));
+        var found = finds.Newest ?? judge.FindDone(finds.Photo);
+        story = story is null ? null : new FoundVehicles(question.Others).BearOut(story, found);
         var isPerson = story is not null && judged.Verdict.Verdict is PersonVerdict.Person;
         // Before it is asked who may be there, since whoever only the description counts is one of them.
         if (isPerson) finds.Visit.NoteMore(finds, judged.Look, JudgedReading.CountMost(story!, judged));
         var read = JudgedReading.Of(story ?? JudgedReading.StandIn(count!), judged, finds.Visit.Maybes.HasOpen);
         if (isPerson && FindingWords.TellMore(story!, count) is { } more)
             hear(more, HelperSight.Somebody, story!.MostPeople);
-        return read;
+        if (reader.GivesPlaces) return read;
+
+        var marks = new FoundMarks(judged.Look, found).MarkStory(read.Reading);
+        return read with { Reading = read.Reading with { Marks = marks } };
     }
 
     /// <summary>What was read, or why nothing was, so one answer that fails takes nothing from the other.</summary>

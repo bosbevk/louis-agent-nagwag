@@ -25,11 +25,19 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     /// </summary>
     public static LabelledMarks Of(PhotoMarks marks, IReadOnlyList<string> people,
         IReadOnlyList<PlateWords>? plates = null) =>
-        new(LabelledMark.LabelAll(marks, people, plates))
+        new(marks.AreFound
+            ? LabelledMark.LabelFound(marks, people, plates)
+            : LabelledMark.LabelAll(marks, people, plates))
         {
             Unplaced = marks.Unplaced,
-            Animals = [.. marks.Marks.Where(mark => mark.Kind is MarkKind.Animal).Select(mark => mark.Area)]
+            Animals = [.. marks.Marks.Where(mark => mark.Kind is MarkKind.Animal).Select(mark => mark.Area)],
+            AreFound = marks.AreFound
         };
+
+    /// <summary>
+    /// Whether these are the person finder's own boxes. None has a letter, so the AI can't point at one in its words.
+    /// </summary>
+    public bool AreFound { get; init; }
 
     /// <summary>How many of them are people.</summary>
     public int People => Somebody.Count;
@@ -78,10 +86,12 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
 
     /// <summary>
     /// Those the person sees on the photo: everybody, and each thing these words point at or name. A thing they name
-    /// that has no mark stays among those without one.
+    /// that has no mark stays among those without one. Of the finder's own boxes all stay.
     /// </summary>
     public LabelledMarks KeepTold(string words)
     {
+        if (AreFound) return this;
+
         var said = LabelsSaid.Find(words);
         return new LabelledMarks([
             .. All.Where(mark => IsSomebody(mark) || said.Contains(mark.Label) ||
@@ -107,7 +117,7 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
     }
 
     /// <summary>Whether this mark has a letter: a thing, or somebody the reader's list left out.</summary>
-    private static bool HasLetter(LabelledMark mark) => mark.Mark.PersonAt is null;
+    private bool HasLetter(LabelledMark mark) => !AreFound && mark.Mark.PersonAt is null;
 
     /// <summary>Whether this mark is round a person, listed or not.</summary>
     private static bool IsSomebody(LabelledMark mark) => mark.Mark.Kind.IsPerson();
