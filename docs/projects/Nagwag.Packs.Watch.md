@@ -2385,7 +2385,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
-| `Reading/Turns/` | `FirstInLine`, which marks all that a movement's first look asks, so a model that answers one question at a time takes it before a packet, a later look or the AI's words |
+| `Reading/Turns/` | `FirstInLine`, which marks all that a movement's first look asks, so a model that answers one question at a time takes it before a packet or a later look; and `ReadingTime`, the time one reading has, which stands still while it waits for a place at the model |
 | `Movements/Story/LookSizes.cs` | Which looks of a visit are read from a smaller copy, and which at full size |
 | `Movements/Story/FirstWord.cs` | The room a turn leaves for that word: when it is waited for, and when it is over |
 | `Reading/First/` | What a model is sent for that first sight, the form it answers in, with boxes from a model that gives places, and what it says, `FirstSight` |
@@ -2511,7 +2511,9 @@ set nothing, and the bench's command line makes settings of all but the Eye's 11
 What reads a photo reads no settings here either. Whether a photo may go to a model is the program's to know, and so are
 the limits it is read within, which the program hands to the pack as one `ReadingLimits`. The bench's settings for both are
 on [its page](Nagwag.Bench.Cli.md#configuration). `ReadingLimits.Default` is what a program gets when a person set nothing.
-The model has 20 seconds for one picture and 30 for several. A picture may be 7 MiB and all of them together 20 MiB, and an
+The model has 20 seconds for one picture and 30 for several. On a model that is asked in turn, they count from when it
+begins on the picture, so a photo isn't lost to waiting. The wait has a minute of its own, after which the reading is
+given up as too slow. A picture may be 7 MiB and all of them together 20 MiB, and an
 answer 4,000 tokens, the pieces of words a model counts in. The model is told to keep each list to 12 lines of 200 letters,
 and what comes after 18 lines or 300 letters is left out, since a model counts letters badly. Beside each of these numbers
 `ReadingLimits` keeps the range a person may set it in, and the program that reads the setting holds it to that range.

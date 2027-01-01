@@ -5,6 +5,7 @@ using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
@@ -213,6 +214,34 @@ public sealed class ChosenModelTests
 
         Assert.That(refused!.Message, Does.StartWith($"ModelPictures:ollama:{setting} {why}").And.Contain(range));
     }
+
+    /// <summary>
+    /// The Manager agent has every place of its model's server, but one where the same model reads photos too, and
+    /// never fewer than one.
+    /// </summary>
+    [TestCase("gemma", "anthropic", "2", true, 2)]
+    [TestCase("gemma", "gemma", "2", true, 1)]
+    [TestCase("gemma", "gemma", "2", false, 2)]
+    [TestCase("gemma", "gemma", "1", true, 1)]
+    [TestCase("gemma", "gemma", "3", true, 2)]
+    [TestCase("ollama", "gemma", "2", true, 1)]
+    public void TheManagersPlaces_LeaveOneForTheLooking(string manager, string looking, string places, bool looks,
+        int expected)
+    {
+        var settings = Settings(("Agents:ManagerAgent:Profile", manager), ("Agents:LookingAgent:Profile", looking),
+            ("ModelServers:gemma:AnswersAtOnce", places));
+
+        Assert.That(ModelServers.FindManagerPlaces(settings, AgentsOptions.ReadFrom(settings), looks),
+            Is.EqualTo(expected));
+    }
+
+    /// <summary>A server that answers nothing, or more at once than anybody means, stops the start.</summary>
+    [TestCase("0")]
+    [TestCase("9")]
+    [TestCase("two")]
+    public void APlaceCountThatIsNone_StopsTheStart(string places) => Assert.That(
+        () => ModelServers.RequireReadable(Settings(("ModelServers:gemma:AnswersAtOnce", places))),
+        Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelServers:gemma:AnswersAtOnce"));
 
     /// <summary>A misspelt setting for a local server would never be shown, so it stops the start.</summary>
     [Test]

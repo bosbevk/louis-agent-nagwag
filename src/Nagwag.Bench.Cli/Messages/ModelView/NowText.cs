@@ -44,5 +44,8 @@ public enum NowText
     NotReached,
 
     [Description("I couldn't reach my AI, so I can't answer now. The watch goes on.")]
-    NotReachedWatching
+    NotReachedWatching,
+
+    [Description("This chat got too long for my AI. Close me and start me again for a new chat.")]
+    TooLong
 }

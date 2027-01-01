@@ -6,6 +6,8 @@ using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Servers;
 using Nagwag.Bench.Cli.Messages.Servers;
 using Nagwag.Bench.Cli.Starting.Sections;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
+using Nagwag.Devices.Contract.Ranges;
 using SettingsSection = Nagwag.Bench.Cli.Starting.Sections.SettingsSection;
 
 namespace Nagwag.Bench.Cli.Starting.Models;
@@ -25,6 +27,9 @@ internal static class ModelServers
     /// <summary>The most bytes a server may answer.</summary>
     private const int MostBytes = 1024 * 1024;
 
+    /// <summary>How many questions a server may be said to answer at once.</summary>
+    private static readonly AllowedRange<int> AtOnceRange = new(1, 8);
+
     /// <summary>How long a server on this computer has to say what it runs.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
 
@@ -33,13 +38,32 @@ internal static class ModelServers
     public static void RequireReadable(IConfiguration settings)
     {
         foreach (var profile in settings.GetSection(Section).GetChildren())
-            CommandOf(settings, profile.Key);
+            ReadOf(settings, profile.Key);
     }
 
-    /// <summary>What starts the server of this profile's model; blank when nobody wrote it.</summary>
-    private static string CommandOf(IConfiguration settings, string profile) =>
+    /// <summary>
+    /// How many questions of the Manager agent the server of its model answers at once. Looking keeps one place for
+    /// itself where the same model looks too, and the Manager agent always has one.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
+    public static int FindManagerPlaces(IConfiguration settings, AgentsOptions agents, bool looks)
+    {
+        // Only what stands there is asked for, since a model elsewhere has no such section.
+        var written = settings.GetSection(Section).GetChildren().Select(one => one.Key);
+        if (!written.Contains(agents.Manager.Profile, StringComparer.OrdinalIgnoreCase)) return 1;
+
+        var places = ReadOf(settings, agents.Manager.Profile).AnswersAtOnce;
+        var isShared = looks && agents.Looking.Profile == agents.Manager.Profile;
+        return Math.Max(1, isShared ? places - 1 : places);
+    }
+
+    /// <summary>What the settings say of the server of this profile's model.</summary>
+    private static Server ReadOf(IConfiguration settings, string profile) =>
         SettingsSection.Read(settings, ConfigurationPath.Combine(Section, profile),
-            [SettingRule<Server>.ForName(nameof(Server.StartWith))]).StartWith;
+        [
+            SettingRule<Server>.ForName(nameof(Server.StartWith)),
+            SettingRule<Server>.For(nameof(Server.AnswersAtOnce), server => server.AnswersAtOnce, AtOnceRange)
+        ]);
 
     /// <summary>
     /// What to tell the person when the server of a model in use isn't running or runs another model, with how to
@@ -50,7 +74,7 @@ internal static class ModelServers
         var models = CoreSettingsBinding.From(settings).Llm;
         foreach (var profile in AgentModels.FindProfiles(settings))
         {
-            var command = CommandOf(settings, profile);
+            var command = ReadOf(settings, profile).StartWith;
             var model = ChosenModel.OptionsOf(models, profile);
             if (string.IsNullOrWhiteSpace(command) ||
                 !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var address) ||
@@ -112,6 +136,9 @@ internal static class ModelServers
     {
         /// <summary>The command a person starts it with.</summary>
         public string StartWith { get; init; } = "";
+
+        /// <summary>How many questions it answers at once, as that command has it.</summary>
+        public int AnswersAtOnce { get; init; } = 1;
     }
 
     /// <summary>The models a server says it runs.</summary>

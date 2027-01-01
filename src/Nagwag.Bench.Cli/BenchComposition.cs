@@ -210,7 +210,8 @@ public static class BenchComposition
         };
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, pack, limits.ManagerEffort, isMeasured);
+            Compose(agent, pack, limits.ManagerEffort, isMeasured,
+                ModelServers.FindManagerPlaces(builder.Configuration, agents, looks));
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
@@ -269,7 +270,7 @@ public static class BenchComposition
     /// name and takes one a name.
     /// </summary>
     private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort,
-        bool isMeasured)
+        bool isMeasured, int managerAtOnce)
     {
         foreach (var provider in ChatProvider.All)
             agent.Provider(new UnshownThinkingProvider(provider.Provider)
@@ -281,7 +282,8 @@ public static class BenchComposition
                 IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
                 IsWatching = () => pack.Watching is WatchCondition.On,
                 IsMeasured = isMeasured,
-                HasOwnServer = provider.NeedsAddress
+                HasOwnServer = provider.NeedsAddress,
+                ManagerAtOnce = managerAtOnce
             });
         agent
             .Console()

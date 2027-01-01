@@ -205,7 +205,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
-| `PictureReading:OnePicture` | How long the AI may take to read one picture. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are. A slow AI on your own computer needs more | `00:00:20`, twenty seconds | `00:00:10` to `00:01:30` |
+| `PictureReading:OnePicture` | How long the AI may take to read one picture, from when it begins on it. The watchman's first look of a turn gets 5 seconds more, for its list of people, and 5 more when the AI says where things are. A slow AI on your own computer needs more | `00:00:20`, twenty seconds | `00:00:10` to `00:01:30` |
 | `PictureReading:SeveralPictures` | How long the AI may take over several pictures at once. The chat sends one at a time today | `00:00:30`, thirty seconds | `00:00:30` to `00:02:00` |
 | `PictureReading:PictureBytes` | The biggest picture that is sent to the AI, in bytes | `7340032`, which is 7 MiB | `3145728` to `7340032`, which is 3 to 7 MiB |
 | `PictureReading:TogetherBytes` | The most all the pictures of one question may take together, in bytes. It does nothing while one is sent | `20971520`, which is 20 MiB | `7340032` to `20971520`, which is 7 to 20 MiB |
@@ -512,6 +512,7 @@ To try another model, change these together:
 | `Llm:Profiles:gemma:Alias` | Your own short word for it, in lower case | `nagwag-gemma` |
 | `Llm:Profiles:gemma:Endpoint` | Where the server answers, with `/v1` at the end | `http://127.0.0.1:8080/v1` |
 | `ModelServers:gemma:StartWith` | The command the chat shows when nothing answers there, or another model does. Left blank, the chat doesn't look | the whole `llama serve` line |
+| `ModelServers:gemma:AnswersAtOnce` | How many questions the server answers at once, 1 to 8. Keep it the same as `--parallel` in the command | `2` |
 
 Its photo size is `ModelPictures:gemma:LookSide`, [above](#whether-the-ai-marks-your-photos), and the number of photos
 and the length of its answer are in [the chat's numbers](#the-chats-numbers). For the cost
@@ -528,9 +529,12 @@ with a short answer took 0.93 seconds alone and 1.77 seconds with two at once, a
 memory.
 
 With Gemma as the Manager agent too, three things can ask it something: a look at a photo, the watch when somebody came,
-and you. The chat sends each at once and holds none back. The server answers two, and the third waits there until one of
-those is done. So while you get a long answer, looks and warnings share the other place. With Haiku as the Manager agent
-only the looks go to Gemma.
+and you. Looking keeps one of the two places for itself, and photos are read there one at a time. The other place is the
+Manager agent's, where the watch and you take turns. So a photo never waits for an answer. With Haiku as the Looking agent
+both places are the Manager agent's, and with Haiku as the Manager agent only the looks go to Gemma.
+
+A chat with Gemma that grows past its 16384 tokens can't go on. It then says "This chat got too long for my AI. Close me
+and start me again for a new chat." A photo that is being read beside it isn't touched.
 
 Thinking must stay off, with `--reasoning off`: with it on, nearly every short answer came back empty. When that happens
 the log says "the model spent its answer on thinking; start it with --reasoning off".

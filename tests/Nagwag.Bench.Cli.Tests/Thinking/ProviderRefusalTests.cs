@@ -33,6 +33,7 @@ public sealed class ProviderRefusalTests
     [TestCase(429, "This request would exceed your organization's rate limit.", null, ModelRefusal.Other)]
     [TestCase(429, "Your usage grew too fast.", "ramp_limit_exceeded", ModelRefusal.Other)]
     [TestCase(400, "messages: at least one message is required", null, ModelRefusal.BadRequest)]
+    [TestCase(400, "prompt is too long: 210000 tokens > 200000 maximum", null, ModelRefusal.TooLong)]
     public async Task Claudes(int status, string message, string? code, ModelRefusal refusal)
     {
         var details = code is null ? "" : $$""","details":{"error_code":"{{code}}"}""";
@@ -57,6 +58,8 @@ public sealed class ProviderRefusalTests
     [TestCase(429, "requests", "rate_limit_exceeded", ModelRefusal.Other)]
     [TestCase(429, "rate_limit_error", "slow_down", ModelRefusal.Other)]
     [TestCase(400, "invalid_request_error", "x", ModelRefusal.BadRequest)]
+    [TestCase(400, "invalid_request_error", "context_length_exceeded", ModelRefusal.TooLong)]
+    [TestCase(400, "exceed_context_size_error", "x", ModelRefusal.TooLong)]
     public async Task OpenAis(int status, string type, string code, ModelRefusal refusal)
     {
         using var http = Answering(status,

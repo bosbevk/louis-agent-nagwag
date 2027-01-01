@@ -12,6 +12,9 @@ public enum ModelRefusal
     /// <summary>It doesn't take a request made this way.</summary>
     BadRequest,
 
+    /// <summary>What it was sent is longer than the model can take in.</summary>
+    TooLong,
+
     /// <summary>The balance is used up, or a spending limit is reached, so it takes no request for now.</summary>
     CreditUsedUp,
 
