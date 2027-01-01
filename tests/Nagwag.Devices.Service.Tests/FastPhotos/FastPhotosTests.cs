@@ -30,7 +30,7 @@ public sealed class FastPhotosTests
     public async Task AWatch_HasPhotos_UntilNobodyAsksAnyMore()
     {
         await using var scenario = CameraScenario.WithFastPhotos();
-        await scenario.StartInDetectionAsync();
+        await StartAsync(scenario);
         await OpenAsync(scenario);
         await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
         KeptGroupReply facts = null!;
@@ -51,18 +51,18 @@ public sealed class FastPhotosTests
     }
 
     /// <summary>
-    /// One sensor alone holds the camera for five minutes and no longer. After that, while the camera rests, a single
-    /// photo is taken as on any other day.
+    /// One sensor that goes on saying yes holds the camera for one minute and no longer. After that, while the camera
+    /// rests, a single photo is taken as on any other day.
     /// </summary>
     [Test]
-    public async Task AfterOneSensorsFiveMinutes_SinglePhotosGoOn()
+    public async Task AfterOneSensorsMinute_SinglePhotosGoOn()
     {
         // With this switch no state refuses a photo, so only the sensors decide.
         await using var scenario = CameraScenario.WithFastPhotos("--Bench:PicturesInWatching=True");
-        await scenario.StartInDetectionAsync();
+        await StartAsync(scenario);
         await OpenAsync(scenario);
 
-        for (var seconds = 0; seconds < 304; seconds += 4)
+        for (var seconds = 0; seconds < 64; seconds += 4)
         {
             await AskAsync(scenario);
             await scenario.PassTimeAsync(TimeSpan.FromSeconds(4));
@@ -89,7 +89,7 @@ public sealed class FastPhotosTests
     public async Task AStateThatAllowsNoPhotos_ClosesTheCameraAtOnce()
     {
         await using var scenario = CameraScenario.WithFastPhotos();
-        await scenario.StartInDetectionAsync();
+        await StartAsync(scenario);
         await OpenAsync(scenario);
 
         scenario.States.TryChange(StateInput.RequiredLost(afterFirstCheck: true), out _);
@@ -104,7 +104,7 @@ public sealed class FastPhotosTests
     public async Task ASlowedCamera_IsNotOpened_AndGivesSinglePhotos()
     {
         await using var scenario = CameraScenario.WithFastPhotos("--Bench:PicturesInWatching=True");
-        await scenario.StartInDetectionAsync();
+        await StartAsync(scenario);
         Camera(scenario).Answer(new PartHealth(DevicePart.CameraModule, PartCondition.Degraded, PartReason.Overheated));
         await ControllerRig.UntilAsync(() =>
         {
@@ -129,7 +129,7 @@ public sealed class FastPhotosTests
     public async Task AServiceThatStops_LetsTheCameraGo()
     {
         var scenario = CameraScenario.WithFastPhotos();
-        await scenario.StartInDetectionAsync();
+        await StartAsync(scenario);
         await OpenAsync(scenario);
 
         await scenario.DisposeAsync();
@@ -139,6 +139,14 @@ public sealed class FastPhotosTests
 
     /// <summary>The camera of this scenario.</summary>
     private static PretendCamera Camera(CameraScenario scenario) => (PretendCamera)scenario.Camera;
+
+    /// <summary>Starts the service, and has the radar see somebody once the sensors were read quiet.</summary>
+    private static async Task StartAsync(CameraScenario scenario)
+    {
+        await scenario.StartWatchingAsync();
+        await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
+        await scenario.WalkToDetectionAsync();
+    }
 
     /// <summary>The radar sees somebody.</summary>
     private static void Notice(CameraScenario scenario) =>

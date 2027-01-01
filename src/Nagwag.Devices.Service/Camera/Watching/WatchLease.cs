@@ -36,6 +36,12 @@ public sealed class WatchLease(TimeProvider clock)
     /// </summary>
     public static TimeSpan GoesOnWithoutASign { get; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long a new movement that only one sensor noticed lets the camera be open.</summary>
+    public static TimeSpan GoesOnAlone { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long the camera may be open in any hour by one sensor alone, both sensors' time together.</summary>
+    public static TimeSpan AnHourAlone { get; } = TimeSpan.FromMinutes(15);
+
     /// <summary>
     /// The moment until which the last look lets the camera be held open, if nobody asks and nothing is noticed after
     /// it. There is none unless that look said open, and only another look changes it.
@@ -82,10 +88,10 @@ public sealed class WatchLease(TimeProvider clock)
     {
         lock (_gate)
         {
-            var wasHeld = IsHeld(_last);
+            // Before anything is decided, so what was open until now is off the hour's time.
+            _signs.CountSinceTheLastLook(_heldUntil);
             var (state, reason) = Decide(now);
             var told = Tell(state, reason);
-            if (IsHeld(told)) _signs.NoteOpen(isJustNow: !wasHeld);
 
             // Worked out here and not when it is asked for, so somebody who asks after a watch ran out never moves it.
             _heldUntil = told.State is WatchState.Open ? FindTheEnd() : null;
@@ -140,6 +146,7 @@ public sealed class WatchLease(TimeProvider clock)
     /// <summary>Why the signs aren't enough, which never says that nobody is there.</summary>
     private WatchReason FindWhyNoSignHolds()
     {
+        if (_signs.IsTheHourUsedUp) return WatchReason.OneSensorUsedUp;
         if (_signs.WasSomethingNoticed) return WatchReason.OneSensorAlone;
         return _signs.IsTheRadarCounted ? WatchReason.NoSign : WatchReason.SensorsNotCounted;
     }
@@ -154,8 +161,8 @@ public sealed class WatchLease(TimeProvider clock)
         return reason switch
         {
             WatchReason.NotRenewed => FindTimeSinceRenewed() - HoldsFor ?? TimeSpan.Zero,
-            WatchReason.NoSign or WatchReason.OneSensorAlone or WatchReason.SensorsNotCounted =>
-                _signs.FindTimeOverdue(),
+            WatchReason.NoSign or WatchReason.OneSensorAlone or WatchReason.OneSensorUsedUp or
+                WatchReason.SensorsNotCounted => _signs.FindTimeOverdue(),
             _ => TimeSpan.Zero
         };
     }

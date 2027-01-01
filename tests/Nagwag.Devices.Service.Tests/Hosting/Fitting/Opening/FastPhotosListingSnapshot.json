@@ -254,7 +254,7 @@
     {
       "name": "camera_watch",
       "title": "camera.watch",
-      "description": "Asks for a watch, a photo every half second, or for one to go on. It holds for 10 seconds after the last time\nanybody asked, so ask again every few seconds for as long as you want it. Asking takes no photo and never opens\nthe camera by itself: the device opens it only when its own sensors have just noticed something, and closes it\nagain when it gets warm. The photos are read apart, as a resource.\nstate says what the watch has now: open, a photo every half second; slowed, single photos further apart;\nstopped, none until the camera has cooled; not_allowed, none. reason says why it isn't open: heat, the camera is\nwarm; heat_unread, nobody can tell how warm it is; device_state, the device's state allows no photos;\nnot_renewed, nobody had asked lately, which the first answer of a watch says too; no_sign, the sensors noticed\nnothing lately; one_sensor_alone, only one sensor noticed something, and for too long; sensors_not_counted, the\nsensors can't be counted on now. None of these says that nobody is there. sinceUtc says since when it\nhas been so.",
+      "description": "Asks for a watch, a photo every half second, or for one to go on. It holds for 10 seconds after the last time\nanybody asked, so ask again every few seconds for as long as you want it. Asking takes no photo and never opens\nthe camera by itself: the device opens it only when its own sensors have just noticed something, and closes it\nagain when it gets warm. The photos are read apart, as a resource.\nstate says what the watch has now: open, a photo every half second; slowed, single photos further apart;\nstopped, none until the camera has cooled; not_allowed, none. reason says why it isn't open: heat, the camera is\nwarm; heat_unread, nobody can tell how warm it is; device_state, the device's state allows no photos;\nnot_renewed, nobody had asked lately, which the first answer of a watch says too; no_sign, the sensors noticed\nnothing lately; one_sensor_alone, only one sensor notices something, and nothing new for a minute;\none_sensor_used_up, only one sensor notices movement, and the 15 minutes an hour it may have are used up;\nsensors_not_counted, the sensors can't be counted on now. None of these says that nobody is there. sinceUtc says\nsince when it has been so.",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -283,6 +283,7 @@
               "not_renewed",
               "no_sign",
               "one_sensor_alone",
+              "one_sensor_used_up",
               "sensors_not_counted",
               null
             ]

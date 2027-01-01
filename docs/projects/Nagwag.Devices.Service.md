@@ -2221,16 +2221,27 @@ a program that asks in the middle of a heat stop can't open the camera by it. Th
 therefore still say `not_renewed`.
 
 Asking isn't enough either. The camera may open only when the Eye's own sensors noticed something in the last 10
-seconds, and an open watch ends once five minutes pass without a new sign, however often somebody asks. `Read` takes
-each reading of the sensors, with only the halves that count. A sensor that is broken or can't be counted gives no sign,
+seconds, and an open watch ends some time after the last of them, however often somebody asks. `Read` takes each reading of the sensors, with only the halves that count. A sensor that is broken or can't be counted gives no sign,
 and it never means that nobody is there: when the radar's word doesn't count, the answer is `sensors_not_counted`, not
 `no_sign`. The heat sensor's quiet alone gives the same answer.
 
-One sensor that says yes for hours may be a loose wire, so one alone may do less than two, which `WatchSigns` keeps. Both
-sensors within 10 seconds of each other begin the five minutes again each time. One alone opens the camera too, but it
-gets those five minutes once and nothing renews them. After that the answer is `one_sensor_alone` until both have noticed
-something again. It costs something: with one sensor broken, or somebody only the radar sees, a watch ends after five
-minutes and doesn't come back until both sensors notice something.
+How long it goes on depends on who noticed, which `WatchSigns` keeps. Both sensors within 10 seconds of each other give
+five minutes, and each time they do it again the five minutes begin again. Either sensor alone is enough to open the
+camera too, and nothing waits for the other. But one sensor that says yes for hours may be a loose wire, so alone it
+gets one minute for each new movement. A new movement is a yes that follows a no of the same sensor. A wire that is
+stuck on yes therefore has its one minute and no more, and the answer after it is `one_sensor_alone`. It also means that
+somebody who keeps moving for longer than a minute, without the sensor ever saying no, has single photos after that
+minute until the sensor was quiet and notices them again.
+
+A sensor whose word doesn't count for a while is no sensor that says no: what it said last still holds. And at the start
+of the service nobody has seen it quiet yet, so a yes that is already there is no movement either.
+
+A wire that comes and goes looks like one movement after another. So `TimeAlone` counts how long the camera was open by
+one sensor alone, one count for both sensors together, and no hour may have more than fifteen minutes of it. The time is
+gone for an hour and comes back about a minute at a time. Time that both sensors together allow isn't counted, nor is
+that of a slowed camera, which has no fast photos. When it is used up, a new movement hears `one_sensor_used_up`, so a
+program can say that there was a movement and why it has no fast photos. Both together still open the camera then. The
+count is kept in memory, so a service that starts again begins with a fresh one.
 
 The heat and the Eye's state come first, and `WatchConditions` holds both. A camera stopped by its heat is `stopped`
 whatever else is true, and so is one nobody can tell the heat of. One slowed by its heat is `slowed`, and only a camera
@@ -2272,8 +2283,8 @@ a setting can change is the age, which `Photos:MaxAge` can only make shorter.
 `WatchLoop` puts the two to work. Twice a second, and at once when the Eye's state changes, it asks the lease what the
 watch may have now, and sees that the camera follows. While the answer is `open` it tells `WatchedCamera`, the one owner
 of the open camera, until when the camera is wanted: `HeldUntil`, ten seconds after somebody last asked, or the end of the
-five minutes if that is sooner. The camera closes at that moment by itself, and after 5 seconds with no word from the loop
-as well. So a loop that freezes never makes a watch longer. An opening that takes a while follows the newest such moment
+time its signs give if that is sooner. The camera closes at that moment by itself, and after 5 seconds with no word from
+the loop as well. So a loop that freezes never makes a watch longer. An opening that takes a while follows the newest such moment
 too: it goes on while somebody asks, is called off once nobody has for ten seconds, and never takes longer than
 `CameraFeed:OpeningDeadline`. With any other answer the camera is let go, and one that was let go is never told to hold on
 again, even if it didn't hear. After an opening that failed, the next try waits 10 seconds. Whatever breaks in a look, the
@@ -2485,7 +2496,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Speech/SpeechOptions.cs` | The `Speech` section, bound strictly, and `ToLimits()`, the speaker's limits from it |
 | `Speech/SpeechOptionsValidator.cs` | Refuses at the start each of the four settings outside its range |
 | `Speech/SpeechTurn.cs` | Whose turn it is to speak: one utterance at a time, refused at once otherwise, then the rest from when it fell silent, kept under the gate of `CameraStates`; every take brings a ticket, an utterance from an earlier state is refused, and a taken one hands back the call's token joined to the lease |
-| `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its three times in code, `HoldsFor`, `OpensWithin` and `GoesOnWithoutASign`, and `HeldUntil`, the moment the last look lets the camera be held until |
+| `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its five times in code, `HoldsFor`, `OpensWithin`, `GoesOnWithoutASign`, `GoesOnAlone` and `AnHourAlone`, and `HeldUntil`, the moment the last look lets the camera be held until |
 | `Camera/Watching/WatchSenses.cs` | What the sampler tells a watch: each reading's halves that count, handed to the lease, and `Movement`, the number of the newest movement |
 | `FastPhotos/WatchLoop.cs` | Looks twice a second, and at once when the state changes, and has the camera opened, held or let go by the lease's answer; a look that breaks lets the camera go and never ends the loop, with one line in the log for a streak of them |
 | `FastPhotos/WatchedCamera.cs` | The one owner of the open camera: `Keep(until)`, which an opening under way follows too, `LetGo(why)` and `WhyNone`, why it gives no photos; 10 seconds of rest after an opening that failed, and one information line, `WatchWaitsForRest`, for each rest after a closing that keeps a watch waiting |
@@ -2497,7 +2508,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Frames/Strip/Warming/StripWarmUp.cs`, `MadeUpPhoto.cs` | Draws strips before the first real photo until they are as fast as they get, at most five and for at most 10 seconds; and the picture of noise it draws them under |
 | `Tools/WatchTools.cs` | `camera_watch`, which renews the lease and answers with the contract's `WatchReply` |
 | `Hosting/Fitting/Opening/FittedWatch.cs`, `Hosting/Fitting/Checking/FastPhotosValidator.cs` | Adds all of a watch's parts when `CameraFeed:FastPhotos` is on, and else none of them, and puts `AnswerTurn` around the web calls; and refuses it for any camera but the pretend one and the device's own driver |
-| `Camera/Watching/WatchSigns.cs` | What the sensors' signs still allow: `MayOpen` and `MayGoOn`, with both together, or with one alone, which has its five minutes once |
+| `Camera/Watching/WatchSigns.cs` | What the sensors' signs still allow: `MayOpen` and `MayGoOn`, with both together, or with one alone, which has a minute for each new movement; `IsTheHourUsedUp`, when there was one and no time is left |
+| `Camera/Watching/TimeAlone.cs` | Counts how long the camera was open by one sensor alone: `Add(open)` and `FindLeft()`, what is left of the fifteen minutes an hour |
 | `Camera/Watching/WatchConditions.cs` | What comes before a watch: the camera's `Heat`, a `CameraHeatReply` with its stage and reason, none when nobody can tell, and `IsAllowedByState` |
 | `Kept/KeptPictures.cs` | A watch's photos in memory, each under its number of its own `Start`: `Add`, `NoteMissing`, `TryTakeForStrip`, `FinishStrip`, `NoteStripFailed`, `ReadAfter(after, most)`, `TotalBytes` and `LostToStrips`, how many went for want of a strip |
 | `Kept/KeptLimits.cs` | How much it keeps, in code: 12 MiB, ten minutes or, by `CreateWithin`, the shorter `Photos:MaxAge`, four photos in one read, a hundred gaps, four photos waiting for a strip and 15 seconds to get it |
@@ -3123,8 +3135,8 @@ was last renewed, never open without a sign, over after five minutes without one
 Eye's state before all of it. It holds that a sensor that doesn't count is neither a sign nor quiet, that looking renews
 nothing and asking opens nothing, that after a stop or a refusal an old sign opens nothing, that a watch that ran out
 needs a new sign, since when each answer holds, and that a time of day set back makes nothing longer. `WatchSignsTests`
-holds what one sensor alone may do: one that says yes for a day has the camera open for five minutes of it. Both work
-through `WatchScene`.
+holds what one sensor alone may do: one that says yes for a day has the camera open for one minute of it, one that comes
+and goes for fifteen minutes in any hour, and both sensors share that count. Both work through `WatchScene`.
 
 The `Kept/` tests hold a watch's photos, through `KeptScene`. `KeptPicturesTests` holds what a reader gets: a full queue
 drops the oldest and names the first still held, a repeated read gives the same again, and a photo whose strip isn't
@@ -3137,7 +3149,7 @@ once, as a photo or as a loss.
 The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on,
 over MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock
 moving, a warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one
-sensor's five minutes a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through
+sensor's minute a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through
 `WatchedRig`: a loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second
 owner and a camera that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works.
 `EyeConditionsTests` holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests`
