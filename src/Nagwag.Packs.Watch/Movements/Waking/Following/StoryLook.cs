@@ -27,6 +27,7 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Reading.Turns;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following;
 
@@ -178,7 +179,7 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
                 Pace.NoteTaken(photo);
                 // Before the paid read, which may take longer than what a detector sees in it stands.
                 PhotoLanded?.Invoke(photo);
-                var look = Take(await ReadAsync(photo, thinksNow, stop), isQuiet());
+                var look = Take(await FirstInLine.RunAsync(() => ReadAsync(photo, thinksNow, stop)), isQuiet());
                 turn.NoteNames(look.InRoom.People, stop);
                 turn.NoteMarks(look.Seen.Marks, stop);
                 turn.NoteSeen(photo, look.Seen.Reading!, stop, look.Seen.Landmarks);

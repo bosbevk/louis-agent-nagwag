@@ -39,7 +39,7 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// The one place at each server on this computer, by its address, for every agent of this program together. They
     /// live as long as the program does.
     /// </summary>
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Lines = new();
+    private static readonly ConcurrentDictionary<string, QuestionLine> Lines = new();
 
     /// <inheritdoc />
     public string Name => inner.Name;
@@ -89,7 +89,7 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
         HasOwnServer && Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) &&
         BenchComposition.IsThisComputer(address)
             ? new SpentThinkingClient(new WholeFormClient(new OneAtATimeClient(client,
-                Lines.GetOrAdd(address.Authority, _ => new SemaphoreSlim(1, 1)))), FindLog)
+                Lines.GetOrAdd(address.Authority, _ => new QuestionLine()))), FindLog)
             : client;
 
     /// <inheritdoc />

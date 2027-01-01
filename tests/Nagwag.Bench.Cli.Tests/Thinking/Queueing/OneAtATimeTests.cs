@@ -10,11 +10,7 @@ public sealed class OneAtATimeTests
 {
     private static readonly TimeSpan Soon = TimeSpan.FromSeconds(20);
 
-    private readonly SemaphoreSlim _line = new(1, 1);
-
-    /// <summary>The line is let go after the tests.</summary>
-    [OneTimeTearDown]
-    public void LetTheLineGo() => _line.Dispose();
+    private readonly QuestionLine _line = new();
 
     /// <summary>The next question goes out once the one before is answered, in the order they came.</summary>
     [Test]
