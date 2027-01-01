@@ -13,6 +13,10 @@ public sealed record PersonDetails(HairKind Hair, FaceKind Face, AgeKind Age)
     /// <summary>None of it was seen.</summary>
     public static PersonDetails NotSeen { get; } = new(HairKind.CannotTell, FaceKind.CannotTell, AgeKind.CannotTell);
 
+    /// <summary>These, where a face that was called covered can't be told, since too little bears it out.</summary>
+    public PersonDetails WithoutACover() =>
+        Face is FaceKind.CoveredFace ? this with { Face = FaceKind.CannotTell } : this;
+
     /// <summary>These, with what they can't tell as it was before.</summary>
     public PersonDetails FillFrom(PersonDetails before) => new(
         Hair is HairKind.CannotTell ? before.Hair : Hair,

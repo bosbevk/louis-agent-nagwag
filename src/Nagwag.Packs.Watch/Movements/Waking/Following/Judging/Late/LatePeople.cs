@@ -74,27 +74,33 @@ internal sealed class LatePeople(Action<EyePhoto, WatchVerdict?> raised)
     /// <summary>The finder has looked at this photo.</summary>
     public void Hear(EyePhoto photo, StillFinds finds)
     {
-        if (ListSure(finds) is not { Count: > 0 } people || _awaited.TryGetValue(photo.Identity, out _)) return;
+        // Also one that tells nobody anything now may show that somebody faint in the photo next to it is there.
+        if (_visits.TryGetValue(photo.Identity, out var visit)) visit.Faint.Note(finds);
+        if (ListSure(finds).Count == 0 || _awaited.TryGetValue(photo.Identity, out _)) return;
 
         if (_sets.TryGetValue(photo.Identity, out var set))
         {
             var verdict = set.Raise(finds, out var isFirst);
-            Take(set.Visit, new LatePerson(photo, people, verdict), isFirst ? verdict : null);
+            Take(set.Visit, new LatePerson(photo, ListTold(finds, set.Visit), verdict), isFirst ? verdict : null);
         }
         // Of a visit that goes on, the next look sees to whoever is in its newest photos.
-        else if (_visits.TryGetValue(photo.Identity, out var visit) && visit.IsPast(photo))
-            Take(visit, new LatePerson(photo, people, null), null);
+        else if (visit?.IsPast(photo) is true)
+            Take(visit, new LatePerson(photo, ListTold(finds, visit), null), null);
     }
 
     /// <summary>
     /// This question was judged when its visit was over or had a newer look. Whoever the finder has in it is then told
     /// of by nobody else.
     /// </summary>
-    public void Hear(PhotoFinds finds, WatchVerdict verdict)
+    /// <param name="finds">What was found for the question.</param>
+    /// <param name="verdict">What it came to.</param>
+    /// <param name="counted">How many people the model counted.</param>
+    public void Hear(PhotoFinds finds, WatchVerdict verdict, int counted)
     {
         if (!finds.Visit.IsPast(finds.Photo)) return;
 
-        var (photo, people) = finds.ListLooked().Select(one => (one.Photo, People: ListSure(one.Finds)))
+        var (photo, people) = finds.ListLooked()
+            .Select(one => (one.Photo, People: ListTold(one.Finds, finds.Visit, counted)))
             .MaxBy(one => one.People.Count);
         if (people is { Count: > 0 }) Take(finds.Visit, new LatePerson(photo, people, verdict), null);
     }
@@ -107,10 +113,14 @@ internal sealed class LatePeople(Action<EyePhoto, WatchVerdict?> raised)
 
     private void Take(VisitVerdicts visit, LatePerson late, WatchVerdict? raisedTo)
     {
-        var isNews = visit.TryKnow(late.People.Count);
-        if (isNews) _waiting.Enqueue(late);
-        if (isNews || raisedTo is not null) raised(late.Photo, raisedTo);
+        var news = visit.TakeNew(late.People);
+        if (news.Count > 0) _waiting.Enqueue(late with { New = news });
+        if (news.Count > 0 || raisedTo is not null) raised(late.Photo, raisedTo);
     }
+
+    /// <summary>The same without whoever is too faint to be told of.</summary>
+    private static IReadOnlyList<FoundPerson> ListTold(StillFinds finds, VisitVerdicts visit, int counted = 0) =>
+        [.. visit.Faint.ListTold(finds, counted).Where(one => !one.MayBeAnimal)];
 
     private static IReadOnlyList<FoundPerson> ListSure(StillFinds finds) =>
         [.. FoundPerson.ListIn(finds).Where(one => !one.MayBeAnimal)];

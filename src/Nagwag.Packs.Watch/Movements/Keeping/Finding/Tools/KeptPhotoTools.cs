@@ -70,7 +70,7 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         if (number != 0) return await ShowAsync(pictures, PhotoSearch.ForOne(eventName, number), cancellationToken);
         if (what.IsOnlyOfOrigin) return MessageText.Format(EventToolMessage.ByClothesOnly);
 
-        var search = new PhotoSearch(what, onlySure, eventName.Trim());
+        var search = new PhotoSearch(what.InItsMinute(), onlySure, eventName.Trim());
         return LeftOutWords.AddTo(await ShowAsync(pictures, search, cancellationToken), what);
     }
 
@@ -82,6 +82,14 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
         {
             // On a thread of its own, since a slow disk would hold up the chat.
             var found = await Task.Run(() => pictures.Find(search, stop), stop);
+            var how = KeptPhotoMessage.Opened;
+            // Whoever names the time means what was taken then, also when a model put it in other words.
+            if (found.Photos.Count == 0 && search.What is { IsShort: true, Words.Count: > 0 })
+            {
+                var then = search with { What = search.What with { Words = [] } };
+                (found, how) = (await Task.Run(() => pictures.Find(then, stop), stop), KeptPhotoMessage.OpenedByTime);
+            }
+
             if (found.Photos.Count == 0)
             {
                 var near = await Task.Run(FindNear, stop);
@@ -100,7 +108,7 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
             if (shown is ShownPhoto.NotShown) return KeptPhotoWords.Tell(KeptPhotoMessage.NotOpened, found);
 
             _opened.Note(which);
-            var told = KeptPhotoWords.Tell(KeptPhotoMessage.Opened, found);
+            var told = KeptPhotoWords.Tell(how, found);
             return shown is ShownPhoto.Shown
                 ? told
                 : $"{told}\n{MessageText.Format(KeptPhotoMessage.SomebodyUnmarked)}";

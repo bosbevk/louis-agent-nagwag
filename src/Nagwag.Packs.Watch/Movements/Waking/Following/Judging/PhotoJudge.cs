@@ -88,9 +88,9 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>Tells of a later photo whether it may show somebody who isn't in this one.</summary>
     private Func<StillFinds, bool> MayBeNew(EyePhoto after, int known)
     {
-        var most = Math.Max(known, FoundPerson.ListIn(book.FindDone(after)).Count);
+        var (faint, most) = (Visit.Faint, Math.Max(known, Visit.Faint.ListTold(book.FindDone(after)).Count));
         return finds => HasAnybody(finds) &&
-            (FoundPerson.ListIn(finds).Count > most || book.Somebody.CameAfterNobody(after));
+            (faint.ListTold(finds).Count > most || book.Somebody.CameAfterNobody(after));
     }
 
     /// <summary>The newest photo of nobody, once two after whoever the finder had clearly are; none before.</summary>
@@ -219,7 +219,7 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         if (isAwaited) Late.Await(finds.Photo);
         if (judged.Verdict.Verdict is null or PersonVerdict.Nobody)
             Late.Expect(finds, model, judged.Verdict, book.FindDone);
-        else Late.Hear(finds, judged.Verdict);
+        else Late.Hear(finds, judged.Verdict, model.People);
         if (isAwaited) _ = RaiseAsync(finds, model, judged.Verdict, raised, stop);
         return judged;
     }

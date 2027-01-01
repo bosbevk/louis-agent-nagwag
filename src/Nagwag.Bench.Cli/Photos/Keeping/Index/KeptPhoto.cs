@@ -109,6 +109,12 @@ internal sealed record KeptPhoto(
         FoundThings = KeptFind.AllOf(found?.Things) ?? FoundThings
     };
 
+    /// <summary>This photo with one reading more, if any, and what was found in it before.</summary>
+    public KeptPhoto With(KeptReading? reading, FoundInPhoto? found) => With(found) with
+    {
+        Readings = reading is null ? Readings : [.. Readings, reading]
+    };
+
     /// <summary>The photo again with these bytes of its file, to show or to draw on.</summary>
     public EyePhoto ToPhoto(byte[] jpeg) => new(jpeg, "")
     {

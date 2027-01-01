@@ -1,5 +1,6 @@
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Viewing;
 using Nagwag.Bench.Testing.Photos;
 using Nagwag.Devices.Contract.Camera.Strip;
@@ -118,6 +119,27 @@ public sealed class KeptPicturesTests : IDisposable
 
         Assert.That((found.Photos.Count, found.More, found.MoreMoments), Is.EqualTo((12, 68, 15)));
         Assert.That(found.Photos[^1].At, Is.EqualTo("2026-12-31 21:13:00"));
+    }
+
+    /// <summary>
+    /// A time alone is its own minute, the photo nearest to it first. Words that fit there leave only theirs, and with
+    /// words that fit none the nearest twelve open.
+    /// </summary>
+    [TestCase("red coat", 1, "21:00:36")]
+    [TestCase("", 12, "21:00:36 21:00:37 21:00:35")]
+    [TestCase("the person that came past the white wall", 12, "21:00:36 21:00:37 21:00:35")]
+    public async Task ATimeAlone_IsItsMinute_TheNearestFirst(string words, int photos, string nearest)
+    {
+        KeptPerson[] blue = [WrittenEvents.Wearing("blue", "shirt")];
+        KeptPerson[] red = [WrittenEvents.Wearing("red", "coat")];
+        _written.PlantVisit("21-00-00", [.. Enumerable.Range(0, 90).Select(at => (at, at is 36 or 70 ? red : blue))]);
+
+        var told = await _tools.ShowKeptPhotos([words], from: "21:00:36");
+
+        string[] times = [.. told.Split("2026-12-31 ").Skip(1).Where(part => part[2] == ':').Select(part => part[..8])];
+        Assert.That(string.Join(' ', times.Take(3)), Is.EqualTo(nearest));
+        Assert.That(times, Has.Length.EqualTo(photos));
+        Assert.That(_viewer.Given, Has.Count.EqualTo(1));
     }
 
     /// <summary>The words have to be one person's, and somebody who may be an animal is left out when asked.</summary>

@@ -46,6 +46,12 @@ internal sealed record EventPaths(string Folder, bool IsOfBefore)
     /// <summary>The folders in it that are ours; none in an event of before.</summary>
     public IReadOnlyList<string> Folders => IsOfBefore ? [] : [Boxed, Strips, Photos, Agents];
 
+    /// <summary>
+    /// Those of them whose files the photos can do without, in the order they go when room is short; none in an event
+    /// of before.
+    /// </summary>
+    public IReadOnlyList<string> Spare => IsOfBefore ? [] : [Boxed, Strips];
+
     /// <summary>Whether a photo can still be kept here, since nobody took away what it needs.</summary>
     public bool CanTakePhotos => Directory.Exists(Photos) && Directory.Exists(Agents);
 

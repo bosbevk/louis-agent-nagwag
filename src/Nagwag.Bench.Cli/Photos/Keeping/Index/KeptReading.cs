@@ -30,7 +30,7 @@ internal sealed record KeptReading(
 
     /// <summary>
     /// What the film strip it was given is called; none when it got its photos one by one, or in an older event. The
-    /// file is missing when the disk had no room for it.
+    /// file is missing when there was no room for it, or the photos needed that room later.
     /// </summary>
     public string? StripFile { get; init; }
 

@@ -855,8 +855,8 @@ files for the program and its agents, and `with-boxes` and `strips` are for the 
 `EventPaths` alone knows where each file lies, so whoever writes, reads or clears one away asks it. An event of before
 has all its files together. It is known by where its index lies, stays as it is, and is found and cleared away as ever.
 
-`StoryFile` writes the story anew with each line you read in the chat, each with its time. A line the watch only kept
-for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
+`StoryFile` writes the story anew with each line you read in the chat, each with its time and in order of time, so a
+line that was told late stands where it happened. A line the watch only kept for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
 event, such as `20:17:50. The motion sensor noticed something. Nothing was written in the chat.` An event no sensor
 noticed, of a photo you asked for, has no story until there is a line. It is written after the photo, so on a full disk
 it takes no photo's room, and one that can't be written is tried again with the next photo.
@@ -866,6 +866,10 @@ there is one. What RF-DETR found stands there too, under `found`, of every photo
 or whose reading failed. An empty list means that it looked and found nothing, and `null` that it hasn't looked yet.
 Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
 also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
+
+The same picture may come in twice. An open camera answers an ask for a photo with one of the pictures that also wait in
+its queue of every half second, and the burst that begins after that ask reads them too. Within one event a picture with
+the same time is therefore kept once, and what is found, read or told of either copy stands beside it.
 
 The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo it got,
 in such a set or alone, says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when
@@ -912,7 +916,7 @@ its newest. The reading says under `stripFile` which one it read. A look that go
 it has none here. `EventCopies` writes them with a worker of its own, below everything else on the computer, so none
 takes a place in the queue of photos. The photos go first: with less than 1 GB free on the disk no strip is written, and
 with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
-`KeptPhotos:Gigabytes`, and it goes with its event.
+`KeptPhotos:Gigabytes`, and it goes with its event, or before it when the photos need the room.
 
 `EventCopies` also draws the copies in `with-boxes`, each under its photo's own name. Only a photo with an answer that
 has something to draw gets one, so none with nobody on it, with a car too faint for a box, or that nobody looked at yet.
@@ -951,8 +955,14 @@ The index holds all that is known of the event, so you can ask about it later. B
 found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes,
 their hair, face and age as they look, what they do and hold and where they are, the animals and things, what it couldn't
 see, and each step of what happened with its times. `Told` has the lines you read, with the number of the
-photo they speak of. A line about a photo of an event that is already closed isn't kept there. An event
-written before all this was kept is still read, and says what it hasn't got.
+photo they speak of. An event written before all this was kept is still read, and says what it hasn't got.
+
+A model may answer only once the next event has begun. What it says still goes to the photo it is about, in that photo's
+own event: the whole reading with the name of its strip, the line you read, in the index and in `story.txt`, and the
+boxes drawn anew with the clothes. `PhotoFiles` knows where each photo of this run went, so `OpenEvent` can open that
+earlier index again. A late scene joins the scenes of the event just before, and of one further back it is left out. A
+line that speaks of no photo goes by its time alone, so it is left out when it is from before the event that goes on. An
+event that was cleared away meanwhile gets nothing and doesn't come back.
 
 The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptEvents` does the reading, and it gives words
 alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
@@ -969,9 +979,18 @@ read. In the answer nobody has a number, since "man 1" of one evening isn't "man
 An event ends once you were told that it is quiet again, and whoever comes after that is in an event of their own. Each
 event comes in one line: how many photos were kept, read and lost, and the most people on one of them. After that stands
 everybody who came in it, each once, with their clothes, what they did and when they were first and last seen, so a long
-event leaves out nobody. That nobody
-was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line says "not
-known", and a search for events without people counts that event apart. Somebody who was seen always counts.
+event leaves out nobody.
+
+How often somebody passed is counted by the program, since a model that reads one photo after another gets it wrong.
+`Passes` goes by RF-DETR's boxes alone. One pass is one stretch in which somebody is in view, and it ends after more
+than five seconds with nobody found. Each has its times, where across the picture it began and ended, and which way it
+went, so somebody who turned round is one pass that went to the left and came back. A second box under 0.5 is nobody. With
+two people at once, or one photo alone, the way isn't told, since the boxes can't say whose way it was. The line never
+says that the passes were different people. It is worked out from the index each time, so an event of before has it too,
+as long as RF-DETR's finds were kept with it.
+
+That nobody was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line
+says "not known", and a search for events without people counts that event apart. Somebody who was seen always counts.
 
 Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
 words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
@@ -997,8 +1016,13 @@ your own word to its search, so every car is found. A line that points at somebo
 left to the model. The answer never says that a car is parked, since one photo can't tell that from a car driving in.
 `ParkedCars` takes that word out of what the model reads, and keeps the rest, such as an open door.
 
-When nobody fits all of it, say a woman wore the blue jacket and you asked for a guy, nothing opens. The agent tells you
-who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
+Ask for one time, as in "show me the person at 23:00:36", and the search is that one minute, the photo nearest to your
+second first. Words that fit there leave only the photos they fit. When they fit none, the photos of that minute open all
+the same, twelve at most, and the agent hears that your words didn't fit, so it doesn't say that this is who you meant.
+The same goes for a time of an hour or less with a beginning and an end. Only a time without any photo gives none.
+
+When nobody fits all of it over a longer time, say a woman wore the blue jacket and you asked for a guy, nothing opens.
+The agent tells you who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
 twelve: the first of each half minute of an event, then the last of each, then those between, the newest half minutes
 first. Those between go by halves, the middle one before the quarters. Of a vehicle or an animal only one photo of every
 2.5 seconds or more is shown, also when fewer than twelve fit. What it leaves out is counted and the program tells you
@@ -1029,17 +1053,20 @@ somebody reads it, so a look at the index or at a scene takes turns with the wor
 
 The end of the program waits five seconds at most for what is still to be written.
 
-`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
-past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
+`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. An event past `KeptPhotos:Days`
+goes whole. Over `KeptPhotos:Gigabytes` the photos stay longest: from the oldest event on, first its copies with boxes go
+and then its strips, until all fits. Only when no event that is over has any left do whole events go, the oldest first.
+A reading may then name a strip that is gone, and nothing needs that file. A copy that went isn't drawn again by itself,
+and the photo still opens with its boxes. The event being written loses nothing. You may point the setting at a
 folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the files
 with names of ours: the index, the story, the scenes, and the photos, copies and strips by the numbers that index has.
 Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event
 alone when one of its folders is a link. A day or an event it can't look into is left for a later time, while it goes on
 with the rest. Nothing is cleared while the program is closed.
 
-The empty photos go before any event. Each is deleted 24 hours after it was put away, which its file's own time says, and
-when room is short they go earlier, the one put away longest ago first. In `empty-photos` too only files named as our
-photos and strips are, in folders named as ours are, count or go.
+The empty photos go before any event, and before its copies and strips. Each is deleted 24 hours after it was put away,
+which its file's own time says, and when room is short they go earlier, the one put away longest ago first. In
+`empty-photos` too only files named as our photos and strips are, in folders named as ours are, count or go.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
 for ever either: once it is past its days, every file in it with a name of ours goes, half written ones too. In an event
@@ -1702,6 +1729,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
+| `Photos/Keeping/Passing/` | How often somebody passed: `Passes`, which counts, its `Pass` and `PassWay`, and `PassWords`, the line |
 | `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
@@ -2042,10 +2070,11 @@ answered through the watch's and the chat's own code, and holds all you read.
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when
 the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
-stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk looks like, who
-can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
-behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
-what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
+and each whole answer stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk
+looks like, who can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed
+write leaves nothing behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests`
+what is cleared away and what never is. In `Passing/` there, `PassesTests` and `PassWordsTests` hold how passes are
+counted and told. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
 `StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why. In `Sorting/`, `JudgedEventsTests`
 holds when that is written, and `PutAwayPhotosTests` what goes and what comes back, and that the next start finishes a
 move that broke off. In `Beside/`, `KeptStripsTests` holds that a strip is kept as

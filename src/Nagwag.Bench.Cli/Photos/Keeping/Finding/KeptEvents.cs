@@ -53,7 +53,8 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
             if (search.People is not PeopleWanted.Any && people is null) notCounted++;
             else if (search.People is PeopleWanted.Any || (people > 0) == search.People is PeopleWanted.With)
             {
-                string?[] told = [words.TellShortly(place.Name.Tell()), words.TellEverybody(), .. shown];
+                string?[] told =
+                    [words.TellShortly(place.Name.Tell()), words.TellPasses(), words.TellEverybody(), .. shown];
                 lines.Add(string.Join(' ', told.OfType<string>()));
                 briefly.Add(TellBriefly(place.Name.Began, kept, people));
             }

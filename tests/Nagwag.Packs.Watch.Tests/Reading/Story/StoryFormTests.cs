@@ -56,6 +56,21 @@ public sealed class StoryFormTests
         });
     }
 
+    /// <summary>Nobody sees the face of somebody who goes away, whatever the answer calls it.</summary>
+    [TestCase("walking", "walk away from camera", FaceKind.CannotTell)]
+    [TestCase("leaving", "walks", FaceKind.CannotTell)]
+    [TestCase("walking", "walks to the gate", FaceKind.CoveredFace)]
+    public async Task WhoGoesAway_HasNoCoveredFace(string posture, string does, FaceKind face)
+    {
+        var masked = Man.Replace("sitting", posture, StringComparison.Ordinal)
+            .Replace("drinks at the table", does, StringComparison.Ordinal)
+            .Replace("glasses", "covered_face", StringComparison.Ordinal);
+
+        var story = await ReadAsync(Answer("1", [masked], []));
+
+        Assert.That(story.Persons.Single().Details.Face, Is.EqualTo(face));
+    }
+
     /// <summary>
     /// A small model's sloppy answer: words round the form, numbers as texts, capitals, a word that isn't on the list
     /// and fields it forgot. Each costs itself alone.

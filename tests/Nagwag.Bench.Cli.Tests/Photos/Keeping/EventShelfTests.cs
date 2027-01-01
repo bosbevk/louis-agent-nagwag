@@ -81,6 +81,55 @@ public sealed class EventShelfTests : IDisposable
         Assert.That(Events(), Is.EqualTo(new[] { "2026-12-31/10-00-00-10", "2026-12-31/11-00-00" }));
     }
 
+    /// <summary>
+    /// When the room is too small the copies with boxes and then the strips go, of the oldest event first and as few
+    /// as make it fit. An event goes with its photo only once no copy is left.
+    /// </summary>
+    [TestCase(5.6, "1: strips photos, 2: with-boxes strips photos, 3: with-boxes strips photos")]
+    [TestCase(5.2, "1: photos, 2: with-boxes strips photos, 3: with-boxes strips photos")]
+    [TestCase(3.2, "1: photos, 2: photos, 3: photos")]
+    [TestCase(2.2, "2: photos, 3: photos")]
+    public void WhenTheRoomIsTooSmall_TheCopiesGoBeforeAnyPhoto(double photosOfRoom, string left)
+    {
+        string[] times = ["10-00-01", "10-00-02", "10-00-03"];
+        foreach (var time in times) PlantNew("2026-12-31", time, copy: OnePhoto / 2);
+
+        var room = (long)(photosOfRoom * OnePhoto);
+        Assert.That(Shelf(room).Clean(open: null), Is.LessThanOrEqualTo(room).And.EqualTo(Shelf().Clean(open: null)));
+
+        Assert.That(string.Join(", ", times.Select(Tell).OfType<string>()), Is.EqualTo(left));
+
+        string? Tell(string time)
+        {
+            string[] folders = ["with-boxes", "strips", "photos"];
+            var kept = folders.Where(folder =>
+                FilesLeft().Any(path => path.Contains($"{time}/{folder}/", StringComparison.Ordinal))).ToList();
+            return kept.Count > 0 ? $"{time[^1]}: {string.Join(' ', kept)}" : null;
+        }
+    }
+
+    /// <summary>
+    /// The copies of the event being written stay, and so do a file the person put among the copies and the whole of
+    /// an event of before, while the copies of a newer event make the room.
+    /// </summary>
+    [Test]
+    public void WhatIsNoCopyOfAnEventThatIsOver_Stays()
+    {
+        Plant("2026-12-30", "08-00-00");
+        var open = PlantNew("2026-12-30", "09-00-00", copy: OnePhoto);
+        PlantNew("2026-12-30", "10-00-00", copy: OnePhoto);
+        Write("2026-12-30/10-00-00/with-boxes/holiday.jpg", "mine");
+        Write("2026-12-30/10-00-00/with-boxes/photo-2.jpg", "mine");
+        var before = FilesLeft();
+
+        Shelf(room: 11 * OnePhoto / 2).Clean(open);
+
+        Assert.That(before.Except(FilesLeft()), Is.EquivalentTo(new[]
+        {
+            "2026-12-30/10-00-00/with-boxes/photo-1.jpg", "2026-12-30/10-00-00/strips/strip-1.jpg"
+        }));
+    }
+
     /// <summary>The event being written stays, however old it is and however little room there is.</summary>
     [Test]
     public void TheOpenEvent_Stays()
@@ -277,6 +326,24 @@ public sealed class EventShelfTests : IDisposable
             Is.EqualTo(new[] { "empty-photos/2026-12-31/10-00-00/photo-1.jpg" }));
     }
 
+    /// <summary>An empty photo goes before the strip of an event, and the strip before the event's own photo.</summary>
+    [TestCase(3.4, 0, 2)]
+    [TestCase(2.4, 0, 1)]
+    [TestCase(1.4, 0, 0)]
+    public void AnEmptyPhoto_GoesBeforeACopy(double photosOfRoom, int empties, int copies)
+    {
+        PlantNew("2026-12-30", "08-00-00", copy: OnePhoto);
+        PlantEmpty("2026-12-31/10-00-00/photo-1.jpg", hoursAgo: 1);
+
+        Shelf(room: (long)(photosOfRoom * OnePhoto)).Clean(open: null);
+
+        Assert.That((Count("empty-photos/"), Count("/with-boxes/") + Count("/strips/strip-1.jpg")),
+            Is.EqualTo((empties, copies)));
+        Assert.That(Count("/photos/"), Is.EqualTo(1), "the event's own photo stays");
+
+        int Count(string part) => FilesLeft().Count(path => path.Contains(part, StringComparison.Ordinal));
+    }
+
     /// <summary>A file among the empty photos, put away so long ago.</summary>
     private void PlantEmpty(string path, int hoursAgo)
     {
@@ -300,18 +367,19 @@ public sealed class EventShelfTests : IDisposable
         return path;
     }
 
-    /// <summary>The same as the program writes it now, with one of every file it gives a name to.</summary>
-    private string PlantNew(string day, string time)
+    /// <summary>
+    /// The same as the program writes it now, with one of every file it gives a name to, its copy with boxes and its
+    /// strip of this many bytes.
+    /// </summary>
+    private string PlantNew(string day, string time, int copy = 4)
     {
         var paths = EventPaths.OfNew(Path.Combine(_root, day, time));
         foreach (var folder in paths.Folders) Directory.CreateDirectory(folder);
         new KeptEvent(Now, NoticingSensors.Radar, "looker", "manager", [new KeptPhoto("photo-1.jpg", Now, false, [])])
             .Write(paths.Agents, isFirst: true);
         File.WriteAllBytes(paths.Photo(1), new byte[OnePhoto]);
-        string[] others =
-        [
-            paths.WithBoxes(1), paths.Strip(1), paths.Story, paths.ScenePicture, paths.Scenes, paths.SceneForModel
-        ];
+        foreach (var file in new[] { paths.WithBoxes(1), paths.Strip(1) }) File.WriteAllBytes(file, new byte[copy]);
+        string[] others = [paths.Story, paths.ScenePicture, paths.Scenes, paths.SceneForModel];
         foreach (var file in others.Append(paths.SavingOf(paths.Strip(1)))) File.WriteAllText(file, "ours");
         return paths.Folder;
     }

@@ -150,30 +150,32 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         Queue(() =>
         {
             // By now the photo is on the disk, or it never will be and has no strip either.
-            if (strip is { } sent && _files.Find(still) is { } file)
+            var file = _files.Find(still);
+            if (strip is { } sent && file is not null)
             {
                 _copies.KeepStrip(file, sent);
                 reading = reading!.WithStrip(EventPaths.NameOfStrip(file.Number), _files.FindNumbers(file.Folder, set));
             }
 
-            _open.Note(still.CaptureSequence, reading, found);
+            _open.Note(still.CaptureSequence, file, reading, found);
         });
     }
 
     /// <inheritdoc />
     public void NoteTold(ToldLine line)
     {
-        var capture = line.Photo?.CaptureSequence;
+        var still = line.Photo is { } photo ? photo with { Jpeg = default } : null;
         var told = new KeptLine(line.At, line.Sentence, line.InFull, null) { IsAside = line.IsAside };
         Queue(() =>
         {
+            if (still is not null) _open.NoteTold(told, still.CaptureSequence, _files.Find(still));
             // Without a photo only its time says which event it is about.
-            if (capture is not null || line.At >= _open.At) _open.Folder?.NoteTold(told, capture);
+            else if (told.At >= _open.At) _open.Folder?.NoteTold(told, capture: null);
         });
     }
 
     /// <inheritdoc />
-    public void KeepScene(PhotoScene scene) => Queue(() => _open.Folder?.KeepScene(scene));
+    public void KeepScene(PhotoScene scene) => Queue(() => _open.KeepScene(scene));
 
     /// <inheritdoc />
     public IKeptEvents Events => new KeptEvents(_root, _clock);
@@ -217,32 +219,16 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     {
         await foreach (var work in _waiting.Reader.ReadAllAsync())
         {
-            Try(work);
+            _faults.Try(work);
             foreach (var notes in _files.TakeReady())
             {
                 _judged.NoteChange(notes.Key);
-                if (!Try(() => _open.NoteLater(notes.Key, notes))) _files.PutBack(notes);
+                if (!_faults.Try(() => _open.NoteLater(notes.Key, notes))) _files.PutBack(notes);
             }
         }
 
         // Nothing comes any more, so every event is over.
         JudgeOver(isTheEnd: true);
-    }
-
-    /// <summary>Does this, and says whether it went well.</summary>
-    private bool Try(Action work)
-    {
-        try
-        {
-            work();
-            return true;
-        }
-        catch (Exception failure)
-        {
-            _faults.Log(KeepingLogMessage.NotWritten, failure);
-            _faults.TellOnce();
-            return false;
-        }
     }
 
     /// <summary>Writes this photo, and answers whoever waits for it either way.</summary>
@@ -285,5 +271,5 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
     private void JudgeOver(bool isTheEnd) => _judged.JudgeOver(isTheEnd, TryChange);
 
     private bool TryChange(string folder, Func<KeptEvent, KeptEvent?> change) =>
-        Try(() => _open.Change(folder, change));
+        _faults.Try(() => _open.Change(folder, change));
 }

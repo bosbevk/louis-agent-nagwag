@@ -1068,7 +1068,9 @@ The same words go out of every free word a model writes about a photo as its for
 scene nor a kept event has them. They go out of the Manager agent's question about a photo and of what it says too.
 
 The set's third tool, `ShowKeptPhotos`, opens kept photos on the person's screen: one by its event and number, or all
-that fit some words, twelve at most, and only above twelve does the host choose among them. The host finds them through
+that fit some words, twelve at most, and only above twelve does the host choose among them. One time of day alone is its
+own minute, the nearest photo first. When the words fit nothing in a time of an hour or less, the photos of that time
+open, and the AI hears that the words didn't fit. The host finds them through
 `IKeptPictures`. One opens as a told photo does, and several go to the screen together through `TryShowSeveralAsync`,
 each with the copy that has its marks. Those are the finder's own boxes of that photo, which the host hands over in a
 `KeptSight`, and they go by the same rules as below, never by a number. Without them it opens plain. Its `DrawOn` gives
@@ -1423,6 +1425,11 @@ the room counts the minutes from when they came. Those begin again when no look 
 nobody can say then that they stayed. In doubt it warns, so a hammer or a family member who opens the door gives
 a warning too. A pram that is pushed past the gate, or a glue gun, gives none. `AtOnceList` can turn each off. The minutes
 are looked at when a look ends, so somebody whom no sensor notices any more is told of at the next look.
+
+A small model that can't see a face in the dark may call it covered. So the question says to answer "can't tell" unless
+the face is turned to the camera and large enough to see, and the program doesn't trust one answer. A face counts as
+covered, for the warning and for the scene, only once two readings in a row of the same person said so. When their
+words or their posture say that they go away from the camera, `StoryParser` reads a covered face as "can't tell".
 
 `ToldWarnings` keeps the same warning from coming over and over. It remembers what each was for, so after a screwdriver
 you still hear of a knife. Of one person the same thing is told once in a visit, also when they go and come back. Somebody
@@ -2295,9 +2302,18 @@ Somebody the row is sure of is never dropped for being late. When nobody was see
 set's verdict is raised with that photo, once. They are told of with it too, also when a newer look saw nobody or another
 visit has begun: "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see it?" Nobody can
 say whether two photos show the same person, so a visit goes by how many people it knows of, and only a photo with more
-of them than that is told. Of two people in it the line tells of the one the spotter is surest of. While the visit goes
-on and no look is newer, its next look tells of them as of anybody. After you asked for quiet, no photo from before it is
-told of.
+of them than that is told. The line names who is new: whoever stands where somebody you were told of stood is taken for
+that one, then whoever the spotter is surest of, and the rest are new. Of two new ones it tells of the surest. While the
+visit goes on and no look is newer, its next look tells of them as of anybody. After you asked for quiet, no photo from
+before it is told of.
+
+Beside somebody the spotter sometimes has a faint second box where nobody is, such as 0.34 next to 0.86. Such a box is
+in one photo alone, so nobody is told of a second person under 0.5 beside a surer one until `FaintPeople` has them in
+the photo half a second before or after as well, no farther than 0.15 of the picture away, or the model counts them too.
+Each person of one photo takes the nearest of the other, the surest first, so a box round somebody who walks doesn't
+pass for a second one. Somebody alone is told of however faint, and so is somebody beside one who never moved, such as a
+statue. The faint box stays in the log and with the kept photo. What it costs is that a faint real second person is told
+of half a second later, and not at all when only one photo has them and the model doesn't count them.
 
 An animal found at the same place for a minute is part of the view and doesn't count until it moves, such as a tree that
 looks like a giraffe. `FixedAnimals` goes by place and time alone, however sure the spotter is: the same animal, with
@@ -2555,7 +2571,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Beside/` | `LooksBeside`, which looks on while the AI answers, `Newcomers`, who may be new since a look, and the `TurnBeside` it belongs to |
 | `Movements/Waking/Following/News/` | What a packet saw of the one person in it, `PacketNews`; `PacketNewsBox`, where its reader leaves that until the watch takes it in; `PacketWords`, what of a model's words may be told; and `PacketLook`, which makes a look of it |
 | `Movements/Story/Room/Ways/` | Which way each of a visit went, told once for each walk: `VisitWays`; and the cars that no look showed, `PassingCars` |
-| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out: `WayWords` |
+| `Reading/Story/Going/` | What a model says of which way somebody goes, which is left out, and whether they go away: `WayWords` |
 | `Movements/Waking/Following/` | `VisitFollower`, one look of the program's and the AI's turn when it needs one; `StoryLook`, the photo read in the short form and held against the visit, with `FollowedLook`; `LookWords`, what the AI reads of it; `StepTeller`, who tells you what; in `Aside/`, `WordsAside`, the words that came too late to be told; in `Due/`, `NextLook`, when the watch looks again by itself, and `EmptyLooks`, how long it pauses after looks that show nobody; and `FirstWas`, what of it the first word told already. Its texts are in `Messages/Following/` |
 | `Movements/Story/FirstLook.cs` | The first word about a visit: the turn's photo, taken at once, and who its small copy shows |
 | `Reading/Efforts/` | `LeastThinking`, how a model is asked with the thinking the settings say, or the least it takes; and `ThinkingRoom`, how much longer an answer may be for it |
@@ -2650,6 +2666,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
 | `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along; in `Looks/Placing/`, `FoundVehicles`, whether the finder bears a vehicle out, and `VehiclesBefore`, whether it came |
 | `Movements/Waking/Following/Judging/Newest/` | `FoundNow`, who the person finder has in the newest photo, for "is anybody there now?" |
+| `Movements/Waking/Following/Judging/Faint/` | `FaintPeople`, which knows who is too faint to be told of beside somebody surer |
 | `Movements/Waking/Following/Judging/Late/` | `LatePeople`, whoever was found too late for the look their photo was in, and `JudgedSet`, the photos of a question with nobody that it then raises |
 | `Movements/Story/Room/Maybe/Late/` | `LatePerson`, whom it has in which photo, and `LateWords`, the one place for the line about them |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
@@ -3125,6 +3142,8 @@ What the two are made of is held in `Spotting/Verdicts/`: the whole table, and t
 `PhotosForTheFinderTests` and `EveryPhotoLookedAtTests` hold that no photo is left out and that each miss is counted.
 `RowFindsTests` holds that each find of the row is kept, and that the log has whom it alone found.
 `LatePeopleTests` and `LateLineTests` hold that whoever it finds late is told of once, with their photo.
+`FaintPeopleTests` holds who is too faint to be told of beside somebody, and `FaintTellingTests` that nobody is, in a
+look or late, and that a late line names the new one.
 `PhotoJudgeTests` holds that an older verdict changes nobody and that a packet counts for its own visit alone, and
 `PacketEndingTests` holds that last thing through a whole burst. `JudgedLookTests` and `JudgedPacketTests`, in
 `Movements/Waking/Following/Judging/`, run it in a visit: a maybe is told as one, quiet asks nothing, a late find only
