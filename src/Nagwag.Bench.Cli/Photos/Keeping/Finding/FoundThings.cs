@@ -36,6 +36,16 @@ internal static class FoundThings
         .. List(photo, SpottedKind.Animal.Wire(), Animals, photo.Found)
     ];
 
+    /// <summary>
+    /// The model's words of each vehicle on a photo in which the finder looked for vehicles and has none for sure.
+    /// </summary>
+    public static IEnumerable<string> ListMadeUp(KeptPhoto photo) =>
+        photo.FoundVehicles?.Any(find => find.Sure >= PhotoFind.LeastVehicleScore) is not false
+            ? []
+            : photo.Readings.SelectMany(reading => reading.Story?.Others ?? [])
+                .Where(other => other.Kind == SpottedKind.Vehicle.Wire())
+                .Select(other => other.ToWords().ReplaceLineEndings("; ").Trim());
+
     private static IEnumerable<string> List(KeptPhoto photo, string group, string[] kinds,
         IEnumerable<KeptFind>? finds)
     {

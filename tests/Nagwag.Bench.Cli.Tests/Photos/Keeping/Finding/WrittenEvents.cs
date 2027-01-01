@@ -37,6 +37,9 @@ internal sealed class WrittenEvents : IDisposable
 
     private static readonly DateTimeOffset Began = new(2026, 12, 31, 18, 15, 3, TimeSpan.Zero);
 
+    /// <summary>How far apart the photos with things are taken.</summary>
+    public double SecondsApart { get; init; } = 5;
+
     private readonly string _person = Directory.CreateTempSubdirectory("kept-events-").FullName;
 
     /// <summary>The folder of all events.</summary>
@@ -63,12 +66,13 @@ internal sealed class WrittenEvents : IDisposable
         Plant(time, began => [.. seen.Select(one => ShotOf(began.AddSeconds(one.At), one.People, []))]);
 
     /// <summary>
-    /// Plants an event with nobody in it, a photo a second: the vehicles the model names, and the finder's finds.
+    /// Plants an event with nobody in it, a photo every five seconds: the vehicles the model names, and the finder's
+    /// finds.
     /// </summary>
     public void PlantThings(string time,
         params (string[] Named, KeptFind[]? Animals, KeptFind[]? Vehicles)[] seen) => Plant(time, began =>
     [
-        .. seen.Select((one, at) => ShotOf(began.AddSeconds(at), [], one.Named) with
+        .. seen.Select((one, at) => ShotOf(began.AddSeconds(at * SecondsApart), [], one.Named) with
         {
             Found = one.Animals,
             FoundVehicles = one.Vehicles
