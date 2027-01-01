@@ -20,7 +20,7 @@ public static class InShort
         return MessageText.Format(EventToolMessage.InShort, holes);
     }
 
-    /// <summary>The words of that line in an answer of <see cref="EventTools.FindEvents"/>; empty without one.</summary>
+    /// <summary>That line's words in an answer of <see cref="EventTools.FindEvents"/>; empty without one.</summary>
     public static string ReadFrom(string answer) =>
         // The first one is ours, since all that a model wrote comes after it.
         answer.Split('\n').FirstOrDefault(line => line.StartsWith(Start, StringComparison.Ordinal)) is { } line

@@ -4,7 +4,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 
-namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Finding;
+namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Finding.Brief;
 
 /// <summary>What happened on a day, in a few words that are in order by themselves.</summary>
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
@@ -38,7 +38,8 @@ public sealed class EventsInShortTests : IDisposable
     [Test]
     public async Task ManyEvents_KeepTheNewest_AndSayHowManyMore()
     {
-        foreach (var time in new[] { "15-33-57", "13-45-28", "14-08-08", "15-29-00", "14-31-12", "13-55-16", "15-02-08" })
+        string[] times = ["15-33-57", "13-45-28", "14-08-08", "15-29-00", "14-31-12", "13-55-16", "15-02-08"];
+        foreach (var time in times)
             _written.PlantVisit(time, (0, [Wearing("blue", "shirt"), Wearing("red", "jacket")]));
         _written.Plant("2026-12-31", "12-00-00", "not an index");
 
@@ -60,10 +61,11 @@ public sealed class EventsInShortTests : IDisposable
         _clock.Advance(TimeSpan.FromDays(1));
 
         Assert.That(await TellAsync("yesterday"), Is.EqualTo(
-            "At 31 December 21:05 a man in a blue shirt, maybe a man in a red coat, a man in a green coat and 1 more."));
+            "At 31 December 21:05 a man in a blue shirt, maybe a man in a red coat, a man in a green coat " +
+            "and 1 more."));
     }
 
-    /// <summary>Who looks for something particular gets no such line, since it would seem to be all there was.</summary>
+    /// <summary>Whoever looks for one thing gets no such line, since it would seem to be all there is.</summary>
     [Test]
     public async Task ASearchForWords_HasNoShortLine()
     {
