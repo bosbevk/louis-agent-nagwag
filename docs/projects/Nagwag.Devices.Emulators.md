@@ -436,14 +436,15 @@ feed says 40 °C, cool enough to stay open. A picture that waits to be read keep
 picture does. No picture ever carries that number, so a read hears it when it is called off, in the
 `FeedCalledOffException` it ends with.
 
-**The pretend camera itself can be held open too.** `PretendCamera` fills the contract's `IStaysOpen`, with its motors or
-without. `OpenAsync` gives a hold on it, a `PretendOpening`, which takes the shown picture every half second on `Clock` and
-asks the module's health before each one. So a test that shows another picture sees that one next. One that answers
-`Overheated` or `HeatUnread` for the module ends the hold by its heat, and one that makes the module unavailable ends it as
-lost. It closes by itself at the moment its owner last named, or after 5 seconds without a word, as the real one does.
-A photo asked for meanwhile is the next picture of that hold. `Openings` and `Closings` count, so a test can see
-that nothing was left open. `MayKeepItsModuleOpen` still says no, since that asks about a real camera module, and there
-is none here.
+**The pretend camera itself can be held open too.** `PretendCamera` fills the contract's `IStaysOpen`, with its motors
+or without. `OpenAsync` gives a hold on it, a `PretendOpening`, which takes the shown picture every half second on
+`Clock` and asks the module's health before each one. So a test that shows another picture sees that one next. When a
+busy PC ticks late, it sends each picture that was due with the time it was due at, since a real camera keeps its own
+beat and the Eye would count the gap as lost photos. One that answers `Overheated` or `HeatUnread` for the module ends
+the hold by its heat, and one that makes the module unavailable ends it as lost. It closes by itself at the moment its
+owner last named, or after 5 seconds without a word, as the real one does. A photo asked for meanwhile is the next
+picture of that hold. `Openings` and `Closings` count, so a test can see that nothing was left open.
+`MayKeepItsModuleOpen` still says no, since that asks about a real camera module, and there is none here.
 
 ### 16. The switch of the camera's power
 

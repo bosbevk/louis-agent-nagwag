@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 
@@ -31,6 +32,14 @@ internal sealed record KeptPhoto(
 
     /// <summary>The strip under it; none when it has none, and in an older event, which doesn't say.</summary>
     public KeptStrip? Strip { get; init; }
+
+    /// <summary>This photo with what was found in it. What these finds say nothing of stays as it was.</summary>
+    public KeptPhoto With(FoundInPhoto? found) => this with
+    {
+        Found = KeptFind.AllOf(found?.Boxes) ?? Found,
+        FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? FoundVehicles,
+        FoundThings = KeptFind.AllOf(found?.Things) ?? FoundThings
+    };
 
     /// <summary>
     /// Whether the Looking agent gave its whole answer about it. An older event kept only the words of such an answer.

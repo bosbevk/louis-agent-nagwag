@@ -166,7 +166,7 @@ public sealed class WatchPack : IAgentPack
             WatchToolsets.Told(() => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(), tryTakeReading,
                 sight, _opener, isChecked: Spotter is not null), wakes, watches),
             EventTools.MakeSet(Events, () => _passed.Keeper, _opener, findMessage, keepForQuestion,
-                TimeProvider.System),
+                TimeProvider.System, () => Spotter?.Spotter),
             WatchToolsets.Ending(_turn),
             WatchToolsets.Looking(MakeLooking)
         ];

@@ -7,7 +7,9 @@ using LouisAgent.Abstractions.Tools;
 using Nagwag.Packs.Watch.Messages.EventTool;
 using Nagwag.Packs.Watch.Messages.EventTool.Holes;
 using Nagwag.Packs.Watch.Messages.EventTool.Holes.Finding;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Spotting;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 
@@ -33,8 +35,9 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
     /// <param name="findMessage">Which message of theirs is being answered; none when nobody says.</param>
     /// <param name="keepForQuestion">Whether they may ask about a photo they opened.</param>
     /// <param name="clock">The time, and the person's own day.</param>
+    /// <param name="findFinder">Gives what finds people and vehicles on a photo; none where nothing does.</param>
     internal static PackToolset MakeSet(string name, Func<IPhotoKeeper?> findKeeper, PhotoOpener opener,
-        Func<string?>? findMessage, bool keepForQuestion, TimeProvider clock) =>
+        Func<string?>? findMessage, bool keepForQuestion, TimeProvider clock, Func<ISpotter?> findFinder) =>
         new(name, "Finds and reads the events kept on this computer, and opens their photos for the person",
             Skill: null, MissingSettings: _ => [],
             CreateTools: _ =>
@@ -43,7 +46,8 @@ public sealed class EventTools(Func<IKeptEvents?> findEvents)
                 new KeptPhotoTools(() => findKeeper()?.Pictures, opener, findMessage ?? (() => null))
                 {
                     KeepForQuestion = keepForQuestion,
-                    Clock = clock
+                    Clock = clock,
+                    Late = findFinder() is { } finder ? new LateLook(finder, clock) : null
                 }
             ],
             ToolTypes: [typeof(EventTools), typeof(KeptPhotoTools)]);
