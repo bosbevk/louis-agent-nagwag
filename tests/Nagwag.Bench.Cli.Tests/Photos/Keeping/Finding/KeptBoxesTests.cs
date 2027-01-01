@@ -17,6 +17,9 @@ using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Answers;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Keeping.Finding;
 
@@ -33,15 +36,18 @@ public sealed class KeptBoxesTests : IDisposable
     private readonly PhotoFolder _photos;
     private readonly KeptPhotoTools _tools;
 
-    /// <summary>A chat whose marked copies say in words what would be drawn.</summary>
+    /// <summary>A chat whose marked copies say in words what would be drawn, and whether it is drawn large.</summary>
     public KeptBoxesTests()
     {
         _photos = PhotoFolder.Open(_data, leavesItsPhotos: false, TimeProvider.System);
         var opener = new PhotoOpener(new ViewerPhotoScreen(_photos, _viewer, () => TextWriter.Null), Draw);
         _tools = new KeptPhotoTools(() => _written.Pictures, opener, () => null);
 
-        static byte[] Draw(OfferedPhoto photo) =>
-            Encoding.UTF8.GetBytes(string.Join(", ", photo.Marks!.All.Select(Tell)));
+        static byte[] Draw(OfferedPhoto photo)
+        {
+            var boxes = string.Join(", ", photo.Marks!.All.Select(Tell));
+            return Encoding.UTF8.GetBytes(photo.IsOnPage ? $"{boxes}, large" : boxes);
+        }
 
         static string Tell(LabelledMark mark) =>
             string.Create(CultureInfo.InvariantCulture, $"{mark.Title} at {mark.Mark.Area.Left}");
@@ -70,7 +76,7 @@ public sealed class KeptBoxesTests : IDisposable
         Assert.That(told, Does.Not.Contain("has a box on it"));
     }
 
-    /// <summary>On a page each photo has its own boxes, and one of an older event is there as it was taken.</summary>
+    /// <summary>On a page each photo has its own boxes, drawn large, and an older one is as it was taken.</summary>
     [Test]
     public async Task APage_HasEachPhotosOwnBoxes_AndAnOlderOnePlain()
     {
@@ -81,7 +87,7 @@ public sealed class KeptBoxesTests : IDisposable
 
         string[] pictures = [.. Opened().Split("base64,").Skip(1).Select(part => part.Split('"')[0])];
         Assert.That(pictures.Select(one => Encoding.UTF8.GetString(Convert.FromBase64String(one))), Is.EqualTo(
-            new[] { "blue shirt at 0.05", "blue shirt at 0.7", WrittenEvents.PhotoBytes }));
+            new[] { "blue shirt at 0.05, large", "blue shirt at 0.7, large", WrittenEvents.PhotoBytes }));
     }
 
     /// <summary>An older event's photo opens plain, and nothing is said of a box that lacks.</summary>
@@ -157,13 +163,41 @@ public sealed class KeptBoxesTests : IDisposable
             {
                 Story = new StoryReading(2, WritingToYou: false, people, [], "", ""),
                 Names = ["man 1", "man 2"],
-                Found = [.. areas.Select(area => new PhotoFind("person", 0.9, area))]
+                Found = new FoundInPhoto([.. areas.Select(area => new PhotoFind("person", 0.9, area))])
             });
         }
 
         await _tools.ShowKeptPhotos();
 
         Assert.That(Opened(), Is.EqualTo("blue shirt at 0.12, person at 0.65"));
+    }
+
+    /// <summary>
+    /// What RF-DETR calls a vehicle comes back from the disk as that, whoever took the photo and whether or not a model
+    /// read it.
+    /// </summary>
+    [Test]
+    public async Task AVehicle_KeepsItsNameFromTheWatchToThePage(
+        [Values("car", "truck", "bus", "bicycle", "motorcycle", "")] string name, [Values] bool isAskedFor)
+    {
+        var vehicle = new SpottedBox(SpottedKind.Vehicle, new ViewArea(0.4, 0.3, 0.2, 0.2), 0.8) { Name = name };
+        var spotted = new Spotted(1, DateTimeOffset.UnixEpoch, [], CallsForALook: false, SpotterCare.AllPieces, [])
+        {
+            Vehicles = [vehicle]
+        };
+        await using (var kept = _written.Open())
+        {
+            var during = new PhotoEvent(DateTimeOffset.UnixEpoch, NoticingSensors.None) { IsAskedFor = isAskedFor };
+            await kept.KeepAsync(during, WrittenEvents.Photo(1));
+            kept.NoteRead(new WatchPhotoRead(WrittenEvents.Photo(1), WatchPhotoStage.Look, null, null)
+            {
+                Found = FoundInPhoto.Of(spotted)
+            });
+        }
+
+        await _tools.ShowKeptPhotos();
+
+        Assert.That(Opened(), Is.EqualTo($"{(name.Length > 0 ? name : "vehicle")} at 0.4"));
     }
 
     /// <summary>What was opened last, as text.</summary>

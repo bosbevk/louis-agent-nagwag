@@ -51,6 +51,21 @@ public sealed class PictureMarkerTests
         Assert.That(Count(marked, SKRectI.Create(402, 362, 60, 36), IsPurple), Is.GreaterThan(1000));
     }
 
+    /// <summary>For a photo shown small the plate is twice as high, and the line twice as thick.</summary>
+    [Test]
+    public void DrawnLarger_LineAndPlateGrowAlike([Values(1, 2)] int times)
+    {
+        using var marked = Drawn.Open(
+            PictureMarker.Mark(Drawn.Grey(2304, 1296, 15), 0, [new LabelledBox(Box, "man 1")], "", times));
+
+        var plate = Enumerable.Range(Box.Top - 120, 120)
+            .Count(row => Count(marked, SKRectI.Create(Box.Left + 2, row, 60, 1), IsPurple) > 20);
+        var line = Enumerable.Range(Box.Top, 30).Count(row => Count(marked, Across(row), IsPurple) > 200);
+
+        Assert.That(plate, Is.InRange(30 * times, 50 * times));
+        Assert.That(line, Is.InRange(2 * times, 4 * times));
+    }
+
     /// <summary>A word no typeface may have, half a letter and no words at all stop nothing.</summary>
     [TestCase("\U00013000\U0001F98A")]
     [TestCase("\uD800")]
