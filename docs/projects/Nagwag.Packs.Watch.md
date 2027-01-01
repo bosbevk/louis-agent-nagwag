@@ -1217,6 +1217,9 @@ fence, a street light or another fixed thing stands or can be seen somewhere is 
 out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
 car "moved" only when it is read as driving or its boxes in two photos lie apart. What is said of a car stays while the
 program tells of one that came or went, but for that it stands parked when the program said so of the same look.
+`DrivenOn` takes out what the AI makes of a car that was on the move and isn't in the photo any more, as in "a grey
+sedan was seen driving through the fence". You read once that it is gone, in the program's words or as the AI's "I don't
+see the car any more." A sentence that names a person too stays.
 `LikeItself` takes out that something "looks like" what it was just called, or is called so twice.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
@@ -1395,9 +1398,10 @@ One reading alone never says that somebody is gone, since a reader misses somebo
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
 picture between the two that can't be read counts neither way. Until then they are still here, `MissesSomebody` says that
 one is missed, and nothing is told when they are seen again. An animal or a thing is always gone after two clear looks,
-whatever the sensors say. The memory says "has left" only when the last picture of them
-showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or can't tell how
-many people there are takes nobody away. One that counts two people and lists one takes no person away.
+whatever the sensors say. Only a vehicle that was on the move is gone after one, when the person finder has no vehicle
+in that photo either: what drives past is seldom there for a second look. The memory says "has left" only when the last
+picture of them showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or
+can't tell how many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
 Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
 once, with "I can't tell yet if I've seen them before." While they wait, whoever they may be isn't gone. When the next

@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid.Parked;
+using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Tests.Movements.Story.Room;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
@@ -54,6 +55,40 @@ public sealed class ParkedThereTests
         visit.See(Who(AMan, "standing"), What("vehicle white large", "white car", "driving in"));
 
         Assert.That(Keep(words, visit), Is.EqualTo(words));
+    }
+
+    /// <summary>
+    /// What an AI makes of a car that drove on goes, and with it in the photo, or with somebody in the words, it stays.
+    /// </summary>
+    [TestCase("A grey sedan was seen driving through the fence after it was moved.", false, "")]
+    [TestCase("The dog barks. The sedan drove off.", false, "The dog barks.")]
+    [TestCase("A man got out of the sedan.", false, "A man got out of the sedan.")]
+    [TestCase("The sedan drives through the fence.", true, "The sedan drives through the fence.")]
+    public void OfACarThatDroveOn_TheAiTellsNothing(string words, bool isThere, string told)
+    {
+        var (visit, car) = (new PlayedVisit(), What("vehicle grey medium", "grey sedan", "drives forward"));
+        visit.See(car);
+        if (isThere) visit.See(car with { Like = 1 });
+        else visit.See();
+
+        Assert.That(Keep(words, visit), Is.EqualTo(told));
+    }
+
+    /// <summary>
+    /// A car on the move that the reader and the finder both miss is gone at once. A parked one, or one that only the
+    /// reader misses, isn't.
+    /// </summary>
+    [TestCase("drives forward", true, "The grey sedan is gone.")]
+    [TestCase("drives forward", false, "")]
+    [TestCase("parked", true, "")]
+    public void ACarBothMiss_IsGoneAtOnce(string does, bool finderHasNone, string told)
+    {
+        var visit = new PlayedVisit();
+        visit.See(What("vehicle grey medium", "grey sedan", does));
+
+        visit.See(new StoryReading(0, false, [], [], "", "") { FinderHasNoVehicle = finderHasNone });
+
+        Assert.That(visit.InTheChat, Is.EqualTo(told));
     }
 
     /// <summary>A parked car that one photo missed neither left nor came.</summary>

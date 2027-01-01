@@ -35,7 +35,7 @@ internal sealed class BorneOutWords
         var told = NothingDone.TakeOut(HandsUnseen.TakeOut(
             StandsThere.TakeOut(GoneAlready.TakeOut(warned, _scene, _names))));
         told = SelfSaid.TakeOut(StandingWords.TakeOut(told, new StandingProof(look, _scene, _action)));
-        told = ParkedThere.TakeOut(told, look);
+        told = DrivenOn.TakeOut(ParkedThere.TakeOut(told, look), look);
         told = KnownSex.Write(told, look.Reading.Persons.Count);
         return LongestLine.Cut(NewSentences.TakeOutNothings(told, look));
     }

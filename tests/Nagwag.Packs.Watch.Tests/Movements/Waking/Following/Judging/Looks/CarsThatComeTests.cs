@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Judging.Looks;
@@ -67,6 +68,32 @@ public sealed class CarsThatComeTests
         Assert.That(rig.Follow.Steps, Is.Empty);
     }
 
+    /// <summary>
+    /// A car that drove through is told as gone once, in the program's words, whatever the AI makes of its going.
+    /// </summary>
+    [Test]
+    public async Task ACarThatDroveThrough_IsToldAsGoneOnceAndNotByTheAi()
+    {
+        await using var rig = await EmptyYardAsync();
+        Show(rig, Car, "drives forward through fence");
+        await rig.Follow.LookAsync();
+
+        rig.Finder.Vehicles = [];
+        rig.Follow.Show(FollowRig.Nobody.Replace("\"others\":[]",
+            """
+              "others":[{"kind":"thing","name":"metal fence","match":"another_one","like":null,"spot":"middle",
+              "box":null,"colour":"brown","size":"medium","does":"stands"}]
+              """, StringComparison.Ordinal));
+        rig.Follow.End(Finding.SomethingNew,
+            "A silver sedan was seen driving through the fence after it was partially moved.");
+        await rig.Follow.LookAsync("the movement of 2027-01-10T18:00:09.000Z:");
+
+        Assert.That(rig.Follow.Rig.Told.Select(news => news.Said ?? news.Steps), Is.EqualTo(new[]
+        {
+            "A silver sedan is driving forward through the fence, in the middle.", "The silver sedan is gone."
+        }));
+    }
+
     /// <summary>A visit whose first photo is an empty yard, for the reader and for the finder.</summary>
     private static async Task<JudgeRig> EmptyYardAsync()
     {
@@ -76,15 +103,15 @@ public sealed class CarsThatComeTests
         return rig;
     }
 
-    /// <summary>From now on a sedan that stands there is described, and the finder has this.</summary>
-    private static void Show(JudgeRig rig, SpottedBox found)
+    /// <summary>From now on a sedan that does this there is described, and the finder has this.</summary>
+    private static void Show(JudgeRig rig, SpottedBox found, string does = "stands")
     {
         rig.Finder.Vehicles = [found];
         rig.Follow.Show(FollowRig.Nobody.Replace("\"others\":[]",
             """
               "others":[{"kind":"vehicle","name":"silver sedan","match":"another_one","like":null,"spot":"middle",
               "box":[300,200,800,700],"colour":"grey","size":"large","does":"stands"}]
-              """, StringComparison.Ordinal));
+              """.Replace("stands", does, StringComparison.Ordinal), StringComparison.Ordinal));
     }
 
     private static SpottedBox Vehicle(double score) =>

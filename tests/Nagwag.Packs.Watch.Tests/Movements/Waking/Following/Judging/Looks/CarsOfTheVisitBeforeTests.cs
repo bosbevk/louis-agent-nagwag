@@ -21,12 +21,13 @@ public sealed class CarsOfTheVisitBeforeTests
     {
         await using var rig = new JudgeRig();
         await SeeAsync(rig, []);
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         Show(rig, [Middle], "middle");
-        await rig.LookUntilToldAsync(1);
+        // The look that tells of it ends after its line. Only then does the next one count as its own.
         await rig.Follow.LookAsync();
-        BeginNextVisit(rig);
+        await rig.Follow.LookAsync();
+        await BeginNextVisitAsync(rig);
         await rig.Follow.LookAsync();
 
         Assert.That(rig.Follow.Steps, Is.EqualTo(new[] { Silver }));
@@ -41,7 +42,7 @@ public sealed class CarsOfTheVisitBeforeTests
     {
         await using var rig = new JudgeRig();
         await SeeAsync(rig, [Middle], "middle");
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         await SeeAsync(rig, [new ViewArea(left, top, width, height)], "middle");
 
@@ -54,7 +55,7 @@ public sealed class CarsOfTheVisitBeforeTests
     {
         await using var rig = new JudgeRig();
         await SeeAsync(rig, []);
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
         rig.Finder.Failure = new InvalidOperationException("It stopped.");
         await SeeAsync(rig, [Middle], "middle");
         var atFirst = rig.Follow.Steps.Count;
@@ -72,7 +73,7 @@ public sealed class CarsOfTheVisitBeforeTests
     {
         await using var rig = new JudgeRig();
         await SeeAsync(rig, [Left], "left");
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         Show(rig, [Left, Middle], "left", "middle");
         await rig.LookToTheEndAsync();
@@ -87,7 +88,7 @@ public sealed class CarsOfTheVisitBeforeTests
         await using var rig = new JudgeRig();
         await SeeAsync(rig, [Middle], "middle");
         await SeeAsync(rig, [], "middle");
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         await SeeAsync(rig, [Middle], "middle");
 
@@ -101,7 +102,7 @@ public sealed class CarsOfTheVisitBeforeTests
         await using var rig = new JudgeRig();
         await SeeAsync(rig, [Middle], "middle");
         await SeeAsync(rig, []);
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         Show(rig, [Middle], "middle");
         await rig.LookToTheEndAsync();
@@ -115,7 +116,7 @@ public sealed class CarsOfTheVisitBeforeTests
     {
         await using var rig = new JudgeRig();
         await SeeAsync(rig, [Middle], "middle");
-        BeginNextVisit(rig);
+        await BeginNextVisitAsync(rig);
 
         await SeeAsync(rig, [new ViewArea(0.62, 0.38, 0.35, 0.3)], "right");
 
@@ -148,10 +149,15 @@ public sealed class CarsOfTheVisitBeforeTests
             StringComparison.Ordinal));
     }
 
-    /// <summary>It is quiet until the visit is over, so the next movement begins a new one.</summary>
-    private static void BeginNextVisit(JudgeRig rig)
+    /// <summary>
+    /// It is quiet until the visit is over, so the next movement begins a new one. A turn that is at work ends first,
+    /// or the jump would use its time up.
+    /// </summary>
+    private static async Task BeginNextVisitAsync(JudgeRig rig)
     {
-        rig.Follow.Rig.Watch.Hear(SensorsNow.Nothing);
-        rig.Follow.Rig.Clock.Advance(rig.Follow.Rig.Limits.VisitOverAfter + TimeSpan.FromSeconds(1));
+        var watch = rig.Follow.Rig;
+        await watch.UntilAsync(() => !watch.Clock.Runs(watch.Limits.TurnTime), "The end of the turn");
+        watch.Watch.Hear(SensorsNow.Nothing);
+        watch.PassBetweenTurns(watch.Limits.VisitOverAfter + TimeSpan.FromSeconds(1));
     }
 }
