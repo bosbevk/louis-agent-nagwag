@@ -35,6 +35,21 @@ public sealed class StoryFileTests : IDisposable
             """.ReplaceLineEndings()));
     }
 
+    /// <summary>A line that was told late stands at its own time, and lines of one time stay as they were told.</summary>
+    [Test]
+    public void ALineToldLate_StandsAtItsOwnTime()
+    {
+        var story = StoryFile.Tell(Event(
+            new KeptLine(Began.AddSeconds(9), "He went left.", null, 3),
+            new KeptLine(Began.AddSeconds(2), "He came in.", null, 1),
+            new KeptLine(Began.AddSeconds(9), "It is quiet.", null, null)), Zone);
+
+        Assert.That(story!.Split(Environment.NewLine), Is.EqualTo(new[]
+        {
+            "20:15:05  He came in.", "20:15:12  He went left.", "20:15:12  It is quiet.", ""
+        }));
+    }
+
     /// <summary>With no line of the chat it says when the event began and which sensors noticed it.</summary>
     [TestCase(NoticingSensors.MotionSensor, "The motion sensor noticed something.")]
     [TestCase(NoticingSensors.Radar, "The radar noticed something.")]

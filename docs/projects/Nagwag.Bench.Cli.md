@@ -855,8 +855,8 @@ files for the program and its agents, and `with-boxes` and `strips` are for the 
 `EventPaths` alone knows where each file lies, so whoever writes, reads or clears one away asks it. An event of before
 has all its files together. It is known by where its index lies, stays as it is, and is found and cleared away as ever.
 
-`StoryFile` writes the story anew with each line you read in the chat, each with its time. A line the watch only kept
-for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
+`StoryFile` writes the story anew with each line you read in the chat, each with its time and in order of time, so a
+line that was told late stands where it happened. A line the watch only kept for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
 event, such as `20:17:50. The motion sensor noticed something. Nothing was written in the chat.` An event no sensor
 noticed, of a photo you asked for, has no story until there is a line. It is written after the photo, so on a full disk
 it takes no photo's room, and one that can't be written is tried again with the next photo.
