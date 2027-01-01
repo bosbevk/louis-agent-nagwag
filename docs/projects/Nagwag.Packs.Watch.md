@@ -1038,8 +1038,11 @@ picture. The same photos open once for one message of the person's. The woken AI
 
 The set `told` has a second tool, `AskToldPhoto`, for what you ask about the picture itself, such as what somebody holds. It
 takes your question and, if you named one, the number; with none it takes the photo you opened last, else the Eye's newest when that
-shows somebody, and else the newest offered. When the question is of somebody and one person alone has a box, `CloserPicture`
-cuts them out larger, since hands are only a few dots on the whole photo. With an event's name as well it takes that kept photo, also one of before this chat.
+shows somebody, and else the newest offered. When the question is of somebody, `MeantPerson`
+finds who is meant: the one person with a box, or the one of several whose clothes the question tells. `CloserPicture`
+cuts them out larger, since hands are only a few dots on the whole photo. When several could be meant, nothing is read and
+the AI hears who is there by their clothes, so it can ask you. A small model may write "man 1" or "number 2, please" where
+the number goes. `AskedNumber` takes the number out of such words, or the person, and words without one count as none. With an event's name as well it takes that kept photo, also one of before this chat.
 With a day it finds the photo itself: `EarlierPhoto` looks among the kept photos of that day for whoever the question
 names with their clothes, and takes the one on which somebody held something, or else the one that shows them largest.
 When nobody fits, nothing is read and the answer says so. When other events of that day fit too, it says how many. After
@@ -2326,7 +2329,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Offering/OfferedPhotos.cs`, `LateMarks.cs` | The photos the person was told of, in memory alone; and what puts the marks of the full reading on the photo the first word offered |
 | `Movements/Waking/Told/WatchNotes.cs`, `ToldNote.cs`, `NewNotes.cs`, `NewsOrigin.cs` | What the watchman told, kept while the chat runs; one such thing, what is new of it, and where one came from |
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
-| `Movements/Waking/Told/Asking/`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question; `EarlierPhoto`, which finds the one of an earlier day; `CloserPicture`, what of it the model gets; and what the AI reads of it |
+| `Movements/Waking/Told/Asking/`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question; `EarlierPhoto`, which finds the one of an earlier day; `AskedNumber`, what the model wrote for the number; `MeantPerson`, who is meant; `CloserPicture`, what of it the model gets; and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
 | `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, in `Plainer/` how the rest is said shorter, and in `Before/` `LastTold`, what was last read of each person |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |

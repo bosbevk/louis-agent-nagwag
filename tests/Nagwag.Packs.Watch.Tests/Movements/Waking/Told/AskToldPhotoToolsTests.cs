@@ -315,7 +315,7 @@ public sealed class AskToldPhotoToolsTests
         new PictureReader(_model, ReadingLimits.Default, TimeProvider.System), tryTake)
     { Opener = _opener };
 
-    private Task<string> Ask(int number = 0) => Tools(() => MayRead).AskToldPhoto(Question, number);
+    private Task<string> Ask(int number = 0) => Tools(() => MayRead).AskToldPhoto(Question, $"{number}");
 
     /// <summary>The bytes of the one picture that went to the model.</summary>
     private byte[] Sent() => _model.Asks.Single().Messages.SelectMany(message => message.Contents)

@@ -52,6 +52,9 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <summary>Who the watch saw last and when, while somebody counts as there; empty else.</summary>
     public Func<string> TellLastSeen { get; init; } = () => "";
 
+    /// <summary>Writes words for the person with nobody called by a number.</summary>
+    public Func<string, string> NameByClothes { get; init; } = words => words;
+
     /// <summary>Whether the Eye can't be heard, so that the kept events alone answer the person's line.</summary>
     public Func<bool> IsOfKeptAlone { get; init; } = () => false;
 
@@ -73,10 +76,11 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
         var answering = new SilentModelClient(inner.Create(options), Clock);
         var view = new ModelViewClient(WatchForThinking(answering, options), Clock);
         var guarded = new ClaimGuardClient(view, TellLastSeen) { IsOfKeptAlone = IsOfKeptAlone };
+        var named = new WornNamesClient(guarded, NameByClothes);
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         var client = new UnshownThinkingClient(
-            new TurnThinkingClient(new UnshownKeyClient(guarded, options.ApiKey), usual));
+            new TurnThinkingClient(new UnshownKeyClient(named, options.ApiKey), usual));
         var patient = new RetryingChatClient(client, inner.CreateFailures(options), options.MaxRetries);
         return new PlainFailureClient(client, patient, options.Model, IsWatching, FindLog);
     }

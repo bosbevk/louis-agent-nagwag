@@ -117,7 +117,7 @@ public sealed class KeptPhotoToolsTests
 
         var bare = await Ask().AskToldPhoto(Question);
         var asked = _model.Asks.Count;
-        var named = await Ask().AskToldPhoto(Question, number: 2, eventName: "one");
+        var named = await Ask().AskToldPhoto(Question, number: "2", eventName: "one");
 
         Assert.That(bare, Does.StartWith("Nothing was read. Several photos are open together"));
         Assert.That(asked, Is.Zero);
@@ -132,7 +132,7 @@ public sealed class KeptPhotoToolsTests
     {
         _keeper.Has(1);
 
-        var answer = await Ask(hasReader, mayRead).AskToldPhoto(Question, number: 1, eventName: "one");
+        var answer = await Ask(hasReader, mayRead).AskToldPhoto(Question, number: "1", eventName: "one");
 
         Assert.That(answer, Does.StartWith(why));
         Assert.That(_model.Asks, Is.Empty);
@@ -145,7 +145,7 @@ public sealed class KeptPhotoToolsTests
     {
         _keeper.Has(1);
 
-        var answer = await Ask().AskToldPhoto(Question, number, "one");
+        var answer = await Ask().AskToldPhoto(Question, $"{number}", "one");
 
         Assert.That(answer, Does.StartWith("No kept photo has that event and number."));
         Assert.That(_model.Asks, Is.Empty);

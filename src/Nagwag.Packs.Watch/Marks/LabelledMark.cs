@@ -29,6 +29,9 @@ public sealed record LabelledMark(PhotoMark Mark, string Label)
     /// </summary>
     public string Called { get; init; } = "";
 
+    /// <summary>What somebody wears, such as "red jacket"; empty when that isn't known.</summary>
+    public string Clothing => Called == MarkKind.Person.Wire() ? "" : Called.Length > 0 ? Called : FewerWords;
+
     /// <summary>What stands first on its plate: somebody's name, or what a thing is with its letter.</summary>
     public string Title
     {
