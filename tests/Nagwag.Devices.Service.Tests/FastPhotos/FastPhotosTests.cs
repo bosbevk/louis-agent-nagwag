@@ -10,6 +10,7 @@ using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control;
+using Nagwag.Devices.Service.Tests.Gate.Failures;
 using Nagwag.Devices.Service.Tests.State;
 
 namespace Nagwag.Devices.Service.Tests.FastPhotos;
@@ -103,6 +104,29 @@ public sealed class FastPhotosTests
 
         var said = await AskAsync(scenario);
         Assert.That((said.State, Camera(scenario).Closings), Is.EqualTo((WatchState.Open, 0)));
+    }
+
+    /// <summary>Each new movement the heat sensor counts is one line in the log, and a long yes adds none.</summary>
+    [Test]
+    public async Task EachMovementCounted_IsOneLineInTheLog()
+    {
+        var logs = new RecordingLogs();
+        await using var scenario = CameraScenario.WithFastPhotos(logs);
+        await scenario.StartWatchingAsync();
+        await scenario.PassTimeAsync(TimeSpan.FromSeconds(1));
+
+        for (var moves = 0; moves < 2; moves++)
+        {
+            FeelSomebodyMove(scenario);
+            await scenario.PassTimeAsync(TimeSpan.FromSeconds(3));
+        }
+
+        Assert.That(logs.Entries.Select(entry => entry.Text).Where(text => text.Contains("counted a new movement")),
+            Is.EqualTo(new[]
+            {
+                "The heat sensor counted a new movement, number 1 since it was started.",
+                "The heat sensor counted a new movement, number 2 since it was started."
+            }));
     }
 
     /// <summary>

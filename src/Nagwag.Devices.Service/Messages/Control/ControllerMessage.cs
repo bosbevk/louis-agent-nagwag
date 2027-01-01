@@ -50,6 +50,10 @@ public enum ControllerMessage
     [Holes(typeof(PresenceChangedHoles))]
     PresenceChanged,
 
+    [Description("The heat sensor counted a new movement, number {Count} since it was started.")]
+    [Holes(typeof(HeatMovementHoles))]
+    HeatMovement,
+
     [Description("""
         The event flow lost its connection to the siren's board ({Error}), so the camera opens it again, waiting
         {First} at first and twice as long each time after, up to {Longest}, until it opens.

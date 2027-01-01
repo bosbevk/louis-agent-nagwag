@@ -47,6 +47,9 @@ public sealed class PresenceSampler(
     // Whether the streak under way has its line, so it is said once and ended once. Only the sampler's loop touches it.
     private bool _isSaid;
 
+    // The heat sensor's count as its half last counted, none before the first.
+    private long? _heatMovements;
+
     /// <summary>Samples until it is stopped.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -68,6 +71,7 @@ public sealed class PresenceSampler(
             // The edges read it first, so the sighting carries the number of its own visit.
             var changes = edges.Observe(ticket, takenAt, kept);
             watch?.Read(kept, heatMovements, edges.Visit);
+            NoteNewMovement(kept, heatMovements);
             var sighting = Sighting.SightingOf(kept, takenAt, edges.Visit);
             foreach (var change in changes)
             {
@@ -87,6 +91,22 @@ public sealed class PresenceSampler(
         var heatSensor = HalfEvidences.Of(kept.Heat).Wire();
         var changed = new PresenceChangedHoles(change.Wire(), ticket.State, radar, heatSensor);
         logger.LogInformation("{Changed}", MessageText.Format(ControllerMessage.PresenceChanged, changed));
+    }
+
+    /// <summary>
+    /// Writes one line when the heat sensor counted a new movement, on an Eye whose watch is given its time by them.
+    /// </summary>
+    private void NoteNewMovement(PresenceReply kept, long heatMovements)
+    {
+        if (watch is null || kept.Heat is null) return;
+
+        if (heatMovements > _heatMovements)
+        {
+            var counted = new HeatMovementHoles(heatMovements);
+            logger.LogInformation("{Counted}", MessageText.Format(ControllerMessage.HeatMovement, counted));
+        }
+
+        _heatMovements = heatMovements;
     }
 
     /// <summary>
