@@ -31,7 +31,7 @@ internal static partial class StandsThere
 
     internal const string Often = @"(?:\s+(?:now|still|also|again|clearly|just))*";
 
-    private const string Seen = @"(?:visible|seen|in\s+view|there)";
+    private const string Seen = @"(?:visible|seen|in\s+view|there|in\s+(?:its\s+)?place)";
 
     /// <summary>"Of the area" or "in an open yard": all of the place, which says nothing of where in it.</summary>
     internal const string OfThePlace = """
@@ -55,11 +55,25 @@ internal static partial class StandsThere
     /// </summary>
     private const string Is = "(?:is|(?(joint)(?!)|are))";
 
-    private const string Stands = $@"(?:{Is}{Often}\s+(?:standing|located|situated)|stands|(?(joint)(?!)|stand))";
+    private const string Stands = $"""
+        (?:{Is}{Often}\s+(?:standing|located|situated)|stands|(?(joint)(?!)|stand) |
+           (?:remains|stays|(?(joint)(?!)|(?:remain|stay))){Often}(?:\s+(?:standing|{Seen}))?)
+        """;
+
+    /// <summary>That something isn't there or can't be seen, whoever or whatever it is said of.</summary>
+    internal const string GoneWords = """
+        (?:is|are)(?:\s+(?:now|also|already|both|all))*\s+(?:gone|missing|out\s+of\s+(?:view|sight)) |
+        (?:is|are)(?:\s+not|n['’]t|\s+no\s+longer)(?:\s+(?:now|also|clearly|currently))*\s+
+           (?:visible|seen|there|present|in\s+(?:view|sight)) |
+        (?:(?:has|have)(?:\s+(?:now|also|already|both|all|since|just))*\s+)?(?:disappeared|vanished|gone)
+           (?:\s+from\s+(?:view|sight|the\s+(?:view|scene|photo|picture|area)))? |
+        (?:cannot|can\s+not|can['’]t|can\s+no\s+longer)\s+be\s+seen
+        """;
 
     /// <summary>These words without such parts.</summary>
     public static string TakeOut(string words) =>
-        new[] { There, ISee }.Aggregate(SeenAnd.Replace(words, "${thing} "), (left, part) => part.Replace(left, ""));
+        new[] { There, ISee, Gone }
+            .Aggregate(SeenAnd.Replace(words, "${thing} "), (left, part) => part.Replace(left, ""));
 
     /// <summary>"The gate is visible and looks open", and not "the gate is visible and a man waits".</summary>
     [GeneratedRegex($$"""
@@ -79,6 +93,15 @@ internal static partial class StandsThere
         {{Where}}{{NothingDone.Ends}}{{NothingDone.GoesOn}}
         """, Options)]
     private static partial Regex There { get; }
+
+    /// <summary>
+    /// "The gate has also disappeared from view", since a fixed thing goes nowhere, and not "the gate is broken".
+    /// </summary>
+    [GeneratedRegex($$"""
+        {{NothingDone.Begins}}{{Things}}\s+(?:{{GoneWords}})
+        {{Where}}{{NothingDone.Ends}}{{NothingDone.GoesOn}}
+        """, Options)]
+    private static partial Regex Gone { get; }
 
     /// <summary>"I can see a fence" and "There is a fence on the left", and not "I see a fence that burns".</summary>
     [GeneratedRegex($$"""

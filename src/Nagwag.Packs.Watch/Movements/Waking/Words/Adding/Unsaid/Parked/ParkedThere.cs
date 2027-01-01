@@ -19,7 +19,7 @@ internal static partial class ParkedThere
     private const RegexOptions Options =
         RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant;
 
-    private const string Vehicle = """
+    internal const string Vehicle = """
         (?:the|an?|another|one|two|three|some)\s+
         (?:(?!(?:at|by|near|in|on|with|of|to|from|behind|beside|and|or|who|that|the|an?)\b)[a-z-]+\s+){0,3}?
         (?:car|sedan|hatchback|suv|truck|van|vehicle|bakkie|pickup|bus|trailer|motorbike|motorcycle)(?:e?s)?

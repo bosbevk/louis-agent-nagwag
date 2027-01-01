@@ -239,7 +239,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
     private string KeepNew(string words)
     {
         var kept = NewSentences.TakeOutToldAnimals(CrowdWords.TakeOutEach(words, look.InRoom), look.InRoom);
-        kept = last.TakeOut(GoneAlready.TakeOutRead(ParkedThere.TakeOutRead(kept, _read), _read), look.InRoom);
+        kept = GoneCars.TakeOutRead(ParkedThere.TakeOutRead(kept, _read), _read);
+        kept = last.TakeOut(GoneAlready.TakeOutRead(kept, _read), look.InRoom);
         return _said.Length == 0 ? kept : NewSentences.Keep(kept, $"{_said} {_read}", look.InRoom);
     }
 

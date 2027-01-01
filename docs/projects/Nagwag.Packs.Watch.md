@@ -1242,13 +1242,15 @@ not "on the right side of the frame". And a gate, a door or a fence is only said
 seen at work on it, or when it was read the other way round before in the visit. A small model writes "gate is open" of
 every photo, so a gate that was open all along isn't told, and stands in the event's readings. That one is broken or
 moved also counts when the Looking agent says it of that very thing and said nothing else of it in the visit. That a
-fence, a street light or another fixed thing stands or can be seen somewhere is never news, so `StandsThere` takes it
-out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
+fence, a street light or another fixed thing stands there, is still in place or is gone from view is never news, so
+`StandsThere` takes it out. `NothingDone` takes out what somebody is not doing, as in "they are not seen trying the
+fence", but not that they stopped doing it. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
 car "moved" only when it is read as driving or its boxes in two photos lie apart. What is said of a car stays while the
 program tells of one that came or went, but for that it stands parked when the program said so of the same look.
 `DrivenOn` takes out what the AI makes of a car that was on the move and isn't in the photo any more, as in "a grey
 sedan was seen driving through the fence". You read once that it is gone, in the program's words or as the AI's "I don't
-see the car any more." A sentence that names a person too stays.
+see the car any more." A sentence that names a person too stays. `GoneCars` takes out that a car is gone when that was
+told or when the look before still had it. A parked car that two looks missed may have been taken, so that stays, once.
 `LikeItself` takes out that something "looks like" what it was just called, or is called so twice.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
@@ -1372,7 +1374,8 @@ words, the close-up is read before it, and so it is in every later look.
 form goes in with the time its picture was taken. People get their number from `PeopleInThisChat`, as everywhere, so
 there is one place that knows who somebody is. Animals and things are matched here by the same idea: a doubt keeps the
 one it was. So a cat that one look calls a dog is still the cat. Of a kind, the first is "the cat" and the next
-"cat 2". A thing is known by what it is called, so a cup never turns into a book.
+"cat 2". A thing is known by what it is called, so a cup never turns into a book. Nobody reads such a number: to a
+person the second car is "the white car", and "a car" when nothing tells it from the first.
 
 A doubt says why. Each person is remembered by how they last clearly looked, part by part, since a poor look says
 nothing of them. When a doubted look clearly differs from that in the clothes, the hat or the shoes, you read it at

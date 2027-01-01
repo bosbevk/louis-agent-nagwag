@@ -50,7 +50,7 @@ internal static class SightingWords
         var colour = other.Colour is ClothingColour.CannotTell or ClothingColour.Mixed ? "" : other.Colour.Wire();
         var isNamed = name.What.Split(' ').Any(word => word == colour || Metals.Contains(word));
         var what = colour.Length == 0 || isNamed ? name.What : $"{colour} {name.What}";
-        return name.Which > 1 ? Fill(PlainMessage.Another, what) : AddArticle(what);
+        return name.IsLikeAnother ? Fill(PlainMessage.Another, what) : AddArticle(what);
     }
 
     /// <summary>The same with "a" or "an" before it, unless it needs none.</summary>
