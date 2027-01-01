@@ -76,19 +76,44 @@ internal sealed class LateRig : IAsyncDisposable
         Judge.Judge(finds, Counts(people), _ => { }, CancellationToken.None);
     }
 
+    /// <summary>A look in which the finder has people of these scores, from the left on.</summary>
+    public async Task<Judgement> LookAsync(EyePhoto photo, double[] scores, int counted)
+    {
+        Show(scores);
+        var finds = await Judge.FindAsync(photo, CancellationToken.None);
+        return Judge.Judge(finds, Counts(counted), _ => { }, CancellationToken.None);
+    }
+
     /// <summary>The row comes to this photo, and the finder sees so many people in it.</summary>
-    public async Task LookInTheRowAsync(EyePhoto photo, int people)
+    public Task LookInTheRowAsync(EyePhoto photo, int people)
     {
         Show(people);
+        return FinishTheRowAsync(photo);
+    }
+
+    /// <summary>The same with people of these scores, from the left on.</summary>
+    public Task LookInTheRowAsync(EyePhoto photo, double[] scores)
+    {
+        Show(scores);
+        return FinishTheRowAsync(photo);
+    }
+
+    private Task FinishTheRowAsync(EyePhoto photo)
+    {
         Judge.Photos.Add(photo, isNews: true);
-        await Judge.Photos.EndMovement().Done.WaitAsync(Patience);
+        return Judge.Photos.EndMovement().Done.WaitAsync(Patience);
     }
 
     /// <summary>The finder sees so many people in whatever it looks at from now on.</summary>
-    public void Show(int people) => Rig.Finder.Boxes =
+    public void Show(int people) => Show([.. Enumerable.Repeat(JudgeRig.Person.Score, people)]);
+
+    private void Show(double[] scores) => Rig.Finder.Boxes =
     [
-        .. Enumerable.Range(0, people)
-            .Select(at => JudgeRig.Person with { Area = new ViewArea(0.1 + 0.3 * at, 0.3, 0.2, 0.6) })
+        .. scores.Select((score, at) => JudgeRig.Person with
+        {
+            Area = new ViewArea(0.1 + 0.3 * at, 0.3, 0.2, 0.6),
+            Score = score
+        })
     ];
 
     /// <summary>All that wait to be told of, which then wait no more.</summary>

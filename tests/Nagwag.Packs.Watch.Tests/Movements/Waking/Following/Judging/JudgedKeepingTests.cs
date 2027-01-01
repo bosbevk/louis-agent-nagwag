@@ -68,7 +68,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
     [Test]
     public async Task OneSureAndOneMaybe_AreTheSameInTheChatTheSceneAndTheFile()
     {
-        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.4 };
+        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.6 };
         await using var rig = _rig = new JudgeRig(null, JudgeRig.Person, second);
         rig.Follow.Rig.Passed.Keeper = this;
         rig.Follow.Show(FollowRig.AMan());
@@ -115,7 +115,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
     [TestCase(true, "I see 1 person, maybe 2. One is sitting on the left.")]
     public async Task AKnife_IsToldOnce(bool hasMaybe, string told)
     {
-        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.4 };
+        var second = JudgeRig.Person with { Area = new ViewArea(0.7, 0.3, 0.2, 0.6), Score = 0.6 };
         await using var rig = _rig = new JudgeRig(null, hasMaybe ? [JudgeRig.Person, second] : [JudgeRig.Person]);
         rig.Follow.Show(FollowRig.AMan(does: "", holds: "knife"));
 
