@@ -209,8 +209,13 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         List<RoomStep> left = [.. look.InRoom.Untold.Where(step => !_told.Contains(step) && !first.Contains(step))];
         if (!left.Exists(MustTell)) return [];
 
-        return left.FindAll(step => MustTell(step) || (step.GoesAlong && step.At == look.InRoom.At));
+        // Beside a car that came, one that was parked there would read as if it came too.
+        var hasCarCome = left.Exists(HasCome);
+        return left.FindAll(step => MustTell(step) ||
+                                    (step.GoesAlong && !hasCarCome && step.At == look.InRoom.At));
     }
+
+    private static bool HasCome(RoomStep step) => step is { Kind: StepKind.Came, Of.HasCome: true };
 
     /// <summary>
     /// Whether the person has to hear of it. That this look couldn't count the people is theirs to weigh when the AI
@@ -281,7 +286,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         {
             Steps = plain,
             // Nobody has to get up for a parked car, but one that came is worth a look.
-            Asks = hasPhoto && steps.Any(step => step is { Kind: StepKind.Came, Of.HasCome: true }),
+            Asks = hasPhoto && steps.Any(HasCome),
             IsUnsure = unsure is not null || steps[0].IsWarning
         };
         teller.Tell(news, hasPhoto ? offered : null);

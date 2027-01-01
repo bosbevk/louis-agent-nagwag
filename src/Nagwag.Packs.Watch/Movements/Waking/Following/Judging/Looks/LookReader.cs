@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Asking;
+using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Reading.Story.Counting;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -63,9 +64,9 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         var found = finds.Newest ?? judge.FindDone(finds.Photo);
         if (story is not null)
         {
-            var vehicles = new FoundVehicles(question.Others) { FoundNoneBefore = finds.Visit.HadNoVehicle };
-            story = vehicles.BearOut(story, found);
-            finds.Visit.NoteVehicles(story, found);
+            var described = story.Others.Count(other => other.Kind is OtherKind.Vehicle);
+            story = new FoundVehicles(question.Others).BearOut(story, found);
+            story = judge.Vehicles.MarkNew(story, described, finds.Photo, found);
         }
 
         var isPerson = story is not null && judged.Verdict.Verdict is PersonVerdict.Person;
