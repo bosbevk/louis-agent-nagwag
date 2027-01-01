@@ -1,6 +1,8 @@
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Files;
 using Nagwag.Spotter.RfDetr.Loading;
 using Nagwag.Spotter.RfDetr.Native;
+using Nagwag.Spotter.RfDetr.Pieces;
 using Nagwag.Spotter.RfDetr.Running;
 using Nagwag.Spotter.RfDetr.Warming;
 
@@ -33,7 +35,8 @@ public static class RfDetrSpotterMaker
     {
         var calls = await runtime.LoadAsync(Path.Combine(folder, "runtime"), cancellationToken);
         var bytes = await PinnedFileReader.ReadAsync(folder, model, cancellationToken);
-        var spotter = new RfDetrSpotter(LoadRunning(calls, bytes, limits.Threads), limits, clock);
+        var engine = new LookEngine(LoadRunning(calls, bytes, limits.Threads), LookPieces.ForTheProcessor, limits);
+        var spotter = new RfDetrSpotter(engine, limits, clock);
         try
         {
             await WarmUp.RunAsync(spotter, clock, hear, cancellationToken);

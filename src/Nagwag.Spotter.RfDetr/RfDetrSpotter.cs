@@ -1,12 +1,7 @@
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
-using Nagwag.Packs.Watch.Spotting.Boxes;
-using Nagwag.Pictures.Pressing;
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Faint;
-using Nagwag.Spotter.RfDetr.Numbers;
-using Nagwag.Spotter.RfDetr.Pieces;
-using Nagwag.Spotter.RfDetr.Running;
-using Nagwag.Spotter.RfDetr.Things;
 
 namespace Nagwag.Spotter.RfDetr;
 
@@ -23,12 +18,9 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
     /// <summary>The longest that letting go waits for the look that runs.</summary>
     private static readonly TimeSpan LongestLetGo = TimeSpan.FromSeconds(2);
 
-    private static readonly int[] EveryPlace = [.. Enumerable.Range(0, LookPieces.All.Count)];
-
     private readonly SemaphoreSlim _turn = new(1, 1);
-    private readonly LoadedModel _model;
+    private readonly LookEngine _engine;
     private readonly FoundSplit _split;
-    private readonly RfDetrLimits _limits;
     private readonly TimeProvider _clock;
     private bool _isLetGo;
 
@@ -38,11 +30,10 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
     /// <summary>How many of those times the still spots were cleared for.</summary>
     private int _forgotten;
 
-    internal RfDetrSpotter(LoadedModel model, RfDetrLimits limits, TimeProvider clock)
+    internal RfDetrSpotter(LookEngine engine, RfDetrLimits limits, TimeProvider clock)
     {
-        _model = model;
+        _engine = engine;
         _split = new FoundSplit(limits, clock);
-        _limits = limits;
         _clock = clock;
     }
 
@@ -92,7 +83,7 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         await _turn.WaitAsync();
         try
         {
-            _model.Dispose();
+            _engine.Dispose();
         }
         finally
         {
@@ -100,29 +91,10 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         }
     }
 
-    /// <summary>Runs the model on every place, and makes boxes of what all of them found.</summary>
+    /// <summary>Has the engine look at every place, and makes boxes of what all of them showed.</summary>
     private Spotted Look(PhotoToSpot photo, int toldToForget, CancellationToken cancellationToken)
     {
-        var squares = PicturePresser.Press(
-            photo.Picture.Jpeg.ToArray(), photo.Picture.StripRows, LoadedModel.Side,
-            LookPieces.All);
-
-        var finds = new List<RawFind>();
-        var vehicles = new List<SpottedBox>();
-        var things = new FoundThings(_limits.Things, _limits.Join);
-        var hasOneOutside = false;
-        foreach (var (place, square) in EveryPlace.Zip(squares))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var (dets, labels) = _model.Run(InputNumbers.From(square));
-            var found = FoundNumbers.Read(
-                dets, labels, LookPieces.All[place], place, _limits.FaintScore, _limits.Join.CutEdge);
-            finds.AddRange(found.Finds);
-            // One that two places show stands here twice, which changes nothing of whether a vehicle is there.
-            vehicles.AddRange(found.Vehicles);
-            hasOneOutside |= found.HasOneOutside;
-            things.Add(dets, labels, LookPieces.All[place], place);
-        }
+        var found = _engine.Look(_engine.Press(photo), cancellationToken);
 
         // Asked before anything is noted as seen, so a look nobody waits for doesn't use up a faint find's one call.
         cancellationToken.ThrowIfCancellationRequested();
@@ -130,16 +102,15 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
             _split.Forget();
         _forgotten = toldToForget;
 
-        var (boxes, callsForALook) = _split.Split(finds);
+        var (boxes, callsForALook) = _split.Split(found.Finds);
 
         return new Spotted(
-            photo.Number, photo.TakenAt, boxes, callsForALook || hasOneOutside, photo.Care,
-            [.. EveryPlace.Select(LookPieces.LookedAt)])
+            photo.Number, photo.TakenAt, boxes, callsForALook || found.HasOneOutside, photo.Care, found.Looked)
         {
             // One outside the view has no kind we know, so it may be a person too.
-            HasFaintPerson = hasOneOutside || _split.HasFaintPerson(finds),
-            Vehicles = vehicles,
-            Things = things.Join(boxes)
+            HasFaintPerson = found.HasOneOutside || _split.HasFaintPerson(found.Finds),
+            Vehicles = found.Vehicles,
+            Things = found.Things.Join(boxes)
         };
     }
 }

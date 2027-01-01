@@ -118,39 +118,53 @@ public sealed class PieceJoinerTests
     }
 
     /// <summary>
-    /// Somebody in the middle of the view is in both pieces, whole in each or cut by them, and is one person. That
-    /// holds however wide they are, also when the whole view missed them, and asks for no other look.
+    /// Somebody anywhere in the view is one person, whole in a piece or cut by two or by all of them. That holds
+    /// however wide they are, also when the whole view missed them, and asks for no other look.
     /// </summary>
     [Test]
-    public void SomebodyInTheMiddle_IsOnePerson([Values(0.04, 0.12, 0.2, 0.4)] double wide, [Values] bool isInTheView)
+    public void SomebodyAnywhere_IsOnePerson([Values] bool onTheCard,
+        [Values(0.04, 0.12, 0.2, 0.4)] double wide, [Values] bool isInTheView)
     {
-        List<RawFind> finds = [InPiece(1, 0.5 - wide / 2, 0.5 + wide / 2), InPiece(2, 0.5 - wide / 2, 0.5 + wide / 2)];
-        if (isInTheView) finds.Insert(0, Found.Person(0.5 - wide / 2, 0.20, 0.5 + wide / 2, 0.80, 0.7));
+        for (var left = 0.0; left <= 1 - wide; left += 0.01)
+        {
+            List<RawFind> finds = [.. Found.InPieces(PiecesOf(onTheCard), left, left + wide)];
+            if (isInTheView) finds.Insert(0, Found.Person(left, 0.20, left + wide, 0.80, 0.7));
 
-        var kept = Joiner.Join(finds);
+            var kept = Joiner.Join(finds);
 
-        Assert.That(kept, Has.Count.EqualTo(1));
-        Assert.That(Joiner.HasLostACutPerson(finds, kept), Is.False);
+            Assert.That((kept.Count, Joiner.HasLostACutPerson(finds, kept)), Is.EqualTo((1, false)), $"at {left:0.00}");
+        }
     }
 
-    /// <summary>Two people beside each other in the middle, one in each piece's half and cut by it, stay two.</summary>
+    /// <summary>Two people beside each other at a seam, each in several pieces and cut by some, stay two.</summary>
+    [TestCase(false, 0.30, 0.47, 0.48, 0.70)]
+    [TestCase(true, 0.20, 0.33, 0.34, 0.49)]
+    [TestCase(true, 0.22, 0.49, 0.51, 0.80)]
+    [TestCase(true, 0.05, 0.45, 0.47, 0.90)]
+    public void TwoPeopleAtASeam_StayTwo(bool onTheCard, double left, double right, double nextLeft, double nextRight)
+    {
+        var pieces = PiecesOf(onTheCard);
+        IReadOnlyList<RawFind> finds =
+            [.. Found.InPieces(pieces, left, right), .. Found.InPieces(pieces, nextLeft, nextRight)];
+
+        var kept = Joiner.Join(finds).Select(find => find.Box.Area.Left + (find.Box.Area.Width / 2)).ToList();
+
+        Assert.That((kept.Count, kept.Count(middle => middle < right)), Is.EqualTo((2, 1)));
+    }
+
+    /// <summary>Somebody who reaches a sliver into a piece where another was cut is no part of them.</summary>
     [Test]
-    public void TwoPeopleInTheMiddle_StayTwo()
+    public void ASliverInAPiece_IsNobodysPart()
     {
-        var left = InPiece(1, 0.30, 0.47);
-        var right = InPiece(2, 0.48, 0.70);
-        var (cutRight, cutLeft) = (InPiece(1, 0.48, 0.70), InPiece(2, 0.30, 0.47));
+        var reachesIn = Found.Person(0.40, 0.20, 0.453, 0.80, 0.9);
+        var beside = Found.Person(0.47, 0.20, 0.56, 0.80, 0.9);
+        var cut = Found.Person(0.45, 0.20, 0.52, 0.80, 0.5, run: 2, cut: true);
 
-        Assert.That(Joiner.Join([left, cutRight, cutLeft, right]), Is.EquivalentTo(new[] { left, right }));
+        Assert.That(Joiner.HasLostACutPerson([reachesIn, beside, cut], [reachesIn, beside]), Is.True);
     }
 
-    /// <summary>Somebody from here to there, as far as this piece shows them.</summary>
-    private static RawFind InPiece(int run, double left, double right)
-    {
-        var piece = LookPieces.All[run];
-        var (from, to) = (Math.Max(left, piece.Left), Math.Min(right, piece.Left + piece.Width));
-        return Found.Person(from, 0.20, to, 0.80, 0.8 + run / 100.0, run, cut: from > left || to < right);
-    }
+    private static LookPieces PiecesOf(bool onTheCard) =>
+        onTheCard ? LookPieces.ForTheCard : LookPieces.ForTheProcessor;
 
     /// <summary>An animal's box never drops a cut person, though the person lies wholly in it.</summary>
     [Test]

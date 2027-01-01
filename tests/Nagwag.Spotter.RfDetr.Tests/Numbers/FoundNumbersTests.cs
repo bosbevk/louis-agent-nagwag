@@ -17,7 +17,7 @@ public sealed class FoundNumbersTests
     public void ABoxInAPiece_LandsRightInTheWholePhoto()
     {
         var outputs = new Outputs().Box(7, 0.5, 0.5, 0.3, 0.4).Score(7, Person, 0.9);
-        var piece = LookPieces.All[2];
+        var piece = LookPieces.ForTheProcessor.All[2];
 
         var find = Read(outputs, place: 2).Single();
 
@@ -27,7 +27,7 @@ public sealed class FoundNumbersTests
         Assert.That(find.Box.Area.Width, Is.EqualTo(0.3 * piece.Width).Within(1e-6));
         Assert.That(find.Box.Area.Top, Is.EqualTo(0.3).Within(1e-6));
         Assert.That(find.Box.Area.Height, Is.EqualTo(0.4).Within(1e-6));
-        Assert.That((find.Run, find.IsCut, find.LeadsItsRow), Is.EqualTo((2, false, true)));
+        Assert.That((find.Run, find.Place, find.IsCut, find.LeadsItsRow), Is.EqualTo((2, piece, false, true)));
     }
 
     /// <summary>Only a person or an animal is found, and only from the lowest score up.</summary>
@@ -156,7 +156,7 @@ public sealed class FoundNumbersTests
         var labels = new TensorValues([photos, rows, classes], new float[photos * rows * classes]);
 
         Assert.That(
-            () => FoundNumbers.Read(dets, labels, LookPieces.All[0], 0, 0.15, 0.01),
+            () => FoundNumbers.Read(dets, labels, LookPieces.ForTheProcessor.All[0], 0, 0.15, 0.01),
             Throws.TypeOf<InvalidDataException>());
     }
 
@@ -197,5 +197,6 @@ public sealed class FoundNumbersTests
 
     /// <summary>All a run on the place of this number gave.</summary>
     private static FoundInRun ReadRun(Outputs outputs, int place = 0, double cutEdge = 0.01) =>
-        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[place], place, 0.15, cutEdge);
+        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.ForTheProcessor.All[place], place, 0.15,
+            cutEdge);
 }

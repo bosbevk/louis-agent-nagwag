@@ -111,7 +111,7 @@ public sealed class RfDetrSpotterTests
         {
             var spotted = await _rig.LookAsync();
 
-            Assert.That(spotted.Looked.Select(one => one.Area), Is.EqualTo(LookPieces.All));
+            Assert.That(spotted.Looked.Select(one => one.Area), Is.EqualTo(LookPieces.ForTheProcessor.All));
             Assert.That(new[] { 0, 0.29, 0.44, 0.49, 0.54, 0.97 }.Select(left => WouldShow(left, 0.023)), Is.All.True);
             Assert.That(WouldShow(0.5, 0.01), Is.False);
 
@@ -199,7 +199,8 @@ public sealed class RfDetrSpotterTests
 
         await _rig.Spotter.LookAsync(new PhotoToSpot(1, picture, null), CancellationToken.None);
 
-        var pressed = PicturePresser.Press(picture.Jpeg.ToArray(), 100, LoadedModel.Side, [LookPieces.All[0]]);
+        var pressed = PicturePresser.Press(
+            picture.Jpeg.ToArray(), 100, LoadedModel.Side, [LookPieces.ForTheProcessor.All[0]]);
         Assert.That(runs[0], Is.EqualTo(InputNumbers.From(pressed[0])));
     }
 

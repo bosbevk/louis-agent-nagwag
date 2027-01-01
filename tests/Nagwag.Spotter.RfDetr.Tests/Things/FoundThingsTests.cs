@@ -144,7 +144,7 @@ public sealed class FoundThingsTests
     }
 
     private static FoundInRun Read(Outputs outputs) =>
-        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[0], 0, 0.15, 0.01);
+        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.ForTheProcessor.All[0], 0, 0.15, 0.01);
 
     private static IReadOnlyList<SpottedBox> SomebodyInTheMiddle() =>
         [new SpottedBox(SpottedKind.Person, new ViewArea(0.4, 0.3, 0.1, 0.4), 0.9)];
@@ -159,5 +159,5 @@ public sealed class FoundThingsTests
     }
 
     private static void Add(FoundThings found, Outputs outputs, int place) =>
-        found.Add(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[place], place);
+        found.Add(outputs.DetsValues, outputs.LabelsValues, LookPieces.ForTheProcessor.All[place], place);
 }

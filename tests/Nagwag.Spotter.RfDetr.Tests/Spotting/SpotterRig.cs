@@ -2,7 +2,9 @@ using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Native;
+using Nagwag.Spotter.RfDetr.Pieces;
 using Nagwag.Spotter.RfDetr.Running;
 using Nagwag.Spotter.RfDetr.Tests.Numbers;
 using Nagwag.Spotter.RfDetr.Tests.Running;
@@ -16,7 +18,9 @@ internal sealed class SpotterRig : IDisposable
     public SpotterRig(RfDetrLimits? limits = null)
     {
         Finds(new Outputs());
-        Spotter = new RfDetrSpotter(LoadedModel.Load(Calls, [1], 4), limits ?? new RfDetrLimits(), Clock);
+        var kept = limits ?? new RfDetrLimits();
+        var engine = new LookEngine(LoadedModel.Load(Calls, [1], 4), LookPieces.ForTheProcessor, kept);
+        Spotter = new RfDetrSpotter(engine, kept, Clock);
     }
 
     public FakeOpenVino Calls { get; } = new();

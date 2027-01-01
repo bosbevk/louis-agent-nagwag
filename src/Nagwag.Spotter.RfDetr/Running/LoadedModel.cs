@@ -10,7 +10,7 @@ namespace Nagwag.Spotter.RfDetr.Running;
 /// may run it, and it is let go only when no run is on. What it made is freed newest first, so nothing outlives what it
 /// leans on; the model is kept as long as the compiled one, since freeing it sooner is untried.
 /// </summary>
-internal sealed class LoadedModel : IDisposable
+internal sealed class LoadedModel : IRunningModel
 {
     /// <summary>How many pixels the square the model takes has each way.</summary>
     public const int Side = 384;
@@ -48,10 +48,7 @@ internal sealed class LoadedModel : IDisposable
         }
     }
 
-    /// <summary>
-    /// Runs the model on the input's numbers, red for every pixel, then green, then blue, and gives its two outputs.
-    /// Their numbers are in two arrays the model keeps, so they hold only until the next run.
-    /// </summary>
+    /// <inheritdoc />
     /// <exception cref="ArgumentException">There are more or fewer numbers than the square has.</exception>
     /// <exception cref="InvalidDataException">An output isn't numbers with a point, or no possible size.</exception>
     /// <exception cref="OpenVinoException">A call failed.</exception>
