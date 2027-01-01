@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -26,6 +27,10 @@ internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOn
 
     /// <summary>Whether it was still looking when the question had to go out.</summary>
     public bool IsLate => Newest is null;
+
+    /// <summary>Whether it broke on one of the photos or wasn't there for it, and wasn't only too slow.</summary>
+    public bool HasFailed => Earlier.Select(one => one.Finds).Append(Newest).Any(finds =>
+        finds?.Answer is NotSpotted { Why: not (SpotterFailure.Busy or SpotterFailure.TooSlow) });
 
     /// <summary>The same once the newest photo was looked at after all.</summary>
     public PhotoFinds With(StillFinds newest) => this with

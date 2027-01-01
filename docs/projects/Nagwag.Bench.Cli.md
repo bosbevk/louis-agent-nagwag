@@ -1068,13 +1068,13 @@ photo goes to it at its `LookSide`, for a question of yours too. A size below 51
 collage and every photo of an action reading keep to it too. `PacketPhotos` has such a reading get that many whole
 photos instead of a collage, and `PacketAnswerTokens` bounds its answer. `PacketWay` says how they go: `separate` is one
 by one, as a blank has it too once `PacketPhotos` is set, and `film-strip` is all of them on one picture, which ships
-for `gemma` and goes only when there is a close-up of somebody beside it. Neither `LookSide` nor `PacketEarlierSide`
-holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all of those but the
-newest smaller still: they only show how somebody moved, and a model on your own graphics card has read them sooner. All
-four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
-the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
-side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
-Manager agent.
+for `gemma` and always goes, with a close-up of somebody beside it or without. Neither `LookSide` nor
+`PacketEarlierSide` holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all
+of those but the newest smaller still: they only show how somebody moved, and a model on your own graphics card has read
+them sooner. All four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how
+many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers
+answer both side by side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only,
+never about the Manager agent.
 
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on

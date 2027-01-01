@@ -151,7 +151,10 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int 
     /// </summary>
     public int? PacketPhotos { get; init; }
 
-    /// <summary>How they go; none leaves it to <see cref="PacketPhotos"/>.</summary>
+    /// <summary>
+    /// How they go, every time. With a film strip each set is one strip, whatever the person finder makes of it; none
+    /// leaves it to <see cref="PacketPhotos"/>.
+    /// </summary>
     public DoingWay? PacketWay { get; init; }
 
     /// <summary>

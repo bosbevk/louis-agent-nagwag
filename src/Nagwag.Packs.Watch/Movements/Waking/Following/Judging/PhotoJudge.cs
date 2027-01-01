@@ -203,11 +203,11 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     private async Task<PhotoFinds> FindAsync(IReadOnlyList<SentPhoto> sent, VisitVerdicts visit, bool hasNumbers,
         TimeSpan longest, CancellationToken stop)
     {
-        var newest = sent[^1].Photo;
+        var (newest, began) = (sent[^1].Photo, clock.GetTimestamp());
         // The finder's time is for the visit that goes on. Of one before, only what was found by now counts.
         var last = GoesOn(visit) ? await book.LookWithinAsync(newest, longest, clock, stop) : book.FindDone(newest);
         var hasTime = GoesOn(visit) && last is not null;
-        var earlier = await FindEarlierAsync(sent.SkipLast(1), hasTime, longest, stop);
+        var earlier = await FindEarlierAsync(sent.SkipLast(1), hasTime, began, longest, stop);
         IReadOnlyList<StillFinds?> all = [.. earlier, last];
 
         var named = sent.Zip(all, (one, finds) => (Sent: one, Finds: finds))
@@ -226,19 +226,20 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
 
     /// <summary>
     /// What was found on a packet's photos before its newest. One the finder passed over is looked at now, while it
-    /// has the time.
+    /// has the time, and all of them together wait no longer than one would.
     /// </summary>
     private async Task<IReadOnlyList<StillFinds?>> FindEarlierAsync(IEnumerable<SentPhoto> sent, bool hasTime,
-        TimeSpan longest, CancellationToken stop)
+        long began, TimeSpan longest, CancellationToken stop)
     {
         List<StillFinds?> all = [];
         foreach (var (_, photo) in sent)
         {
             var finds = book.FindDone(photo);
+            var left = longest - clock.GetElapsedTime(began);
             // One after the other, so a look at a newer photo never waits behind all of these.
-            if (finds is null && hasTime)
+            if (finds is null && hasTime && left > TimeSpan.Zero)
             {
-                finds = await book.LookWithinAsync(photo, longest, clock, stop);
+                finds = await book.LookWithinAsync(photo, left, clock, stop);
                 hasTime = finds is not null;
             }
 

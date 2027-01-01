@@ -112,7 +112,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         stop.ThrowIfCancellationRequested();
         // Before it is sent, so what is recorded is what went out.
         var judged = await JudgedPacket.FindAsync(story, made, earlier, current, stop, visit);
-        var question = story.MakeSmaller(made.WithCloseUps(judged.CloseUps));
+        var question = story.MakeSmaller(made with { CloseUps = judged.CloseUps });
         // A question that is too big never goes out, so none of its photos counts as given to the Looking agent.
         if (!story.Allows(question)) throw new ReadingFailedException(ReadingFailure.TooBig);
 
@@ -124,7 +124,7 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         {
             var reading = story.ReadActionAsync(question, answer, stop);
             if (packetAt is { } newest)
-                await parts.Log.Sets.WriteWhenReadAsync(reading, newest, made, question, judged.SawNobody, clock, stop);
+                await parts.Log.Sets.WriteWhenReadAsync(reading, newest, question, judged.WhyNoCloseUp, clock, stop);
             var said = await reading;
             var whole = KeepClear(said);
             var verdict = judged.Judge(said);
@@ -209,7 +209,8 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
 
     /// <summary>
     /// At most as many as the limits give of the photos that can be opened, the newest as the last. Where a film strip
-    /// is the way they are the newest in a row, and go on one if it can be drawn; else they are spread evenly.
+    /// is the way they are the newest in a row, and always go on one unless it can't be drawn; else they are spread
+    /// evenly.
     /// </summary>
     private DoingQuestion? AskWithWholePhotos(IReadOnlyList<VisitPhoto> earlier, VisitPhoto newest,
         DateTimeOffset now, TimeZoneInfo zone)
@@ -222,12 +223,11 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
         var isStrip = limits.WayOfAPacket is DoingWay.FilmStrip;
         // A packet has one photo more than a strip, and that oldest one was mostly in the packet before.
         var sent = isStrip ? [.. all.TakeLast(most)] : EvenPick.Of(all, most);
-        var oneByOne = new DoingQuestion(DoingWay.Separate,
+        if (isStrip && FilmStripQuestion.Of(sent, zone) is { } strip) return strip;
+
+        return new DoingQuestion(DoingWay.Separate,
             [.. sent.Select(one => new DoingPhoto(one.Number, TellTime(one, now, zone), IsWhole: true))],
             [.. sent.Select(one => one.Photo.ToPictureToRead())], Newest: null);
-        return isStrip && FilmStripQuestion.Of(sent, zone) is { } strip
-            ? strip with { OneByOne = oneByOne }
-            : oneByOne;
     }
 
     /// <summary>The retained frames that could be drawn, followed by the current look's original JPEG.</summary>

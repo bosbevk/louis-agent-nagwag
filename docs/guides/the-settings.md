@@ -268,7 +268,7 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
 | `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
-| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. The newest in a row go, together on one film strip or one by one | `6` | `1` to `6` |
+| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. The newest in a row go, together on one film strip while `PacketWay` is `film-strip` | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketEarlierSide` | The longest side, in pixels, of each of those photos but the newest, which keeps the size of `LookSide`. Smaller ones are read sooner, and show well enough how somebody moved. Blank is as large as the newest | `576` | `512` to `2576` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `300` | `80` to `1000` |
 | `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
@@ -280,10 +280,11 @@ folder `spotter` beside the program's own, or where `Spotter:Folder` says, as a 
 once that the person finder isn't working, and the watch goes on without it.
 
 `ModelPictures:gemma:PacketWay` is `film-strip`: `gemma` gets those photos as one picture, a strip of film with the
-number, date and time over each photo, which it reads sooner than six pictures. When the person finder has no close-up
-to send with it, they go one by one all the same, since `gemma` then misses people on a strip. With `separate` they
-always go one by one. `PacketEarlierSide` holds only for photos that go one by one. With `collage` it gets what the paid
-models get. Their own `PacketWay` is blank.
+number, date and time over each photo, which it reads sooner than six pictures. It always gets a strip, whether the
+person finder found somebody, found nobody, was too late, failed or isn't there. Only when a strip can't be drawn, such
+as from a broken newest photo, do they go one by one. On a strip with no close-up beside it `gemma` can miss people, and
+the log says of each such strip why it had none. With `separate` the photos always go one by one. `PacketEarlierSide`
+holds only for photos that go one by one. With `collage` it gets what the paid models get. Their own `PacketWay` is blank.
 
 The last three belong to a model, so any other profile may have them too, under its own name. The first two are blank for
 the others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while

@@ -1754,10 +1754,11 @@ it say how many photos there really are, which is the oldest and which the newes
 only where all of them are. The strip goes out at the size it was drawn, so neither `LookSide` nor `EarlierSide` holds
 for it. When the newest photo can't be drawn, or fewer than two can, they go one by one after all.
 
-A strip goes only together with a close-up. On one without, the local model easily misses somebody, and there it is the
-second opinion on a person finder that found nobody, had no answer in time or isn't there. So
-`DoingQuestion.WithCloseUps` then gives the same photos one by one, with the same numbers, and `LookSide` and
-`EarlierSide` hold for them again.
+The setting means just that: every set goes as one strip. It makes no difference whether the person finder found
+somebody, found nobody, had no answer in time, failed or isn't there. With no person finder the strip waits for nothing,
+and else for half a second at most. What speaks against a strip with no close-up beside it is that the local model easily
+misses somebody on one: in a trial it counted the people right on 4 of 8 such strips, and on all 8 of the same sets one
+by one. So the log says of each strip without a close-up why it had none, and they can be counted.
 
 #### A burst of stills, on the pretend camera only
 
@@ -1816,8 +1817,10 @@ A second line then says how many photos came in since the burst before, how many
 didn't, and the most that waited for it at once, with how many seconds after the last photo none waited any more. When
 the chat closes first, those that still wait count as not looked at. Photos that came after the last burst, or in a chat
 where the AI is never woken, have such a line at the end of the chat. `PhotoSetLog` writes one line for each set of
-photos that was read: the time of its newest photo, whether it went as "one strip, 2 rows of 3" or as "6 pictures (the
-person finder saw nobody)", and how long the reading took, with the wait for its turn.
+photos that was read: the time of its newest photo, whether it went as "one strip, 2 rows of 3", as "one strip, no
+close-up (the person finder saw nobody), 2 rows of 3" or as "6 pictures (no strip was made of them)", and how long the
+reading took, with the wait for its turn. The other reasons for no close-up are that none came in time, that the person
+finder failed or isn't there, and that somebody was found and none was cut.
 
 What a packet saw is held against the visit as a look at one photo is, by the same road: the visit alone says what is
 new, a warning is told at once, and the AI hears of the rest in its next turn. It is the last look once more, with what
@@ -2213,10 +2216,10 @@ log, and to the test recording when you started one.
 `StillBook` has the spotter look at each photo once, whoever asks. The answer stays with its photo, and with a copy of it
 that got marks, for as long as anybody keeps that photo. So a packet that waits long to be read still has its answers,
 and the book itself keeps no photo. A look waits for its answer for `SpotLimits.LookWaits`, a second as it ships, and then goes on without it. A
-packet waits half a second for its last still. Then the spotter looks at each earlier one that it had no time for
-yet, one after the other, so a look's photo never waits behind all of them. Only when it saw them all does it say
-of the packet that nobody is there. When one takes longer than half a second the packet goes on without the rest, and
-then it says that it hasn't looked. Every look goes through all of the photo.
+packet waits half a second at most, for its last still first. In what is left of that time the spotter looks at each
+earlier one that it had no time for yet, one after the other, so a look's photo never waits behind all of them. Only when
+it saw them all does it say of the packet that nobody is there. Once the half second is over the packet goes on without
+the rest, and then it says that it hasn't looked. Every look goes through all of the photo.
 
 No photo is left out. `PassedPhotos` gives each one that comes in to `PhotosForTheFinder`, also one that no model reads,
 one that still waits when you ask for quiet, one you ask for yourself and one that opens by itself. Those last two begin
@@ -2827,7 +2830,8 @@ nothing, and how the rest is said.
 `DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, each way, and that it has no tools.
 `OneByOneTests`, in `Movements/Waking/Following/Actions/`, holds which photos of a packet go when only a few may, that
 they go out small, and that the kept photo stays whole. `FilmStripQuestionTests`, beside it, holds the strip: that it
-goes out at its full size, its numbers and times, and that a broken photo never costs the question. `DoingAnswerTests`,
+always goes, whatever the person finder made of the photos, at its full size and after half a second at most, its
+numbers and times, and that a broken photo never costs the question. `DoingAnswerTests`,
 beside it, holds that an odd step costs only itself, that "can't tell" never reads as nothing happening, and that the
 model is stopped when its time is up. `GonePeopleTests`, beside `VisitRoomTests`, holds when somebody is told of as
 gone: never on one reading alone while a sensor notices something, and nothing is said of whoever is missed once.

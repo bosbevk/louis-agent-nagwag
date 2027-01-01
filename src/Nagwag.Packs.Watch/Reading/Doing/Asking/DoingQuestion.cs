@@ -25,9 +25,6 @@ public sealed record DoingQuestion(DoingWay Way, IReadOnlyList<DoingPhoto> Photo
     /// <summary>How many photos stand side by side on its film strip; none without one.</summary>
     public int? Columns { get; init; }
 
-    /// <summary>The same photos one by one, for a film strip that no close-up goes with.</summary>
-    public DoingQuestion? OneByOne { get; init; }
-
     /// <summary>Whether there is a photo to ask about, and as many pictures as its way takes.</summary>
     public bool HasItsPictures => Photos.Count > 0 && Way switch
     {
@@ -35,14 +32,6 @@ public sealed record DoingQuestion(DoingWay Way, IReadOnlyList<DoingPhoto> Photo
         DoingWay.FilmStrip => Small.Count == 1 && Newest is null,
         _ => Small.Count == Photos.Count && Newest is null
     };
-
-    /// <summary>
-    /// The question with these close-ups. A model easily misses somebody on a film strip that none goes with, so its
-    /// photos then go one by one.
-    /// </summary>
-    public DoingQuestion WithCloseUps(IReadOnlyList<CloseUp> closeUps) => closeUps.Count == 0 && OneByOne is { } photos
-        ? photos
-        : this with { CloseUps = closeUps };
 
     /// <summary>Every picture that is sent, in its order.</summary>
     public IReadOnlyList<PictureToRead> ListPictures() =>

@@ -96,15 +96,23 @@ public enum AwakeLogMessage
     [Holes(typeof(PhotoSetHoles))]
     PhotoSet,
 
-    [Description("one strip, {Rows} rows of {Columns}")]
-    [Holes(typeof(StripHoles))]
+    [Description("one strip, {Rows}")]
+    [Holes(typeof(OneStripHoles))]
     OneStrip,
 
-    [Description("one strip, one row")] OneRowStrip,
+    [Description("one strip, no close-up ({Why}), {Rows}")]
+    [Holes(typeof(StripAloneHoles))]
+    StripAlone,
+
+    [Description("{Rows} rows of {Columns}")]
+    [Holes(typeof(StripRowsHoles))]
+    StripRows,
+
+    [Description("one row")] OneRow,
 
     [Description("one collage")] OneCollage,
 
-    [Description("{Count} pictures ({Why})")]
+    [Description("{Count} pictures (no strip was made of them)")]
     [Holes(typeof(SinglePicturesHoles))]
     SinglePictures,
 
@@ -112,7 +120,11 @@ public enum AwakeLogMessage
 
     [Description("no close-up came in time")] NoCloseUp,
 
-    [Description("no strip was made of them")] NoStrip,
+    [Description("the person finder failed")] FinderFailed,
+
+    [Description("there is no person finder")] NoFinder,
+
+    [Description("somebody was found and none was cut")] NoneCut,
 
     [Description("It was read")] SetRead,
 
