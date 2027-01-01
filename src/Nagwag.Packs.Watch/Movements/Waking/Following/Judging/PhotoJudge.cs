@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
+using Nagwag.Packs.Watch.Movements.Waking.Timing;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -130,11 +131,15 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     }
 
     /// <summary>What is found on a look's photo, with its close-ups. After a short while it goes on without.</summary>
-    public async Task<PhotoFinds> FindAsync(EyePhoto photo, CancellationToken stop) =>
-        await FindAsync([new SentPhoto(null, photo)], Visit, hasNumbers: false, limits.LookWaits, stop) with
-        {
-            IsALook = true
-        };
+    public async Task<PhotoFinds> FindAsync(EyePhoto photo, CancellationToken stop)
+    {
+        var finds = await FindAsync([new SentPhoto(null, photo)], Visit, hasNumbers: false, limits.LookWaits, stop);
+        if (finds.Newest is not null) NoteStep(photo, LookStep.Finder);
+        return finds with { IsALook = true };
+    }
+
+    /// <summary>This step of a look at this photo is done now, which the log tells of a visit's first line.</summary>
+    public void NoteStep(EyePhoto photo, LookStep step) => log.FirstLine.Note(photo, step, clock);
 
     /// <summary>
     /// The same for the photos of a packet, of which only the last is waited for. A photo without a number gives no

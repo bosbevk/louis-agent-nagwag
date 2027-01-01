@@ -106,6 +106,16 @@ internal sealed class VisitFollower(AwakeParts parts, AwakeTeller teller, VisitB
         var waitsForWords = limits.WordsWithin > TimeSpan.Zero;
         var tellsAtOnce = !waitsForWords || steps.HasWarning || look.InRoom.Untold.Any(step => step.IsAWayOut);
         if (needsWords && tellsAtOnce) steps.TellDue(movementAt, call.Moved);
+        if (look.Hands is { } hands)
+        {
+            // The person reads that somebody is there by now, and a warning comes right behind that.
+            look = await story.TakeHandsAsync(look, hands, stop);
+            stop.ThrowIfCancellationRequested();
+            steps.SeeCloser(look);
+            Beside.NoteLook(look);
+            steps.TellDue(movementAt, call.Moved);
+        }
+
         var waitStarted = clock.GetTimestamp();
         // With nobody sure in the photo, no words about what somebody does go to the AI.
         var action = look is { HoldsPeople: true, Seen.Seen: { } photo } && !teller.Money.IsOutOfCredit

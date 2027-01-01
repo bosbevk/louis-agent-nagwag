@@ -183,7 +183,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
             {
                 (progress.IsPastTheOld, progress.HeardAt) = (true, clock.GetTimestamp());
                 await run.HearAsync(part.Photo is { } photo
-                    ? part with { Photo = photo with { CaptureSequence = source.NumberNext(), AskedAt = takenAt } }
+                    ? part with { Photo = Number(photo, takenAt) }
                     : part with { Away = progress.Away }).ConfigureAwait(false);
             }
 
@@ -208,6 +208,14 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, T
         stop.ThrowIfCancellationRequested();
         return answer;
     }
+
+    /// <summary>The photo with its place among all asks. It counts as asked for when it was taken.</summary>
+    private EyePhoto Number(EyePhoto photo, long takenAt) => photo with
+    {
+        CaptureSequence = source.NumberNext(),
+        AskedAt = takenAt,
+        CameAt = clock.GetTimestamp()
+    };
 
     private static PhotoFailedException Lost() => new(PhotoFailure.EyeLost);
 }

@@ -82,6 +82,36 @@ public sealed class OneAtATimeTests
         Assert.That(model.Asked, Is.EqualTo(new[] { "empty photo", "newer photo", "packet" }));
     }
 
+    /// <summary>
+    /// A first look gives its answer while its last question is still open, and keeps its place until that is answered.
+    /// </summary>
+    [Test]
+    public async Task AFirstLookWithAQuestionOpen_KeepsItsPlace()
+    {
+        var model = new HeldModel();
+        using var client = new OneAtATimeClient(model, _line);
+        Task packet = Task.CompletedTask;
+
+        var look = FirstInLine.RunAsync(async () =>
+        {
+            var photo = client.GetResponseAsync("photo");
+            using (ExecutionContext.SuppressFlow()) packet = Task.Run(() => client.GetResponseAsync("packet"));
+            await photo;
+            return new OpenLook(client.GetResponseAsync("hands"));
+        }, first => first.Hands);
+        model.Answer();
+        var told = await look.WaitAsync(Soon);
+        var wasOpen = !told.Hands.IsCompleted;
+        model.Answer(times: 2);
+        await Task.WhenAll(told.Hands, packet).WaitAsync(Soon);
+
+        Assert.That(wasOpen, Is.True, "the look's answer waits for no hands");
+        Assert.That(model.Asked, Is.EqualTo(new[] { "photo", "hands", "packet" }));
+    }
+
+    /// <summary>A look that gave its answer, with one question still open.</summary>
+    private sealed record OpenLook(Task Hands);
+
     /// <summary>A model that answers only when the test says so, and counts how many ask it at once.</summary>
     private sealed class HeldModel : IChatClient
     {

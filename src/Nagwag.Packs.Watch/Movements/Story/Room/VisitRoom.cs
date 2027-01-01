@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
+using Nagwag.Packs.Watch.Movements.Story.Room.Hands;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
@@ -64,6 +65,9 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
 
     /// <summary>Which way each of them went.</summary>
     internal VisitWays Ways => field ??= new VisitWays(_gate, _members, _untold);
+
+    /// <summary>What a close-up of somebody's hands adds.</summary>
+    internal CloserHands Hands => field ??= new CloserHands(_gate, _members, _untold, _warned, limits.AtOnce);
 
     /// <summary>What tells of it in the chat.</summary>
     private StoryVoice Voice => field ??= new StoryVoice(_members);
@@ -181,12 +185,6 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     internal TakenScene TakeScene(IReadOnlyList<RoomStep> untold, DateTimeOffset now, SceneBackground background)
     {
         lock (_gate) return _scenes.Take(_last, _members, untold, now, background, Ways.Points);
-    }
-
-    /// <summary>Whether this reading, which the visit didn't take in yet, has a warning that is news.</summary>
-    internal bool HasNewWarning(StoryReading reading, DateTimeOffset at)
-    {
-        lock (_gate) return _warned.HasNew(reading, at, _members, limits.AtOnce);
     }
 
     /// <summary>Takes in the people of a look, and gives who each of them is.</summary>

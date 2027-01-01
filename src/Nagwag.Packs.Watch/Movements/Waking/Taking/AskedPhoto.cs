@@ -29,6 +29,12 @@ internal sealed record AskedPhoto(EyePhoto Photo, DateTimeOffset At, IReadOnlyLi
     /// </summary>
     public EyePhoto? Sooner { get; init; }
 
+    /// <summary>
+    /// The answer with what a close-up shows in somebody's hands, which is asked while the person reads that they are
+    /// there; none when nothing is open.
+    /// </summary>
+    public Task<StoryReading>? Hands { get; init; }
+
     /// <summary>Whether a packet's answer stands behind it, which was written down as such already.</summary>
     public bool IsOfAPacket { get; init; }
 }

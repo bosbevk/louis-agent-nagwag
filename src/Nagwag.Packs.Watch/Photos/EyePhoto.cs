@@ -16,6 +16,9 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
     /// <summary>When the ask went out on the desktop's steady clock, to judge an observation's age.</summary>
     internal long? AskedAt { get; init; }
 
+    /// <summary>When it was here whole, on that same clock.</summary>
+    internal long? CameAt { get; init; }
+
     /// <summary>The same object in every copy of this photo, such as one with marks, and in no other photo.</summary>
     internal object Identity { get; } = new();
 

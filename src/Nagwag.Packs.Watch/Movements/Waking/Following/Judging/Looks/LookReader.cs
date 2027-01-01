@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Short;
+using Nagwag.Packs.Watch.Movements.Waking.Timing;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Helpers;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
@@ -53,6 +54,7 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         var (count, _) = await counting;
         // One that was left behind may come after the next look, or in another visit.
         stop.ThrowIfCancellationRequested();
+        if (count is not null) judge.NoteStep(finds.Photo, LookStep.Count);
         var judged = count is null ? null : judge.Judge(finds, ModelOpinion.Of(count), raised, stop);
         hear(FindingWords.Tell(count, judged?.Verdict.Verdict), FindingWords.SightOf(count), count?.Count);
 
@@ -68,6 +70,7 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
 
         var (story, failure) = await telling;
         stop.ThrowIfCancellationRequested();
+        if (story is not null) judge.NoteStep(finds.Photo, LookStep.Story);
         story = story is null ? null : judge.HoldToItsList(story, finds.Photo);
         // Without the short answer the description has to say who is there, held against the finder all the same.
         judged ??= judge.Judge(finds, story is null ? ModelOpinion.NoAnswer : ModelOpinion.Of(story), raised, stop);

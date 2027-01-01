@@ -13,19 +13,33 @@ public static class FirstInLine
     public static Task? Look => Marked.Value is { IsCompleted: false } look ? look : null;
 
     /// <summary>Does this with all its questions marked. Nothing the caller does afterwards is.</summary>
-    public static async Task<T> RunAsync<T>(Func<Task<T>> ask)
+    /// <param name="ask">What asks them.</param>
+    /// <param name="rest">
+    /// What of them is still open once it gave its answer, for which all others wait too; left out, nothing is.
+    /// </param>
+    public static async Task<T> RunAsync<T>(Func<Task<T>> ask, Func<T, Task?>? rest = null)
     {
         ArgumentNullException.ThrowIfNull(ask);
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         // Set in here and nowhere else, since it ends with this method for whoever called it.
         Marked.Value = done.Task;
+        Task? open = null;
         try
         {
-            return await ask().ConfigureAwait(false);
+            var answer = await ask().ConfigureAwait(false);
+            open = rest?.Invoke(answer);
+            return answer;
         }
         finally
         {
-            done.SetResult();
+            _ = EndAsync(open ?? Task.CompletedTask, done);
         }
+    }
+
+    /// <summary>The look is done once this is, however it ends.</summary>
+    private static async Task EndAsync(Task open, TaskCompletionSource done)
+    {
+        await open.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        done.SetResult();
     }
 }
