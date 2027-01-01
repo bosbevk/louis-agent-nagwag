@@ -1186,11 +1186,13 @@ man 1. A poor photo in between changes nothing, and once a clear photo doesn't s
 number given. A woman waits too where only man 1 is missing, since a reader gets that word wrong as well. On a photo they are only "man", and the AI hears whom they may be and that it should give them no number.
 
 In the watch's own photos, seconds apart, the reader isn't believed when it says that of one who was alone in the
-photo before and is alone in this one, in the same garment and a colour that light may make of theirs. They stay who they
-are, with no line and no doubt. Somebody beside them, a photo without them, another garment or a plainly other colour
-leaves it open. A reading also calls one and the same top a dress in one photo and a shirt in the next. So whoever was in
-the last clear photo and wears a top of the very same colour now stays who they are, with no line, unless the reader says
-that it is somebody else. Whoever takes their place within those seconds in a top like theirs is then taken for them.
+photo before and is alone in this one, in the same garment and a colour that light may make of theirs, or in another
+garment of the very same colour. They stay who they are, with no line and no doubt. So one person alone whose blue jacket
+is read as a blue shirt is still one person. Somebody beside them, a photo without them, another garment in another
+colour or a plainly other colour leaves it open. A reading also calls one and the same top a dress in one photo and a
+shirt in the next. So whoever was in the last clear photo and wears a top of the very same colour now stays who they are,
+with no line, unless they aren't alone and the reader says that it is somebody else. Whoever takes their place within
+those seconds in a top like theirs, or in another garment of its colour, is then taken for them.
 
 The log has one line for each person in the photo, with its time, their number and one of nine fixed reasons, such as
 "number 1: kept, in doubt" or "no number: waits for a second photo". It has nothing of how they look and nothing the
@@ -1208,10 +1210,10 @@ out a man, a woman or a child, who is still called "person 1". A man who is stil
 person from one photo to the next, and that says nothing against him. When one person alone was there and one alone
 still is, with nobody more counted by RF-DETR, the number is sure without the reader's. Only what you were never told of
 as a doubt stays one. And when the reader says outright that it is somebody else, that is a doubt, but for the one alone
-in the same top above. The picture of before also has to have said two things or more, and the looks have to speak for
-it with every difference counted. Three easier rules let somebody keep a number unsurely, since a reading wavers. A
-hoodie, a shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark one is
-read as another and the form has no shade. Near is no difference, and it is never the same. A man, a woman or a child of
+in the same top or its colour above. The picture of before also has to have said two things or more, and the looks have
+to speak for it with every difference counted. Three easier rules let somebody keep a number unsurely, since a reading
+wavers. A hoodie, a shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark
+one is read as another and the form has no shade. Near is no difference, and it is never the same. A man, a woman or a child of
 before who is now only a person may keep the number, while a man never turns into a woman. And one look that says
 something is enough to be remembered by, though knowing somebody again in another visit still takes two. With none you
 get a number, which holds while you stay, and you aren't on the list.

@@ -10,6 +10,7 @@ namespace Nagwag.Packs.Watch.Tests.People.Matching;
 public sealed class AnotherTopTests
 {
     private const string Her = "woman shirt blue none shoes ?";
+    private const string BlueJacket = "person jacket blue none shoes ?";
 
     /// <summary>
     /// The second visitor is read as a man once and as a person after that, with the first one's number, in a jacket
@@ -124,6 +125,24 @@ public sealed class AnotherTopTests
     }
 
     /// <summary>
+    /// Alone in every photo, in a blue jacket that is read as a blue shirt, they are the same one, however often the
+    /// reader says that it is somebody else.
+    /// </summary>
+    [TestCase(1)]
+    [TestCase(2)]
+    public void AloneInAnotherGarmentOfTheirColour_TheyAreNobodyElse(int photos)
+    {
+        var visit = new PlayedVisit();
+        visit.Tell(Who(BlueJacket, "standing"));
+
+        var told = "";
+        for (var photo = 0; photo < photos; photo++)
+            told += visit.Tell(Who("person shirt blue none shoes else", "standing"));
+
+        Assert.That((visit.Last.People.Single().Number, told), Is.EqualTo(((int?)1, "")));
+    }
+
+    /// <summary>
     /// One still picture, read again and again: a blue dress and boots, then a blue shirt, and then shoes too. The same
     /// colour under another word is a reading that wavers, so it is the same person and no line.
     /// </summary>
@@ -154,19 +173,23 @@ public sealed class AnotherTopTests
     }
 
     /// <summary>
-    /// Another person beside her, a photo without her, another garment, or a colour that is plainly another leaves
-    /// open who it is, when the reader says that it is somebody else.
+    /// Another person beside them, a photo without them, another garment in another colour, or a colour that is plainly
+    /// another leaves open who it is, when the reader says that it is somebody else.
     /// </summary>
     [TestCase("person jacket orange none shoes else", true, false)]
     [TestCase("person jacket orange none shoes else", false, true)]
     [TestCase("person coat orange none shoes else", false, false)]
     [TestCase("person jacket green none shoes else", false, false)]
     [TestCase("person jacket cannot_tell beanie shoes else", false, false)]
-    public void WhereItMayBeAnother_TheDoubtStays(string looks, bool hasCompany, bool wasMissed)
+    [TestCase("person shirt red none shoes else", false, false, BlueJacket)]
+    [TestCase("person shirt blue none shoes else", true, false, BlueJacket)]
+    [TestCase("person shirt blue none shoes else", false, true, BlueJacket)]
+    public void WhereItMayBeAnother_TheDoubtStays(string looks, bool hasCompany, bool wasMissed,
+        string before = "woman jacket red none shoes ?")
     {
         object[] beside = hasCompany ? [Who("man hoodie black none boots 2", "standing", spot: "right")] : [];
         var visit = new PlayedVisit();
-        visit.See([Who("woman jacket red none shoes ?", "standing"), .. beside]);
+        visit.See([Who(before, "standing"), .. beside]);
         if (wasMissed) visit.See();
 
         visit.See([Who(looks, "standing"), .. beside]);
