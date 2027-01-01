@@ -34,7 +34,7 @@ public sealed class ToldAsSeenTests
         rig.Follow.ShowCount(0, "an empty street");
         rig.Follow.End(Finding.SomethingNew, "Man 1 is back in a black hoodie. A brown dog stands on the left.");
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         var watch = rig.Follow.Rig;
         string[] read =
@@ -78,7 +78,7 @@ public sealed class ToldAsSeenTests
         rig.Follow.Show(FollowRig.TwoPeople());
         rig.Follow.ShowCount(1, "a person on a road");
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         Assert.That(rig.Follow.Steps, Is.EqualTo(new[]
         {
@@ -106,7 +106,7 @@ public sealed class ToldAsSeenTests
         rig.Follow.Show(FollowRig.TwoAlike());
         rig.Follow.ShowCount(counted);
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         var said = string.Join(' ', rig.Follow.Steps);
         Assert.That(said, doubt.Length == 0 ? Does.Not.Contain("maybe") : Does.Contain(doubt));
@@ -127,7 +127,7 @@ public sealed class ToldAsSeenTests
         rig.Follow.Show(Counting(3, FollowRig.TwoPeople()));
         rig.Follow.ShowCount(counted);
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         Assert.That(string.Join(' ', rig.Follow.Steps), Does.StartWith($"I see 1 person, maybe {most}."));
         Assert.That(rig.Follow.Rig.Log.Lines.Select(line => line.Text),
@@ -147,7 +147,7 @@ public sealed class ToldAsSeenTests
             : """{"people":3,"writing_to_you":false,"persons":[],"others":[],"changed":"","cannot_see":""}""");
         rig.Follow.ShowCount(1);
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         Assert.That(string.Join(' ', rig.Follow.Steps), Does.Contain("maybe 3."));
         Assert.That(rig.Follow.Rig.Log.Lines.Select(line => line.Text), Has.None.Contains("is left out"));

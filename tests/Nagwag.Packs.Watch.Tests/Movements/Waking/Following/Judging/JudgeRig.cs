@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -62,6 +63,18 @@ internal sealed class JudgeRig : IAsyncDisposable
     {
         Follow.Rig.MoveAfterSeconds(3);
         await Follow.Rig.UntilAsync(() => Follow.Rig.Told.Count >= told, $"Line {told}");
+    }
+
+    /// <summary>
+    /// One look that tells the person something, and all that comes of it. It is the last one, since the watch ends
+    /// with it.
+    /// </summary>
+    public async Task LookToTheEndAsync()
+    {
+        await Follow.LookAsync("told");
+        // The log has that line before the look is over. With no more news to come, the watch finishes it and ends.
+        Follow.Rig.Watch.HearTheEnd();
+        await Follow.Rig.UntilAsync(() => Follow.Rig.Watch.Condition is WatchCondition.Off, "The end of the look");
     }
 
     /// <summary>How many pictures went out with this request.</summary>
