@@ -3343,8 +3343,9 @@ The driver also keeps the same contract the pretend camera keeps. The pretend de
 
 What it is to hold that camera open is tested in `Camera/Opening/`, where both of the pretend camera's contracts for it run on
 the driver through `OpeningDriverRig`. `HeldTooWarmTests` writes the heat's numbers out: at 48 °C in the camera or 70 in the
-Pi the hold ends and one photo comes in ten seconds, at 50 or 75 none does for ten minutes. `HeldDriverTests` holds one
-program through a minute of asking, a stop, a program that won't go, a closing that hangs, a loss noted once and mended
+Pi the hold ends and one photo comes in ten seconds, at 50 or 75 none does for ten minutes. `HeldDriverTests` holds
+that closing it and opening it again after each 5 seconds of rest is never taken for a failure, that a slow closing is
+over before that rest begins, and one program through a minute of asking, a stop, a program that won't go, a closing that hangs, a loss noted once and mended
 by a trial alone, and an owner who leaves just as the first picture comes. `LateTimerTests` holds that
 the camera closes at its time though the timer for it is late. `HotThenHungTests`, in
 `Camera/Hardware/Rpicam/Feed/Hanging/`, holds that a program that says 60 and hangs is told with that number, while it is

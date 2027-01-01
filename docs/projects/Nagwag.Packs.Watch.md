@@ -1782,7 +1782,7 @@ ten seconds after the last time. There is no way to say "stop now" to the Eye. S
 to ten seconds more, and none of those is ever stored or read. The Eye says how old each photo is, so the watch knows by
 its own steady clock which were taken before it began, and passes over just those. A slow line changes nothing in that.
 
-Once its camera has closed, the Eye leaves it alone for 30 seconds, and nobody has half-second photos then. So whoever
+Once its camera has closed, the Eye leaves it alone for 5 seconds, and nobody has half-second photos then. So whoever
 comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn
 before it, so the watch doesn't wait for that look. When a sensor notices something while the camera is still open,
 `OpenWatch` asks the Eye at once to go on. The photos it takes from then on come in as soon as the look is there. This

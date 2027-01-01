@@ -2,7 +2,7 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Following;
 
 /// <summary>
 /// Knows how long the Eye's camera stays open by the last ask, and asks for it to go on when something moves before it
-/// has closed. Once it closes, the Eye leaves it alone for half a minute, and whoever passes then has no such photos.
+/// has closed. Once it closes, the Eye leaves it alone for some seconds, and whoever passes then has no such photos.
 /// </summary>
 /// <remarks>
 /// It only ever lengthens what is open, and never opens a closed camera. The sensors' sign is the caller's to know.

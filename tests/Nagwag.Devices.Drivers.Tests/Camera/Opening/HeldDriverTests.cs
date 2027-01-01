@@ -38,15 +38,68 @@ public sealed class HeldDriverTests
         Assert.That(bench.Stills.StillsStarted, Is.EqualTo(before));
     }
 
+    /// <summary>A closing may take longer than the camera's own ending of its program.</summary>
+    [Test]
+    public void TheLongestClosing_FitsTheDriversOwnEnding() =>
+        Assert.That(OpenCameraLimits.LongestClosing, Is.GreaterThan(RpicamLimits.Provisional.LongestEnding));
+
+    /// <summary>After a hold the camera rests 5 seconds, by Louis's decision of 1 January 2027.</summary>
+    [Test]
+    public void TheRestAfterAHold_IsFiveSeconds() =>
+        Assert.That(OpenCameraLimits.RestAfterAHold, Is.EqualTo(TimeSpan.FromSeconds(5)));
+
+    /// <summary>After a failure it rests 30 seconds, which the shorter rest after a hold doesn't change.</summary>
+    [Test]
+    public void TheRestAfterAFailure_IsARuleOfItsOwn() =>
+        Assert.That(CameraModuleState.FailureHoldOff, Is.EqualTo(TimeSpan.FromSeconds(30)));
+
     /// <summary>
-    /// The limits stand in this order: a closing may take longer than the camera's own ending of its program, and the
-    /// rest after a hold is no shorter than the rest after a failure.
+    /// Opened and closed again and again with only the rest between, past many looks at its heat and its power. No
+    /// closing is taken for a failure, and each program is gone before the next one begins.
     /// </summary>
     [Test]
-    public void TheLimits_FitTheDriversOwn()
+    public async Task ClosedAndOpenedAgainAfterEachRest_NothingIsTakenForAFailure()
     {
-        Assert.That(OpenCameraLimits.LongestClosing, Is.GreaterThan(RpicamLimits.Provisional.LongestEnding));
-        Assert.That(OpenCameraLimits.RestAfterAHold, Is.GreaterThanOrEqualTo(CameraModuleState.FailureHoldOff));
+        await using var rig = await OpeningDriverRig.RestedAsync();
+
+        for (int round = 1; round <= 6; round++)
+        {
+            var held = await OpenAsync(rig);
+            var end = await held.LetGoAsync(LetGoWhy.Asked).WaitAsync(Patience);
+            Assert.That((end.By, rig.IsProgramThere), Is.EqualTo((OpenCameraEndedBy.Asked, false)));
+            Assert.That((await rig.Bench.ModuleAsync()).Condition, Is.EqualTo(PartCondition.Ok));
+            rig.Rest(OpenCameraLimits.RestAfterAHold);
+        }
+
+        await rig.Bench.Driver.NotesWritten.WaitAsync(Patience);
+        Assert.That(rig.Bench.Journal.Findings, Is.All.EqualTo(CameraFinding.Opened));
+        Assert.That((rig.Openings, rig.Bench.Port.MostPrograms), Is.EqualTo((6, 1)));
+    }
+
+    /// <summary>
+    /// A closing that takes longer than the rest. Nothing is opened while the program is there, and the rest counts
+    /// only from when it is gone.
+    /// </summary>
+    [Test]
+    public async Task ASlowClosing_IsOver_BeforeTheRestBegins()
+    {
+        await using var rig = await OpeningDriverRig.RestedAsync();
+        var held = await OpenAsync(rig);
+        rig.Bench.Port.HoldClosings();
+
+        var lettingGo = held.LetGoAsync(LetGoWhy.Asked);
+        await FeedBench.AssertComesAsync(rig.Bench.Port.ClosingReached, "it never began to close");
+        rig.Rest(OpenCameraLimits.RestAfterAHold + TimeSpan.FromSeconds(1));
+        var whileItCloses = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
+        rig.Bench.Port.LetClosingsGo();
+        var end = await lettingGo.WaitAsync(Patience);
+        var atOnce = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
+
+        Assert.That(whileItCloses, Is.TypeOf<InvalidOperationException>());
+        Assert.That(end.By, Is.EqualTo(OpenCameraEndedBy.Asked));
+        Assert.That(atOnce, Is.TypeOf<CameraHeldBackException>()
+            .With.Property(nameof(CameraHeldBackException.Left)).EqualTo(OpenCameraLimits.RestAfterAHold));
+        Assert.That((rig.Openings, rig.Bench.Port.MostPrograms), Is.EqualTo((1, 1)));
     }
 
     /// <summary>
@@ -210,6 +263,7 @@ public sealed class HeldDriverTests
         var noted = rig.Bench.Journal.Findings.ToArray();
         rig.Rest(OpenCameraLimits.RestAfterAHold);
         var beforeATrial = await CameraBench.OutcomeOfAsync(rig.Opener.OpenAsync(rig.FarOff, CancellationToken.None));
+        rig.Rest(CameraModuleState.FailureHoldOff - OpenCameraLimits.RestAfterAHold);
         await rig.Bench.FinishOpeningAsync(rig.Bench.Driver.TakeTrialAsync(CancellationToken.None), opening: 3);
         await OpenAsync(rig);
 

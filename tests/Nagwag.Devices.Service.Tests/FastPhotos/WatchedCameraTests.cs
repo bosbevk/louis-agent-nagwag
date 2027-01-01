@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Health;
@@ -142,6 +143,34 @@ public sealed class WatchedCameraTests
         Assert.That((rig.Camera.Openings, rig.Camera.Closings), Is.EqualTo((1, 0)));
         Assert.That(rig.Log.Lines.Single().Text,
             Does.StartWith("Opening, holding or closing the camera for a watch broke with no part at fault"));
+    }
+
+    /// <summary>
+    /// Wanted again while it still rests after its last closing, the camera stays closed. The log says so once, as
+    /// information and with the time left, and the camera opens as soon as the rest is over.
+    /// </summary>
+    [Test]
+    public async Task WantedWhileItRests_TheLogSaysSoOnce()
+    {
+        using var rig = new WatchedRig();
+        await rig.OpenAsync();
+        rig.Watched.LetGo(LetGoWhy.Asked);
+
+        await ControllerRig.UntilAsync(() =>
+        {
+            rig.Watched.Keep(rig.In(10));
+            return rig.Log.Lines.Count > 0;
+        }, "the line in the log");
+        rig.Pass(4);
+        rig.Watched.Keep(rig.In(10));
+        var whileItRests = rig.Camera.Openings;
+        rig.Pass(1);
+        await rig.OpenAsync();
+
+        var line = rig.Log.Lines.Single();
+        Assert.That(line.Level, Is.EqualTo(LogLevel.Information));
+        Assert.That(line.Text, Does.Contain("its rest ends in 5 s").And.Contain("no half-second photos"));
+        Assert.That((whileItRests, rig.Camera.Openings), Is.EqualTo((1, 2)));
     }
 
     /// <summary>A camera that gets too warm closes itself, says so, and isn't opened while it is.</summary>
