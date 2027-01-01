@@ -31,6 +31,6 @@ public sealed record PhotoToSpot
     /// <summary>When the Eye says it took it, or none. It is only carried along, never used for a time limit.</summary>
     public DateTimeOffset? TakenAt { get; }
 
-    /// <summary>How much of the photo to go through: all of it, unless the caller asks for less.</summary>
+    /// <summary>How much of the photo to go through: all of it.</summary>
     public SpotterCare Care { get; }
 }

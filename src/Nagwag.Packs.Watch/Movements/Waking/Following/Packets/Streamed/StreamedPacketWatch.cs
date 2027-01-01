@@ -36,8 +36,13 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     private readonly ReadingTurns _turns = parts.PacketTurns ?? new ReadingTurns(limits.PacketsAtOnce);
     private int _movements;
 
-    /// <summary>What looks at each photo as it comes; none where the host has no detector.</summary>
-    private readonly StillObserver? _observer = parts.PacketInput is { } input ? new StillObserver(input, clock) : null;
+    /// <summary>
+    /// What looks at the newest photo where the host has a detector of its own and no person finder, which would have
+    /// every photo by itself.
+    /// </summary>
+    private readonly StillObserver? _observer = parts.PacketInput is { } input && story.Judge is null
+        ? new StillObserver(input, clock)
+        : null;
 
     /// <summary>
     /// A sensor notices something, and the look that begins a burst may still wait for a turn. Has a camera that is
@@ -73,20 +78,48 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
             _ => burst.Tally.NoteNotLooked());
         var waiting = new WaitingPackets();
         var taking = new StreamTaking(parts, offer, burst, waiting, _observer is null ? null : stills.Writer,
-            () => action.CanRead(story), clock)
-        {
-            Find = still => story.Judge?.NoteStill(still, burst.Stop)
-        };
+            () => action.CanRead(story), clock);
         var taken = taking.RunAsync(_stream, _instead);
         var all = Task.WhenAll(taken, EndWhenQuietAsync(offer, burst), ObserveAsync(stills.Reader, burst));
-        return new BurstRun(taken, FinishAsync(offer, burst, waiting, taken, all));
+        var counted = CountAsync(burst, taken);
+        var ended = FinishAsync(offer, burst, waiting, taken, all);
+        var written = WriteAsync(offer, burst, ended, counted, ending);
+        return new BurstRun(taken, WasRefusedAsync(ended)) { Written = written };
     }
 
     /// <summary>
-    /// Has the packets read, and writes down what all of it came to. Whether the model's provider had no money left.
+    /// Takes the person finder's count once the photos are over. That of a burst that never began goes to the next one.
     /// </summary>
-    private async Task<bool> FinishAsync(PacketOffer offer, PacketBurst burst, WaitingPackets waiting, Task taken,
-        Task all)
+    private async Task CountAsync(PacketBurst burst, Task taken)
+    {
+        await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (burst.HasBegun) burst.Tally.Finder = story.Judge?.Photos.EndMovement();
+    }
+
+    /// <summary>Whether the model's provider had no money left for a packet.</summary>
+    private static async Task<bool> WasRefusedAsync(Task<BurstOutcome> ended) =>
+        (await ended.ConfigureAwait(false)).RanOutOfCredit;
+
+    /// <summary>
+    /// Writes down what all of it came to, once the person finder looked at each photo. At the end of the chat it is
+    /// written at once, and the photos that still wait count as not looked at.
+    /// </summary>
+    private async Task WriteAsync(PacketOffer offer, PacketBurst burst, Task<BurstOutcome> ended, Task counted,
+        CancellationToken ending)
+    {
+        var (_, why) = await ended.ConfigureAwait(false);
+        await counted.ConfigureAwait(false);
+        if (burst.Tally.Finder is { } finder)
+            await finder.Done.WaitAsync(ending).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (why is not null || burst.Tally.DetectorFailures > 0)
+            parts.Log.Bursts.WriteBurst(offer.First.TakenAt ?? clock.GetUtcNow(), why ?? burst.Why, burst.Tally);
+    }
+
+    /// <summary>
+    /// Has the packets read, and says how all of it ended.
+    /// </summary>
+    private async Task<BurstOutcome> FinishAsync(PacketOffer offer, PacketBurst burst, WaitingPackets waiting,
+        Task taken, Task all)
     {
         var at = offer.First.TakenAt ?? clock.GetUtcNow();
         var reading = new PacketReading(parts, story, action, burst) { Visit = offer.Visit };
@@ -105,10 +138,14 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
                 parts.Log.WriteFault(at, fault);
             }
 
-            if (burst.IsWorthALine) parts.Log.Bursts.WriteBurst(at, burst.Why, burst.Tally);
-            return reading.RanOutOfCredit;
+            return new BurstOutcome(reading.RanOutOfCredit, burst.IsWorthALine ? burst.Why : null);
         }
     }
+
+    /// <summary>How a burst ended.</summary>
+    /// <param name="RanOutOfCredit">Whether the model's provider had no money left.</param>
+    /// <param name="Why">Why it ended; none where it never began.</param>
+    private sealed record BurstOutcome(bool RanOutOfCredit, PacketEnd? Why);
 
     /// <summary>
     /// Ends the photos once every sensor was heard to notice nothing for a while. One that can't be heard says nothing.

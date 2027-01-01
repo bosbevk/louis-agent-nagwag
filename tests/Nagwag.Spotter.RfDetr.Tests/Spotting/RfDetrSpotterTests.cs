@@ -39,15 +39,15 @@ public sealed class RfDetrSpotterTests
         Assert.That(_rig.Runs, Is.EqualTo(1));
     }
 
-    /// <summary>A look of all pieces runs the whole view and the five, and joins what they found.</summary>
+    /// <summary>A look of all pieces runs the whole view and the three, and joins what they found.</summary>
     [Test]
-    public async Task ALookAtAllPieces_RunsSixTimes_AndAnswersWithBoxes()
+    public async Task ALook_RunsFourTimes_AndAnswersWithBoxes()
     {
         _rig.Finds(OnePersonInTheMiddle());
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That(_rig.Runs, Is.EqualTo(6));
+        Assert.That(_rig.Runs, Is.EqualTo(4));
         Assert.That(spotted.Boxes, Is.Not.Empty);
     }
 
@@ -60,12 +60,12 @@ public sealed class RfDetrSpotterTests
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((6, 0, false)));
+        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((4, 0, false)));
         Assert.That(spotted.Vehicles, Is.Not.Empty);
     }
 
     /// <summary>
-    /// A chair found by all six runs is among the things, calls for no look, also outside the view, and costs no run.
+    /// A chair found by all four runs is among the things, calls for no look, also outside the view, and costs no run.
     /// </summary>
     [TestCase(0.5, true)]
     [TestCase(9.5, false)]
@@ -76,7 +76,7 @@ public sealed class RfDetrSpotterTests
 
         var spotted = await _rig.LookAsync();
 
-        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((6, 0, false)));
+        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((4, 0, false)));
         Assert.That(spotted.Vehicles, Is.Empty);
         Assert.That(spotted.Things.Any(one => one.Kind is ThingKind.Chair), Is.EqualTo(isInView));
     }
@@ -101,45 +101,22 @@ public sealed class RfDetrSpotterTests
     }
 
     /// <summary>
-    /// A look at the next piece runs the whole view and one piece, 1, 3, 5, 2 and 4 in turn. The box every run finds
-    /// in its middle tells which piece it was.
-    /// </summary>
-    [Test]
-    public async Task NextPiece_GoesThroughAllFiveInTurn()
-    {
-        _rig.Finds(OnePersonInTheMiddle());
-        var middles = new List<double>();
-
-        for (var look = 0; look < 6; look++)
-        {
-            var spotted = await _rig.LookAsync(SpotterCare.NextPiece);
-            var piece = spotted.Boxes.Single(box => box.Area.Width < 0.1).Area;
-            middles.Add(piece.Left + (piece.Width / 2));
-        }
-
-        Assert.That(_rig.Runs, Is.EqualTo(12));
-        Assert.That(middles, Is.EqualTo(new[] { 1, 3, 5, 2, 4, 1 }.Select(piece => piece / 6.0)).Within(1e-6));
-    }
-
-    /// <summary>
-    /// The answer says which places were gone through: somebody small at an edge would show only in a look that took
-    /// that edge's piece, and somebody large in any.
+    /// Each look goes through the whole width, and the answer says so: somebody small at either edge or on a seam would
+    /// show in every one, and somebody tiny in none.
     /// </summary>
     [Test]
     public async Task TheAnswer_SaysWhereItLooked_AndHowSmall()
     {
-        var smallAtTheRight = new ViewArea(0.95, 0.5, 0.02, 0.1);
-        var large = new ViewArea(0.4, 0.2, 0.2, 0.7);
-
-        var looks = new List<(int Places, bool Small, bool Large)>();
-        foreach (var care in new[] { SpotterCare.NextPiece, SpotterCare.NextPiece, SpotterCare.NextPiece,
-                     SpotterCare.AllPieces })
+        for (var look = 0; look < 3; look++)
         {
-            var spotted = await _rig.LookAsync(care);
-            looks.Add((spotted.Looked.Count, spotted.WouldShow(smallAtTheRight), spotted.WouldShow(large)));
-        }
+            var spotted = await _rig.LookAsync();
 
-        Assert.That(looks, Is.EqualTo(new[] { (2, false, true), (2, false, true), (2, true, true), (6, true, true) }));
+            Assert.That(spotted.Looked.Select(one => one.Area), Is.EqualTo(LookPieces.All));
+            Assert.That(new[] { 0.0, 0.29, 0.39, 0.59, 0.69, 0.97 }.Select(left => WouldShow(left, 0.02)), Is.All.True);
+            Assert.That(WouldShow(0.5, 0.01), Is.False);
+
+            bool WouldShow(double left, double width) => spotted.WouldShow(new ViewArea(left, 0.5, width, 0.1));
+        }
     }
 
     /// <summary>A find with its box outside the view leaves the look standing, and asks for another.</summary>
@@ -148,7 +125,7 @@ public sealed class RfDetrSpotterTests
     {
         _rig.Finds(OnePersonInTheMiddle().Box(1, 0.5, 1.5, 0.2, 0.4).Score(1, Person, 0.9));
 
-        var spotted = await _rig.LookAsync(SpotterCare.NextPiece);
+        var spotted = await _rig.LookAsync();
 
         Assert.That(spotted.Boxes, Is.Not.Empty);
         Assert.That(spotted.CallsForALook, Is.True);
@@ -200,7 +177,7 @@ public sealed class RfDetrSpotterTests
         using var stop = new CancellationTokenSource();
         _rig.Calls.OnInfer = () =>
         {
-            if (_rig.Runs == 6)
+            if (_rig.Runs == 4)
                 stop.Cancel();
         };
 

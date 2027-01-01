@@ -14,7 +14,7 @@ internal readonly record struct PlacedRow(double Left, double Top, double Right,
     /// <summary>A box is four numbers: its middle across and down, its width and its height.</summary>
     public const int Sides = 4;
 
-    /// <summary>The last piece's thirds aren't exact, so a hair short of the photo's side is its side.</summary>
+    /// <summary>A piece's shares aren't exact, so a hair short of the photo's side is its side.</summary>
     private const double Hair = 1e-9;
 
     /// <summary>A row's box, said in shares of this place; none when it has no part in the view.</summary>

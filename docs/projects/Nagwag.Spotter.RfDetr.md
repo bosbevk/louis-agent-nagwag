@@ -95,8 +95,9 @@ whole program, so when two models fail in the same moment, one may tell the othe
 Before a run, `InputNumbers` turns pressed pixels into what the maker's model takes: each colour as a share of white,
 less the maker's mean for that colour, over the maker's spread.
 
-One look can be up to six runs. `LookPieces` names the places: the whole view, and five pieces a third of its width and
-as high as it is, each half a piece further on. Somebody small is larger in a piece, and so easier to find.
+One look is four runs. `LookPieces` names the places: the whole view, and three pieces as high as it is and four tenths
+of its width, from 0, 0.3 and 0.6 of the way across. Somebody small is larger in a piece, and so easier to find. Each
+piece covers a tenth of the view with the next, so somebody small who stands on a seam is whole in one of them.
 
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
 use 29 of them: a person, ten animals, a bicycle, car, motorcycle, bus and truck, and thirteen other things. The
@@ -145,7 +146,7 @@ spotter's `Forget`, and everything still there asks once more.
 
 `RfDetrSpotterMaker.MakeAsync` takes the folder and the limits. It loads the runtime from the folder's `runtime` folder,
 reads the model, compiles it and runs it once to see that it runs. Then the new spotter looks at an empty grey picture
-the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and all five pieces. What it
+the size of the Eye's, the way a photo goes: opened, pressed, and run on the whole view and all three pieces. What it
 finds there is thrown away and forgotten. That look gets 30 seconds, since a busy PC is slow. `hear` is told how long it
 took and, when it failed or ran out of its time, why. Then `MakeAsync` throws and you get no spotter. On a quiet PC the
 first photo is no slower than the next one even without it, so what it saves there is about 0.05 seconds. The runtime is
@@ -156,15 +157,12 @@ the places it needs out of the photo, runs the model on each, joins what they fo
 yes or no. It gives all of that or nothing: a run that fails throws, and a look that is called off says so between two
 runs, before anything is noted as still.
 
-You say how careful to be. With `AllPieces`, the default, a look runs the whole view and all five pieces. With
-`NextPiece`, for photos that come fast, it runs the whole view and one piece, 1, 3, 5, 2 and 4 in turn, so three photos
-cover the whole width once. A look that fails or is called off doesn't use up its piece, so the next one takes it. Another
-order was weighed, one that comes back to the outer pieces every fourth photo instead of every fifth. It would leave
-somebody who stands across two of the outer thirds waiting for eight, so the order stays.
+Every look runs the whole view and all three pieces, which is what `AllPieces` says in the answer. There is no quicker
+look.
 
 The answer says where it looked. In `Looked` each place that was run has the narrowest box it can be trusted to find: 16
-of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece a third of
-that. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
+of the model's 384 pixels across. In the whole view that is about a twenty-fourth of its width, and in a piece four
+tenths of that. The 16 is a first guess, from four people on the night pictures made smaller and smaller.
 
 Letting it go waits two seconds at most for a look that is running. A look that still hangs keeps the model, and nothing
 is freed under it. When it ends after all, the model is freed then, once.
@@ -309,11 +307,13 @@ reading the picture sees them.
 
 The chat uses it, but no photo of the Eye's has gone through it in a test here. You hear nothing of what it finds yet.
 
-It is too slow to look at every place of every photo when one comes each half second. On a desktop with a six-core Ryzen 5
-5600XT, a photo of 2304 by 1296 took about 0.8 seconds with all six places on 4 threads, and about 0.6 seconds on 6 or 12.
-The whole view and one piece took about 0.3 seconds on 4 threads, 0.34 at the slowest, which does keep up, and that is
-`NextPiece`. Getting
-it ready took under 3 seconds. The program held about 525 MB once loaded and about 1 GB at its highest while looking.
+It keeps up with a photo each half second, with little to spare. On a desktop with a six-core Ryzen 5 5600XT and 4
+threads, 40 photos of an Eye took 0.36 seconds in the middle and 0.45 at the slowest. While the computer was busy with a build the
+slowest took 1.2 seconds, and then photos wait their turn. The whole view and five pieces of a third took 0.56 seconds.
+On 232 photos those five found 53 people and these three 49. Six only the five found and two only the
+three, all at a score of 0.45 or less.
+
+Getting it ready took under 3 seconds. The program held about 525 MB once loaded and about 1 GB at its highest while looking.
 Over 3000 runs of the model on one input its own memory didn't grow.
 
 How often it is right, by day or by night, isn't known. The numbers for joining, for still spots and for how small

@@ -54,6 +54,66 @@ public sealed class PhotoJudgeTests
     }
 
     /// <summary>
+    /// The finder had time for every second photo of a packet as they came. It looks at the others before the packet
+    /// is judged, so whoever is only in one of those has a close-up, and "nobody" is said of all six.
+    /// </summary>
+    [TestCase(false, SpotterSaid.None, 0)]
+    [TestCase(true, SpotterSaid.Person, 2)]
+    public async Task APacket_IsSeenWhole(bool isInTheOthers, SpotterSaid said, int closeUps)
+    {
+        await using var rig = new JudgeRig();
+        var judge = rig.Follow.Story.Judge!;
+        var photos = Enumerable.Range(1, 6).Select(number => Photo(rig, number)).ToList();
+        foreach (var seen in photos.Where(photo => photo.CaptureSequence % 2 == 0))
+            await rig.Book.LookAsync(seen, CancellationToken.None);
+
+        rig.Finder.Boxes = isInTheOthers ? [JudgeRig.Person] : [];
+        var finds = await judge.FindInPacketAsync(Packet(photos), judge.Visit, CancellationToken.None);
+
+        Assert.That(finds.Finder.Said, Is.EqualTo(said));
+        Assert.That(finds.CloseUps, Has.Count.EqualTo(closeUps));
+        Assert.That(rig.Finder.Asked, Is.EqualTo(new long[] { 2, 4, 6, 1, 3, 5 }), "each of them once");
+    }
+
+    /// <summary>A look's photo waits behind the one the finder is at, and never behind the rest of a packet.</summary>
+    [Test]
+    public async Task ALooksPhoto_GoesBeforeTheRestOfAPacket()
+    {
+        await using var rig = new JudgeRig();
+        rig.Finder.TakesToLook = TimeSpan.FromSeconds(0.3);
+        var judge = rig.Follow.Story.Judge!;
+        var photos = Enumerable.Range(1, 6).Select(number => Photo(rig, number)).ToList();
+
+        var packet = judge.FindInPacketAsync(Packet(photos), judge.Visit, CancellationToken.None);
+        await rig.Follow.Rig.UntilAsync(() => rig.Finder.Asked.Count == 1, "The packet's newest photo");
+        var look = judge.FindAsync(Photo(rig, 7), CancellationToken.None);
+        await rig.Follow.Rig.UntilAsync(() =>
+        {
+            rig.Follow.Rig.Clock.Advance(TimeSpan.FromSeconds(0.1));
+            return packet.IsCompleted && look.IsCompleted;
+        }, "The packet and the look");
+
+        Assert.That(rig.Finder.Asked.Take(2), Is.EqualTo(new long[] { 6, 7 }));
+        Assert.That((await look).Finder.Said, Is.EqualTo(SpotterSaid.None));
+    }
+
+    /// <summary>A finder too slow for the newest photo isn't given the older ones too, so the packet goes on.</summary>
+    [Test]
+    public async Task ASlowFinder_HoldsAPacketUpOnce()
+    {
+        await using var rig = new JudgeRig();
+        rig.Finder.TakesToLook = Takes;
+        var judge = rig.Follow.Story.Judge!;
+        var photos = Enumerable.Range(1, 6).Select(number => Photo(rig, number)).ToList();
+
+        var finds = await FindLateAsync(rig,
+            judge.FindInPacketAsync(Packet(photos), judge.Visit, CancellationToken.None), SpotLimits.PacketWaits);
+
+        Assert.That(finds.Finder.Said, Is.EqualTo(SpotterSaid.NotLooked));
+        Assert.That(rig.Finder.Asked, Is.EqualTo(new[] { 6L }));
+    }
+
+    /// <summary>
     /// A verdict on an older photo is written down with that photo's time. Who is there stays as the newer one left it.
     /// </summary>
     [TestCase(true, PersonVerdict.Nobody, PersonVerdict.Person)]
@@ -125,6 +185,9 @@ public sealed class PhotoJudgeTests
         clock.Advance(waits);
         return await finding.WaitAsync(TimeSpan.FromSeconds(5));
     }
+
+    private static List<SentPhoto> Packet(IEnumerable<EyePhoto> photos) =>
+        [.. photos.Select(photo => new SentPhoto(photo.CaptureSequence, photo))];
 
     private static EyePhoto Photo(JudgeRig rig, long number) =>
         new(rig.Follow.Camera.Still, "")

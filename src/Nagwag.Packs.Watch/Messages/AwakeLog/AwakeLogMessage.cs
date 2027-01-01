@@ -66,6 +66,11 @@ public enum AwakeLogMessage
     [Holes(typeof(PacketBurstHoles))]
     PacketBurst,
 
+    [Description("With the burst after the photo of {PhotoAtUtc}, photos that came in: {Came}, looked at by the " +
+                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited at once: {Longest}.")]
+    [Holes(typeof(FinderCountHoles))]
+    FinderCount,
+
     [Description("The set of photos up to {PhotoAtUtc} went to the Looking agent as {Way}. {Outcome} in " +
                  "{Milliseconds} ms.")]
     [Holes(typeof(PhotoSetHoles))]

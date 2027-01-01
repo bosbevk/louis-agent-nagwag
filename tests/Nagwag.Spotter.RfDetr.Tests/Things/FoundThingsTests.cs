@@ -105,9 +105,9 @@ public sealed class FoundThingsTests
     public void AThingCutByAPiece_GoesForTheWholeOne()
     {
         var found = new FoundThings(new ThingLimits(), new JoinLimits());
-        // A car from 0.25 to 0.75 of the view, of which the piece from a third on sees the rest.
+        // A car from 0.25 to 0.75 of the view, of which the piece that ends at 0.7 sees the most, cut at both sides.
         Add(found, new Outputs().Box(0, 0.5, 0.5, 0.5, 0.3).Score(0, Car, 0.6), place: 0);
-        Add(found, new Outputs().Box(0, 0.5, 0.5, 1.0, 0.3).Score(0, Car, 0.9), place: 3);
+        Add(found, new Outputs().Box(0, 0.5, 0.5, 1.0, 0.3).Score(0, Car, 0.9), place: 2);
 
         var things = found.Join([]);
 

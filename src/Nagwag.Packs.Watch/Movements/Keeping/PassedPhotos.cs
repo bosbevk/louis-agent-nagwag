@@ -8,6 +8,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping;
 
@@ -61,6 +62,17 @@ internal sealed class PassedPhotos
 
     /// <summary>What keeps them; none where nobody does.</summary>
     public IPhotoKeeper? Keeper { get; set; }
+
+    /// <summary>What looks at each photo that comes in, those a person asks for too; none without a finder.</summary>
+    public PhotosForTheFinder? Finder
+    {
+        get;
+        set
+        {
+            field = value;
+            value?.FindFile = photo => Keeper?.FindFile(photo);
+        }
+    }
 
     /// <summary>Tells the person what was lost in an event, once it is over; none while nobody is there.</summary>
     public Action<PhotoEvent, IReadOnlyList<PhotoLoss>>? WhenLost { get; set; }
@@ -153,6 +165,9 @@ internal sealed class PassedPhotos
     {
         if (!_stored.TryAdd(photo, this)) return;
 
+        // The person may ask at any time, so it begins no news of its own.
+        Finder?.Add(photo, isNews: false);
+
         var during = _latest is { } latest && _clock.GetElapsedTime(latest.SignAt) < OverAfter
             ? latest.During
             : EventOf(photo);
@@ -194,6 +209,7 @@ internal sealed class PassedPhotos
         if (!_stored.TryAdd(photo, this)) return Task.CompletedTask;
 
         Losses.NoteTaken(1);
+        Finder?.Add(photo, isNews: true);
         var during = _latest?.During;
         if (during is not null) NoteSign(during);
         return Keeper is { } keeper

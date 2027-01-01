@@ -52,7 +52,7 @@ internal sealed class FollowedStills
 
     /// <summary>Follows a still the spotter looked at quickly: the whole view and one piece.</summary>
     public TrackedStill Short(double second, int piece, params SpottedBox[] boxes) =>
-        FollowLooked(second, boxes, SpotterCare.NextPiece, callsForALook: false, WholeView, Piece(piece));
+        FollowLooked(second, boxes, SpotterCare.AllPieces, callsForALook: false, WholeView, Piece(piece));
 
     /// <summary>Follows a still the spotter looked all over: the whole view and each piece.</summary>
     public TrackedStill All(double second, params SpottedBox[] boxes) =>
@@ -82,12 +82,12 @@ internal sealed class FollowedStills
     /// </summary>
     public TrackedStill Quick(double second, ViewArea closely, params SpottedBox[] boxes) =>
         FollowLooked(
-            second, boxes, SpotterCare.NextPiece, callsForALook: false,
+            second, boxes, SpotterCare.AllPieces, callsForALook: false,
             new LookedPlace(new ViewArea(0, 0, 1, 1), LeastWidth: 0.04), new LookedPlace(closely, LeastWidth: 0));
 
     /// <summary>Follows a still that showed nobody, with a look through just these places.</summary>
     public TrackedStill Looked(double second, params LookedPlace[] looked) =>
-        FollowLooked(second, [], SpotterCare.NextPiece, callsForALook: false, looked);
+        FollowLooked(second, [], SpotterCare.AllPieces, callsForALook: false, looked);
 
     /// <summary>Follows a still the spotter couldn't look at.</summary>
     public TrackedStill Failed(double second, SpotterFailure why = SpotterFailure.Busy) =>

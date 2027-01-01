@@ -25,15 +25,11 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
 
     private static readonly int[] EveryPlace = [.. Enumerable.Range(0, LookPieces.All.Count)];
 
-    /// <summary>The order the next piece is taken in, so three looks in a row cover the whole width once.</summary>
-    private static readonly int[] PiecesInTurn = [1, 3, 5, 2, 4];
-
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly LoadedModel _model;
     private readonly FoundSplit _split;
     private readonly RfDetrLimits _limits;
     private readonly TimeProvider _clock;
-    private int _nextPiece;
     private bool _isLetGo;
 
     /// <summary>How many times we were told to forget.</summary>
@@ -104,19 +100,18 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         }
     }
 
-    /// <summary>Runs the model on each place asked for, and makes boxes of what all of them found.</summary>
+    /// <summary>Runs the model on every place, and makes boxes of what all of them found.</summary>
     private Spotted Look(PhotoToSpot photo, int toldToForget, CancellationToken cancellationToken)
     {
-        int[] places = photo.Care is SpotterCare.AllPieces ? EveryPlace : [0, PiecesInTurn[_nextPiece]];
         var squares = PicturePresser.Press(
             photo.Picture.Jpeg.ToArray(), photo.Picture.StripRows, LoadedModel.Side,
-            [.. places.Select(place => LookPieces.All[place])]);
+            LookPieces.All);
 
         var finds = new List<RawFind>();
         var vehicles = new List<SpottedBox>();
         var things = new FoundThings(_limits.Things, _limits.Join);
         var hasOneOutside = false;
-        foreach (var (place, square) in places.Zip(squares))
+        foreach (var (place, square) in EveryPlace.Zip(squares))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (dets, labels) = _model.Run(InputNumbers.From(square));
@@ -136,12 +131,10 @@ public sealed class RfDetrSpotter : ISpotter, IAsyncDisposable
         _forgotten = toldToForget;
 
         var (boxes, callsForALook) = _split.Split(finds);
-        if (photo.Care is SpotterCare.NextPiece)
-            _nextPiece = (_nextPiece + 1) % PiecesInTurn.Length;
 
         return new Spotted(
             photo.Number, photo.TakenAt, boxes, callsForALook || hasOneOutside, photo.Care,
-            [.. places.Select(LookPieces.LookedAt)])
+            [.. EveryPlace.Select(LookPieces.LookedAt)])
         { Vehicles = vehicles, Things = things.Join(boxes) };
     }
 }

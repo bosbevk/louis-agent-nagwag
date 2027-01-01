@@ -177,6 +177,7 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         var reader = new PictureReader(_eye, ReadingLimits.Default, _clock, PictureSight.Yes);
         var book = new StillBook(_eye.Finder, new LocalTracker(new TrackLimits(), _clock));
         var judge = new PhotoJudge(book, SpotLimits.Default, log, _clock);
+        passed.Finder = judge.Photos;
         var story = new StoryLook(_turn, photographer, reader, limits, people, _clock, offered.Has)
         {
             Judge = judge,

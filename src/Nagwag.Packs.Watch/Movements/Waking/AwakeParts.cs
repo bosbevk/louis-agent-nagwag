@@ -63,6 +63,7 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         if (Judge is { } judge && !reader.GivesPlaces)
             passed.FindMarks = photo => JudgedMarks.OfThings(judge.FindDone(photo));
 
+        passed.Finder = Judge?.Photos;
         return this with
         {
             Passed = passed,

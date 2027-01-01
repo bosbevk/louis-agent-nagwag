@@ -15,6 +15,7 @@ using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -116,8 +117,8 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         book.BeginVisit();
     }
 
-    /// <summary>Has the finder look at a still beside all else, unless it is still busy with another one.</summary>
-    public void NoteStill(EyePhoto still, CancellationToken stop) => book.LookBeside(still, stop);
+    /// <summary>Has the finder look at every photo that comes in, whoever else wants it.</summary>
+    public PhotosForTheFinder Photos { get; } = new(book, clock);
 
     /// <summary>
     /// Whether the newest photo has a car where the last look had none. Of one place it says so once.
@@ -161,8 +162,8 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public void NoteStep(EyePhoto photo, LookStep step) => log.FirstLine.Note(photo, step, clock);
 
     /// <summary>
-    /// The same for the photos of a packet, of which only the last is waited for. A photo without a number gives no
-    /// close-up, since the model couldn't tell which one that is from.
+    /// The same for the photos of a packet, each of which is looked at while the finder has the time. A photo without a
+    /// number gives no close-up, since the model couldn't tell which one that is from.
     /// </summary>
     /// <param name="sent">The photos.</param>
     /// <param name="visit">The visit they are of, which may be over by now.</param>
@@ -205,7 +206,9 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         var newest = sent[^1].Photo;
         // The finder's time is for the visit that goes on. Of one before, only what was found by now counts.
         var last = GoesOn(visit) ? await book.LookWithinAsync(newest, longest, clock, stop) : book.FindDone(newest);
-        IReadOnlyList<StillFinds?> all = [.. sent.SkipLast(1).Select(one => book.FindDone(one.Photo)), last];
+        var hasTime = GoesOn(visit) && last is not null;
+        var earlier = await FindEarlierAsync(sent.SkipLast(1), hasTime, longest, stop);
+        IReadOnlyList<StillFinds?> all = [.. earlier, last];
 
         var named = sent.Zip(all, (one, finds) => (Sent: one, Finds: finds))
             .Where(one => one.Finds is { Boxes.Count: > 0 } && (!hasNumbers || one.Sent.Number is not null))
@@ -219,6 +222,30 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
             Newest = last,
             Earlier = [.. sent.Zip(all, (one, finds) => (one.Photo, finds)).SkipLast(1)]
         };
+    }
+
+    /// <summary>
+    /// What was found on a packet's photos before its newest. One the finder passed over is looked at now, while it
+    /// has the time.
+    /// </summary>
+    private async Task<IReadOnlyList<StillFinds?>> FindEarlierAsync(IEnumerable<SentPhoto> sent, bool hasTime,
+        TimeSpan longest, CancellationToken stop)
+    {
+        List<StillFinds?> all = [];
+        foreach (var (_, photo) in sent)
+        {
+            var finds = book.FindDone(photo);
+            // One after the other, so a look at a newer photo never waits behind all of these.
+            if (finds is null && hasTime)
+            {
+                finds = await book.LookWithinAsync(photo, longest, clock, stop);
+                hasTime = finds is not null;
+            }
+
+            all.Add(finds);
+        }
+
+        return all;
     }
 
     private bool HasAnybody(StillFinds finds) => FoundPerson.ListIn(finds).Any(one => !Maybes.IsMuted(one));

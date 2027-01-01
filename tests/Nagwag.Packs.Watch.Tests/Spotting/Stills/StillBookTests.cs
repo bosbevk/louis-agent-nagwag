@@ -45,11 +45,11 @@ public sealed class StillBookTests
         var book = Keep(new PretendSpotter(_clock) { Boxes = [Person] });
         var heard = 0;
         book.Looked = () => heard++;
-        for (var photo = 1; photo <= 95; photo++) await LookAsync(book, photo);
+        for (var photo = 1; photo <= 185; photo++) await LookAsync(book, photo);
         var (kept, last) = (book.ListFound().Count, book.ListFound()[^1]);
         book.BeginVisit();
 
-        Assert.That((heard, kept, last.Finds.Boxes.Count), Is.EqualTo((95, 90, 1)));
+        Assert.That((heard, kept, last.Finds.Boxes.Count), Is.EqualTo((185, 180, 1)));
         Assert.That(book.ListFound(), Is.Empty);
     }
 
@@ -101,44 +101,6 @@ public sealed class StillBookTests
         Assert.That((finds.HasLooked, finds.Boxes.Count), Is.EqualTo((false, 0)));
     }
 
-    /// <summary>All of a photo is gone through once in a visit, also when that failed.</summary>
-    [Test]
-    public async Task AfterOneTryAtAllOfAPhoto_ItGoesOnInPieces()
-    {
-        var spotter = new PretendSpotter(_clock) { Failure = new TimeoutException() };
-        var book = Keep(spotter);
-        await LookAsync(book, 1);
-
-        spotter.Failure = null;
-        var second = await LookAsync(book, 2);
-        book.BeginVisit();
-        var next = await LookAsync(book, 3);
-
-        Assert.That((CareOf(second), CareOf(next)), Is.EqualTo((SpotterCare.NextPiece, SpotterCare.AllPieces)));
-    }
-
-    /// <summary>With no spotter there nothing was tried, so the first photo looked at gets all of it.</summary>
-    [Test]
-    public async Task WithNoSpotterYet_NothingWasTried()
-    {
-        var held = new TaskCompletionSource<ISpotter>();
-        await using var spotter = new RecoveringSpotter(null, _ => held.Task, TimeSpan.FromSeconds(1), (_, _) => { },
-            _clock);
-        var book = Keep(spotter);
-        var before = await LookAsync(book, 1);
-
-        held.SetResult(new PretendSpotter(_clock));
-        var number = 2L;
-        var first = await LookAsync(book, number);
-        while (!first.HasLooked && number < 1000)
-        {
-            await Task.Delay(5);
-            first = await LookAsync(book, ++number);
-        }
-
-        Assert.That((before.HasLooked, CareOf(first)), Is.EqualTo((false, SpotterCare.AllPieces)));
-    }
-
     /// <summary>One that hangs is waited for as long as was said, and its find is there once it comes.</summary>
     [Test]
     public async Task AHangingLook_IsWaitedForSoLong_AndGoesOn()
@@ -156,23 +118,19 @@ public sealed class StillBookTests
         Assert.That(book.FindDone(Photo(1)), Is.SameAs(late));
     }
 
-    /// <summary>While one still is looked at, the next ones aren't lined up behind it.</summary>
+    /// <summary>A photo of a visit that is over is looked at all the same, and is no news of the next one.</summary>
     [Test]
-    public async Task StillsBeside_NeverMakeARow()
+    public async Task APhotoOfTheVisitBefore_IsNoNews()
     {
-        var spotter = new PretendSpotter(_clock) { TakesToLook = TimeSpan.FromSeconds(1) };
-        var book = Keep(spotter);
-        for (var number = 1; number <= 3; number++) book.LookBeside(Photo(number), CancellationToken.None);
+        var book = Keep(new PretendSpotter(_clock) { Boxes = [Person] });
+        var visit = book.Expect(Photo(1));
+        book.BeginVisit();
 
-        spotter.TakesToLook = TimeSpan.Zero;
-        var asked = LookAsync(book, 4);
-        while (!asked.IsCompleted)
-        {
-            _clock.Advance(TimeSpan.FromSeconds(1));
-            await Task.Delay(1);
-        }
+        var finds = await book.LookForTheRowAsync(Photo(1), visit);
 
-        Assert.That(spotter.Asked, Is.EqualTo(new[] { 1L, 4L }));
+        Assert.That((finds.HasLooked, finds.Tracks), Is.EqualTo((true, (TrackedStill?)null)));
+        Assert.That(book.ListFound(), Is.Empty);
+        Assert.That(book.Somebody.FindAfter(Photo(1) with { CaptureSequence = 0 }, _ => true), Is.Null);
     }
 
     /// <summary>
@@ -221,8 +179,6 @@ public sealed class StillBookTests
         Assert.That(book.FindDone(Photo(1) with { Said = "a copy" }), Is.SameAs(first));
         Assert.That(spotter.Forgotten, Is.EqualTo(1));
     }
-
-    private static SpotterCare CareOf(StillFinds finds) => ((Spotted)finds.Answer).Care;
 
     private StillBook Keep(ISpotter spotter) => new(spotter, new LocalTracker(new TrackLimits(), _clock));
 

@@ -103,7 +103,7 @@ public sealed class FoundSplitTests
     public void ThePartOfOnePersonAPieceShows_CallsForNothing()
     {
         var whole = Found.Person(0.24, 0.20, 0.38, 0.80, 0.9, run: 0);
-        var part = Found.Person(0.334, 0.21, 0.38, 0.80, 0.8, run: 3, cut: true);
+        var part = Found.Person(0.30, 0.21, 0.38, 0.80, 0.8, run: 2, cut: true);
 
         Assert.That(_split.Split([whole, part]).CallsForALook, Is.False);
     }

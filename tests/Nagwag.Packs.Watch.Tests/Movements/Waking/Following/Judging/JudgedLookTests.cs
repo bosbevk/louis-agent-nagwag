@@ -91,8 +91,8 @@ public sealed class JudgedLookTests
         clock.Advance(takes - waits);
         await rig.Follow.Rig.UntilAsync(() =>
         {
-            // Nothing is looked at beside a look that still runs, so once this one is, the late find is there.
-            rig.Book.LookBeside(next, CancellationToken.None);
+            // One photo at a time is looked at, so once this one was, the late find is there.
+            _ = rig.Book.LookAsync(next, CancellationToken.None);
             return rig.Book.FindDone(next) is not null;
         }, "The late find");
         answer.SetResult();

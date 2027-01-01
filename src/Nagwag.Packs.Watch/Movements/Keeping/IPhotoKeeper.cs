@@ -19,6 +19,9 @@ public interface IPhotoKeeper
     /// </summary>
     Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo);
 
+    /// <summary>The file that has this very photo by now; none while it isn't there or nobody keeps it.</summary>
+    string? FindFile(EyePhoto photo) => null;
+
     /// <summary>Keeps what the Looking agent read in a photo that was kept before.</summary>
     void NoteRead(WatchPhotoRead read);
 

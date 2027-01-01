@@ -51,7 +51,7 @@ public sealed class SomebodySoonerTests
 
     /// <summary>
     /// That nobody was in the photo let go isn't lost: whoever comes after it is somebody else, and the one before is
-    /// told of as gone.
+    /// told of as gone, in the same line or in one just before it.
     /// </summary>
     [Test]
     public async Task ThatNobodyWasThere_IsKept()
@@ -70,10 +70,15 @@ public sealed class SomebodySoonerTests
         await stage.Rig.TakeAsync(2);
         await stage.UntilCountedAsync(2);
         stage.ShowSomebody();
-        await stage.TakeUntilToldAsync(2);
-        await stage.UntilToldAsync(2);
+        await stage.TakeUntilAsync(IsSheTold, photos: 8);
+        await stage.Rig.Follow.Rig.UntilAsync(IsSheTold, "The line about her");
 
-        Assert.That(stage.Rig.Follow.Steps[1], Does.Contain("red jacket").And.Contain("gone"));
+        var steps = stage.Rig.Follow.Steps.Skip(1).ToList();
+        Assert.That(steps.Count(step => step!.Contains("gone")), Is.EqualTo(1));
+        Assert.That(steps.FindIndex(step => step!.Contains("gone")),
+            Is.LessThanOrEqualTo(steps.FindIndex(step => step!.Contains("red jacket"))));
+
+        bool IsSheTold() => stage.Rig.Follow.Steps.Any(step => step!.Contains("red jacket"));
     }
 
     /// <summary>Whoever comes with a knife is warned of from that photo at once.</summary>

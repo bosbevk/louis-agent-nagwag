@@ -93,11 +93,13 @@ public sealed class WhileTheManagerWritesTests
         Assert.That(manager.IsCalledOff, Is.False);
     }
 
-    /// <summary>Nobody is there for two looks of the finder, and then somebody else is.</summary>
+    /// <summary>
+    /// Nobody is there for half a second, too short to say that they went, and then somebody else is.
+    /// </summary>
     private static async Task ComesAfterNobodyAsync(SoonerStage stage)
     {
         stage.ShowNobody();
-        await stage.TakeUntilToldAsync(int.MaxValue, photos: 4);
+        await stage.TakeUntilToldAsync(int.MaxValue, photos: 2);
         stage.ShowSomebody();
     }
 

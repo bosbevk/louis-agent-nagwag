@@ -111,11 +111,11 @@ public sealed class FoundNumbersTests
     [TestCase(0, 0.1, false)]
     [TestCase(1, 0.1, false)]
     [TestCase(1, 0.9, true)]
+    [TestCase(2, 0.1, true)]
+    [TestCase(2, 0.9, true)]
+    [TestCase(2, 0.5, false)]
     [TestCase(3, 0.1, true)]
-    [TestCase(3, 0.9, true)]
-    [TestCase(3, 0.5, false)]
-    [TestCase(5, 0.1, true)]
-    [TestCase(5, 0.9, false)]
+    [TestCase(3, 0.9, false)]
     public void ABoxAtAPiecesSide_IsCutOnlyWhereThePieceCutsThePhoto(int place, double middle, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -126,9 +126,9 @@ public sealed class FoundNumbersTests
     /// <summary>
     /// With the narrowest edge a box near a side is whole, and the photo's own side, last piece too, still cuts nobody.
     /// </summary>
-    [TestCase(3, 0.105, 0.01, true)]
-    [TestCase(3, 0.105, 0, false)]
-    [TestCase(5, 0.95, 0, false)]
+    [TestCase(2, 0.105, 0.01, true)]
+    [TestCase(2, 0.105, 0, false)]
+    [TestCase(3, 0.95, 0, false)]
     public void HowNearASideCounts_IsSaidByTheCaller(int place, double middle, double cutEdge, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -188,7 +188,7 @@ public sealed class FoundNumbersTests
     [Test]
     public void ABoxOutsideItsPiece_ButInTheView_IsFound()
     {
-        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 3);
+        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 2);
 
         Assert.That((found.Finds.Count, found.HasOneOutside), Is.EqualTo((1, false)));
     }

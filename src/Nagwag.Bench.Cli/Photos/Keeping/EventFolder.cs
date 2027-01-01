@@ -72,10 +72,10 @@ internal sealed class EventFolder
         return new EventFolder(path, about, clock);
     }
 
-    /// <summary>Keeps this photo as it was taken. When it can't be, nothing of it is left.</summary>
+    /// <summary>Keeps this photo as it was taken and gives its file. When it can't be, nothing of it is left.</summary>
     /// <param name="photo">The photo.</param>
     /// <param name="during">The event as it is known by now, and whether the person asked for this photo.</param>
-    public void Add(EyePhoto photo, PhotoEvent during)
+    public string Add(EyePhoto photo, PhotoEvent during)
     {
         var number = _index.Photos.Count + 1;
         var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, [])
@@ -96,6 +96,7 @@ internal sealed class EventFolder
         }
 
         _places[photo.CaptureSequence] = number - 1;
+        return System.IO.Path.Combine(Path, NameOf(number));
     }
 
     /// <summary>Makes this photo's file, which has its own name only once it is whole.</summary>

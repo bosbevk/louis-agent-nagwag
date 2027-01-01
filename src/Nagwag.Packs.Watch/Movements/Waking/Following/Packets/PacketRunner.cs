@@ -97,6 +97,7 @@ internal sealed class PacketRunner
             await run.Taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             // One that is over as a whole says whether it was refused before the next may begin.
             if (run.Read.IsCompleted) await rest;
+            rest = Task.WhenAll(rest, run.Written);
         }
         catch (Exception fault)
         {

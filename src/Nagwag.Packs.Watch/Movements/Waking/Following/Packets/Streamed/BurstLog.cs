@@ -23,6 +23,13 @@ internal sealed class BurstLog(ILogger log)
         var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
             tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
+        if (tally.Finder is { } finder)
+        {
+            var looked = new FinderCountHoles(burst.PhotoAtUtc, finder.Came, finder.Looked, burst.NotLooked,
+                finder.LongestRow);
+            AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.FinderCount, looked));
+        }
+
         var passed = new PassedOverHoles(burst.PhotoAtUtc, tally.PassedOver);
         if (passed.Passed > 0)
             AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PassedOver, passed));

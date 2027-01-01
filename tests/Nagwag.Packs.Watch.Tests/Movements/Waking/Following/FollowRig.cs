@@ -90,10 +90,12 @@ internal sealed class FollowRig : IAsyncDisposable
             };
             var reader = new PictureReader(Reader, reading, useReaderClock ? rig.Clock : TimeProvider.System, sight,
                 refusalOf: AwakeRig.RefusalOf);
+            var made = judge?.Invoke(rig);
+            rig.Passed.Finder = made?.Photos;
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
                 RecordTestRead = recordTestRead,
-                Judge = judge?.Invoke(rig),
+                Judge = made,
                 Found = rig.TellFinding,
                 Passed = rig.Passed
             };

@@ -123,7 +123,7 @@ public class LocalTrackerHiddenTests
     }
 
     /// <summary>
-    /// The short looks go through one piece in turn, so the view is covered only by several of them: it says how far
+    /// Short looks of a spotter that takes one of five pieces in turn cover the view only together: it says how far
     /// back they go, from the first time all five have been looked at.
     /// </summary>
     [Test]
@@ -184,7 +184,7 @@ public class LocalTrackerHiddenTests
         var quick = stills.Short(0, 2);
         var failed = stills.Failed(0.5);
 
-        Assert.That(quick.Care, Is.EqualTo(SpotterCare.NextPiece));
+        Assert.That(quick.Care, Is.EqualTo(SpotterCare.AllPieces));
         Assert.That(quick.Looked, Is.EqualTo(new[] { WholeView, Piece(2) }));
         Assert.That(failed.Care, Is.Null);
         Assert.That(failed.Looked, Is.Empty);

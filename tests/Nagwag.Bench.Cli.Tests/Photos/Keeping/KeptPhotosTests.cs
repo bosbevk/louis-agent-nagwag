@@ -46,9 +46,12 @@ public sealed class KeptPhotosTests : IDisposable
     [Test]
     public async Task AnEvent_IsKeptWhole_WithWhatWasRead()
     {
+        string?[] files;
+        var photo = Photo(1, 7, 8, 9);
         await using (var kept = Open())
         {
-            _ = kept.KeepAsync(Event(Began), Photo(1, 7, 8, 9));
+            await kept.KeepAsync(Event(Began), photo);
+            files = [kept.FindFile(photo), kept.FindFile(Photo(1))];
             kept.NoteRead(new WatchPhotoRead(Photo(1), WatchPhotoStage.Story, null, "a man at the gate", 1));
             _ = kept.KeepAsync(Event(Began, NoticingSensors.Radar), Photo(2));
             _ = kept.KeepAsync(Event(Began.AddHours(1)), Photo(3));
@@ -62,6 +65,7 @@ public sealed class KeptPhotosTests : IDisposable
         {
             Assert.That(NamesIn(first), Is.EqualTo(new[] { "photo-1.jpg", "photo-2.jpg", "what-it-saw.json" }));
             Assert.That(File.ReadAllBytes(Path.Combine(first, "photo-1.jpg")), Is.EqualTo(new byte[] { 7, 8, 9 }));
+            Assert.That(files, Is.EqualTo(new[] { Path.Combine(first, "photo-1.jpg"), null }));
             Assert.That(root.GetProperty("startedAt").GetString(), Is.EqualTo("2026-12-31T18:15:03Z"));
             Assert.That(root.GetProperty("noticedBy").GetString(), Is.EqualTo("motionSensor, radar"));
             Assert.That(root.GetProperty("lookingModel").GetString(), Is.EqualTo("looker"));

@@ -13,8 +13,8 @@ using Nagwag.Packs.Watch.Photos.Streaming.Following;
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 
 /// <summary>
-/// Takes in the photos of one movement: each is stored first, and only then goes to the looks, the detector and the
-/// packets. What the Eye lost is counted.
+/// Takes in the photos of one movement: each is stored first, which gives it to the person finder too, and only then
+/// goes to the looks and the packets. What the Eye lost is counted.
 /// </summary>
 /// <param name="parts">The host, and what each photo goes through.</param>
 /// <param name="offer">What the movement goes by.</param>
@@ -29,20 +29,12 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
     private readonly PassedPhotos _passed = parts.Passed;
     private readonly PacketMaker _maker = new();
 
-    /// <summary>How often the person finder gets a photo, which is enough to see which way somebody goes.</summary>
-    private static readonly TimeSpan FindEvery = TimeSpan.FromSeconds(1);
-
     /// <summary>
     /// How many photos in a row a closed camera may owe and only be resting: two rests' worth, since its closing and
     /// the next look at it take time too.
     /// </summary>
     private static readonly long MostInARest =
         (long)(2 * OpenCameraLimits.RestAfterAHold / TimeSpan.FromSeconds(0.5));
-
-    private DateTimeOffset? _foundAt;
-
-    /// <summary>Has the person finder look at a photo beside all else; none where there is no finder.</summary>
-    public Action<EyePhoto>? Find { get; init; }
 
     /// <summary>
     /// What the camera didn't give since its last photo as it rested, which the Eye chose itself, or was still opening.
@@ -131,18 +123,11 @@ internal sealed class StreamTaking(AwakeParts parts, PacketOffer offer, PacketBu
 
         if (!burst.HasBegun) burst.Begin();
         burst.Tally.NoteStill();
-        // Stored it is either way, but after a stop nobody looks at it any more.
+        // Stored it is either way, and the person finder has it, but after a stop no model reads it.
         if (burst.Stop.IsCancellationRequested) return;
 
         burst.Stills.Add(photo, clock.GetUtcNow() - clock.GetElapsedTime(since));
         stills?.TryWrite(photo);
-        // Before anything is asked of a packet, whose reader waits for its newest photo alone.
-        if (_foundAt is not { } last || (takenAt - last).Duration() >= FindEvery)
-        {
-            _foundAt = takenAt;
-            Find?.Invoke(photo);
-        }
-
         if (_maker.Take(photo, takenAt) is { } packet) Leave(packet);
     }
 

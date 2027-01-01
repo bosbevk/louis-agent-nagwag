@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
@@ -59,6 +60,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
 
     private int _hasFailed;
 
+    /// <summary>The file of each photo that somebody still holds, and it holds on to none itself.</summary>
+    private readonly ConditionalWeakTable<EyePhoto, string> _files = [];
+
     /// <summary>Opens it and clears away what is too old. No folder is made before the first photo.</summary>
     /// <param name="options">Where they are kept, how long and how much.</param>
     /// <param name="personsFolder">The person's own folder on this computer.</param>
@@ -86,6 +90,9 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         var kept = new TaskCompletionSource<LossCause?>(TaskCreationOptions.RunContinuationsAsynchronously);
         return Queue(() => Write(during, photo, kept)) ? kept.Task : Task.FromResult<LossCause?>(LossCause.DiskSlow);
     }
+
+    /// <inheritdoc />
+    public string? FindFile(EyePhoto photo) => _files.TryGetValue(photo, out var file) ? file : null;
 
     /// <inheritdoc />
     public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses) => Queue(() =>
@@ -206,7 +213,7 @@ internal sealed class KeptPhotos : IPhotoKeeper, IAsyncDisposable
         _open ??= (during.At, EventFolder.Create(_root,
             new KeptEvent(during.At, during.By, _models.Looking, _models.Manager, []) { Told = [] },
             _clock));
-        _open.Value.Folder.Add(photo, during);
+        _files.AddOrUpdate(photo, _open.Value.Folder.Add(photo, during));
     }
 
     /// <summary>Clears the oldest away. One that can't be now is tried again in an hour.</summary>

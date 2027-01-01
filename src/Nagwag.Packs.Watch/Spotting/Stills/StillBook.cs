@@ -26,11 +26,8 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     /// </summary>
     private readonly ConditionalWeakTable<object, Task<StillFinds>> _looks = [];
 
-    /// <summary>The looks of this visit that aren't over yet.</summary>
-    private readonly List<Task> _running = [];
-
-    /// <summary>The most photos whose boxes are kept, which is a minute and a half at one a second.</summary>
-    private const int MostKept = 90;
+    /// <summary>The most photos whose boxes are kept, which is a minute and a half at two a second.</summary>
+    private const int MostKept = 180;
 
     /// <summary>What was found in this visit's photos, in the order they were looked at.</summary>
     private readonly List<(DateTimeOffset At, StillFinds Finds)> _found = [];
@@ -44,8 +41,10 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     /// <summary>The last photos of this visit with anything in them.</summary>
     public ShownPhotos Shown { get; } = new();
 
+    /// <summary>No visit, for a photo that says nothing of who is there now.</summary>
+    public const int NoVisit = -1;
+
     private int _visit;
-    private bool _hasTriedAll;
 
     /// <summary>Hears each time a photo was looked at, from whichever thread that was on. It never waits.</summary>
     public Action? Looked { get; set; }
@@ -56,8 +55,6 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         lock (_gate)
         {
             _visit++;
-            _hasTriedAll = false;
-            _running.Clear();
             _found.Clear();
             Somebody.Clear();
             Vehicle.Clear();
@@ -71,14 +68,38 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     /// <summary>
     /// What is found on this photo. A spotter that can't look says so in the answer; only the caller's own stop throws.
     /// </summary>
-    public async Task<StillFinds> LookAsync(EyePhoto photo, CancellationToken stop)
+    public Task<StillFinds> LookAsync(EyePhoto photo, CancellationToken stop) => LookAsync(photo, null, stop);
+
+    /// <summary>
+    /// A photo has come and will be looked at, maybe only after newer ones. Gives the visit it belongs to.
+    /// </summary>
+    public int Expect(EyePhoto photo)
+    {
+        lock (_gate)
+        {
+            Somebody.Expect(photo);
+            return _visit;
+        }
+    }
+
+    /// <summary>
+    /// The same for a photo that waited, which says nothing of any visit but its own. One the spotter couldn't look at
+    /// before is looked at anew.
+    /// </summary>
+    public Task<StillFinds> LookForTheRowAsync(EyePhoto photo, int visit)
+    {
+        if (FindDone(photo) is { HasLooked: false }) _looks.Remove(photo.Identity);
+        return LookAsync(photo, visit, CancellationToken.None);
+    }
+
+    private async Task<StillFinds> LookAsync(EyePhoto photo, int? visit, CancellationToken stop)
     {
         while (true)
         {
             stop.ThrowIfCancellationRequested();
             try
             {
-                return await FindOrStart(photo, stop).WaitAsync(stop);
+                return await FindOrStart(photo, visit, stop).WaitAsync(stop);
             }
             catch (OperationCanceledException) when (!stop.IsCancellationRequested)
             {
@@ -103,19 +124,6 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         }
     }
 
-    /// <summary>
-    /// Has a photo looked at beside all else. While another one is still looked at it is let go by, so none ever waits
-    /// behind a row of old ones.
-    /// </summary>
-    public void LookBeside(EyePhoto photo, CancellationToken stop)
-    {
-        lock (_gate)
-        {
-            if (!stop.IsCancellationRequested && _running.TrueForAll(look => look.IsCompleted))
-                _ = FindOrStart(photo, stop);
-        }
-    }
-
     /// <summary>What was found on this photo within this time; none when that isn't known by then.</summary>
     /// <param name="photo">The photo.</param>
     /// <param name="longest">The longest it is waited for. The look itself goes on.</param>
@@ -136,20 +144,18 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
     }
 
     /// <summary>The look at this photo that runs or is over, or a new one.</summary>
-    private Task<StillFinds> FindOrStart(EyePhoto photo, CancellationToken stop)
+    private Task<StillFinds> FindOrStart(EyePhoto photo, int? itsVisit, CancellationToken stop)
     {
         lock (_gate)
         {
             if (_looks.TryGetValue(photo.Identity, out var known) && !known.IsCanceled) return known;
 
-            var visit = _visit;
+            var visit = itsVisit ?? _visit;
             // It joins the row here. The pool may start two looks the other way round, and then the later photo would
             // go first.
             var turn = _turn.WaitAsync(stop);
             var started = Task.Run(() => SpotAsync(photo, visit, turn, stop), CancellationToken.None);
             _looks.AddOrUpdate(photo.Identity, started);
-            _running.RemoveAll(look => look.IsCompleted);
-            _running.Add(started);
             return started;
         }
     }
@@ -161,7 +167,7 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         try
         {
             stop.ThrowIfCancellationRequested();
-            var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt, ChooseCare());
+            var asked = new PhotoToSpot(photo.CaptureSequence, photo.ToPictureToRead(), photo.TakenAt);
             var finds = Note(await AskAsync(asked, stop), photo, visit);
             Looked?.Invoke();
             return finds;
@@ -185,12 +191,6 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         }
     }
 
-    /// <summary>All of the photo for the first one of the visit, and after that a piece in turn.</summary>
-    private SpotterCare ChooseCare()
-    {
-        lock (_gate) return _hasTriedAll ? SpotterCare.NextPiece : SpotterCare.AllPieces;
-    }
-
     /// <summary>Has the tracker follow this answer, unless it is of a visit that is over.</summary>
     private StillFinds Note(SpotterAnswer answer, EyePhoto photo, int visit)
     {
@@ -198,8 +198,6 @@ internal sealed class StillBook(ISpotter spotter, LocalTracker tracker)
         {
             if (visit != _visit) return new StillFinds(answer, null);
 
-            // A look at all that ran out of time would do so each time. With no spotter there yet nothing was tried.
-            _hasTriedAll |= answer is not NotSpotted { Why: SpotterFailure.Remaking or SpotterFailure.GivenUp };
             var finds = new StillFinds(answer, photo.AskedAt is { } at ? tracker.Follow(answer, at) : null);
             if (answer.TakenAt is { } takenAt) _found.Add((takenAt, finds));
             if (_found.Count > MostKept) _found.RemoveAt(0);

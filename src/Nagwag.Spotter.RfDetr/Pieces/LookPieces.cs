@@ -5,8 +5,8 @@ using Nagwag.Spotter.RfDetr.Running;
 namespace Nagwag.Spotter.RfDetr.Pieces;
 
 /// <summary>
-/// The places of a photo the model looks at: the whole view, and five pieces, each a third of its width and its full
-/// height and half a piece further on than the last, so that somebody small is larger in one of them.
+/// The places of a photo the model looks at: the whole view, and three pieces of its full height, so that somebody
+/// small is larger in one of them. Each covers a little of the next, so whoever stands on a seam is whole in one.
 /// </summary>
 internal static class LookPieces
 {
@@ -16,11 +16,16 @@ internal static class LookPieces
     /// </summary>
     private const double LeastPixels = 16;
 
-    /// <summary>The whole view first, then the five from left to right.</summary>
+    /// <summary>How much of the view's width one piece covers.</summary>
+    private const double PieceWidth = 0.4;
+
+    /// <summary>The whole view first, then the three from left to right.</summary>
     public static IReadOnlyList<ViewArea> All { get; } =
     [
         new ViewArea(0, 0, 1, 1),
-        .. Enumerable.Range(0, 5).Select(step => new ViewArea(step / 6.0, 0, 1 / 3.0, 1))
+        new ViewArea(0, 0, PieceWidth, 1),
+        new ViewArea(0.3, 0, PieceWidth, 1),
+        new ViewArea(0.6, 0, PieceWidth, 1)
     ];
 
     /// <summary>The place of this number as an answer tells it, with how small a box a run on it can find.</summary>

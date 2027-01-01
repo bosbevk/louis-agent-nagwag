@@ -133,10 +133,8 @@ internal sealed class StoryLook(AwakeTurn turn, EyePhotographer photographer, Pi
     /// <summary>Asks the same guarded camera as the ordinary look, once, for a packet still.</summary>
     public async Task<EyePhoto?> TakePacketStillAsync(PhotoAttempt guard, CancellationToken stop)
     {
-        var still = await photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop,
+        return await photographer.TakeByItselfAsync(limits.Photo.UntilAsked, limits.Photo.Try, guard, stop,
             mayRetry: false);
-        if (still is not null) Judge?.NoteStill(still, stop);
-        return still;
     }
 
     /// <summary>Whether the model's settings say it sees pictures.</summary>
