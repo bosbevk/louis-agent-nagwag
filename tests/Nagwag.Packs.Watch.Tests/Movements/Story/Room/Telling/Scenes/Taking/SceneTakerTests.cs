@@ -39,8 +39,11 @@ public sealed class SceneTakerTests
             .And.Not.Contain("Holds: looks like").And.Not.Contain("P2"));
     }
 
-    /// <summary>Whoever is missed may be hidden, and whoever was on the way out was seen leaving.</summary>
-    [TestCase("standing", "may be hidden")]
+    /// <summary>
+    /// Whoever the person read is gone is gone in the scene too, and nobody counts them as maybe there. Whoever was on
+    /// the way out was seen leaving.
+    /// </summary>
+    [TestCase("standing", "gone, nobody saw which way")]
     [TestCase("leaving", "seen leaving")]
     public void WhoeverIsGone_IsSaidToBeGoneThatWay(string posture, string how)
     {
@@ -49,7 +52,46 @@ public sealed class SceneTakerTests
         visit.See();
         visit.See();
 
-        Assert.That(visit.Scene, Does.Contain("0 people seen").And.Contain(how));
+        Assert.That(visit.Scene, Does.Contain("0 people seen").And.Contain(how).And.Not.Contain("hidden"));
+    }
+
+    /// <summary>One photo without somebody makes nobody gone, so until the next one they may be hidden.</summary>
+    [Test]
+    public void WhoeverIsMissedOnce_MayBeHidden()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who($"{AMan} ?", "standing"));
+        visit.See();
+
+        Assert.That(visit.Scene, Does.Contain("may be hidden").And.Not.Contain("gone"));
+    }
+
+    /// <summary>Whoever went before somebody else came is no second one who may still be there.</summary>
+    [Test]
+    public void SomebodyGone_IsNotCountedBesideWhoCameLater()
+    {
+        var visit = new PlayedVisit();
+        visit.See(Who("woman dress blue none boots ?", "standing"));
+        visit.See();
+        visit.See();
+        visit.See(Who("man jacket orange none shoes ?", "standing"));
+
+        Assert.That(visit.Scene, Does.Contain("P1 is gone, nobody saw which way").And.Not.Contain("hidden"));
+    }
+
+    /// <summary>A fence that only stands there is in the scene, and isn't handed over as new.</summary>
+    [TestCase("metal fence", "stands blocking the path", false)]
+    [TestCase("gate", "stands open", true)]
+    [TestCase("fence", "has fallen over", true)]
+    [TestCase("box", "stands by the wall", true)]
+    public void AFixedThingThatOnlyStands_IsNoNews(string name, string does, bool isNew)
+    {
+        var visit = new PlayedVisit();
+        visit.See(What("thing grey large", name, does));
+
+        var (scene, _) = visit.TakeScene();
+
+        Assert.That((scene.Things.Count, scene.News.Count > 0), Is.EqualTo((1, isNew)));
     }
 
     /// <summary>

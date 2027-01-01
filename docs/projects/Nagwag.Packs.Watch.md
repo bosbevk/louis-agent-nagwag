@@ -1120,7 +1120,10 @@ something, at least one of them has to be the same as before, and no more may di
 the hands and "other" say nothing, since they fit almost anybody, and a hat that is gone isn't a difference.
 
 A kept number is sure when the reader gave it and the word is the same as before, or they were only a person and turn out
-a man, a woman or a child, who is still called "person 1". The picture of before also has to have said two things or
+a man, a woman or a child, who is still called "person 1". A man who is still there may also be read as only a person from
+one photo to the next, and that says nothing against him. When one person alone was there and one alone still is, with
+nobody more counted by RF-DETR, the number is sure without the reader's. Only what you were never told of as a doubt stays
+one. And when the reader says outright that it is somebody else, that is a doubt as ever. The picture of before also has to have said two things or
 more, and the looks have to speak for it with every difference counted. Three easier rules let somebody keep a number
 unsurely, since a reading wavers. A hoodie, a
 shirt, a jacket and a coat are near each other, and so are black, grey, blue and brown, where a dark one is read as
@@ -1161,8 +1164,14 @@ that was open all along isn't told at once when only that says it. It stands in 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
 climbing stays in the AI's words only when a reading, the scene, what was read of the last photos or an answer to the
 AI's own question says it too. `WarningsSaid` gathers those, and `UnsaidWarnings` takes the rest out, with the "Get up and
-look now." that was for it, and leaves who is there and where. `NothingDone` takes out that nobody tries anything, and that
-a gate, a door or a fence can't be seen now.
+look now." that was for it, and leaves who is there and where. `NothingDone` takes out that nobody tries anything, that
+nothing needs you, and that a gate, a door or a fence can't be seen now. `GoneAlready` takes out that somebody isn't seen
+now when you read before this look that they are gone. That somebody has just gone is news and stays.
+
+What is left is said plainly. `SelfSaid` makes "man 2 seems to be a man, standing on the right" into "man 2 is standing
+on the right". `KnownSex` writes "her" for "them" in a sentence about one woman, and leaves it wherever it may mean
+somebody or something else. `LongestLine` drops whole sentences from the end while a line has over 50 words, the most the
+AI's instructions allow. It never drops the first one or a warning.
 
 When a newer photo showed that everybody left while the AI still answered, its words are about somebody who is gone. They
 are kept with the event, and you don't read them in the chat. Only what you are warned of at once is told all the same,
@@ -1356,7 +1365,9 @@ are only counted. With a spotter all of that goes by the verdict. `CountedPeople
 there may be at most, and your line and the scene both read it, so "I see 1 person, maybe 2." and "1 person, maybe 1 more"
 are always the same people. Where RF-DETR has a box for somebody, `FoundPlaces` puts them there, and the Looking agent's
 own box counts only without one. When a picture has writing meant for the reader, the scene says that there is some and
-none of its words. Until the program measures places, how somebody moved is "not known".
+none of its words. Whoever one photo misses may be hidden. Once you are told that they are gone, the scene says "gone" too
+and no longer counts them among who may be there. A fence, a gate or another fixed thing that only stands there is in the
+scene, and `FixedThings` keeps it out of what is new, since the AI tells what it gets as new. Until the program measures places, how somebody moved is "not known".
 
 The AI calls everybody by their id, and you never read one. `SceneNames` writes the name you know in place of each id
 before anything else reads the answer: "P1 types." becomes "Man 1 types." A maybe becomes "maybe a person", and an id
@@ -1967,7 +1978,8 @@ A photo is kept first, by `PassedPhotos`, as soon as it comes in. Then the spott
 the photo or the packet go to the model. So a slow spotter holds the model back for that wait at most, and one that is
 broken or missing loses no photo. When you ask for quiet during the wait, the photo goes to no model any more. The
 verdict on a reading that failed isn't kept with the photo. It is in the log and the test recording alone. What the
-spotter found is kept with its photo either way, as a `PhotoFind` for each box, so `ReadEvent` can tell it later. An empty
+spotter found is kept with its photo either way, as a `PhotoFind` for each box, so `ReadEvent` can tell it later. The
+vehicles it saw, faint ones too, are kept beside those in a list of their own, `FoundInPhoto`. An empty
 list says that it found nobody, and no list that it didn't look.
 
 What it finds goes along to the model. `CloseUpChoice` takes the surest boxes, people before animals, two at most as it
@@ -2187,7 +2199,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Doing/` | What a model says was done over a few photos, `DoingReading`, with its steps, its form and its limits; in `Asking/`, the question and the request for a collage or for separate photos; in `Choices/`, the fixed words for who and what; and in `Parsing/`, how an answer is read. Its words to the model are in `Messages/Doing/` |
 | `Movements/Story/Room/` | The memory of one visit, `VisitRoom`: `ListOthers()`, `Take(reading, at, sentPeople, sentOthers, isQuiet)`, `NoteTold(look, said, at)`, `MissesSomebody` and `TellStory(tellTime)`; who wasn't in the last clear picture, `MissedPeople`; what one look came to, `RoomLook`; each `RoomStep`; and `RoomLimits` |
 | `Movements/Story/Room/Members/`, `Choices/`, `Telling/` | One of a visit and their name, and which animal or thing of before one is; what kind of step it is and whether one is still there; and the story and the steps in words |
-| `Movements/Story/Room/Members/Parked/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
+| `Movements/Story/Room/Members/Parked/`, `Members/Fixed/`, `Doubts/`, `Maybe/` | Whether a vehicle only stands there, `ParkedWords`; whether a fence or a gate does, `FixedThings`; whether somebody may be there who wasn't pointed out, `MaybeSomebody`; and how many are sure and how many there may be, `CountedPeople` |
 | `Movements/Story/Room/Telling/UntoldSteps.cs`, `LastSeenWords.cs`, `Doubts/NewsOfNobody.cs` | The steps that wait to be told; who of those still counted as there was last seen, and when, in one sentence; and what a look says of nobody in particular, such as something that stands open |
 | `Movements/Waking/Signs/Ending/LastLook.cs` | Whether a look in the quiet has shown who is still there |
 | `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
@@ -2206,7 +2218,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Told/ToldPhotoTools.cs`, `ToldPhotoWords.cs`, `Messages/ToldTool/` | `ShowToldPhoto` and what the AI reads of it |
 | `Movements/Waking/Told/Asking/AskToldPhotoTools.cs`, `Messages/AskToldTool/` | `AskToldPhoto`, which has a kept photo read again for a question, and what the AI reads of it |
 | `skills/told-photos/SKILL.md`, `skills/told-photos-no-watch/SKILL.md` | What the chat's AI is told of the watchman it is, where he looks by himself and where he can't |
-| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, and in `Unsaid/` the warnings that the Looking agent never gave |
+| `Movements/Waking/Words/` | What the AI is told when it is woken, what the person is told afterwards, and why nobody could look; in `Adding/`, `NewSentences`, which keeps what an AI adds to a `ToldLook`, and `BorneOutWords`, which keeps what the visit bears out, with `ViewWords`, `StandingWords` and their `StandingProof`, in `Unsaid/` what nobody has to read, such as a warning that the Looking agent never gave, and in `Plainer/` how the rest is said shorter |
 | `Noticing/Logging/LoggedListening.cs` | The listening: `Start(eye, log)`, and `DisposeAsync`, which ends it within about a second |
 | `Noticing/Logging/NoticeLog.cs` | Writes each notice as one line of the log, and the end by a fault |
 | `Noticing/Logging/UtcLogTime.cs` | A time as both logs write it, in UTC to the millisecond |
@@ -2516,7 +2528,8 @@ form a model gets has anything of the background's shapes. `ParkedVehicleTests`,
 `SceneFitTests` holds the length after hours of looks and in a crowd, `BackgroundTests` what of a file gets in and where
 somebody stands, and `MovementWordsTests` how a way is told. `SceneTakerTests`, in `Taking/`, plays a visit look by look
 and holds what its scene says and what it calls not known, and `SceneNamesTests`, in `Naming/`, that an id is read as a
-name and a name written as an id.
+name and a name written as an id. `PlainerWordsTests`, in `Waking/Following/Due/Plainer/`, holds which of the AI's words say
+nothing, and how the rest is said.
 
 `DoingRequestTests`, in `Reading/Doing/`, holds what is sent to ask what is done, both ways, and that it has no tools.
 `OneByOneTests`, in `Movements/Waking/Following/Actions/`, holds which photos of a packet go when only a few may, that
@@ -2530,7 +2543,8 @@ each time, or less often once a time is set. `MissedOnceTests` there holds that 
 one look without them, and that it is no failed look. `ListedAnimalTests`,
 beside `GonePeopleTests`, holds that an animal put among the people gets no number. `VisitDoubtTests` there holds what a
 doubt says, that whoever one look missed is still held against their clear looks, and that a doubted look never counts
-as one without them. `FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you want to see its
+as one without them, and `StillTheSameTests`, in `Doubts/`, that nobody is doubted who is still there in the same clothes.
+`FollowedOfferTests`, beside `FollowedVisitTests`, holds when a line asks if you want to see its
 photo. `LookSizeTests`, beside
 `WalkingTests`, holds which looks are small and which are at full size, and the one more look for whoever is missed.
 `LooksBesideTests`, in `Movements/Waking/Taking/`, holds that photos go on coming while a model reads or answers, that

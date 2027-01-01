@@ -98,6 +98,13 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>What they did, the oldest first.</summary>
     public IReadOnlyList<RoomStep> Steps => _steps;
 
+    /// <summary>
+    /// Whether nobody saw how they went, and the person is told of them as gone. A thing that a reader only leaves out
+    /// isn't told of.
+    /// </summary>
+    public bool IsToldAsGone => Presence is Presence.NotSeenLeaving &&
+        _steps.FindLast(step => step.Kind is StepKind.LostSight) is { MustBeTold: true };
+
     /// <summary>The warnings about them that the person read in the program's own words.</summary>
     public List<RoomStep> WarnedOf { get; } = [];
 

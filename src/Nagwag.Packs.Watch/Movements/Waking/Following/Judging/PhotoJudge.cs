@@ -6,6 +6,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -51,8 +52,8 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public StillFinds? FindDone(EyePhoto photo) => book.FindDone(photo);
 
     /// <summary>What was found in this photo by now, for whoever keeps it; none while it wasn't looked at.</summary>
-    public IReadOnlyList<PhotoFind>? ListFound(EyePhoto photo) =>
-        book.FindDone(photo) is { HasLooked: true } finds ? [.. finds.Boxes.Select(PhotoFind.Of)] : null;
+    public FoundInPhoto? ListFound(EyePhoto photo) =>
+        book.FindDone(photo)?.Answer is Spotted spotted ? FoundInPhoto.Of(spotted) : null;
 
     /// <summary>
     /// What the finder says of a still that a burst goes by. Whoever may be there and never moves counts only when

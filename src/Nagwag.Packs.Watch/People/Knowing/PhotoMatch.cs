@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.People.Knowing;
@@ -16,7 +17,9 @@ namespace Nagwag.Packs.Watch.People.Knowing;
 /// <param name="look">What the reader said of the picture.</param>
 /// <param name="known">Everybody who is remembered, those seen last at the end.</param>
 /// <param name="sent">The numbers on the list that went along with that very picture.</param>
-internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> known, IReadOnlySet<int> sent)
+/// <param name="mayBeMore">Whether anybody else counted more people in it than the reader did.</param>
+internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> known, IReadOnlySet<int> sent,
+    bool mayBeMore = false)
 {
     private readonly KnownPerson?[] _kept = new KnownPerson?[look.Persons.Count];
     private readonly bool[] _isNamed = new bool[look.Persons.Count];
@@ -134,7 +137,16 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
     /// couldn't know.
     /// </summary>
     private bool IsUnsure(DescribedPerson person, int at) => _kept[at] is { } before &&
-        (person.IsSomebodyElse || !(before.IsNoNews(person, _isNamed[at]) || IsMisnamed(person, before)));
+        (person.IsSomebodyElse ||
+         !(before.IsNoNews(person, _isNamed[at] || IsNobodyElseThere) || IsMisnamed(person, before)));
+
+    /// <summary>
+    /// Whether one person alone is there, before and now, so whoever fits them needs no number of the reader's. In a
+    /// picture with writing meant for the reader nobody knows.
+    /// </summary>
+    private bool IsNobodyElseThere => !mayBeMore && _kept is [{ IsSurelyHere: true }] &&
+                                      look.Reading is { People: PeopleSeen.One, WritingToYou: false } &&
+                                      known.Count(one => one.Whereabouts is Whereabouts.Here) == 1;
 
     /// <summary>
     /// Whether the reader only took somebody who is still here for another who left, in another top. Their own clothes

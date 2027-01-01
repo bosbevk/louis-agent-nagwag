@@ -51,7 +51,8 @@ internal sealed class SceneFit(Func<DateTimeOffset, string> tellTime, SceneLimit
             return Without(scene, guess);
         if (scene.Happened.Count > LastHappenings) return scene with { Happened = [.. scene.Happened.Skip(1)] };
         if (scene.Things.LastOrDefault(one => one.HeldBy is null) is { } thing) return Without(scene, thing);
-        if (FindGone(scene, ScenePresence.SeenLeaving) is { } left) return Without(scene, left);
+        if ((FindGone(scene, ScenePresence.SeenLeaving) ?? FindGone(scene, ScenePresence.Gone)) is { } left)
+            return Without(scene, left);
         if (FindGone(scene, ScenePresence.MayBeHidden) is { } hidden) return Without(scene, hidden);
         if (scene.Things.Count > 0) return Without(scene, scene.Things[^1]);
         return scene.Happened.Count > 0 ? scene with { Happened = [.. scene.Happened.Skip(1)] } : null;

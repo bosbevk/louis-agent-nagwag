@@ -46,6 +46,16 @@ public sealed class PicturePresserTests
         Assert.That(squares[0], Has.Length.EqualTo(8 * 8 * 3).And.All.LessThanOrEqualTo(5));
     }
 
+    /// <summary>A photo with nothing on it goes the same way, and is grey all over.</summary>
+    [Test]
+    public void ABlankPicture_IsPressedAsAPhotoIs()
+    {
+        var squares = PicturePresser.Press(BlankPicture.Make(2304, 1296), 0, 8, [Whole]);
+
+        Assert.That(squares.Single(), Has.Length.EqualTo(8 * 8 * 3).And.All.InRange(125, 131));
+        Assert.That(() => BlankPicture.Make(0, 1296), Throws.TypeOf<PictureRefusedException>());
+    }
+
     /// <summary>A photo that ends early, and bytes that are no photo, are refused.</summary>
     [Test]
     public void ADamagedPhoto_IsRefused()

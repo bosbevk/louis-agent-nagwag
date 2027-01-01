@@ -791,7 +791,9 @@ for the documents isn't used, since that may lead to OneDrive.
 
 `EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken and
 `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once there
-is one. What RF-DETR found stands there too, under `found`, also when the reading failed. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
+is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are apart
+from that, under `foundVehicles`, faint ones too. They are there to check afterwards what bore out a vehicle the model
+named, and no answer in the chat is made of them. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
 and then renamed, the index only once it is on the disk itself. Each event's folder is made closed to other people by the
 storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
 the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
@@ -1513,7 +1515,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `WatchPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that reads the watch's own count |
 | `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
-| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Messages/Finding/` | The program that finds people on the watch's photos, loaded once the chat is open, and what is told of it: each change in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
+| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Messages/Finding/` | The program that finds people on the watch's photos, loaded once the chat is open, and what is told of it: each change and how its first look at an empty picture went in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
 | `Starting/Sections/Finding/SpotterOptions.cs`, `SpotterRanges.cs` | Where its files are and how it works, from `Spotter`: `ReadFrom(settings)`, `FindFolder(programsFolder)` and the limits |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
 | `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
@@ -2424,7 +2426,7 @@ SVG has the yard behind the figures, which the program's own drawing for a model
 `AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,
 clothes given to somebody whose clothes weren't seen, an id nobody has, and "took" or "stole". Words can fool it, so read
 the answers too. Apart from the faults it counts how often an answer tells what isn't, such as "nobody at the gate", how
-many words an answer has and how many have over 25. An answer that came as text and not as a call of `Conclude` is read
+many words an answer has and how many have over 50. An answer that came as text and not as a call of `Conclude` is read
 from that text, also when the call was printed there, and is counted apart too. News without any words is counted as
 well. A scene is right when it ended as it may, had its words and had nothing wrong in two rounds of three.
 

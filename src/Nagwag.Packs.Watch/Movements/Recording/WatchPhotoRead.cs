@@ -34,7 +34,7 @@ public sealed record WatchPhotoRead(EyePhoto Photo, WatchPhotoStage Stage, Label
     public IReadOnlyList<string> Names { get; init; } = [];
 
     /// <summary>What was found in the photo before any model read it; none where nothing looked for that.</summary>
-    public IReadOnlyList<PhotoFind>? Found { get; init; }
+    public FoundInPhoto? Found { get; init; }
 
     /// <summary>Draws this reading's marks on a copy for the person to inspect.</summary>
     public byte[]? DrawMarkedCopy()

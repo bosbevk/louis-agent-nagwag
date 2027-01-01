@@ -1,6 +1,8 @@
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Naming;
+using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Plainer;
 using Nagwag.Packs.Watch.Movements.Waking.Words.Adding.Unsaid;
 using Nagwag.Packs.Watch.Reading.Doing;
 
@@ -11,9 +13,13 @@ internal sealed class BorneOutWords
 {
     private Scene? _scene;
     private DoingReading? _action;
+    private SceneNames _names = SceneNames.None;
 
-    /// <summary>The AI is woken with this scene, and with what the last photos said somebody did.</summary>
-    public void NoteWoken(Scene scene, DoingReading? action) => (_scene, _action) = (scene, action);
+    /// <summary>
+    /// The AI is woken with this scene, with what the last photos said somebody did, and with what everybody is called.
+    /// </summary>
+    public void NoteWoken(Scene scene, DoingReading? action, SceneNames names) =>
+        (_scene, _action, _names) = (scene, action, names);
 
     /// <summary>These words as the person may read them; empty when nothing of them is left.</summary>
     /// <param name="words">The AI's words.</param>
@@ -23,9 +29,12 @@ internal sealed class BorneOutWords
     {
         var said = new WarningsSaid(look, _scene, _action, answers ?? []);
         var isWarned = look.Untold.Any(step => step.IsWarning);
-        var told = NothingDone.TakeOut(UnsaidWarnings.TakeOut(ViewWords.Mend(words), said, isWarned));
-        var proof = new StandingProof(look, _scene, _action);
-        return NewSentences.TakeOutNothings(StandingWords.TakeOut(told, proof), look);
+        var warned = UnsaidWarnings.TakeOut(ViewWords.Mend(words), said, isWarned);
+        // What these leave of a sentence is tidied by the one after it.
+        var told = NothingDone.TakeOut(GoneAlready.TakeOut(warned, _scene, _names));
+        told = SelfSaid.TakeOut(StandingWords.TakeOut(told, new StandingProof(look, _scene, _action)));
+        told = KnownSex.Write(told, look.Reading.Persons.Count);
+        return LongestLine.Cut(NewSentences.TakeOutNothings(told, look));
     }
 
     /// <summary>Whether they speak of what the person is warned of at once, which is told however late it is.</summary>

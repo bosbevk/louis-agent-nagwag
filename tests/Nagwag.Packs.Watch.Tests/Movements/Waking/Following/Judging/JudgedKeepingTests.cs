@@ -56,7 +56,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         await rig.Follow.LookAsync();
 
         var found = rig.Records.Single(read => read.Verdict is not null).Found;
-        Assert.That(found is null ? null : string.Join(", ", found.Select(one =>
+        Assert.That(found is null ? null : string.Join(", ", found.Boxes.Select(one =>
             string.Create(CultureInfo.InvariantCulture, $"{one.Kind} {one.Sure}"))), Is.EqualTo(expected));
     }
 

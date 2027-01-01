@@ -20,5 +20,13 @@ public enum FinderLogMessage
 
     [Description("hung too often, and isn't started again for now")] GivenUp,
 
-    [Description("nothing to tell")] NoCause
+    [Description("nothing to tell")] NoCause,
+
+    [Description("The person finder's first look, at an empty picture, {End} after {Milliseconds} ms (why: {Why}).")]
+    [Holes(typeof(WarmedUpHoles))]
+    WarmedUp,
+
+    [Description("went well")] WentWell,
+
+    [Description("didn't come through")] WentWrong
 }

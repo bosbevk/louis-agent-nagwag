@@ -30,7 +30,7 @@ public sealed class RealPeopleTests
     {
         SpotterFiles.SkipWithoutThem();
         _spotter = await RfDetrSpotterMaker.MakeAsync(
-            SpotterFiles.Folder, new RfDetrLimits(), CancellationToken.None);
+            SpotterFiles.Folder, new RfDetrLimits(), _ => { }, CancellationToken.None);
     }
 
     /// <summary>Lets the test's spotter go.</summary>

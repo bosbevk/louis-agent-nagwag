@@ -5,6 +5,7 @@ using Nagwag.Bench.Cli.Messages.Finding;
 using Nagwag.Bench.Cli.Messages.Finding.Holes;
 using Nagwag.Packs.Watch.Spotting.Recovery;
 using Nagwag.Spotter.RfDetr.Files;
+using Nagwag.Spotter.RfDetr.Warming;
 
 namespace Nagwag.Bench.Cli.Warming;
 
@@ -37,6 +38,22 @@ internal sealed class FinderNews
             if (FindLine(news) is { } line) _say?.Invoke(MessageText.Format(line));
             Write(news, why);
         }
+    }
+
+    /// <summary>
+    /// Writes how a new one's look at an empty picture went, in the log alone: it looks at the photos either way.
+    /// </summary>
+    public void HearWarmUp(WarmUpEnd end)
+    {
+        var why = end switch
+        {
+            { Why: null } => MessageText.Format(FinderLogMessage.NoCause),
+            { Cause: { } cause } => NameOf(cause),
+            _ => Enum.GetName(end.Why.Value) ?? ""
+        };
+        var told = new WarmedUpHoles((long)end.Took.TotalMilliseconds,
+            MessageText.Format(end.Why is null ? FinderLogMessage.WentWell : FinderLogMessage.WentWrong), why);
+        lock (_gate) _log?.Log(LogLevel.Information, FinderLogMessage.WarmedUp, told);
     }
 
     /// <summary>

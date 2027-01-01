@@ -11,5 +11,8 @@ internal enum ScenePresence
     MayBeHidden,
 
     /// <summary>A photo showed them on their way out.</summary>
-    SeenLeaving
+    SeenLeaving,
+
+    /// <summary>They were missed often enough to be told of as gone, and nobody saw which way they went.</summary>
+    Gone
 }

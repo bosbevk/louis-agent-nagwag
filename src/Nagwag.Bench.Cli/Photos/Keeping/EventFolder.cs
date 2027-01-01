@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
 using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Storage.Closing;
@@ -132,7 +133,7 @@ internal sealed class EventFolder
     /// <param name="capture">The photo's number in the camera's order.</param>
     /// <param name="reading">What was read; none when it was only searched for people.</param>
     /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
-    public void Note(long capture, KeptReading? reading, IReadOnlyList<KeptFind>? found)
+    public void Note(long capture, KeptReading? reading, FoundInPhoto? found)
     {
         if (!_places.TryGetValue(capture, out var place)) return;
 
@@ -140,7 +141,8 @@ internal sealed class EventFolder
         photos[place] = photos[place] with
         {
             Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading],
-            Found = found ?? photos[place].Found
+            Found = KeptFind.AllOf(found?.Boxes) ?? photos[place].Found,
+            FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? photos[place].FoundVehicles
         };
         Write(_index with { Photos = photos });
     }

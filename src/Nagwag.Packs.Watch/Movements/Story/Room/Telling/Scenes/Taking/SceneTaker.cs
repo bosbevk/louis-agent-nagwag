@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Entries;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
@@ -67,7 +68,12 @@ internal sealed class SceneTaker
             ],
             Happened = [.. happened.OrderBy(one => one.At)],
             KnowsWays = false,
-            News = [.. news.Select(step => NewsOf(step, members)).Distinct()],
+            // What is handed over as new gets told, so a fence that only stands there isn't.
+            News =
+            [
+                .. news.Where(step => !FixedThings.OnlyStand(FindMember(step, members)?.Other, step.Words))
+                    .Select(step => NewsOf(step, members)).Distinct()
+            ],
             Doubted = members.Where(one => one.IsUnsure).Select(one => _known[one]).ToHashSet(),
             CannotSee = last is { Reading: { WritingToYou: false } reading } ? reading.CannotSee : ""
         };

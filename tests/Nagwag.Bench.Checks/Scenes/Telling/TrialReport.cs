@@ -17,7 +17,7 @@ public static class TrialReport
     private const int RightRounds = 2;
 
     /// <summary>The most words of an answer that isn't too long.</summary>
-    private const int MostWords = 25;
+    private const int MostWords = 50;
 
     /// <summary>The lines.</summary>
     public static string Tell(TrialPlan plan, IReadOnlyDictionary<string, TrialAnswer> answers) => string.Join('\n',

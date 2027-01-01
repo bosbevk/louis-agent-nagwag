@@ -22,6 +22,9 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <summary>Whether that was since they came, with nobody seeing them leave.</summary>
     private bool _wasDoubtToldHere;
 
+    /// <summary>Whether the last picture left a doubt that the person wasn't told of.</summary>
+    private bool _isDoubtOpen;
+
     /// <summary>Their number, their word, and the looks they are known by.</summary>
     public ListedPerson First { get; private set; } = first;
 
@@ -37,9 +40,16 @@ internal sealed class KnownPerson(ListedPerson first)
     /// <summary>Whether a picture shows too little of somebody to know them by.</summary>
     public static bool IsPoor(DescribedPerson person) => person.Looks.CountTelling() < LeastTelling;
 
+    /// <summary>Whether they are here, with no doubt about that which the person has yet to read.</summary>
+    public bool IsSurelyHere => Whereabouts is Whereabouts.Here && !_isDoubtOpen;
+
     /// <summary>They are in the picture, so they are here.</summary>
-    public void See(DescribedPerson person, ViewArea? area)
+    /// <param name="person">How they are in it.</param>
+    /// <param name="area">Where they are in it; none when no place was given.</param>
+    /// <param name="isDoubted">Whether it only may be them.</param>
+    public void See(DescribedPerson person, ViewArea? area, bool isDoubted = false)
     {
+        _isDoubtOpen = isDoubted;
         // Nothing was known of them until now, so nobody could be held against them.
         if (First.Looks.CountTelling() == 0) First = First with { Looks = person.Looks };
         Whereabouts = Whereabouts.Here;
@@ -71,7 +81,7 @@ internal sealed class KnownPerson(ListedPerson first)
         if (!person.OnlyLooksAlike || person.IsStillHere) return;
 
         _toldLike = new ListedPerson(First.Number, person.ReadAs, person.Looks);
-        _wasDoubtToldHere = true;
+        (_wasDoubtToldHere, _isDoubtOpen) = (true, false);
     }
 
     /// <summary>
@@ -98,9 +108,11 @@ internal sealed class KnownPerson(ListedPerson first)
         Whereabouts is not Whereabouts.Here && person.Looks.WearsAnotherTop(First.Looks);
 
     /// <summary>
-    /// Whether it is no news that this may be them: when the reader named them and they surely look so, or when the
+    /// Whether it is no news that this may be them: when it can be nobody else and they surely look so, or when the
     /// person was told of the doubt since they came and they don't clearly look otherwise now.
     /// </summary>
+    /// <param name="person">How they are in this picture.</param>
+    /// <param name="isNamed">Whether the reader named them, or they are the only one who is there.</param>
     public bool IsNoNews(DescribedPerson person, bool isNamed) =>
         (isNamed && (IsSure(First, person) || (_toldLike is { } told && IsSure(told, person)))) ||
         (_wasDoubtToldHere && (IsSure(First, person) || LooksAsTold(person)));
@@ -116,8 +128,13 @@ internal sealed class KnownPerson(ListedPerson first)
     public bool MayBeCalled(PersonWord now) =>
         First.Word == now || First.Word is PersonWord.Person || now is PersonWord.Person;
 
-    /// <summary>Whether they look like this without any of the easier rules.</summary>
-    private static bool IsSure(ListedPerson known, DescribedPerson person) =>
-        (known.Word == person.Word || known.Word is PersonWord.Person) && !IsPoor(person) &&
-        known.Looks.CountTelling() >= LeastTelling && person.Looks.SpeakFor(known.Looks, isNearAllowed: false);
+    /// <summary>
+    /// Whether they look like this without any of the easier rules. A man who stays may be read as only a person from
+    /// one picture to the next, and that says nothing against him.
+    /// </summary>
+    private bool IsSure(ListedPerson known, DescribedPerson person) =>
+        (known.Word == person.Word || known.Word is PersonWord.Person ||
+         (person.Word is PersonWord.Person && IsSurelyHere)) &&
+        !IsPoor(person) && known.Looks.CountTelling() >= LeastTelling &&
+        person.Looks.SpeakFor(known.Looks, isNearAllowed: false);
 }
