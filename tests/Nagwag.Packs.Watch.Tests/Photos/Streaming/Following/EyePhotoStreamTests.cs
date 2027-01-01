@@ -31,7 +31,7 @@ public sealed class EyePhotoStreamTests : IDisposable
     public EyePhotoStreamTests()
     {
         _queue = new StagedQueue(_clock);
-        _stream = new EyePhotoStream(_queue.Source, StreamLimits.Default, (_, _) => { }, _clock);
+        _stream = new EyePhotoStream(_queue.Source, StreamLimits.Default, (_, _, _) => { }, _clock);
     }
 
     /// <summary>Each photo comes once, in order and with a number of its own, also many at once.</summary>
@@ -219,7 +219,7 @@ public sealed class EyePhotoStreamTests : IDisposable
     public async Task TwoComputers_EachHaveEveryPhoto()
     {
         var others = new ConcurrentQueue<StreamPart>();
-        var other = new EyePhotoStream(_queue.Source, StreamLimits.Default, (_, _) => { }, _clock);
+        var other = new EyePhotoStream(_queue.Source, StreamLimits.Default, (_, _, _) => { }, _clock);
         var run = MakeRun(others.Enqueue);
         _ = RunAsync();
         _ = Task.Run(() => other.RunAsync(run, _enough.Token, _stop.Token));

@@ -175,9 +175,13 @@ public enum AwakeLogMessage
     FirstLine,
 
     [Description("One read of the Eye's queue: {Photos} photos, {Bytes} bytes, {Milliseconds} ms. Age of the newest: " +
-                 "{Newest}.")]
+                 "{Newest}. The camera was {Camera} when it moved.")]
     [Holes(typeof(QueueReadHoles))]
     QueueRead,
+
+    [Description("open")] CameraOpen,
+
+    [Description("closed")] CameraClosed,
 
     [Description("{Milliseconds} ms")]
     [Holes(typeof(SilenceHoles))]

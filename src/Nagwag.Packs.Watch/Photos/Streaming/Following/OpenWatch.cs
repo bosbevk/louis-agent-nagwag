@@ -28,6 +28,12 @@ internal sealed class OpenWatch(StreamSource source, StreamLimits limits, TimePr
         lock (_gate) _allowedAt = isAllowed ? askedAt : null;
     }
 
+    /// <summary>Whether the last ask still held the camera open at this moment.</summary>
+    public bool WasOpenAt(long moment)
+    {
+        lock (_gate) return _allowedAt is { } at && clock.GetElapsedTime(at, moment) < limits.HoldsFor;
+    }
+
     /// <summary>
     /// Since when photos were asked for before a run began, for that run to take in. None when none were, when the
     /// camera has closed since, or when quiet came in between.

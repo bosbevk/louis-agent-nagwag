@@ -5,4 +5,5 @@ namespace Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 /// <param name="Bytes">What they weigh together.</param>
 /// <param name="Milliseconds">How long the read took.</param>
 /// <param name="Newest">How old the newest of them was once it was here, in milliseconds, or that none came.</param>
-public sealed record QueueReadHoles(int Photos, long Bytes, long Milliseconds, string Newest);
+/// <param name="Camera">Whether the camera was open or closed when something moved, as far as the watch knows.</param>
+public sealed record QueueReadHoles(int Photos, long Bytes, long Milliseconds, string Newest, string Camera);

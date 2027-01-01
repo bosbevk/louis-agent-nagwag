@@ -32,24 +32,64 @@ public sealed class OldPhotosTests : IDisposable
     }
 
     /// <summary>
-    /// Of twenty old photos only the five come that are read to be safe, and the first handed on is the movement's. A
-    /// program that just started has one read of the oldest first, since it doesn't know the Eye's start yet.
+    /// The camera closed half a minute before it moved, so nothing was taken since but what the opening missed. At most
+    /// one read of the queue brings old photos then, and the movement's own all come.
     /// </summary>
-    [TestCase(true, "17 18 19 20 21 22 23 24 25")]
-    [TestCase(false, "2 3 4 17 18 19 20 21 22 23 24 25")]
-    public async Task OldPhotos_StayAtTheEye(bool hasReadBefore, string sent)
+    [TestCase(0, "21")]
+    [TestCase(2, "20 21")]
+    [TestCase(8, "18 19 20 21")]
+    public async Task AfterAPause_AtMostOneReadHasOldPhotos(int missed, string old)
+    {
+        await ReadOneBeforeAsync();
+        TakeEach(20, HalfSecond);
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        var run = BeginMovement();
+        _clock.Advance(TimeSpan.FromSeconds(3.2));
+        if (missed > 0) _queue.Miss(missed, GapReason.CameraOpening);
+        _ = Task.Run(() => _stream.RunAsync(run, CancellationToken.None, _stop.Token));
+        await _queue.PassAsync(4, () => _queue.Take());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Places(), Is.EqualTo(string.Join(' ', Enumerable.Range(22 + missed, 4))));
+            Assert.That(string.Join(' ', _queue.Sent.Where(place => place < 22)), Is.EqualTo(old));
+            Assert.That(_passedOver, Is.EqualTo(20 + missed));
+        });
+    }
+
+    /// <summary>A camera that is still open goes on taking photos, so the first read goes back that far.</summary>
+    [Test]
+    public async Task AnOpenCamera_LosesNoPhoto()
+    {
+        await ReadOneBeforeAsync();
+        TakeEach(10, HalfSecond);
+        var run = BeginMovement();
+        TakeEach(4, HalfSecond);
+        await FollowAsync(run, 2);
+
+        Assert.That((Places(), string.Join(' ', _queue.Sent), _passedOver),
+            Is.EqualTo(("12 13 14 15", "7 8 9 10 11 12 13 14 15", 10)));
+    }
+
+    /// <summary>
+    /// Another program had the camera open though the watch's own asks had run out, and no photo is skipped. A program
+    /// that just started reads the oldest ones first, since it doesn't know the Eye's start yet.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ACameraAnotherProgramHadOpen_LosesNoPhoto(bool hasReadBefore)
     {
         if (hasReadBefore) await ReadOneBeforeAsync();
         else _queue.Miss(1, GapReason.CameraOpening);
         TakeEach(20, HalfSecond);
         var run = BeginMovement();
-        TakeEach(4, HalfSecond);
+        TakeEach(7, HalfSecond);
         await FollowAsync(run, 2);
 
         Assert.Multiple(() =>
         {
-            Assert.That(Places(), Is.EqualTo("22 23 24 25"));
-            Assert.That(string.Join(' ', _queue.Sent), Is.EqualTo(sent));
+            Assert.That(Places(), Is.EqualTo("22 23 24 25 26 27 28"));
+            Assert.That(_queue.Sent, Has.None.InRange(5, 20));
             Assert.That(_passedOver, Is.EqualTo(hasReadBefore ? 20 : 21));
         });
     }
@@ -116,21 +156,28 @@ public sealed class OldPhotosTests : IDisposable
         Assert.That(Places(), Is.EqualTo(string.Join(' ', Enumerable.Range(1, 12))));
     }
 
-    /// <summary>Each read has a line in the log: its photos, their bytes, its time and the newest one's age.</summary>
-    [Test]
-    public async Task EachRead_HasItsLine()
+    /// <summary>
+    /// Each read has a line in the log: its photos, their bytes, its time, the newest one's age, and whether the camera
+    /// was open when it moved.
+    /// </summary>
+    [TestCase(0, "open")]
+    [TestCase(30, "closed")]
+    public async Task EachRead_HasItsLine(int pause, string camera)
     {
         await ReadOneBeforeAsync();
+        var before = _queue.Reads;
+        _clock.Advance(TimeSpan.FromSeconds(pause));
         TakeEach(1, HalfSecond);
         _clock.Advance(HalfSecond);
         await FollowAsync(BeginMovement(), 1);
 
         var lines = _log.Lines.Select(line => line.Text).ToList();
         Assert.That(lines, Has.Count.EqualTo(_queue.Reads));
-        Assert.That(lines, Has.One.EqualTo(
-            $"One read of the Eye's queue: 1 photos, {_queue.Still.Length} bytes, 0 ms. Age of the newest: 600 ms."));
-        Assert.That(lines[^1], Is.EqualTo(
-            "One read of the Eye's queue: 0 photos, 0 bytes, 0 ms. Age of the newest: none came."));
+        Assert.That(lines.Skip(before), Has.One.EqualTo(
+            $"One read of the Eye's queue: 1 photos, {_queue.Still.Length} bytes, 0 ms. Age of the newest: 600 ms. " +
+            $"The camera was {camera} when it moved."));
+        Assert.That(lines[^1], Is.EqualTo("One read of the Eye's queue: 0 photos, 0 bytes, 0 ms. Age of the newest: " +
+                                          $"none came. The camera was {camera} when it moved."));
     }
 
     /// <inheritdoc />

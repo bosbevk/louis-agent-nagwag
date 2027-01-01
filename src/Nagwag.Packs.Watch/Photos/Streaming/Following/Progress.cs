@@ -10,6 +10,14 @@ internal sealed class Progress
     /// <summary>No photo from before this moment is handed on.</summary>
     public required long Since { get; init; }
 
+    /// <summary>
+    /// Whether the watch's own asks held the camera open when this began. Another program may have had it open too.
+    /// </summary>
+    public required bool WasOpenBefore { get; init; }
+
+    /// <summary>When the Eye first said yes in this run; none until then. A closed camera took none before.</summary>
+    public long? AllowedAt { get; set; }
+
     /// <summary>Whether numbers without a photo are of this run too, and not left from before.</summary>
     public bool IsPastTheOld { get; set; }
 

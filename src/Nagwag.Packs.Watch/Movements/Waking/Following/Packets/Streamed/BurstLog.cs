@@ -75,8 +75,11 @@ internal sealed class BurstLog(ILogger log)
         static string Tell(TimeSpan time) => time.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Writes what one read of the Eye's queue brought, its time and how old its newest photo was.</summary>
-    public void WriteRead(KeptGroup group, TimeSpan took)
+    /// <summary>
+    /// Writes what one read of the Eye's queue brought, its time, how old its newest photo was, and whether the camera
+    /// was open when something moved.
+    /// </summary>
+    public void WriteRead(KeptGroup group, TimeSpan took, bool wasOpen)
     {
         var photos = group.Parts.Where(part => part.Photo is not null).ToList();
         var newest = MessageText.Template(AwakeLogMessage.NoneCame);
@@ -87,8 +90,9 @@ internal sealed class BurstLog(ILogger log)
             newest = MessageText.Format(AwakeLogMessage.NewestAge, age);
         }
 
+        var camera = wasOpen ? AwakeLogMessage.CameraOpen : AwakeLogMessage.CameraClosed;
         var read = new QueueReadHoles(photos.Count, photos.Sum(part => (long)part.Photo!.Jpeg.Length),
-            (long)took.TotalMilliseconds, newest);
+            (long)took.TotalMilliseconds, newest, MessageText.Template(camera));
         AwakeLog.Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.QueueRead, read));
     }
 

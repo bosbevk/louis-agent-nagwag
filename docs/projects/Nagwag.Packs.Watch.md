@@ -1871,14 +1871,19 @@ its own steady clock which were taken before it began, and passes over just thos
 
 Those old photos mostly stay at the Eye, since each one that is fetched holds up the movement's own. When something moves,
 `QueueReader` first asks what comes after a number far past the end. The Eye answers that with no photo and with its last
-number. From there the reader goes back two photos for each second since the movement began, and five more to be safe,
-and reads on. The first photo that comes must surely be from before the movement. If it isn't, the Eye took them faster,
-or there is a gap, and the reader goes back twice as far and looks again, at most to where it had stopped the last time.
-So a few old photos still come along, and none of the movement is skipped. After the program starts, one ordinary read
-comes first, since the reader doesn't know the name of the Eye's start yet.
+number. How far the reader goes back from there depends on whether the camera was open when it moved, which it knows from
+its own last ask. An open camera went on taking photos, so it goes back two for each second since the movement began, and
+five more to be safe. A closed one took none until the Eye said yes, so it goes back just one, and two more for each
+second since that yes.
 
-Each read has a line in the log, with how many photos it brought, their bytes, how long it took, and how old the newest
-was once it was here.
+The first photo that comes must surely be from before the movement. If it isn't, the reader goes back twice as far and
+looks again, at most to where it had stopped the last time. That happens when the Eye took them faster, or when another
+program had the camera open. Where it meets only missing photos, which tell no age, it goes back four more at a time. So a
+few old photos still come along, after a pause in at most one read, and none of the movement is skipped. After the program
+starts, one ordinary read comes first, since the reader doesn't know the name of the Eye's start yet.
+
+Each read has a line in the log, with how many photos it brought, their bytes, how long it took, how old the newest
+was once it was here, and whether the camera was open when something moved.
 
 Once its camera has closed, the Eye leaves it alone for 5 seconds, and nobody has half-second photos then. So whoever
 comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn

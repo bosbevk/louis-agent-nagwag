@@ -15,9 +15,12 @@ namespace Nagwag.Packs.Watch.Photos.Streaming.Following;
 /// </remarks>
 /// <param name="source">Opens the line to the Eye, and numbers its photos.</param>
 /// <param name="limits">How often it asks, and what it puts up with.</param>
-/// <param name="tell">Hears of each read of the queue, and how long it took. It must be quick and never throw.</param>
+/// <param name="tell">
+/// Hears of each read of the queue, how long it took, and whether the camera was open when something moved. It must be
+/// quick and never throw.
+/// </param>
 /// <param name="clock">The steady time.</param>
-internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, Action<KeptGroup, TimeSpan> tell,
+internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, Action<KeptGroup, TimeSpan, bool> tell,
     TimeProvider clock)
 {
     private readonly OpenWatch _open = new(source, limits, clock);
@@ -55,7 +58,14 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, A
         if (_open.TakeSince(run.QuietChanges) is { } wentOnSince) since = Math.Min(since, wentOnSince);
         _brokenOff = (since, run.QuietChanges);
         var now = clock.GetTimestamp();
-        var progress = new Progress { Since = since, IsPastTheOld = isGoingOn, WasOpen = isGoingOn, HeardAt = now };
+        var progress = new Progress
+        {
+            Since = since,
+            WasOpenBefore = _open.WasOpenAt(since),
+            IsPastTheOld = isGoingOn,
+            WasOpen = isGoingOn,
+            HeardAt = now
+        };
         while (true)
         {
             stop.ThrowIfCancellationRequested();
@@ -125,6 +135,7 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, A
                 var wasAllowed = isAllowed;
                 isAllowed = trouble is null;
                 progress.WasOpen |= isAllowed;
+                if (isAllowed) progress.AllowedAt ??= clock.GetTimestamp();
                 if (isAllowed || wasAllowed) since = askedAt;
                 mayWait &= trouble is StreamTrouble.NotAllowed && clock.GetElapsedTime(since) < limits.AllowedWithin;
                 if (trouble is { } why && !mayWait)
@@ -157,8 +168,8 @@ internal sealed class EyePhotoStream(StreamSource source, StreamLimits limits, A
         var last = _cursor.Last;
         var isFirst = last is not null && progress is { IsPastTheOld: false, HasLeftOutTheOld: false };
         var (group, before, began) = isFirst
-            ? await _reader.ReadFirstAsync(line, last!, progress.Since, stop).ConfigureAwait(false)
-            : await _reader.ReadOnAsync(line, last, stop).ConfigureAwait(false);
+            ? await _reader.ReadFirstAsync(line, last!, progress, stop).ConfigureAwait(false)
+            : await _reader.ReadOnAsync(line, last, progress, stop).ConfigureAwait(false);
         if (_cursor.Start is { } start && group.Start != start)
         {
             // It was started again, or is another Eye. The next line looks which before anything of it is taken in.
