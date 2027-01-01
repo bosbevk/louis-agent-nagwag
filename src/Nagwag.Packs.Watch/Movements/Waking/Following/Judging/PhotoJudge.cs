@@ -60,6 +60,20 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public Task<EyePhoto> WaitForSomebodyAsync(EyePhoto after, CancellationToken stop) =>
         book.Somebody.WaitForAfterAsync(after, HasAnybody, stop);
 
+    /// <summary>
+    /// The newest photo after this one that may show somebody new, once there is one: more people than were in it, or
+    /// anybody after a photo of nobody.
+    /// </summary>
+    /// <param name="after">The photo of the last look.</param>
+    /// <param name="known">How many people that look had.</param>
+    /// <param name="stop">What ends the waiting.</param>
+    public Task<EyePhoto> WaitForSomebodyNewAsync(EyePhoto after, int known, CancellationToken stop)
+    {
+        var most = Math.Max(known, FoundPerson.ListIn(book.FindDone(after)).Count);
+        return book.Somebody.WaitForAfterAsync(after, finds => HasAnybody(finds) &&
+            (FoundPerson.ListIn(finds).Count > most || book.Somebody.CameAfterNobody(after)), stop);
+    }
+
     /// <summary>Whether the finder has somebody by now in a photo after this one.</summary>
     public bool SeesSomebodySince(EyePhoto photo) => book.Somebody.FindAfter(photo, HasAnybody) is not null;
 

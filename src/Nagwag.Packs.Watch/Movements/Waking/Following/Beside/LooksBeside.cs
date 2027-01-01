@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.Turns;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Beside;
 
@@ -48,6 +49,9 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <summary>The last look the visit took in, a turn's own and a packet's too; none before the first.</summary>
     private FollowedLook? _last;
 
+    /// <summary>The turn's own look; none before it.</summary>
+    private FollowedLook? _own;
+
     private int _quietChanges;
     private bool _owesWords;
 
@@ -63,7 +67,7 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     /// <summary>A turn begins, and photos follow its own for as long as a sensor notices something.</summary>
     public void Begin(StoryLook story, bool isNewVisit)
     {
-        (_reading, _newest, HasNews, HasTold) = (null, null, false, false);
+        (_reading, _newest, _own, HasNews, HasTold) = (null, null, null, false, false);
         if (isNewVisit) (_owesWords, _last) = (false, null);
         if (story.Judge is { } judge) judge.Looked = news.Ring;
         _quietChanges = quiet.Changes;
@@ -73,7 +77,16 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
     }
 
     /// <summary>The visit took in the turn's own look.</summary>
-    public void NoteLook(FollowedLook look) => _last = look;
+    public void NoteLook(FollowedLook look) => _last = _own = look;
+
+    /// <summary>The newest look beside this turn; none while there was none.</summary>
+    public FollowedLook? Newest => _newest;
+
+    /// <summary>Done once the person finder has somebody who may not have been in the newest look.</summary>
+    public async Task<EyePhoto> WaitForANewcomerAsync(StoryLook story, CancellationToken stop) =>
+        (_newest ?? _own) is { } since
+            ? await Newcomers.WaitAsync(story, since, stop)
+            : throw new InvalidOperationException("The turn had no look yet.");
 
     /// <summary>
     /// Takes in what the packets and the person finder saw since, and tells at once what has to be. The AI hears of the
@@ -143,16 +156,19 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
 
     /// <summary>
     /// Looks at one photo after the other until the AI has ended, or nobody may look any more. A photo that doesn't
-    /// come, or can't be read, costs a short rest and never the watching.
+    /// come, or can't be read, costs a short rest and never the watching. With no such photos it looks at whoever the
+    /// person finder sees come.
     /// </summary>
     /// <param name="turn">The turn the AI is in.</param>
     /// <param name="words">The AI's own work.</param>
+    /// <param name="makeWay">Calls the AI off when its turn may make way for somebody new. Whether it did.</param>
     /// <param name="stop">The stop of the turn. A reading that runs by then isn't lost with it.</param>
-    public async Task LookWhileAsync(TurnBeside turn, Task words, CancellationToken stop)
+    public async Task LookWhileAsync(TurnBeside turn, Task words, Func<Task<bool>> makeWay, CancellationToken stop)
     {
         // They may have walked before anybody knew who they are.
         if (!words.IsCompleted) TellPackets(turn);
         var pace = turn.Story.Pace;
+        if (!pace.IsOn) await LookAtNewcomersAsync(turn, words, makeWay, stop);
         while (!words.IsCompleted && pace.IsOn)
         {
             pace.TryGoOn();
@@ -172,6 +188,35 @@ internal sealed class LooksBeside(AwakeParts parts, PacketNewsBox news, AwakeTel
 
         // Once the sensors are quiet nothing more is looked at, and the walk out of the picture is told all the same.
         await WaitForAsync(words, turn, words, stop);
+    }
+
+    /// <summary>
+    /// Looks at each who comes until the AI has ended. What that look asks goes before the next question of the AI's.
+    /// </summary>
+    private async Task LookAtNewcomersAsync(TurnBeside turn, Task words, Func<Task<bool>> makeWay,
+        CancellationToken stop)
+    {
+        while (!words.IsCompleted && !teller.Money.IsOutOfCredit)
+        {
+            using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            var coming = WaitForANewcomerAsync(turn.Story, over.Token);
+            await WaitForAsync(coming, turn, words, stop);
+            var photo = coming.IsCompletedSuccessfully ? await coming : null;
+            if (photo is null)
+            {
+                await over.CancelAsync();
+                return;
+            }
+
+            turn.Story.Pace.NoteTaken(photo);
+            _reading = FirstInLine.RunAsync(() => ReadAsync(turn, photo));
+            // Once the AI is called off, only this look is waited for.
+            var until = await makeWay() ? Task.Delay(Timeout.InfiniteTimeSpan, over.Token) : words;
+            await WaitForAsync(_reading, turn, until, stop);
+            await over.CancelAsync();
+            if (!_reading.IsCompleted || await TellAsync(turn) is not { } rest) return;
+            if (rest > TimeSpan.Zero) await RestAsync(rest, turn, words, stop);
+        }
     }
 
     /// <summary>The newest photo nobody read, or the next; none once the AI has ended, or while none come.</summary>

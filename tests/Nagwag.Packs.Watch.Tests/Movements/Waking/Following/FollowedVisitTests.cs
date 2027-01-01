@@ -1,4 +1,5 @@
 using System.Net;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -118,6 +119,9 @@ public sealed class FollowedVisitTests
         visit.End(Finding.SomethingNew, words);
 
         await visit.LookAsync(ToldByTheProgram);
+        // The log has its end before the last line is told.
+        visit.Rig.Watch.HearTheEnd();
+        await visit.Rig.UntilAsync(() => visit.Rig.Watch.Condition is WatchCondition.Off, "The end of the look");
 
         Assert.Multiple(() =>
         {
