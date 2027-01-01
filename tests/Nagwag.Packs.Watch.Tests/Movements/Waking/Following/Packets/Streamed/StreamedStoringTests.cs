@@ -83,6 +83,7 @@ public sealed class StreamedStoringTests
         await using var rig = new StreamRig();
         rig.Follow.ShowInTurn(Nobody, Sits, Sits, Sits);
         await rig.MoveAsync();
+        await rig.Follow.Rig.UntilAsync(() => rig.Queue.Opened > 0, "The first photos of the stream");
         rig.Follow.Rig.Watch.Hear(SensorsNow.Out);
         await rig.TakeAsync(12);
 

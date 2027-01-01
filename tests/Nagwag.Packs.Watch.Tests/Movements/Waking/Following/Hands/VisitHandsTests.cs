@@ -137,7 +137,7 @@ public sealed class VisitHandsTests
         visit.Rig.Model = (_, stop) => Task.Delay(Timeout.Infinite, stop);
 
         visit.Rig.Move();
-        await visit.Rig.UntilAsync(() => visit.Steps.Count > 0, "The warning");
+        await visit.Rig.UntilAsync(() => visit.Rig.Told.Any(news => news.IsUnsure), "The warning");
 
         Assert.That(visit.Steps[^1], Is.EqualTo("They have what looks like a weapon or a break-in tool: a knife."));
         Assert.That(visit.Rig.Told[^1].IsUnsure, Is.True, "a warning is yellow");

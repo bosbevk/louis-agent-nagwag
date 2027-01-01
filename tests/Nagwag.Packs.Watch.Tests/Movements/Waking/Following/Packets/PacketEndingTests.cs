@@ -65,6 +65,7 @@ public sealed class PacketEndingTests
 
         judge.BeginVisit();
         await rig.PassAsync(6);
+        await rig.UntilPausedAsync();
         await EndTheStillsAsync(rig, refused: true);
         release.SetResult(PacketBurstRig.Sits);
         await rig.UntilBackAsync();
