@@ -1,6 +1,8 @@
 using System.Net;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
+using Nagwag.Packs.Watch.Noticing.State;
+using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 
@@ -42,5 +44,30 @@ public sealed class FollowedTroubleTests
 
         Assert.That(visit.Rig.Told.Select(news => (news.Why, news.Steps is not null)),
             Is.EqualTo(((NoLook?, bool)[])[(NoLook.NotRead, false), (NoLook.SeesAgain, false), (null, true)]));
+    }
+
+    /// <summary>
+    /// A camera that says no four times and then works: the person hears of the first, at the second to check the
+    /// camera, nothing of the others, and then that it sees again.
+    /// </summary>
+    [Test]
+    public async Task ACameraThatRefusesInARow_IsToldOnceToNeedALook()
+    {
+        await using var visit = new FollowRig();
+        for (var refusal = 0; refusal < 4; refusal++) visit.Camera.Refusals.Enqueue(StagedCamera.RefusalWith(null));
+        visit.Rig.Watch.Hear(SensorsNow.Notices);
+        visit.Show(FollowRig.AMan());
+
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() =>
+        {
+            if (visit.Reader.Asks.Count > 0 && visit.Steps.Any(step => step is not null)) return true;
+            visit.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
+            return false;
+        }, "The look that worked");
+
+        Assert.That(visit.Camera.Refusals, Is.Empty);
+        Assert.That(visit.Rig.Told.Select(news => news.Why).Take(4),
+            Is.EqualTo((NoLook?[])[NoLook.Refused, NoLook.NoPhoto, NoLook.SeesAgain, null]));
     }
 }

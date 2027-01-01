@@ -702,7 +702,9 @@ ends, and counts no time the person asked for quiet.
 reasons take turns, and at most once in that time that he can see again. A new visit hears its reason afresh. A reading
 that failed has its own reason, such as `not_the_form` or `too_slow`, which the log keeps, and the line says "I'm trying
 again" only while the sensors notice. "No photo came. Check the camera." waits for the second miss in a row, since one
-photo that didn't come says little of the camera. The second try is ten seconds later while somebody is noticed, and the
+photo that didn't come says little of the camera. A photo the camera refused and one that never came count together, and
+any photo begins the count again. A first refusal says "I couldn't take a photo just now.", and a first photo that never
+came says nothing. The second try is ten seconds later while somebody is noticed, and the
 log has the first miss. After the first word said who is there, a turn that ends with no reading says
 nothing, since "I couldn't tell" would take that line back.
 

@@ -24,9 +24,10 @@ public class FirstSightTests
 
     private const string Said = "Man 1 sits at the desk, hands behind his head. Nothing that needs you.";
 
-    /// <summary>The same as the person reads it: by what he wears, with no number.</summary>
-    private const string SaidToThem =
-        "The man in the black coat sits at the desk, hands behind his head. Nothing that needs you.";
+    /// <summary>
+    /// The same as the person reads it: by what he wears, with no number, and without that nothing needs them.
+    /// </summary>
+    private const string SaidToThem = "The man in the black coat sits at the desk, hands behind his head.";
 
     /// <summary>First sight comes first: the person reads who is there, then the AI's words, of one photo.</summary>
     [Test]
