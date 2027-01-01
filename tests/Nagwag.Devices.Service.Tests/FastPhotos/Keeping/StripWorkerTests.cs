@@ -30,7 +30,7 @@ public sealed class StripWorkerTests
         var other = rig.Strip.PutOnAsync(FrameStripRig.Photo(), rig.Strip.NoteCall(), CancellationToken.None);
         await ControllerRig.UntilAsync(() => painter.LastWords is { TakenAt: ['2', ..] }, "the other photo's turn");
         var calls = painter.Calls;
-        rig.Held.Begin();
+        rig.Held.Begin(rig.In(10));
         rig.Held.Keep(rig.Photo());
         Volatile.Write(ref isHeld, false);
         hold.Set();

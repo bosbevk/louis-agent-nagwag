@@ -22,6 +22,7 @@ using Nagwag.Devices.Service.Control;
 using Nagwag.Devices.Service.Frames;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Kept;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Control.Presence;
 using Nagwag.Devices.Service.Tests.Hosting;
@@ -147,6 +148,9 @@ internal sealed class CameraScenario : IAsyncDisposable
 
     /// <summary>The pictures the device keeps.</summary>
     public FrameStore Frames => _service.Services.GetRequiredService<FrameStore>();
+
+    /// <summary>The photos the device keeps for a watch, on a device with fast photos.</summary>
+    public KeptPictures KeptPhotos => _service.Services.GetRequiredService<KeptPictures>();
 
     /// <summary>Where the device's pictures are read, to find a picture's id in its link.</summary>
     public FrameAddress FrameAddress => _service.Services.GetRequiredService<FrameAddress>();

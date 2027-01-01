@@ -10,6 +10,7 @@ using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.FastPhotos;
 using Nagwag.Devices.Service.FastPhotos.Keeping;
+using Nagwag.Devices.Service.FastPhotos.StayingOn;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.State;
@@ -168,7 +169,8 @@ public sealed class WatchLoopTests
         var conditions = new EyeConditions(new ShownWarmth(WarmthStage.Normal), register, rig.States,
             CallPermissions.Camera);
         var photos = new WatchPhotos(rig.Kept.Pictures, new WatchSenses(lease), conditions, rig.Worker);
-        return new WatchLoop(lease, conditions, rig.States, rig.Watched, held ?? new HeldPhotos(photos, clock),
+        return new WatchLoop(lease, conditions, rig.States, rig.Watched,
+            new AlwaysOnCamera(isOn: false, clock), held ?? new HeldPhotos(photos, clock),
             new SlowedPhotos(null!, photos, clock), rig.Signal, rig.Clock, new BrokenLogger());
     }
 

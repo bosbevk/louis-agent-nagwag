@@ -108,6 +108,12 @@ public enum DeviceServiceStartMessage
     FastPhotosOn,
 
     [Description("""
+        CameraFeed:AlwaysOn is on: the camera stays open also when no sensor noticed anything, for as long as its heat
+        allows. Only what the sensors notice has photos kept and sent.
+        """)]
+    AlwaysOn,
+
+    [Description("""
         The device service was given real drivers for these parts: {Parts}, with an event flow that isn't the pretend
         one. Until N2.2.1.8, a real part runs only beside the pretend flow, where nothing it says, or fails to say,
         reaches a house, so it did not start.

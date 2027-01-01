@@ -2290,6 +2290,14 @@ too: it goes on while somebody asks, is called off once nobody has for ten secon
 again, even if it didn't hear. After an opening that failed, the next try waits 10 seconds. Whatever breaks in a look, the
 log and the clock too, stays in that look: the camera is let go, and the next look comes half a second later.
 
+With `CameraFeed:AlwaysOn` on, the camera stays open between watches too. `AlwaysOnCamera` gives the loop a hold of 5
+seconds at every look, so a loop that freezes still lets the camera close. The lease decides as before, but now only about
+the photos: with no sign, with nobody asking or in a state that allows no photos, the camera stays open and nothing is
+kept. So a watch has no opening to wait for, and a caller's usual photo is the open camera's next one. Heat comes first.
+The camera closes as soon as it is too warm, and for 30 minutes after the heat last held it back it opens on a sign
+alone, as with the setting off. While its warmth can't be read it isn't held either. A photo that asks for its own focus,
+zoom or light needs the camera to itself, so it is refused as busy for as long as the camera stays open.
+
 The signs reach the lease from `PresenceSampler`, which hands `WatchSenses` each reading with only the halves that count
 and the number of the movement. `EyeConditions` says the rest: how warm the camera is, from its driver, and whether the
 state lets a photo be asked for, from the gate's own table. A pretend camera has no thermometer, so its health says it.
@@ -2299,7 +2307,8 @@ due and didn't come as missing. A photo that came too early to be the next one i
 next one when that doesn't come. Until the first photo that is for `camera_opening`. A camera that fails is always told
 as `camera_failed`, as at least one photo even when the watch ends before one was due. A watch that ends as it should,
 less than 1.5 seconds after its newest photo, misses none: nobody can tell whether another would have come. After a
-longer silence the photos that were due are told as `camera_failed`. While the camera is `slowed`
+longer silence the photos that were due are told as `camera_failed`. A photo taken after the watch's own end is dropped,
+since the camera may still be open then, and one taken before it that only had to wait is kept. While the camera is `slowed`
 there is no open camera at all: `SlowedPhotos` asks for single ones, by the same turn and the same pace as any caller,
 so a caller may be told to come back later because of it. `WatchPhotos` puts either kind in the queue with its heat and
 its movement, and keeps none once the state allows none.
@@ -2396,8 +2405,8 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Settings/CameraOptionsValidator.cs` | Checks each axis's range as an option, the pan first: it runs from lower to higher, keeps 0, and, on an axis that turns, stays within the camera's own reach, a refusal naming the axis and its keys; then each deadline, a wait `WaitLimits` allows, a refusal naming its key |
 | `Settings/Stills/CameraStillOptions.cs` | The real camera's working settings from the `CameraStill` section, an option bound strictly: a still's size, quality, most weight, two timeouts, settle and lens position, with the settle and timeout of a still that looks for focus, and how the camera sits, each the driver's own `StillSettings` default unless set, `UsualPicturesSearchForFocus`, the service's alone, with `ToUsualPicture()`, the request a caller's photo is taken with, `ToSettings()`, the numbers as that driver takes them, and `KeyOf(setting)`, a setting's key |
 | `Settings/Stills/CameraStillOptionsValidator.cs` | Checks them as an option by the camera's own `RpicamLimits`, the ones its driver refuses them by, a refusal naming the first key outside |
-| `Settings/Feed/CameraFeedOptions.cs` | Whether the real camera may be kept open, from the `CameraFeed` section, an option bound strictly: `KeepOpen`, off by default, `FastPhotos`, whether a watch may be asked for, off too, `PicturesPerSecond` and `OpeningDeadline`; `ToSettings(still)`, as the driver takes them |
-| `Settings/Feed/CameraFeedOptionsValidator.cs` | Checks them by the open camera's own `FeedSettings`, a refusal naming the key, a photo's size only when the camera is to be kept open, and `FastPhotos` only beside `KeepOpen` |
+| `Settings/Feed/CameraFeedOptions.cs` | Whether the real camera may be kept open, from the `CameraFeed` section, an option bound strictly: `KeepOpen`, off by default, `FastPhotos`, whether a watch may be asked for, off too, `AlwaysOn`, whether the camera stays open between watches, off too, `PicturesPerSecond` and `OpeningDeadline`; `ToSettings(still)`, as the driver takes them |
+| `Settings/Feed/CameraFeedOptionsValidator.cs` | Checks them by the open camera's own `FeedSettings`, a refusal naming the key, a photo's size only when the camera is to be kept open, `FastPhotos` only beside `KeepOpen`, and `AlwaysOn` only beside `FastPhotos` |
 | `Settings/Bench/BenchOptions.cs` | The bench's switches from the `Bench` settings, each kept as text, today `PicturesInWatching`, `True` by default; `ReadFrom(configuration)` reads it strictly, a key the section hasn't refused by name, and a null, a list or an object where the word belongs, or one value, a null or an empty object where the whole section does, in any file, read as no text |
 | `Settings/DeviceOptions.cs` | The device's id and the area it watches, from the `Device` settings, as an option: the id `camera` by default, the area with no default; and `TimeZone`, the zone the camera hangs in, `Africa/Johannesburg` by default |
 | `Settings/DeviceOptionsValidator.cs` | Checks the id and the area as an option: each a plain name, one to 63 lowercase letters, digits and hyphens, no hyphen at either end, and an area that is set |
@@ -2499,6 +2508,7 @@ This is the place to look things up. Older write-ups call `DeviceHost` by its ea
 | `Camera/Watching/WatchLease.cs` | Whether the camera may be open for a watch: `Read(kept)`, `Renew()`, which never opens it, and `Look(now)`, with its five times in code, `HoldsFor`, `OpensWithin`, `GoesOnWithoutASign`, `GoesOnAlone` and `AnHourAlone`, and `HeldUntil`, the moment the last look lets the camera be held until |
 | `Camera/Watching/WatchSenses.cs` | What the sampler tells a watch: each reading's halves that count, handed to the lease, and `Movement`, the number of the newest movement |
 | `FastPhotos/WatchLoop.cs` | Looks twice a second, and at once when the state changes, and has the camera opened, held or let go by the lease's answer; a look that breaks lets the camera go and never ends the loop, with one line in the log for a streak of them |
+| `FastPhotos/StayingOn/AlwaysOnCamera.cs` | How long one look holds the camera open with no watch: 5 seconds with `CameraFeed:AlwaysOn` on and the camera cool, and none for 30 minutes after the heat last held it back |
 | `FastPhotos/WatchedCamera.cs` | The one owner of the open camera: `Keep(until)`, which an opening under way follows too, `LetGo(why)` and `WhyNone`, why it gives no photos; 10 seconds of rest after an opening that failed, and one information line, `WatchWaitsForRest`, for each rest after a closing that keeps a watch waiting |
 | `FastPhotos/EyeConditions.cs` | What comes before any watch: the camera's heat and whether the state allows photos, and how warm the camera is, for a photo's facts |
 | `FastPhotos/Keeping/HeldPhotos.cs`, `SlowedPhotos.cs` | An open camera's photos, one kept every half second and each missing one told; and a slowed camera's single ones, by the callers' own turn and pace |
@@ -2757,14 +2767,15 @@ thing. A null, a blank or a word that is neither true nor false stops the start,
 The `CameraFeed` section says whether the real camera may be kept open. As shipped `KeepOpen` is off, and then the
 camera takes its photos one by one and nothing here changes it. It is read once, so a change takes a restart. On, the
 start says in one line that the camera can be kept open, and without `FastPhotos` it is refused beside the real sensors.
-The start's proof and each trial then open the camera and close it again. Only a watch keeps it open, and `FastPhotos`
-turns that on, as part 19 tells. `PicturesPerSecond` is the pace of an open camera from its first
+The start's proof and each trial then open the camera and close it again. A watch keeps it open, and `FastPhotos`
+turns that on, as part 19 tells. With `AlwaysOn` it stays open between watches too. `PicturesPerSecond` is the pace of an open camera from its first
 picture to its last. A photo bigger than 2304 by 1296 can't be taken by an open camera, so it stops the start then.
 
 | Setting | Default | What it is |
 |---|---|---|
 | `CameraFeed:KeepOpen` | `False` | Whether the real camera may be kept open between photos, `True` or `False` |
 | `CameraFeed:FastPhotos` | `False` | Whether a program may ask for a watch, a photo every half second, `True` or `False`. It needs `CameraFeed:KeepOpen` on and, with the real camera, `Composition:Presence` at `Real`; else the start is refused |
+| `CameraFeed:AlwaysOn` | `False` | Whether the camera stays open also when no sensor noticed anything, for as long as its heat allows, `True` or `False`. Photos are still kept only for a watch. It needs `CameraFeed:FastPhotos` on, else the start is refused |
 | `CameraFeed:PicturesPerSecond` | `2` | How many pictures a second an open camera takes, from 2 to 10. The device still closes it when it is too warm |
 | `CameraFeed:OpeningDeadline` | `00:00:20` | How long a camera that can be kept open may take to prove itself, at the start and in a trial, longer than 19 seconds: 2 for the first reading of the Pi, 5 of waiting for an older camera program, 7 to open and 5 to end |
 
@@ -3149,7 +3160,9 @@ once, as a photo or as a loss.
 The `FastPhotos/` tests hold what puts a watch to work. `FastPhotosTests` runs the whole service with the setting on,
 over MCP: a watch has photos until nobody asks any more, a state that allows none closes the camera with no clock
 moving, a warm camera gives single photos and is never opened, a service that stops leaves no camera open, and after one
-sensor's minute a single photo is taken as on any day. `WatchedCameraTests` holds the camera's owner, through
+sensor's minute a single photo is taken as on any day. `StaysOnTests` does the same with `CameraFeed:AlwaysOn` on: with
+nobody noticed the camera stays open and keeps no photo, a single photo is the open camera's own, a state that allows no
+photos leaves it open, and heat closes it. `AlwaysOnCameraTests` holds its 30 minutes of rest. `WatchedCameraTests` holds the camera's owner, through
 `WatchedRig`: a loop that stops, an opening that follows the newest word, a let-go the camera never heard, a second
 owner and a camera that gets too warm. `WatchLoopTests` breaks a look in every way at once, and the next one works.
 `EyeConditionsTests` holds that a camera whose warmth nobody can tell is never taken for a cool one. `HeldPhotosTests`

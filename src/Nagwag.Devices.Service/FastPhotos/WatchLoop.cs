@@ -2,9 +2,11 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Camera.Watching;
 using Nagwag.Devices.Contract.Kept;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Service.Camera.Watching;
 using Nagwag.Devices.Service.Diagnostics;
 using Nagwag.Devices.Service.FastPhotos.Keeping;
+using Nagwag.Devices.Service.FastPhotos.StayingOn;
 using Nagwag.Devices.Service.Guards;
 using Nagwag.Devices.Service.Messages.Camera;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Watching;
@@ -28,6 +30,7 @@ internal sealed class WatchLoop(
     EyeConditions conditions,
     CameraStates states,
     WatchedCamera camera,
+    AlwaysOnCamera alwaysOn,
     HeldPhotos held,
     SlowedPhotos slowed,
     StartupSignal signal,
@@ -47,6 +50,8 @@ internal sealed class WatchLoop(
         {
             await signal.WaitUntilOpenAsync(stoppingToken);
             logger.LogInformation("{Started}", MessageText.Template(DeviceServiceStartMessage.FastPhotosOn));
+            if (alwaysOn.IsOn)
+                logger.LogInformation("{Started}", MessageText.Template(DeviceServiceStartMessage.AlwaysOn));
             await LookUntilStoppedAsync(stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -109,15 +114,20 @@ internal sealed class WatchLoop(
         logger.LogWarning("{Broke}", MessageText.Format(CameraMessage.WatchLookBroke, broke));
     }
 
-    /// <summary>Gives the watch what it may have now, and takes back the rest.</summary>
+    /// <summary>
+    /// Gives the watch what it may have now, and takes back the rest. A camera that stays on is held either way, and
+    /// the watch decides only about its photos.
+    /// </summary>
     private void Look(StateTicket ticket)
     {
-        var now = lease.Look(conditions.ReadIn(ticket.State));
+        var before = conditions.ReadIn(ticket.State);
+        var now = lease.Look(before);
+        var staysUntil = alwaysOn.FindHold(before.Heat);
         if (now.State is WatchState.Open && lease.HeldUntil is { } until)
         {
             slowed.Stop();
-            held.Begin();
-            camera.Keep(until);
+            held.Begin(until);
+            camera.Keep(staysUntil is { } longer ? SteadyMoment.FindLater(until, longer) : until);
             if (camera.WhyNone is { } why) held.NoteNone(why);
             return;
         }
@@ -126,7 +136,8 @@ internal sealed class WatchLoop(
         // Before it is let go, or nobody would hear of an opening that had just failed. One that is closed by now did
         // only what it should, since it closes by itself as the watch ends.
         if (!isByHeat && camera.WhyNone is { } whyNone and not GapReason.CameraClosed) held.NoteNone(whyNone);
-        camera.LetGo(now.Reason is WatchReason.DeviceState ? LetGoWhy.State : LetGoWhy.Asked);
+        if (staysUntil is { } stays) camera.Keep(stays);
+        else camera.LetGo(now.Reason is WatchReason.DeviceState ? LetGoWhy.State : LetGoWhy.Asked);
         held.End(isByHeat);
         if (now.State is WatchState.Slowed) slowed.TakeWhenDue(ticket);
         else slowed.Stop();

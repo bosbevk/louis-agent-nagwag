@@ -1,6 +1,7 @@
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Open;
 using Nagwag.Devices.Contract.Kept;
+using Nagwag.Devices.Contract.Time;
 using Nagwag.Devices.Service.Camera.Watching;
 
 namespace Nagwag.Devices.Service.FastPhotos.Keeping;
@@ -34,6 +35,9 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     // Until when every photo that was due is kept or told as missing, on the steady clock, or none with no watch open.
     private long? _toldUntil;
 
+    // The moment the watch ends by itself, by the newest word of it. Its camera may stay open after that.
+    private SteadyMoment _endsAt;
+
     // When the newest photo kept was taken, or due if it came early, or none when the next is the first after a while.
     private DateTimeOffset? _lastTakenAt;
 
@@ -46,11 +50,12 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     // Whether the camera failed since the last telling, with no photo due yet to tell it by.
     private bool _hasUntoldFailure;
 
-    /// <summary>A watch may have the camera open, just now or still, so photos are due.</summary>
-    public void Begin()
+    /// <summary>A watch may have photos until this moment, just now or still, so they are due.</summary>
+    public void Begin(SteadyMoment until)
     {
         lock (_gate)
         {
+            _endsAt = until;
             if (_toldUntil is not null) return;
 
             _toldUntil = clock.GetTimestamp();
@@ -63,7 +68,7 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
     {
         lock (_gate)
         {
-            if (_toldUntil is not { } since) return;
+            if (_toldUntil is not { } since || WasTakenAfterTheEnd(frame)) return;
 
             var passed = FindTimeBefore(frame, clock.GetElapsedTime(since));
             if (_lastTakenAt is not null && passed < LeastApart)
@@ -122,6 +127,18 @@ internal sealed class HeldPhotos(WatchPhotos photos, TimeProvider clock)
             _toldUntil = null;
             (_early, _lastTakenAt) = (null, null);
         }
+    }
+
+    /// <summary>
+    /// Whether the watch was over when this photo was taken, before the loop has said so. One that only had to wait is
+    /// still the watch's.
+    /// </summary>
+    private bool WasTakenAfterTheEnd(CameraFrame frame)
+    {
+        // The time of day may have been set meanwhile, and a photo never waits longer than that.
+        var age = clock.GetUtcNow() - frame.TakenAtUtc;
+        var waited = age > TimeSpan.Zero && age <= LongestWaiting ? age : TimeSpan.Zero;
+        return _endsAt.FindTimeLeft(clock) + waited < TimeSpan.Zero;
     }
 
     /// <summary>Tells every whole pace since the last photo or telling as missing, and gives their count.</summary>

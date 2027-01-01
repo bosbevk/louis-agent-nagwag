@@ -2254,12 +2254,12 @@ Every word of that owner names the moment until which it wants the camera. The c
 when the owner says nothing for 5 seconds, whichever is first. Should the timer for it come late, on a computer that is too
 busy, the next word is checked against that time as well and closes the camera, so no late word gives it more. When it
 gets too warm it closes whatever the owner says, and the end says so. When it is lost while nobody asks anything, the
-end of the hold notes that loss. After every hold the camera rests for 30 seconds before it is opened again, and single
+end of the hold notes that loss. After every hold the camera rests for 5 seconds before it is opened again, and single
 stills may still be taken then. A letting go waits 7 seconds at most, longer than the 5 the program's end may take, and a program
 still there after that makes the module down for `CannotClose`. Over a camera that only takes single stills `CanStayOpen` is no, and an opening is refused.
 
-On the device only a watch asks for that, and its setting refuses the real camera for now. So a real camera that can stay
-open is opened by a proof alone and closed again.
+On the device a watch asks for that, and with `CameraFeed:AlwaysOn` the device itself does between watches. Both settings
+are off as shipped, and then a real camera that can stay open is opened by a proof alone and closed again.
 
 **On the board the port is filled by `RpicamFeedPort`,** over Raspberry Pi's video program. It starts one `rpicam-vid`,
 which sends one JPEG after another on its output, each with a few lines of text after it that say when the sensor took

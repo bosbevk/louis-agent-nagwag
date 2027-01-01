@@ -82,6 +82,14 @@ public sealed class CameraFeedOptionsTests
         AssertRefusal(new CameraFeedOptions { KeepOpen = isOpen },
             new CameraStillOptions { Width = width, Height = height }, key);
 
+    /// <summary>A camera that stays on needs fast photos, and those a camera that may be kept open.</summary>
+    [TestCase(true, true, null)]
+    [TestCase(true, false, "CameraFeed:AlwaysOn")]
+    [TestCase(false, true, "CameraFeed:KeepOpen")]
+    public void ACameraThatStaysOn_NeedsTheOtherTwo(bool keepOpen, bool fastPhotos, string? key) =>
+        AssertRefusal(new CameraFeedOptions { KeepOpen = keepOpen, FastPhotos = fastPhotos, AlwaysOn = true },
+            new CameraStillOptions(), key);
+
     /// <summary>A deadline the clock can't make is refused by its key.</summary>
     [Test]
     public void ADeadlineOfNothing_IsRefused() =>
