@@ -34,6 +34,9 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
     /// <summary>Whether the Eye can't be heard, so that only the tools of the kept events are offered.</summary>
     public Func<bool> IsOfKeptAlone { get; init; } = () => false;
 
+    /// <summary>Who the newest look showed, when a sensor's yes can still be of them; empty else.</summary>
+    public Func<string> TellShownLately { get; init; } = () => "";
+
     /// <inheritdoc />
     public override Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -52,7 +55,7 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         List<ChatMessage> sent = [.. messages];
         var isOfChat = ChatTurn.IsOfChat(options);
         if (isOfChat && IsOfKeptAlone()) options = OfferKeptAlone(options!);
-        var turn = new ChatTurn(sent, options) { IsChat = isOfChat };
+        var turn = new ChatTurn(sent, options) { IsChat = isOfChat, ShownLately = isOfChat ? TellShownLately() : "" };
         var updates = base.GetStreamingResponseAsync(sent, options, cancellationToken);
         if (!turn.IsChat)
         {
@@ -61,8 +64,8 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
         }
 
         var read = new ReadWords(turn.Said);
-        var held = new HeldWords(sentence => read.Has(sentence) ? null : turn.FindClaim(sentence),
-            sentence => read.Has(sentence) ? "" : TrimmedWords.Trim(sentence, turn));
+        var hasBegun = false;
+        var held = new HeldWords(sentence => read.Has(sentence) ? null : turn.FindClaim(sentence), Mend);
         var calls = false;
         ChatResponseUpdate? last = null;
         await foreach (var update in updates)
@@ -86,6 +89,14 @@ internal sealed class ClaimGuardClient(IChatClient inner, Func<string> tellLastS
             MessageId = last?.MessageId,
             ResponseId = last?.ResponseId
         };
+
+        string Mend(string sentence)
+        {
+            var left = read.Has(sentence) ? "" : TrimmedWords.Trim(sentence, turn);
+            if (!hasBegun) left = TrimmedWords.PutYesFirst(left, turn);
+            hasBegun |= left.Length > 0;
+            return left;
+        }
     }
 
     /// <summary>The same request with no tool that needs the Eye.</summary>

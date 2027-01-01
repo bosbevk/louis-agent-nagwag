@@ -1008,20 +1008,21 @@ person's each photo opens once, and a second call hears that it was opened alrea
 when no picture may go to a model, `skills/told-photos-no-watch/SKILL.md` comes in its place and says so. All of it is
 there only where the watchman may be woken, and the woken AI has none of it.
 
-For what happened earlier there is the set `events`, with `FindEvents` and `ReadEvent`. The first finds kept events by day,
-time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when any one
-of them is in it with all of its words, about one person, thing or line. The everyday names of one garment find
+For what happened earlier there is the set `events`, with `FindEvents` and `ReadEvent`. The first finds kept events by
+day, time, words and whether somebody was seen. Each entry in `words` is one thing to look for, and an event fits when
+any one of them is in it with all of its words, about one person, thing or line. The everyday names of one garment find
 each other through `GarmentWords`: a shirt, T-shirt, top or blouse; a jacket, coat, hoodie, jersey, jumper or sweater;
-and trousers, pants or jeans. `ThingWords` does the same for more than one car or dog, and for a motorbike. Other near words, such as "blue jacket" beside "blue shirt", come from the AI. `AskedTime`
-reads the day and the times as a person says them, "today", "last night" or "thursday", and a date in the usual ways,
-and `AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once more, more
-loosely: the clothes whoever wore them, and then their colour alone. The answer then says that nobody fits all of it,
-and who was found. Each answer has the time now, since a model may guess the day. The second reads one event, or the
-simple drawing of its scene. Both only read. The host's
-`IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it keeps none the tools say so. An answer comes
-in pages of 6000 characters at most, each inside the frame for outside words. When nothing fits, it says that this never
-means nobody was there. It counts the events it couldn't read, and those of which it isn't known whether somebody was
-there: a photo was lost, not read, or nobody could be counted on it.
+and trousers, pants or jeans. A shirt, a dress and a jumper of one colour find each other too, and
+`EventSearch.ListByOtherNames` says which fit by another name. `ThingWords` does the same for more than one car or dog,
+and for a motorbike. Other near words, such as "blue jacket" beside "blue shirt", come from the AI. `AskedTime` reads
+the day and the times as a person says them, "today", "last night" or "thursday", and a date in the usual ways, and
+`AskedWords` puts a "guy" as the "man" an event has. Words that fit nothing are looked for once more, more loosely: the
+clothes whoever wore them, and then their colour alone. The answer then says that nobody fits all of it, and who was
+found. Each answer has the time now, since a model may guess the day. The second reads one event, or the simple drawing
+of its scene. Both only read. The host's `IPhotoKeeper` says where the events are, through `IKeptEvents`, and where it
+keeps none the tools say so. An answer comes in pages of 6000 characters at most, each inside the frame for outside
+words. When nothing fits, it says that this never means nobody was there. It counts the events it couldn't read, and
+those of which it isn't known whether somebody was there: a photo was lost, not read, or nobody could be counted on it.
 
 Nobody is looked for by skin or origin. `OriginWords` knows the common words, and an entry with one in it, such as "black
 man", is left out whole. The answer says that it goes by clothes only. "Black jacket" and "man in black" are looked for.

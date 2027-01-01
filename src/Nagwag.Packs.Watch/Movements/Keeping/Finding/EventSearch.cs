@@ -73,9 +73,18 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
     /// </summary>
     public bool Fits(string text)
     {
-        var there = PutAlike(SplitWords(text)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return Words.Any(phrase => PutAlike(SplitWords(phrase)).All(there.Contains));
+        var there = SplitWords(text);
+        return Words.Any(phrase => AreAmong(SplitWords(phrase), there));
     }
+
+    /// <summary>
+    /// The garments in these texts that fit though they were asked for by another name, such as the dress for a top.
+    /// </summary>
+    public IReadOnlyList<string> ListByOtherNames(IEnumerable<string> texts) =>
+    [
+        .. GarmentWords.ListByOtherNames([.. Words.SelectMany(SplitWords)], texts.SelectMany(SplitWords))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+    ];
 
     /// <summary>The same of one person, who was called each of these kinds on some photo of their visit.</summary>
     /// <param name="text">What was read of them on one photo.</param>
@@ -90,16 +99,20 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
 
     private static Func<string, bool> Fits(string text, IReadOnlyCollection<string> kinds)
     {
-        var there = PutAlike([.. SplitWords(text), .. kinds]).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return phrase =>
-        {
-            var asked = AskedWords.LeaveOutUnknownKind(SplitWords(phrase), kinds);
-            return PutAlike(asked).All(there.Contains);
-        };
+        string[] there = [.. SplitWords(text), .. kinds];
+        return phrase => AreAmong(AskedWords.LeaveOutUnknownKind(SplitWords(phrase), kinds), there);
+    }
+
+    /// <summary>Whether each word asked for is among these, whatever name it goes by there.</summary>
+    private static bool AreAmong(IReadOnlyList<string> asked, IReadOnlyList<string> there)
+    {
+        var names = PutAlike(there).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return PutAlike(GarmentWords.JoinTShirt(asked).Where(word => !GarmentWords.IsAmong(word, there)))
+            .All(names.Contains);
     }
 
     /// <summary>These words with one name for each garment, vehicle and animal, whatever it was called.</summary>
-    private static IEnumerable<string> PutAlike(IReadOnlyList<string> words) =>
+    private static IEnumerable<string> PutAlike(IEnumerable<string> words) =>
         GarmentWords.PutAlike(words).Select(ThingWords.NameOf);
 
     private static bool SaysOrigin(string entry)

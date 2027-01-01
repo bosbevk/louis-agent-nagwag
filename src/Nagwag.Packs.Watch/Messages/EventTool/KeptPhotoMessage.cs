@@ -49,6 +49,12 @@ public enum KeptPhotoMessage
     More,
 
     [Description("""
+        Garments with another name that were taken along: {Garments}. The program tells the person so itself, so don't.
+        """)]
+    [Holes(typeof(OtherNamesHoles))]
+    OtherNames,
+
+    [Description("""
         No kept photo fits all that they asked for, so none was opened. These have the clothes or the colour alone. Say
         that you found nobody like that, then who you did find, with their clothes and the time from the list. Ask if
         they want to see it, and open it by its event and number when they do.

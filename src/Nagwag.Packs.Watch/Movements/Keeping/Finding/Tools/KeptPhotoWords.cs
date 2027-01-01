@@ -39,6 +39,8 @@ internal static class KeptPhotoWords
     /// <summary>A line for each kind of photo that isn't among them.</summary>
     private static IEnumerable<string> TellMissing(FoundPhotos found)
     {
+        var names = new OtherNamesHoles(string.Join(", ", found.OtherNames));
+        if (found.OtherNames.Count > 0) yield return MessageText.Format(KeptPhotoMessage.OtherNames, names);
         var more = new MorePhotosHoles(found.More, found.MoreMoments);
         if (found.More > 0) yield return MessageText.Format(KeptPhotoMessage.More, more);
         if (found.NotRead > 0) yield return Count(KeptPhotoMessage.NotRead, found.NotRead);

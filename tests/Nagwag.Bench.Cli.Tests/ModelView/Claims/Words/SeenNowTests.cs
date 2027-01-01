@@ -30,8 +30,38 @@ public sealed class SeenNowTests
     {
         using var chat = Ask("The radar notices movement 2 metres away.", "The radar notices movement 4 metres away.");
 
-        Assert.That(await chat.AskAsync(), Is.EqualTo($"The radar notices movement 4 metres away. {Seen}"));
+        Assert.That(await chat.AskAsync(), Is.EqualTo($"Yes. {Seen} The radar notices movement 4 metres away."));
         Assert.That(chat.Calls, Is.EqualTo(new[] { GuardedChat.Presence }));
+    }
+
+    /// <summary>
+    /// A look of some minutes ago and a sensor that notices something now make a yes, which comes first and says who.
+    /// </summary>
+    [TestCase("Both the radar and the heat sensor are noticing something now.",
+        $"Yes. {Seen} Both the radar and the heat sensor are noticing something now.")]
+    [TestCase("Both sensors notice something. I last saw the person in the blue shirt at 11:49.",
+        $"Yes. {Seen} Both sensors notice something. ")]
+    [TestCase("No, nobody is there now.", $"Yes. {Seen}")]
+    [TestCase("Yes, somebody is there. Want a photo?", $"Yes, somebody is there. {Seen} Want a photo?")]
+    public async Task ASensorAndALookOfLately_SayYesAndWho(string answer, string read)
+    {
+        using var chat = new GuardedChat("CALL", answer) { LastSeen = LastSeen, ShownLately = Seen };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(read));
+    }
+
+    /// <summary>With both sensors quiet nobody says yes, and it is said who was last seen.</summary>
+    [Test]
+    public async Task QuietSensors_MakeNoYes()
+    {
+        using var chat = new GuardedChat("CALL", "Neither sensor notices anything.")
+        {
+            LastSeen = LastSeen,
+            ShownLately = Seen,
+            Sensed = """{"radar":{"detected":false,"metres":0},"heat":{"detected":false}}"""
+        };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo($"Neither sensor notices anything. {LastSeen}"));
     }
 
     /// <summary>Any other line gets no such answer.</summary>

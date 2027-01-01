@@ -21,6 +21,9 @@ public sealed class WatchNotes(TimeProvider clock)
     /// <summary>How long a photo still answers who is there now.</summary>
     private static readonly TimeSpan OfNow = TimeSpan.FromSeconds(15);
 
+    /// <summary>How long it still says who a sensor notices. A slow model may take a minute for one photo.</summary>
+    private static readonly TimeSpan Lately = TimeSpan.FromMinutes(5);
+
     private volatile bool _isOfKeptAlone;
 
     private readonly Lock _gate = new();
@@ -54,6 +57,13 @@ public sealed class WatchNotes(TimeProvider clock)
     /// else. It never says that they are there now.
     /// </summary>
     public string TellLastSeen() => Story?.Invoke()?.LastSeen ?? "";
+
+    /// <summary>
+    /// Who the newest look showed, when and where, while that look is of the last minutes; empty else. Beside a sensor
+    /// that notices something it says who that is.
+    /// </summary>
+    public string TellShownLately() =>
+        Story?.Invoke() is { } story && clock.GetUtcNow() - story.LookedAt <= Lately ? story.Shown : "";
 
     /// <summary>
     /// Whether the person's line is answered from the kept events alone, since the Eye couldn't be heard as they typed

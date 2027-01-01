@@ -87,6 +87,7 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
                     : KeptPhotoWords.Tell(KeptPhotoMessage.Near, near);
             }
 
+            found = found with { OtherNames = search.What.ListByOtherNames(found.Photos.Select(one => one.Words)) };
             var which = string.Join('\n', found.Photos.Select(photo => photo.TellWhich()));
             if (_opened.Has(which)) return KeptPhotoWords.Tell(KeptPhotoMessage.OpenAlready, found);
 

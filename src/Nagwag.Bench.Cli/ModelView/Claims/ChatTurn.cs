@@ -2,6 +2,7 @@ using LouisAgent.Choices;
 using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.AI;
 using Nagwag.Bench.Cli.ModelView.Claims.Finding;
+using Nagwag.Bench.Cli.ModelView.Claims.Words;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
@@ -88,10 +89,21 @@ internal sealed class ChatTurn
         ? NowClaims.IsOfSensors(sentence)
         : NowClaims.IsIn(sentence, hasLookedUp: _answers.Count > 0);
 
+    /// <summary>Who the newest look showed, when that is a little longer ago; empty else.</summary>
+    public string ShownLately { get; init; } = "";
+
     /// <summary>
-    /// Who a photo of a moment ago showed, when the line asks who is there now, and so the answer to it; empty else.
+    /// Who is there, when the line asks that: whoever a photo of a moment ago showed, or one of lately while a sensor
+    /// notices something now. Empty else.
     /// </summary>
-    public string SeenNow => _asked.Wants is ClaimKind.Now ? _asked.SeenNow : "";
+    public string SeenNow
+    {
+        get
+        {
+            if (_asked.Wants is not ClaimKind.Now) return "";
+            return _asked.SeenNow.Length == 0 && SensorWords.Notices(SensorAnswer) ? ShownLately : _asked.SeenNow;
+        }
+    }
 
     /// <summary>The call that tells it; none where the chat has no tool for that.</summary>
     public FunctionCallContent? FindCall(ClaimKind claim)
