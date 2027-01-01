@@ -423,7 +423,8 @@ the words you saw in the chat, with the times. When the chat said nothing, it sa
 photos as they were taken are in `photos`, `photo-1.jpg` and on. In `with-boxes` are only those with somebody or something
 on them, under the same name, with the boxes and words you see when you ask for such a photo. They come a moment after
 the photo. In `strips` are the film strips the watchman's AI looked at, a few photos on one picture. With less than 1 GB
-free on your disk no copy with boxes and no strip is kept, so the photos have that room.
+free on your disk no copy with boxes and no strip is kept, so the photos have that room. When all events together get too
+large, the oldest lose those two first, so an older event may have only its photos.
 
 The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
 which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in

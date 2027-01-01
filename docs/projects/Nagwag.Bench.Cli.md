@@ -894,7 +894,7 @@ its newest. The reading says under `stripFile` which one it read. A look that go
 it has none here. `EventCopies` writes them with a worker of its own, below everything else on the computer, so none
 takes a place in the queue of photos. The photos go first: with less than 1 GB free on the disk no strip is written, and
 with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
-`KeptPhotos:Gigabytes`, and it goes with its event.
+`KeptPhotos:Gigabytes`, and it goes with its event, or before it when the photos need the room.
 
 `EventCopies` also draws the copies in `with-boxes`, each under its photo's own name. Only a photo with an answer that
 has something to draw gets one, so none with nobody on it, with a car too faint for a box, or that nobody looked at yet.
@@ -1017,8 +1017,11 @@ somebody reads it, so a look at the index or at a scene takes turns with the wor
 
 The end of the program waits five seconds at most for what is still to be written.
 
-`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
-past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
+`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. An event past `KeptPhotos:Days`
+goes whole. Over `KeptPhotos:Gigabytes` the photos stay longest: from the oldest event on, first its copies with boxes go
+and then its strips, until all fits. Only when no event that is over has any left do whole events go, the oldest first.
+A reading may then name a strip that is gone, and nothing needs that file. A copy that went isn't drawn again by itself,
+and the photo still opens with its boxes. The event being written loses nothing. You may point the setting at a
 folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the files
 with names of ours: the index, the story, the scenes, and the photos, copies and strips by the numbers that index has.
 Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event

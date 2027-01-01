@@ -55,7 +55,7 @@ public sealed class EventPathsTests : IDisposable
         {
             "what-it-saw.json", "photo-2.jpg", "scene.json", "scene-for-model.svg", "scene.svg", "photo-2.jpg.saving"
         }));
-        Assert.That(paths.Folders, Is.Empty);
+        Assert.That(paths.Folders.Concat(paths.Spare), Is.Empty);
     }
 
     /// <summary>The index among the agents' files makes it a new one, and without any index it is no event.</summary>

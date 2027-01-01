@@ -582,9 +582,10 @@ else it doesn't start, and says how to write your no under the new name.
 Each photo the Eye takes for the watch is kept on your PC the moment it comes in, before any AI looks at it, a folder for
 each event. So is each photo you ask for. When some don't make it to your disk, the chat says how many and why.
 [Look back at what the watchman saw](ask-the-eye-from-a-terminal.md#look-back-at-what-the-watchman-saw) tells what is in
-such a folder. An event goes once it is older than `KeptPhotos:Days`, or once all of them together would take more than
-`KeptPhotos:Gigabytes`, the oldest first. Both are among [the chat's numbers](#the-chats-numbers). Clearing only happens
-while the program runs.
+such a folder. An event goes once it is older than `KeptPhotos:Days`. When all of them together would take more than
+`KeptPhotos:Gigabytes`, the copies with boxes and the strips of the oldest events go first. You can still ask for such a
+photo, and it opens with its boxes. Only when that isn't enough do whole events go, the oldest first. Both are among
+[the chat's numbers](#the-chats-numbers). Clearing only happens while the program runs.
 
 They are kept in `Documents\louis-agent Eye\events` in your own user folder. Write another folder in `KeptPhotos:Folder`
 to have them there. Half a path counts from the program's folder. A folder that is there already keeps its own rights,

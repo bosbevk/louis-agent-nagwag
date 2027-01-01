@@ -124,6 +124,40 @@ public sealed class BoxedCopiesTests : IDisposable
             Is.EqualTo(opened.Sight!.DrawOn(opened.Photo)));
     }
 
+    /// <summary>
+    /// An event whose copy and strip made way for photos still reads and opens with its boxes, and gets neither of them
+    /// back when the program starts again.
+    /// </summary>
+    [Test]
+    public async Task AnEventWithoutItsCopies_StillReadsAndOpens()
+    {
+        await using (var kept = _written.Open())
+        {
+            var photo = Photo(1);
+            await kept.KeepAsync(During, photo);
+            kept.NoteFound(photo, Somebody());
+            kept.NoteRead(new WatchPhotoRead(photo, WatchPhotoStage.Action, null, "walks to the gate", 1)
+            {
+                Action = new WatchActionRead(new byte[] { 7 }, [], null)
+            });
+        }
+
+        var strips = Path.Combine(_written.Folder, "strips");
+        Assert.That((Copies().Length, Directory.GetFiles(strips).Length), Is.EqualTo((1, 1)));
+        var all = new DirectoryInfo(_written.Folder).GetFiles("*", SearchOption.AllDirectories);
+        var room = all.Sum(file => file.Length) - new FileInfo(Path.Combine(Boxed, "photo-1.jpg")).Length - 1;
+        new EventShelf(_written.Root, TimeSpan.FromDays(9999), room, TimeProvider.System).Clean(open: null);
+        await using (_written.Open())
+        {
+        }
+
+        var any = new PhotoSearch(new EventSearch(null, null, null, [], PeopleWanted.Any));
+        var opened = _written.Pictures.Find(any, CancellationToken.None).Photos.Single();
+        Assert.That((Copies().Length, Directory.GetFiles(strips).Length), Is.EqualTo((0, 0)));
+        Assert.That(opened.Sight!.DrawOn(opened.Photo), Is.Not.Null.And.Not.EqualTo(Picture));
+        Assert.That(_written.Read(), Does.Contain("walks to the gate"));
+    }
+
     /// <summary>An event of before gets no folder and no file when something is found on it as it opens.</summary>
     [Test]
     public async Task AnEventOfBefore_IsLeftAsItWas()
