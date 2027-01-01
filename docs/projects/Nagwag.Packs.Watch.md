@@ -656,10 +656,14 @@ with a door open, its lights on or a broken window it is news. A vehicle that is
 word on what it does, is taken as standing. One that comes later without a word is news,
 and one that drove in and then parks is news once more. One that is gone or back is news too.
 
-A car that only stands there is news when it came: the finder saw no vehicle at all in a look before, and now it is sure
-of one, by a score of 0.5 or more. You read "A silver sedan is standing in the middle. Want to see it?" once. A fainter
-find may be a gate, so you don't hear of it. Neither do you when another vehicle was there before, since the finder
-can't say which of them came.
+A car that only stands there is news when it came. `VehiclesBefore` holds the finder's boxes of each look against those of
+the look before, which may be of the visit before, so a car in a visit's very first photo counts too. One where no box
+was, and that the finder is sure of by a score of 0.5 or more, has come: you read "A silver sedan is standing in the
+middle. Want to see it?" once. A box in the same place is the same parked car, also when the finder has only a part of it,
+and you don't hear of it. Neither do you of a fainter find, which may be a gate, or of a car that the finder missed in
+one photo while the model still had it. Before the first look of the chat there is nothing to hold it against, so
+nothing is told. The same goes when the Eye says that the camera faced elsewhere by more than a degree, or when a car
+is gone from its place and another as large stands elsewhere, since the view may have moved.
 
 A model may take a gate for a vehicle, so the finder that looks first has a say. `FoundVehicles` holds each vehicle of the
 description against the ones the finder has: one it looked for and didn't find is left out, for you and for the AI. For
@@ -1398,7 +1402,7 @@ needs the numbers. You read the same facts from `StoryVoice`, in `Telling/Plain/
 "Somebody else, in a red jacket, is". Two who come at once are told of without. `DoingWords` there makes a model's "walk
 along road" into "walking along the road". It knows a fixed list of words, and what isn't on it is left out and never
 guessed. A vehicle that only stands there is no news by itself, so you hear of it only beside other news of the photo it
-was first seen in, as `RoomStep.GoesAlong` says. After that `OthersNews` tells more of it only when it moves, since a
+was first seen in, as `RoomStep.GoesAlong` says, but not beside a car that came. After that `OthersNews` tells more of it only when it moves, since a
 reader forgets it in one photo and has it again in the next. The story and the steps hold words of the reader's, so the
 story goes to an AI only in a frame. Of a picture with writing meant for the reader the memory keeps no word of the
 reader's and no mere thing, since the writing may have given it those, and they would go along with every later look.
@@ -2424,7 +2428,7 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Movements/Waking/Following/Judging/Looks/AskedPhotoCheck.cs`, `JudgedLook.cs` | That check, with the finder and the short question, and what it leaves of a description |
 | `Spotting/Verdicts/` | `PersonJudge`, the verdict, and what each side says: `SpotterOpinion` and `ModelOpinion` |
 | `Photos/Cutting/CloseUpCutter.cs`, `HandsCloseUp.cs`, `SpotCloseUp.cs` | Cuts every close-up the program makes by itself; one person, large enough to see their hands; and the square round one place for the question who is there |
-| `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along |
+| `Movements/Waking/Following/Judging/` | `PhotoJudge`, which has the spotter look and writes each verdict down; `VisitVerdicts`, which weighs the two and holds who is there in one visit; `CloseUpChoice`, which places go along; in `Looks/Placing/`, `FoundVehicles`, whether the finder bears a vehicle out, and `VehiclesBefore`, whether it came |
 | `Reading/CloseUps/`, `Messages/CloseUps/` | A close-up with its words, the two questions, and the model's second answer |
 | `Spotting/Pretend/PretendSpotter.cs` | The pretend spotter: its `Boxes`, what a test can set, and `Asked`, the latest 100 numbers |
 | `Spotting/Tracks/` | `LocalTracker`, one number for each box from still to still, with `TrackLimits`, and what it tells: `TrackedStill` and `LocalTrack` |

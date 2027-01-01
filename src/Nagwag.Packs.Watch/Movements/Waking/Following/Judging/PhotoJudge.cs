@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
@@ -32,6 +33,12 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
 
     /// <summary>Those of this visit who may be there.</summary>
     public MaybePeople Maybes => _visit.Maybes;
+
+    /// <summary>
+    /// Where the last look had a vehicle. It goes on from visit to visit, or nobody could say of a car in a visit's
+    /// first photo whether it came.
+    /// </summary>
+    public VehiclesBefore Vehicles { get; } = new();
 
     /// <summary>How often the person reads a line about those who may be there.</summary>
     public TimeSpan LinesEvery => limits.Maybe.LinesEvery;
