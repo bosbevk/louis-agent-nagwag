@@ -18,11 +18,14 @@ public sealed record PiCounts(long Busy, long Total, long FreeMegabytes, long Fr
     private const string ThrottledIs = "throttled=";
     private const string LogIsThere = "log=there";
 
-    /// <summary>The line that has the Pi print all of it, which only reads.</summary>
-    /// <param name="log">The Eye's log in its account's own folder, a plain name.</param>
+    /// <summary>
+    /// The line that has the Pi print all of it, which only reads, and only the log's end: reading a long log whole
+    /// would warm the Pi.
+    /// </summary>
+    /// <param name="log">The Eye's log, a path of plain names in its account's own folder.</param>
     public static string Ask(string log) =>
         $"cat /proc/stat /proc/meminfo; vcgencmd get_throttled; test -r {log} && echo {LogIsThere} && " +
-        $"grep -F '{CountedMovement.Words}' {log} | tail -n 20";
+        $"tail -c 262144 {log} | grep -F '{CountedMovement.Words}'";
 
     /// <summary>What the Pi printed, or none when a part of it is missing.</summary>
     public static PiCounts? From(string printed)

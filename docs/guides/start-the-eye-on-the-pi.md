@@ -231,10 +231,11 @@ From the PC you can have the warmth of a running Eye written down every ten seco
 Eye all the while. From the repository's folder:
 
 ```powershell
-dotnet run --project tests/Nagwag.Bench.Checks -- warming 30 eye.log
+dotnet run --project tests/Nagwag.Bench.Checks -- warming 30 eye-logs/eye.log
 ```
 
-`30` is the minutes and `eye.log` the Eye's log in the folder of the account the chat logs in with. Each line has both
+`30` is the minutes. `eye-logs/eye.log` is the Eye's log, in the folder of the account the chat logs in with, and only
+the last 256 KiB of it are read each time, so a long log doesn't warm the Pi. Each line has both
 temperatures, how busy the processor is, the free memory with the camera's own part after it, whether the Pi slowed
 itself, and the movements counted since the test began. Each new movement is written as the Eye's log has it. An Eye with
 no such line in its log shows a 0, and one with no log a question mark.

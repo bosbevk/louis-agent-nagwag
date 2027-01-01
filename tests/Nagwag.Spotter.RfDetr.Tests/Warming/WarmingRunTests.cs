@@ -64,9 +64,20 @@ public sealed class WarmingRunTests
         Assert.That(said, Does.Contain("Movements counted: 2."));
     }
 
+    /// <summary>The first movement after a log that told of none is one, whatever its number.</summary>
+    [Test]
+    public async Task AFirstMovementLate_IsOne()
+    {
+        var (_, said) = await RunAsync(1, _ => 36,
+            row => row < 3 ? Printed() : Printed(log: $"08:03 {Counted} 37 since"));
+
+        Assert.That(said, Does.Contain("Movements counted: 1."));
+    }
+
     /// <summary>A log's name goes into a line of the Pi's shell, so only a plain name is taken.</summary>
     [TestCase("", 30)]
-    [TestCase("45 run.log", 45)]
+    [TestCase("45 eye-logs/run.log", 45)]
+    [TestCase("30 logs/;reboot", null)]
     [TestCase("0", null)]
     [TestCase("30 a;reboot", null)]
     [TestCase("30 -n", null)]

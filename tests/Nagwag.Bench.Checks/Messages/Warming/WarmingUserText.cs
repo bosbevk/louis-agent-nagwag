@@ -9,7 +9,7 @@ public enum WarmingUserText
 {
     [Description("""
         Say for how many minutes, from 1 to 720, and which log of the Eye tells of its movements, or nothing for
-        30 minutes and eye.log. The log is a file in the Eye's own account folder. From the repository's root:
+        30 minutes and eye-logs/eye.log. It is looked for in the Eye's own account folder. From the repository's root:
           dotnet run --project tests/Nagwag.Bench.Checks -- warming <minutes> <log>
         """)]
     HowTo,

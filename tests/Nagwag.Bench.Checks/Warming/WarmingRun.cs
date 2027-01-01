@@ -29,9 +29,9 @@ public sealed class WarmingRun(TextWriter screen, Func<Task<HealthReply?>> readH
 
     private readonly List<WarmingRow> _rows = [];
 
-    // The newest movement's number when the test began, and the newest one told since.
-    private long? _firstMovement;
-    private long _newestMovement;
+    // How many movements came since the first look at the log, none before it, and the newest one's number.
+    private long? _moved;
+    private long? _newestMovement;
 
     /// <summary>Reads for so many minutes, and says whether the Eye stayed cool and never slowed itself.</summary>
     public async Task<EvalVerdict> RunAsync(int minutes, CancellationToken stopping)
@@ -94,13 +94,19 @@ public sealed class WarmingRun(TextWriter screen, Func<Task<HealthReply?>> readH
     {
         if (movements is null) return;
 
-        var newest = movements.Count == 0 ? 0 : movements[^1].Number;
-        if (_firstMovement is null) (_firstMovement, _newestMovement) = (newest, newest);
-        foreach (var movement in movements.Where(one => one.Number > _newestMovement)) Say(movement.Line);
-        _newestMovement = Math.Max(_newestMovement, newest);
+        if (_moved is null) (_moved, _newestMovement) = (0, movements.LastOrDefault()?.Number);
+        foreach (var movement in movements)
+        {
+            if (movement.Number <= _newestMovement) continue;
+
+            // Where the log's end told of none before, this one is the first that came.
+            _moved += movement.Number - (_newestMovement ?? movement.Number - 1);
+            _newestMovement = movement.Number;
+            Say(movement.Line);
+        }
     }
 
-    private string TellMoved() => Tell(_newestMovement - _firstMovement);
+    private string TellMoved() => Tell(_moved);
 
     /// <summary>Writes the warmest and the least of all rows, and how the test ended.</summary>
     private EvalVerdict End(EvalVerdict verdict, WarmingUserText how)
