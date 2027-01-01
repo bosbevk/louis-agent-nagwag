@@ -12,6 +12,11 @@ internal sealed record PhotoHead(int Number, DateTimeOffset PhotoAt, string Time
     /// </summary>
     public bool EndsNotice { get; init; }
 
+    /// <summary>
+    /// Whether only one of the two looked at it, so its word for nobody waits for a photo both of them saw.
+    /// </summary>
+    public bool IsOfOne { get; init; }
+
     /// <summary>How many people all who answered see in it; none when nobody does, or when they don't agree.</summary>
     public int? People { get; init; }
 }

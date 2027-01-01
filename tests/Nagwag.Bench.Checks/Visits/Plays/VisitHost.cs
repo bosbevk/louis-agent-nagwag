@@ -34,6 +34,7 @@ internal sealed class VisitHost : IAwakeHost, IAsyncDisposable
             return null;
         }, NoticingSensors.MotionSensor | NoticingSensors.Radar, TimeProvider.System, NullLogger.Instance)
         {
+            IsAwake = true,
             AwaitsPhotos = true
         };
         _chat = new AwakeHost(null!, Told.Say, Told.SayBeside, Told.SayPassing, TimeProvider.System,

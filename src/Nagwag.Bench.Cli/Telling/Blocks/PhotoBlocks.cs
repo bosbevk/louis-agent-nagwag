@@ -49,7 +49,8 @@ internal sealed class PhotoBlocks(SayLine say, TimeProvider clock)
             {
                 block.EndWaiting();
                 (block.IsShown, block.Who) = (true, WhoIsThere.Nobody);
-                say(nobody, offer: null, head: block.Head with { EndsNotice = true });
+                var isOfOne = block.Finder?.Sees is null or HelperSight.CannotTell;
+                say(nobody, offer: null, head: block.Head with { EndsNotice = true, IsOfOne = isOfOne });
                 return;
             }
 
