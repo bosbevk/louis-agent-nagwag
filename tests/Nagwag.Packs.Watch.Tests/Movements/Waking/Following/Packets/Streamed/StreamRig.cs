@@ -41,7 +41,8 @@ internal sealed class StreamRig : IAsyncDisposable
             HandsEvery = asksHands ? WakeLimits.Default.HandsEvery : TimeSpan.Zero,
             NextLookAfter = TimeSpan.FromSeconds(LaterSeconds)
         };
-        Follow = new FollowRig(wordsWithin, most: limits, realPhoto: true, recordTestRead: _records.Enqueue, packetInput: detector,
+        Follow = new FollowRig(wordsWithin, most: limits, realPhoto: true, recordTestRead: _records.Enqueue,
+            packetInput: detector,
             judge: judge, stream: Open);
         Queue.Still = Follow.Camera.Still;
     }

@@ -989,7 +989,7 @@ told, so nobody in it is lost.
 
 With the photos of every half second there are no such looks one after the other. There `LooksBeside` waits for
 `Newcomers`: RF-DETR has more people in a newer photo than the last look had, or anybody after a photo of nobody. That
-photo is read at once, before the Manager's next question to the same model, and told as soon as it is read. A wait for
+photo is read at once, while the Manager writes on, and told as soon as it is read. A wait for
 the Manager's words ends then too. When all that is new to the Manager is that somebody went, its turn is called off:
 the program tells that they went, and the words are dropped. A turn about anything else goes on, and one with a warning
 always does. `WhileTheManagerWritesTests` holds this.

@@ -19,7 +19,7 @@ public sealed class WhileTheManagerWritesTests
     public async Task SomebodyElse_IsToldOfBeforeTheManagerEnds(int wordsWithin)
     {
         await using var stage = new SoonerStage(wordsWithin);
-        var manager = new Manager(stage);
+        var manager = new SlowWords(stage);
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.AMan()), () => Task.FromResult(Woman(like: null)),
             () => Task.FromResult(Woman(like: 2)));
         stage.ShowSomebody();
@@ -47,7 +47,7 @@ public sealed class WhileTheManagerWritesTests
     public async Task ATurnAboutTheOneBefore_IsCalledOff()
     {
         await using var stage = new SoonerStage();
-        var manager = new Manager(stage);
+        var manager = new SlowWords(stage);
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.AMan()), () => Task.FromResult(FollowRig.Nobody),
             () => Task.FromResult(FollowRig.Nobody), () => Task.FromResult(Woman(like: null)),
             () => Task.FromResult(Woman(like: 2)));
@@ -76,7 +76,7 @@ public sealed class WhileTheManagerWritesTests
     public async Task ATurnWithAWarning_GoesOn()
     {
         await using var stage = new SoonerStage();
-        var manager = new Manager(stage);
+        var manager = new SlowWords(stage);
         stage.ShowDescriptions(() => Task.FromResult(FollowRig.AMan(holds: "knife")),
             () => Task.FromResult(Woman(like: null)));
         stage.ShowSomebody();
@@ -104,14 +104,14 @@ public sealed class WhileTheManagerWritesTests
     private static string Woman(int? like) => FollowRig.InAJacket("red", "waits", "standing", "left", like);
 
     /// <summary>A Manager that writes until the test ends its turn.</summary>
-    private sealed class Manager
+    private sealed class SlowWords
     {
         private readonly SoonerStage _stage;
         private volatile TaskCompletionSource<string> _words = new();
         private CancellationToken _stop;
         private int _woken;
 
-        public Manager(SoonerStage stage)
+        public SlowWords(SoonerStage stage)
         {
             _stage = stage;
             stage.Rig.Follow.Rig.Model = async (_, stop) =>

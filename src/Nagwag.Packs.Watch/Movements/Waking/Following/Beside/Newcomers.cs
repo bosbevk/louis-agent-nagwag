@@ -20,8 +20,8 @@ internal static class Newcomers
     }
 
     /// <summary>
-    /// Whether all that is new in it is that somebody went, whom nobody sees any more. The program tells that by itself,
-    /// so an AI's words about it may be dropped. A warning never may.
+    /// Whether all that is new in it is that somebody went, whom nobody sees any more. The program tells that by
+    /// itself, so an AI's words about it may be dropped. A warning never may.
     /// </summary>
     public static bool MayMakeWay(FollowedLook look) => look.IsEmptyToBoth && look.InRoom.Untold.All(step =>
         step.Kind is StepKind.Left or StepKind.LostSight or StepKind.AllGone or StepKind.Went);
