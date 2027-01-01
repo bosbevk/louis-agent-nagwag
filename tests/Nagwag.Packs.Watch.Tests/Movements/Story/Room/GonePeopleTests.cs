@@ -113,7 +113,7 @@ public sealed class GonePeopleTests
     {
         var visit = new PlayedVisit();
         visit.See(Who(Man));
-        var somebodyElse = Who("man coat black none boots else");
+        var somebodyElse = Who("man coat yellow none boots else");
         visit.See(somebodyElse);
 
         Assert.That((visit.See(), visit.See(somebodyElse)),

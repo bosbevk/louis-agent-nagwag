@@ -143,6 +143,21 @@ public sealed class AnotherTopTests
     }
 
     /// <summary>
+    /// A known limit: another man may take his place between two photos, in another garment of the same colour. With no
+    /// photo of nobody in between he is taken for the first one, though the reader says that it is somebody else.
+    /// </summary>
+    [Test]
+    public void KnownLimit_AnotherManInTheSameColour_IsTakenForTheFirst()
+    {
+        var visit = new PlayedVisit();
+        visit.Tell(Who("man hoodie black none boots ?", "standing"));
+
+        var told = visit.Tell(Who("man coat black none boots else", "standing"));
+
+        Assert.That((visit.Last.People.Single().Number, told), Is.EqualTo(((int?)1, "")));
+    }
+
+    /// <summary>
     /// One still picture, read again and again: a blue dress and boots, then a blue shirt, and then shoes too. The same
     /// colour under another word is a reading that wavers, so it is the same person and no line.
     /// </summary>
