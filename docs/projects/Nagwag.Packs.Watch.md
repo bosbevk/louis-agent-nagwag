@@ -1228,8 +1228,12 @@ whole sentence that only says it again, with the clothes or the things that are 
 told. With nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone
 stays until the program told just that of that very person, by the number when there are more of them. A thing that came
 or moved stays too. Once the program told which way somebody went, the side they were on is no news any more: the boxes
-follow them after the photo that the AI looked at. "The middle of the area" counts as the middle. So in doubt you read
-something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
+follow them after the photo that the AI looked at. "The middle of the area" counts as the middle.
+
+Where a person finder looks, its box alone says on which side somebody is. `Sighting` takes the side from the box, and in
+a photo without one they stay where the last box had them, so what the Looking agent guesses there moves nobody.
+`ToldLook` leaves out a side in the AI's words unless the visit has that very person coming or moving there. What they do
+and a warning are told all the same. In doubt about anything else you read something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
 can't make out what."
 
 Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That
@@ -1353,6 +1357,14 @@ costs the look nothing else. It isn't asked of a picture with writing meant for 
 when the whole photo has a new one, you read that first and the next look asks about the hands. That look comes once even
 when the sensors are quiet by then. Right before the close-up goes out `PassedPhotos.CheckStill` asks whether you wanted
 quiet meanwhile, and then none goes out.
+
+The first line of a visit doesn't wait for it either. While you weren't told of anybody yet, you read who came as soon as
+the whole photo is read, and the question about their hands is already on its way, about that same photo. Until its
+answer is there, `FirstInLine` keeps every other question of a model that answers one at a time waiting. `CloserHands`
+then holds the answer against what you read. A knife that only the close-up shows is told at once, as a second line in
+the same block, before the AI is woken. Anything else gets no line of the program's: the AI hears that somebody holds a
+phone, but not what would go against the line you have. Where `WakeLimits.WordsWithin` makes the line wait for the AI's
+words, the close-up is read before it, and so it is in every later look.
 
 #### The room it remembers
 
@@ -2428,10 +2440,12 @@ are in `Speaking/`, but for the words a person reads, in `Messages/`, and the gu
 | `Reading/Story/Others/FixedThings.cs` | What always stands there, such as a fence or a tree, and is no vehicle whatever a model calls it |
 | `Movements/Story/Room/Telling/Plain/Warned/WarnedWords.cs`, `WarnedParts.cs` | Each warning as a sentence of the chat's, with and without a model's words; and what the other sentences leave out since a warning says it |
 | `Movements/Story/Room/AtOnce/` | What you are warned of at once: the list, `AtOnceList`, with the night and the minutes; the words that name each, `WarningWords`, over `SaidWords`; `Warnings`, which finds each `Warning` in a look; and `ToldWarnings`, which knows what was told already |
+| `Movements/Story/Room/Hands/` | `CloserHands`, which adds what a close-up of somebody's hands shows to a look you read the line of already |
 | `Movements/Waking/Following/Hands/`, `Reading/Hands/`, `Messages/Hands/` | Whose hands are asked about and when, `VisitHands`; the question's request, its form and what it says, `HandsReading`; and its words |
 | `Reading/People/Details/` | Somebody's hair, face and age as they look, `PersonDetails`, each a fixed word |
 | `Movements/Story/Room/Telling/Scenes/` | The scene an AI gets in place of a photo, `Scene`, its `SceneLimits`, and `SceneFit`, which puts it in words that fit; in `Entries/`, a person, an animal and a thing; in `Grounds/`, the background, where somebody stands in it, and in `Reading/` its file; in `Moves/`, how somebody moved; in `Taking/`, how a scene is made from a visit, and what a program sets of it; in `Naming/`, an id and the name the person reads; in `Sheets/`, the scene in words; and in `Forms/`, the text, the JSON and the SVG, `KeptScene`, all of them for the photo's event, and in `Pictured/` the person's own picture. Its words are in `Messages/Scene/` |
 | `Movements/Waking/WakeLimits.cs`, `AwakeLog.cs` | How often, how long and how much, `Default`, each with its range; and its lines in the log |
+| `Movements/Waking/Timing/` | `FirstLineLog`, which writes one line in the log for each visit: how many milliseconds after the sensor its first line about a photo came, and each `LookStep` of the look at that photo, from the ask for the photo on, kept in `LookTimes`. The question about the hands may end after the line, and the log waits for it. It holds times alone. Without a person finder only the line's own time is known |
 | `Movements/Waking/Turns/` | The one turn that runs and how it ended, the tools `LookNow` and `Conclude`, and which failure is told as what; in `Looks/`, what one call of a look may do and how an answer is told; in `Closer/`, the tool `LookCloser` and how its answer is told |
 | `Movements/Keeping/` | `PassedPhotos`, the one way a photo of the watch is stored and goes to the Looking agent; `IPhotoKeeper`, who keeps each; `DiskWait`, how long a write is waited for; the `PhotoEvent` it belongs to; `ToldLine`, a line the person read about it; the `PhotoScene` of its look; and in `Counting/`, `UnreadPhotos`, how many are kept that no look was given |
 | `Movements/Keeping/Finding/`, `Tools/`, `Messages/EventTool/` | `IKeptEvents`, whoever finds and reads kept events; `EventSearch`, which fit; in `Asking/`, `ThingWords`, one word for each vehicle and animal, and `AskedTime` and `AskedWords`, a day, a time and words as a person says them, `AskedWho`, whom a question is about, and `GarmentWords`, the everyday names of one garment; `EventLines`, what comes back; `EventTools` with `EventPages`, the two tools and their pages; `KeptPhotoTools` with `KeptPhotoWords`, the tool that opens kept photos and its words; in `Pictures/`, `IKeptPictures`, whoever finds those photos, with `PhotoSearch`, `FoundPhotos` and `KeptSight`, the boxes of one; and what the AI reads of them |

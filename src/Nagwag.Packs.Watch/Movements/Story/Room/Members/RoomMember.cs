@@ -179,6 +179,15 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         return steps;
     }
 
+    /// <summary>A close-up of the photo they were last seen in shows what they hold in it.</summary>
+    public void Hold(Sighting closer) => Last = Last with
+    {
+        Holds = closer.Holds,
+        HoldsAtFirst = closer.HoldsAtFirst,
+        HoldsAsBefore = false,
+        Looks = closer.Looks
+    };
+
     /// <summary>
     /// Weighs whether to say now that they may be somebody or something else. It gives what clearly differs from how
     /// they last clearly looked, or nothing but empty words when too little can be seen, and none when there is

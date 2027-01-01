@@ -132,6 +132,7 @@ internal sealed class SignOfLifeWatch(IAwakeHost host, AwakeLog log, WakeLimits 
         }
 
         _silence.NoteLine();
+        log.FirstLine.NoteLine(photoAt, clock.GetUtcNow());
     }
 
     /// <summary>The chat ends, and with it the visit.</summary>

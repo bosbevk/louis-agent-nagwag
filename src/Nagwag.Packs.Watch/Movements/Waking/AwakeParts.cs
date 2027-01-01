@@ -120,6 +120,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     {
         Lines.BeginTurn();
         Passed.BeginTurn(isNewVisit, now);
-        if (isNewVisit) People.BeginVisit();
+        if (!isNewVisit) return;
+
+        People.BeginVisit();
+        Log.FirstLine.BeginVisit(now.At);
     }
 }

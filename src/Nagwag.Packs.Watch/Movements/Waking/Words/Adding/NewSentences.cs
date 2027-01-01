@@ -216,7 +216,7 @@ internal static partial class NewSentences
     private static partial Regex AlsoEmptyHands { get; }
 
     /// <summary>"They are at the gate", and not "the gate is open".</summary>
-    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|persons?|people|some(?:body|one)|he|she|they)\b",
+    [GeneratedRegex(@"\b(?:m[ae]n|wom[ae]n|child(?:ren)?|adults?|persons?|people|some(?:body|one)|he|she|they)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex IsOfSomebody { get; }
 

@@ -2,6 +2,7 @@ using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
+using Nagwag.Packs.Watch.Movements.Story.Room.Hands;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
@@ -65,6 +66,9 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
     /// <summary>Which way each of them went.</summary>
     internal VisitWays Ways => field ??= new VisitWays(_gate, _members, _untold);
 
+    /// <summary>What a close-up of somebody's hands adds.</summary>
+    internal CloserHands Hands => field ??= new CloserHands(_gate, _members, _untold, _warned, limits.AtOnce);
+
     /// <summary>What tells of it in the chat.</summary>
     private StoryVoice Voice => field ??= new StoryVoice(_members);
 
@@ -114,7 +118,7 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
             var (look, before, wereThere) = (kept.ToLook(), _last?.Reading, Count.Known);
             var seen = people.Name(look, sentPeople, keepsMissed: true, mayBeMore: counted is { Maybes: > 0 });
             Crowd.Take(kept, counted, at);
-            var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone);
+            var here = TakePeople(kept, at, seen, isQuiet ? 1 : MissedWhenGone, counted is not null);
             // Writing in the picture switches no warning off, so these go by all that was read.
             foreach (var (member, warning) in _warned.TakeNew(reading, at, here, limits.AtOnce))
                 _untold.Note(member, at, warning.Kind, warning.Words, mustBeTold: true);
@@ -183,22 +187,16 @@ public sealed class VisitRoom(PeopleInThisChat people, RoomLimits limits)
         lock (_gate) return _scenes.Take(_last, _members, untold, now, background, Ways.Points);
     }
 
-    /// <summary>Whether this reading, which the visit didn't take in yet, has a warning that is news.</summary>
-    internal bool HasNewWarning(StoryReading reading, DateTimeOffset at)
-    {
-        lock (_gate) return _warned.HasNew(reading, at, _members, limits.AtOnce);
-    }
-
     /// <summary>Takes in the people of a look, and gives who each of them is.</summary>
     private List<RoomMember> TakePeople(StoryReading reading, DateTimeOffset at, IReadOnlyList<SeenPerson> seen,
-        int missedWhenGone)
+        int missedWhenGone, bool hasAFinder)
     {
         var isEverybody = PeopleInThisChat.ShowsEverybody(reading.ToLook());
         var here = new List<RoomMember>();
         foreach (var (index, person) in seen.Index())
         {
             var known = FindPerson(person, at);
-            var now = Sighting.SightingOf(reading.Persons[index], reading.IsLightUnsettled);
+            var now = Sighting.SightingOf(reading.Persons[index], reading.IsLightUnsettled, hasAFinder);
             var member = See(known, () => RoomMember.Of(person, now, at), now, at,
                 isUnsure: person is { OnlyLooksAlike: true, IsStillHere: false }, isNewDoubt: person.IsUnsure);
             here.Add(member);

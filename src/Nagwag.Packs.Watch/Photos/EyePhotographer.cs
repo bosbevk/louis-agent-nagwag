@@ -176,7 +176,13 @@ public sealed class EyePhotographer
 
             var taken = TakenPicture.Of(answer, _limits);
             var photo = taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token));
-            return new Asked(photo with { CaptureSequence = sequence, AskedAt = askedAt }, answer, Wait: null);
+            var whole = photo with
+            {
+                CaptureSequence = sequence,
+                AskedAt = askedAt,
+                CameAt = _clock.GetTimestamp()
+            };
+            return new Asked(whole, answer, Wait: null);
         }
         finally
         {

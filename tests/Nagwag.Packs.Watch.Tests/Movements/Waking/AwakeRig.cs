@@ -87,7 +87,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
         }
 
         var looks = story?.Invoke(this);
-        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, new AwakeLog(Log), Lines,
+        var parts = new AwakeParts(this, Turn, Hold, Offered, canLook, Written, Lines,
             People, first?.Invoke(this), RefusalOf, looks)
         {
             PacketInput = packetInput,
@@ -143,6 +143,9 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
 
     /// <summary>The log.</summary>
     public KeptLog<AwakeWatch> Log { get; } = new();
+
+    /// <summary>What writes in it, one for the whole watch as in the program.</summary>
+    public AwakeLog Written => field ??= new AwakeLog(Log);
 
     /// <summary>What is tested.</summary>
     public AwakeWatch Watch { get; }

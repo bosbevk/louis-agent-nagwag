@@ -29,7 +29,7 @@ internal sealed class JudgeRig : IAsyncDisposable
         {
             Finder = new PretendSpotter(rig.Clock) { Boxes = boxes };
             Book = new StillBook(Finder, new LocalTracker(new TrackLimits(), rig.Clock));
-            return new PhotoJudge(Book, SpotLimits.Default, new AwakeLog(rig.Log), rig.Clock);
+            return new PhotoJudge(Book, SpotLimits.Default, rig.Written, rig.Clock);
         });
 
     /// <summary>The watch, its camera and its reader.</summary>
