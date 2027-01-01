@@ -132,10 +132,12 @@ public sealed class KeptGroupTests
         Assert.That(EyeWatchLine.FindQueue(offered)?.DeviceId, Is.EqualTo(device));
     }
 
-    /// <summary>Only open is a yes, and warmth is told from every other no.</summary>
+    /// <summary>Only open is a yes, and warmth and a used-up hour are told from every other no.</summary>
     [TestCase(WatchState.Open, null, null)]
     [TestCase(WatchState.Slowed, WatchReason.Heat, StreamTrouble.TooWarm)]
     [TestCase(WatchState.Stopped, WatchReason.HeatUnread, StreamTrouble.WarmthUnread)]
+    [TestCase(WatchState.NotAllowed, WatchReason.OneSensorUsedUp, StreamTrouble.OneSensorUsedUp)]
+    [TestCase(WatchState.NotAllowed, WatchReason.OneSensorAlone, StreamTrouble.NotAllowed)]
     [TestCase(WatchState.NotAllowed, WatchReason.NotRenewed, StreamTrouble.NotAllowed)]
     [TestCase(WatchState.NotAllowed, WatchReason.DeviceState, StreamTrouble.NotAllowed)]
     public void TheEyesAnswer_IsTakenAsItSays(WatchState state, WatchReason? reason, StreamTrouble? trouble) =>

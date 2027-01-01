@@ -61,6 +61,7 @@ internal sealed class SignWords(TimeProvider clock)
             StreamTrouble.OlderEye => SignUserText.SinglesOlderEye,
             StreamTrouble.TooWarm => SignUserText.SinglesTooWarm,
             StreamTrouble.WarmthUnread => SignUserText.SinglesWarmthUnread,
+            StreamTrouble.OneSensorUsedUp => SignUserText.SinglesOneSensorUsedUp,
             StreamTrouble.EyeLost => SignUserText.SinglesEyeLost,
             _ => SignUserText.SinglesNotAllowed
         };

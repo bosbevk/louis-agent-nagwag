@@ -55,8 +55,12 @@ internal sealed class WatchScene
         Lease.Read(new PresenceReply(radarHalf, heatHalf, [], [], []));
     }
 
-    /// <summary>The radar notices something, and the heat sensor doesn't.</summary>
-    public void Notice() => See(radar: true, heat: false);
+    /// <summary>The radar notices a new movement after both were quiet, and the heat sensor doesn't.</summary>
+    public void Notice()
+    {
+        See(radar: false, heat: false);
+        See(radar: true, heat: false);
+    }
 
     /// <summary>Both sensors notice something.</summary>
     public void NoticeByBoth() => See(radar: true, heat: true);

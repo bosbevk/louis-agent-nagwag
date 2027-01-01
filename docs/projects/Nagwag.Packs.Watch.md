@@ -1944,6 +1944,11 @@ The Eye may say no, because it is too warm, can't tell how warm it is, doesn't h
 that doesn't allow it. Then the watch goes on with single photos, as it does without the setting, and says why once in a
 chat. It asks again at a later look, a minute on when it was the warmth or the setting, else after ten seconds.
 
+One no has words of its own. When only one of the Eye's sensors notices movement, the Eye allows that so many minutes of
+fast photos an hour and no more. Once they are used up you read so, though the sensor may be quiet again by then: there
+was a movement, and you have only single photos of it. You read it again when it happens in a later hour, and not at
+each movement of the same one. `SinglePhotosInstead` keeps that.
+
 An Eye with an older program than the PC's may leave out a fact of its photos that the watch needs, such as their age.
 Then none of them can be read. The watch stops asking at the first such answer, tells you to update the Eye, and goes on
 with single photos. It tries again a minute on.

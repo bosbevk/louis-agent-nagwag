@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Spotting;
@@ -237,6 +238,26 @@ public sealed class StreamedWatchTests
         await rig.Follow.LookAsync();
 
         Assert.That((rig.Follow.Rig.Singles.Single(), rig.Follow.Camera.Asks), Is.EqualTo((StreamTrouble.OlderEye, 2)));
+    }
+
+    /// <summary>
+    /// That one sensor's photos of this hour are used up is told each time it happens, though the sensor is quiet
+    /// again, and not for each movement in the same hour.
+    /// </summary>
+    [Test]
+    public async Task AnHourThatIsUsedUp_IsToldOnce_AndAgainInALaterHour()
+    {
+        await using var rig = new AwakeRig();
+        var instead = new SinglePhotosInstead(rig.Parts, rig.Clock);
+
+        instead.Begin(StreamTrouble.OneSensorUsedUp, isWanted: false);
+        rig.Clock.Advance(TimeSpan.FromMinutes(59));
+        instead.Begin(StreamTrouble.OneSensorUsedUp, isWanted: true);
+        var inTheHour = rig.Singles.Count;
+        rig.Clock.Advance(TimeSpan.FromMinutes(1));
+        instead.Begin(StreamTrouble.OneSensorUsedUp, isWanted: true);
+
+        Assert.That((inTheHour, rig.Singles.Count), Is.EqualTo((1, 2)));
     }
 
     /// <summary>What the reader says of the first look's photo.</summary>

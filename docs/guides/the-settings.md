@@ -307,6 +307,10 @@ does nothing then. The Eye has to allow it as well, with `CameraFeed:KeepOpen` a
 settings. When it doesn't, or is too warm or runs an older program, the chat says why once and goes on with single
 photos. At `false` the Eye gives single photos only, as often as `Awake:PhotoEvery` says.
 
+Either sensor is enough for these photos. When only one of them notices something, each new movement has them for a
+minute, and an hour has 15 minutes of that at most. The chat says so when they are used up. While both notice something
+the Eye goes on for as long as they do. These numbers are in the Eye's own code, and no setting changes them.
+
 The watch warns you at once of five things, and each has a switch that is `true` by default. `WarnAtOnce:Weapon` is for
 what looks like a weapon or a break-in tool, `WarnAtOnce:GettingIn` for somebody who tries a gate, a door or a car,
 `WarnAtOnce:Climbing` for somebody who climbs a wall or a fence, `WarnAtOnce:CoveredFaceAtNight` for a covered face at

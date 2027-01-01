@@ -52,9 +52,10 @@ public sealed class WatchTools
         stopped, none until the camera has cooled; not_allowed, none. reason says why it isn't open: heat, the camera is
         warm; heat_unread, nobody can tell how warm it is; device_state, the device's state allows no photos;
         not_renewed, nobody had asked lately, which the first answer of a watch says too; no_sign, the sensors noticed
-        nothing lately; one_sensor_alone, only one sensor noticed something, and for too long; sensors_not_counted, the
-        sensors can't be counted on now. None of these says that nobody is there. sinceUtc says since when it
-        has been so.
+        nothing lately; one_sensor_alone, only one sensor notices something, and nothing new for a minute;
+        one_sensor_used_up, only one sensor notices movement, and the 15 minutes an hour it may have are used up;
+        sensors_not_counted, the sensors can't be counted on now. None of these says that nobody is there. sinceUtc says
+        since when it has been so.
         """)]
     public WatchReply Watch(RequestContext<CallToolRequestParams> call)
     {

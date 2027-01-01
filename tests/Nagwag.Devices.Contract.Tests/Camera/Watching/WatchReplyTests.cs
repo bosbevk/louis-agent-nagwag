@@ -44,9 +44,11 @@ public class WatchReplyTests
         {
             Assert.That(JsonSerializer.Serialize(Enum.GetValues<WatchState>(), KeptWire.Options),
                 Is.EqualTo("""["not_allowed","open","slowed","stopped"]"""));
-            Assert.That(JsonSerializer.Serialize(Enum.GetValues<WatchReason>(), KeptWire.Options), Is.EqualTo(
-                """
-                ["heat","heat_unread","device_state","not_renewed","no_sign","one_sensor_alone","sensors_not_counted"]
-                """));
+            Assert.That(Enum.GetValues<WatchReason>().Select(one => JsonSerializer.Serialize(one, KeptWire.Options)),
+                Is.EqualTo(new[]
+                {
+                    "\"heat\"", "\"heat_unread\"", "\"device_state\"", "\"not_renewed\"", "\"no_sign\"",
+                    "\"one_sensor_alone\"", "\"one_sensor_used_up\"", "\"sensors_not_counted\""
+                }));
         });
 }
