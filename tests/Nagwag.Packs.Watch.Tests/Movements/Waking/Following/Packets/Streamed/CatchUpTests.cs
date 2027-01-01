@@ -34,12 +34,13 @@ public sealed class CatchUpTests
 
     /// <summary>
     /// Once the photos are over only the newest packet is still read. The older ones say nothing of now, so they are
-    /// counted and let go.
+    /// counted and let go. A model on the person's own computer reads them all, the newest first.
     /// </summary>
-    [Test]
-    public async Task AfterTheLastPhoto_OnlyTheNewestIsStillRead()
+    [TestCase(false, new[] { 7, 25 }, 2)]
+    [TestCase(true, new[] { 7, 25, 19, 13 }, 0)]
+    public async Task AfterTheLastPhoto_TheNewestIsReadFirst(bool readsAll, int[] read, int dropped)
     {
-        await using var rig = new StreamRig();
+        await using var rig = new StreamRig(readsAll: readsAll);
         var first = Hold();
         rig.Follow.ShowInTurn(Nobody, () => first.Task, Sits, Sits, Sits);
         await rig.MoveAsync();
@@ -50,8 +51,8 @@ public sealed class CatchUpTests
         first.SetResult(PacketBurstRig.Sits);
         await rig.UntilEndsAsync(1);
 
-        Assert.That(Newest(rig), Is.EqualTo(new[] { 7, 25 }));
-        Assert.That(rig.Ends.Single(), Does.Contain("dropped: 2"));
+        Assert.That(Newest(rig), Is.EqualTo(read));
+        Assert.That(rig.Ends.Single(), Does.Contain($"dropped: {dropped}"));
     }
 
     /// <summary>A new movement's packets go before what is left of the one before it.</summary>

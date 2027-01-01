@@ -13,6 +13,10 @@ internal static class SmallerPictures
         Pictures = [.. question.Pictures.Select(one => one with { Picture = MakeSmaller(one.Picture, side) })]
     };
 
+    /// <summary>The picture no longer than this; as it is without a size.</summary>
+    public static PictureToRead Fit(PictureToRead picture, int? longest) =>
+        longest is { } side ? MakeSmaller(picture, side) : picture;
+
     /// <summary>A small copy without its strip, or the picture as it is when it already fits or none can be made.
     /// </summary>
     public static PictureToRead MakeSmaller(PictureToRead picture, int side)

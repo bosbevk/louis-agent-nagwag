@@ -87,7 +87,12 @@ internal sealed class VisitAction(AwakeParts parts, WakeLimits limits, DoingLimi
     /// </summary>
     private DoingLimits AnswerRoomOf(StoryLook story, bool holdsUpWords)
     {
-        var answer = room with { AnswerTokens = limits.PacketAnswerTokens ?? room.AnswerTokens };
+        var answer = room with
+        {
+            AnswerTokens = limits.PacketAnswerTokens ?? room.AnswerTokens,
+            // A model on this computer answers one thing at a time, so a packet first waits for the looks before it.
+            LongestAnswer = limits.ReadsEveryPacket ? room.LongestAnswer * 2 : room.LongestAnswer
+        };
         var thinking = story.WithTimeToThink(answer);
         return holdsUpWords && limits.WordsWithin > TimeSpan.Zero && limits.WordsWithin < thinking.LongestAnswer
             ? thinking with { LongestAnswer = limits.WordsWithin }

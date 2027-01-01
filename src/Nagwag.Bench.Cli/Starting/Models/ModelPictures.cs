@@ -26,6 +26,7 @@ internal static class ModelPictures
     private const string MostTokens = "MostTokens";
     private const string LookSide = "LookSide";
     private const string PacketPhotos = "PacketPhotos";
+    private const string PacketEarlierSide = "PacketEarlierSide";
     private const string PacketAnswerTokens = "PacketAnswerTokens";
     private const string PacketsAtOnce = "PacketsAtOnce";
 
@@ -68,6 +69,14 @@ internal static class ModelPictures
     public static int? PacketPhotosOf(IConfiguration settings, string profile) =>
         ReadNumber(settings, profile, PacketPhotos, WakeLimits.PacketPhotosRange);
 
+    /// <summary>
+    /// The longest side of each photo of a packet but the newest, where they go one by one; none has them as large as
+    /// a look's.
+    /// </summary>
+    /// <exception cref="DamagedSettingsException">What is written there is no size, or none that is taken.</exception>
+    public static int? PacketEarlierSideOf(IConfiguration settings, string profile) =>
+        ReadNumber(settings, profile, PacketEarlierSide, ReadingLimits.EarlierSideRange);
+
     /// <summary>The most tokens this profile's model may answer about a packet; none leaves it at the usual.</summary>
     /// <exception cref="DamagedSettingsException">What is written there is no number that is taken.</exception>
     public static int? PacketAnswerTokensOf(IConfiguration settings, string profile) =>
@@ -86,7 +95,8 @@ internal static class ModelPictures
         {
             string[] known =
             [
-                CanSee, Places, LongestSide, MostTokens, LookSide, PacketPhotos, PacketAnswerTokens, PacketsAtOnce
+                CanSee, Places, LongestSide, MostTokens, LookSide, PacketPhotos, PacketEarlierSide, PacketAnswerTokens,
+                PacketsAtOnce
             ];
             SettingsSection.RequireOnly(settings, profile.Path,
                 [.. known.Select(name => ConfigurationPath.Combine(profile.Path, name))]);
@@ -94,6 +104,7 @@ internal static class ModelPictures
             PlacesOf(settings, profile.Key);
             LookSideOf(settings, profile.Key);
             PacketPhotosOf(settings, profile.Key);
+            PacketEarlierSideOf(settings, profile.Key);
             PacketAnswerTokensOf(settings, profile.Key);
             PacketsAtOnceOf(settings, profile.Key);
         }

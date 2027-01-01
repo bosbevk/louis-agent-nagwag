@@ -43,6 +43,7 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
         {
             Places = places,
             LookSide = ModelPictures.LookSideOf(settings, agents.Looking.Profile),
+            EarlierSide = ModelPictures.PacketEarlierSideOf(settings, agents.Looking.Profile),
             KeepsToLookSide = ChosenModel.IsHere(CoreSettingsBinding.From(settings).Llm, agents.Looking.Profile),
             Effort = agents.Looking.FindReasoning()
         };
@@ -59,6 +60,7 @@ public sealed record ChatLimits(ReadingLimits Reading, PhotoLimits Photos, EyeHe
                 Scene = ScenesOptions.ReadFrom(settings, agents.Manager.Profile),
                 PacketPhotos = ModelPictures.PacketPhotosOf(settings, agents.Looking.Profile),
                 PacketAnswerTokens = ModelPictures.PacketAnswerTokensOf(settings, agents.Looking.Profile),
+                ReadsEveryPacket = reading.KeepsToLookSide,
                 PacketsAtOnce = ModelPictures.PacketsAtOnceOf(settings, agents.Looking.Profile) ??
                                 WakeLimits.Default.PacketsAtOnce
             })

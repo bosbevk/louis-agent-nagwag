@@ -126,9 +126,10 @@ public sealed class ChosenModelTests
             ("Llm:Profiles:yours:Endpoint", "http://127.0.0.1:11434"));
         ModelPictures.RequireReadable(settings);
 
-        var reading = ChatLimits.ReadFrom(settings).Reading;
+        var limits = ChatLimits.ReadFrom(settings);
 
-        Assert.That((reading.LookSide, reading.KeepsToLookSide), Is.EqualTo((side, keeps)));
+        Assert.That((limits.Reading.LookSide, limits.Reading.KeepsToLookSide), Is.EqualTo((side, keeps)));
+        Assert.That(limits.Waking.ReadsEveryPacket, Is.EqualTo(keeps), "reading every packet is free only here");
     }
 
     /// <summary>
@@ -153,6 +154,26 @@ public sealed class ChosenModelTests
     }
 
     /// <summary>
+    /// How large the earlier photos of a packet are is the profile's own. Only the model on this computer has a size
+    /// there, and a blank leaves them as large as a look's.
+    /// </summary>
+    [TestCase("anthropic", null)]
+    [TestCase("sonnet", null)]
+    [TestCase("gemma", 576)]
+    [TestCase("ollama", null)]
+    [TestCase("yours", 640)]
+    [TestCase("blank", null)]
+    public void TheSizeOfAPacketsEarlierPhotos_IsTheProfilesOwn(string profile, int? side)
+    {
+        var settings = Settings(("Agents:LookingAgent:Profile", profile), ("ModelPictures:ollama:CanSee", "yes"),
+            ("ModelPictures:yours:PacketEarlierSide", "640"), ("Llm:Profiles:yours:Alias", "yours"),
+            ("ModelPictures:blank:PacketEarlierSide", " "), ("Llm:Profiles:blank:Alias", "blank"));
+        ModelPictures.RequireReadable(settings);
+
+        Assert.That(ChatLimits.ReadFrom(settings).Reading.EarlierSide, Is.EqualTo(side));
+    }
+
+    /// <summary>
     /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number. The
     /// numbers for a packet are held to their own ranges.
     /// </summary>
@@ -161,6 +182,8 @@ public sealed class ChosenModelTests
     [TestCase("LookSide", "small", "can't be read", "from 512 to 2576")]
     [TestCase("PacketPhotos", "0", "is outside its range", "from 1 to 6")]
     [TestCase("PacketPhotos", "7", "is outside its range", "from 1 to 6")]
+    [TestCase("PacketEarlierSide", "511", "is outside its range", "from 512 to 2576")]
+    [TestCase("PacketEarlierSide", "small", "can't be read", "from 512 to 2576")]
     [TestCase("PacketAnswerTokens", "79", "is outside its range", "from 80 to 1000")]
     [TestCase("PacketAnswerTokens", "short", "can't be read", "from 80 to 1000")]
     [TestCase("PacketsAtOnce", "0", "is outside its range", "from 1 to 4")]

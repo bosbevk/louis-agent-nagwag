@@ -137,6 +137,7 @@ public sealed class SettingsPageTests
         ["WarnAtOnce:NightFrom"] = ReadFrom(AtOnceList.NightFromRange),
         ["WarnAtOnce:NightUntil"] = ReadFrom(AtOnceList.NightUntilRange),
         ["ModelPictures:gemma:PacketPhotos"] = ReadFrom(WakeLimits.PacketPhotosRange),
+        ["ModelPictures:gemma:PacketEarlierSide"] = ReadFrom(ReadingLimits.EarlierSideRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
         ["Spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
         ["Spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),

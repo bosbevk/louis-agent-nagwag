@@ -198,15 +198,20 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
     }
 
     /// <summary>
-    /// The same question with each of its pictures no longer than a look's may be; as it is when nobody set a size.
+    /// The same question with each of its pictures no longer than a look's may be, and the earlier photos of one by one
+    /// no longer than theirs; as it is when nobody set a size.
     /// </summary>
-    internal DoingQuestion MakeSmaller(DoingQuestion question) => limits.LookSide is { } side
-        ? question with
+    internal DoingQuestion MakeSmaller(DoingQuestion question)
+    {
+        // A collage is one picture with all the photos in it, so the size of an earlier photo never holds for it.
+        var earlier = question.Way is DoingWay.Separate ? limits.EarlierSide ?? limits.LookSide : limits.LookSide;
+        return question with
         {
-            Small = [.. question.Small.Select(one => SmallerPictures.MakeSmaller(one, side))],
-            Newest = question.Newest is { } newest ? SmallerPictures.MakeSmaller(newest, side) : null
-        }
-        : question;
+            Small = [.. question.Small.SkipLast(1).Select(one => SmallerPictures.Fit(one, earlier)),
+                SmallerPictures.Fit(question.Small[^1], limits.LookSide)],
+            Newest = question.Newest is { } newest ? SmallerPictures.Fit(newest, limits.LookSide) : null
+        };
+    }
 
     /// <summary>
     /// This room with as much time as one picture may take, where a person has the model think; else as it is.
@@ -259,9 +264,7 @@ public sealed class PictureReader(IChatClient model, ReadingLimits limits, TimeP
 
     /// <summary>The picture as it is sent: smaller where a look says so, and else only where every one is.</summary>
     private PictureToRead Fit(PictureToRead picture, bool isSmaller = false) =>
-        (isSmaller || limits.KeepsToLookSide) && limits.LookSide is { } side
-            ? SmallerPictures.MakeSmaller(picture, side)
-            : picture;
+        SmallerPictures.Fit(picture, isSmaller || limits.KeepsToLookSide ? limits.LookSide : null);
 
     /// <summary>Asks with the effort a person set for all readings, or without a word about thinking.</summary>
     private Task<T> ThinkAsync<T>(Func<ReasoningEffort?, Task<T>> ask) =>

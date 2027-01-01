@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Llm.Caching;
 using LouisAgent.Core.Llm.Failures;
@@ -13,6 +14,7 @@ using Nagwag.Bench.Cli.ModelView;
 using Nagwag.Bench.Cli.ModelView.Claims;
 using Nagwag.Bench.Cli.Thinking.Failing;
 using Nagwag.Bench.Cli.Thinking.Forms;
+using Nagwag.Bench.Cli.Thinking.Queueing;
 using Nagwag.Bench.Cli.Thinking.Spent;
 using Nagwag.Packs.Watch.Reading.Efforts;
 
@@ -33,6 +35,12 @@ namespace Nagwag.Bench.Cli.Thinking;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0003-provider-strategies.md">the framework's ADR 0003: provider strategies</seealso>
 public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
 {
+    /// <summary>
+    /// The one place at each server on this computer, by its address, for every agent of this program together. They
+    /// live as long as the program does.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Lines = new();
+
     /// <inheritdoc />
     public string Name => inner.Name;
 
@@ -71,13 +79,14 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     }
 
     /// <summary>
-    /// This client, and where the server is on this computer, its forms sent whole and its answers watched for
-    /// thinking.
+    /// This client, and where the server is on this computer, asked one thing at a time, its forms sent whole and its
+    /// answers watched for thinking.
     /// </summary>
     private IChatClient WatchForThinking(IChatClient client, LlmOptions options) =>
         HasOwnServer && Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var address) &&
         BenchComposition.IsThisComputer(address)
-            ? new SpentThinkingClient(new WholeFormClient(client), FindLog)
+            ? new SpentThinkingClient(new WholeFormClient(new OneAtATimeClient(client,
+                Lines.GetOrAdd(address.Authority, _ => new SemaphoreSlim(1, 1)))), FindLog)
             : client;
 
     /// <inheritdoc />

@@ -160,6 +160,12 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int 
     /// <summary>What that may be set to. With less, what somebody does wouldn't fit in the form.</summary>
     public static AllowedRange<int> PacketAnswerTokensRange { get; } = new(80, 1000);
 
+    /// <summary>
+    /// Whether the packets that waited are still read once a movement's photos are over, the newest first. It is for a
+    /// model on the person's own computer, which costs nothing and falls behind; else only the newest is.
+    /// </summary>
+    public bool ReadsEveryPacket { get; init; }
+
     /// <summary>How many packets of the fast photos the model reads at once, the newest first.</summary>
     public int PacketsAtOnce { get; init; } = 1;
 

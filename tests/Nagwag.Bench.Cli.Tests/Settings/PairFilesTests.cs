@@ -63,7 +63,8 @@ public sealed class PairFilesTests
     }
 
     /// <summary>
-    /// Every pair goes on looking while the Manager agent answers, with a photo every five seconds.
+    /// Every pair goes on looking while the Manager agent answers, with the photos of every half second, and no
+    /// other pace asks the same camera.
     /// </summary>
     [Test]
     public void EachPair_LooksOnWhileTheManagerAnswers(
@@ -74,7 +75,7 @@ public sealed class PairFilesTests
 
         var waking = ChatLimits.ReadFrom(settings).Waking;
 
-        Assert.That((waking.PhotoEvery, waking.FastPhotos), Is.EqualTo((TimeSpan.FromSeconds(5), false)));
+        Assert.That((waking.PhotoEvery, waking.FastPhotos), Is.EqualTo((TimeSpan.Zero, true)));
     }
 
     /// <summary>
@@ -123,6 +124,7 @@ public sealed class PairFilesTests
             Assert.That(looking.Where, Is.EqualTo("on this computer"));
             Assert.That(looking.HasPrice, Is.True);
             Assert.That(limits.Reading.LookSide, Is.EqualTo(800));
+            Assert.That(limits.Reading.EarlierSide, Is.EqualTo(576));
             Assert.That(limits.Waking.PacketPhotos, Is.EqualTo(6));
             Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(300));
             // Two questions at once, and the helper model's two flags last, so they are easy to leave off.

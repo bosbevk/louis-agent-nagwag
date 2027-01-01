@@ -1631,8 +1631,9 @@ longer than `WakeLimits.WordsWithin` where that is set, so thinking never holds 
 
 A model on your own computer can't take that much. So `WakeLimits.PacketPhotos` has the photos go one by one, that many
 at most, spread evenly over what there is and always with the newest. `WakeLimits.PacketAnswerTokens` bounds the answer,
-and every picture of the request, the collage too, is made no longer than `ReadingLimits.LookSide`. The photo that is
-kept stays as it was taken. An answer that is cut off counts as far as it came. With none of the three set, nothing
+and every picture of the request, the collage too, is made no longer than `ReadingLimits.LookSide`. The photos before
+the newest may be smaller still, by `ReadingLimits.EarlierSide`, since they only show how somebody moved. The photo that
+is kept stays as it was taken. An answer that is cut off counts as far as it came. With none of the four set, nothing
 differs from the collage and the whole photo. A packet of the burst below is asked about in the same way.
 
 #### A burst of stills, on the pretend camera only
@@ -1696,7 +1697,7 @@ it isn't told to you and the visit doesn't remember it.
 With `Awake:FastPhotos` on, the watch doesn't ask for its photos one by one. A sensor wakes it, it has its ordinary
 look, and beside that it asks the Eye to hold its camera open. The Eye then takes a photo every half second by itself,
 real or pretend, and keeps each for a while in a queue of its own. The watch reads that queue. So photos go on coming
-however long a model thinks. `Awake:FastPhotos` is off by default, and the Eye has two settings of its own that must
+however long a model thinks. `Awake:FastPhotos` ships on, and the Eye has two settings of its own that must
 allow it, `CameraFeed:KeepOpen` and `CameraFeed:FastPhotos`. No detector is needed: the photos go on for as long as the
 sensors notice something, and three seconds longer.
 
@@ -1720,7 +1721,9 @@ and the others wait in memory. A model in the cloud can start on the next packet
 graphics card two at once share it, so each answer comes much later and hardly more of them come. The newest always goes
 first, so the watch is never behind, and those that waited are read after it while the photos still come. Once the last
 photo is there, `WaitingPackets.KeepTheNewest` lets the older ones go, since what they show is no news any more. They
-count as not read, and their photos are kept. The answer may take 15
+count as not read, and their photos are kept. A model on your own computer costs nothing, so with
+`WakeLimits.ReadsEveryPacket` it still reads those too, the newest first, and each has twice the time, since it may have
+to wait its turn at the model. The answer may take 15
 seconds, or as long as thinking needs. `WakeLimits.WordsWithin` doesn't shorten it here, since your words never wait for
 it.
 

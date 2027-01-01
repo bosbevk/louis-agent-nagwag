@@ -991,8 +991,9 @@ it was taken. Some looks are at full size all the same, one every `Awake:FullLoo
 them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
 stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
 such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-Both are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
-the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
+`PacketEarlierSide` makes all of those but the newest smaller still: they only show how somebody moved, and a model on
+your own graphics card has read them sooner. All three are blank for the paid models and `ollama`, which changes nothing
+for them. `PacketsAtOnce` is how many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
 side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
 Manager agent.
 
@@ -1434,7 +1435,7 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `OneAtATimeClient`, in `Queueing/`, which asks such a server one thing at a time, in the order the questions came, whichever agent asks; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1593,6 +1594,7 @@ same command when the key is missing.
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there for the others | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
 | `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
+| `ModelPictures:<profile>:PacketEarlierSide` | blank, `576` for `gemma` | The longest side, in pixels, of each photo an action reading gets one by one but the newest, 512 to 2576; blank is as large as `LookSide` |
 | `ModelPictures:<profile>:PacketAnswerTokens` | blank, `300` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
 | `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
 | `ModelScenes:<profile>:Forms` | `json`, and `text` for `gemma` | The forms in which that model gets the scene as Manager agent, one to three of `text`, `json` and `svg` in their order; none is `json`, and any other list stops the start |
@@ -1622,7 +1624,7 @@ same command when the key is missing.
 | `WarnAtOnce:NightFrom`, `:NightUntil` | `18:00:00`, `06:00:00` | When the night begins, from noon on, and when it ends, up to noon, by your computer's clock |
 | `Awake:PhotoEvery` | `00:00:05` | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
-| `Awake:FastPhotos` | `false` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
+| `Awake:FastPhotos` | `true` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
 | `Awake:ManagerThinking` | blank, `low` in the three `haiku-…` files | How hard the woken AI thinks in its turn, over `Agents:ManagerAgent:Effort` and `Awake:Thinking`; blank leaves it to those |
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |

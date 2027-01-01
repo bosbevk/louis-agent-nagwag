@@ -47,10 +47,10 @@ public sealed class AwakeOptionsTests
     }
 
     /// <summary>
-    /// A photo every half second is off until a person sets it, and then no other pace asks the same camera.
+    /// A photo every half second is off where no file sets it, and once it is on no other pace asks the same camera.
     /// </summary>
     [Test]
-    public void FastPhotos_AreOffAtFirst_AndAreTheOnlyPaceOnceTheyAreOn()
+    public void FastPhotos_AreOffWithNoFile_AndAreTheOnlyPaceOnceTheyAreOn()
     {
         var limits = ChatLimits.ReadFrom(Set(("FastPhotos", "true"), ("PhotoEvery", "00:00:03"))).Waking;
 

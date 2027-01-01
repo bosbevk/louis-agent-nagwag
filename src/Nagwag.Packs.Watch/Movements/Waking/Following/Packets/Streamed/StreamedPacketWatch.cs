@@ -119,8 +119,8 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     }
 
     /// <summary>
-    /// Has the packets read as they come, those that had to wait too, and after the last photo only the newest, no
-    /// longer than the burst allows. What isn't read is counted.
+    /// Has the packets read as they come, those that had to wait too, and after the last photo only the newest unless
+    /// the limits want them all, no longer than the burst allows. What isn't read is counted.
     /// </summary>
     private async Task ReadAsync(WaitingPackets waiting, PacketReading reading, PacketBurst burst, Task taken)
     {
@@ -147,8 +147,9 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         async Task CountDownAsync()
         {
             await taken.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            // What an older one shows is no news any more, and its photos are kept.
-            foreach (var old in waiting.KeepTheNewest()) burst.Tally.NoteDropped(old);
+            // What an older one shows is no news any more, and its photos are kept. It is read only where that is free.
+            var letGo = limits.ReadsEveryPacket ? [] : waiting.KeepTheNewest();
+            foreach (var old in letGo) burst.Tally.NoteDropped(old);
             late.CancelAfter(burst.ReadsWithin);
         }
     }

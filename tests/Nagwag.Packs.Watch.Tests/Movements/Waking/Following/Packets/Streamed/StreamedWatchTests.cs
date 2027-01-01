@@ -209,6 +209,24 @@ public sealed class StreamedWatchTests
         Assert.That((rig.Follow.Rig.Singles.Single(), rig.Queue.Asks, rig.Follow.Camera.Asks), Is.EqualTo((why, 1, 2)));
     }
 
+    /// <summary>
+    /// An Eye whose program is older than this one is asked once, leaves the watch with its single photos, and the
+    /// person hears why once.
+    /// </summary>
+    [Test]
+    public async Task AnOlderEye_LeavesSinglePhotos_AndIsToldOnce()
+    {
+        await using var rig = new StreamRig();
+        rig.Follow.Show(FollowRig.Nobody);
+        rig.Queue.IsOlder = true;
+        await rig.MoveAsync();
+        await rig.Follow.Rig.UntilAsync(() => !rig.Follow.Rig.Singles.IsEmpty, "The word about single photos");
+        await rig.UntilOverAsync();
+        await rig.Follow.LookAsync();
+
+        Assert.That((rig.Follow.Rig.Singles.Single(), rig.Follow.Camera.Asks), Is.EqualTo((StreamTrouble.OlderEye, 2)));
+    }
+
     /// <summary>What the reader says of the first look's photo.</summary>
     private static Task<string> Nobody() => Task.FromResult(FollowRig.Nobody);
 

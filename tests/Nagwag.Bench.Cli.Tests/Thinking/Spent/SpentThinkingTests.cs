@@ -10,6 +10,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Bench.Cli.Thinking.Forms;
+using Nagwag.Bench.Cli.Thinking.Queueing;
 using Nagwag.Bench.Cli.Thinking.Spent;
 using OpenAI;
 
@@ -82,6 +83,7 @@ public sealed class SpentThinkingTests : ILogger
 
         Assert.That(client.GetService<SpentThinkingClient>(), isWatched ? Is.Not.Null : Is.Null);
         Assert.That(client.GetService<WholeFormClient>(), isWatched ? Is.Not.Null : Is.Null);
+        Assert.That(client.GetService<OneAtATimeClient>(), isWatched ? Is.Not.Null : Is.Null);
     }
 
     /// <inheritdoc />
