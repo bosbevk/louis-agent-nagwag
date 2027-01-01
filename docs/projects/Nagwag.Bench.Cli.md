@@ -788,8 +788,8 @@ for the documents isn't used, since that may lead to OneDrive.
 `EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken and
 `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once there
 is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are apart
-from that, under `foundVehicles`, faint ones too. They are there to check afterwards what bore out a vehicle the model
-named, and no answer in the chat is made of them. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
+from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to check
+afterwards what bore out a vehicle the model named, and no answer in the chat is made of them. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
 and then renamed, the index only once it is on the disk itself. Each event's folder is made closed to other people by the
 storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
 the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.

@@ -37,10 +37,11 @@ internal static class FoundNumbers
         {
             var scores = labels.Numbers.AsSpan(row * DetrClasses.Count, DetrClasses.Count);
             var said = dets.Numbers.AsSpan(row * Sides, Sides);
-            var vehicle = scores[FindBest(scores, DetrClasses.AnyVehicle, SpottedKind.Vehicle)];
-            if (ScoreOf(vehicle) >= lowest &&
-                SetInView(SpottedKind.Vehicle, said, place, ScoreOf(vehicle), cutEdge) is { Box: var drawn })
-                vehicles.Add(drawn);
+            var vehicle = FindBest(scores, DetrClasses.AnyVehicle, SpottedKind.Vehicle);
+            var surest = ScoreOf(scores[vehicle]);
+            if (surest >= lowest &&
+                SetInView(SpottedKind.Vehicle, said, place, surest, cutEdge) is { Box: var drawn })
+                vehicles.Add(drawn with { Name = DetrClasses.NameOf(vehicle) });
 
             var best = FindBest(scores, DetrClasses.Person, SpottedKind.Person, SpottedKind.Animal);
             // A row an animal wins may still hold a person, and where a find might be one, doubt keeps it.

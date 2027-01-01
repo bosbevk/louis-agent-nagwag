@@ -1,3 +1,4 @@
+using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 
 namespace Nagwag.Spotter.RfDetr.Numbers;
@@ -26,16 +27,26 @@ internal static class DetrClasses
     ];
 
     /// <summary>Bicycle, car, motorcycle, bus and truck. Between them are an airplane and a train.</summary>
-    private static readonly int[] Vehicles = [AnyVehicle, 3, 4, 6, 8];
+    private static readonly Dictionary<int, ThingKind> Vehicles = new()
+    {
+        [AnyVehicle] = ThingKind.Bicycle,
+        [3] = ThingKind.Car,
+        [4] = ThingKind.Motorcycle,
+        [6] = ThingKind.Bus,
+        [8] = ThingKind.Truck
+    };
 
     /// <summary>What a box of this class is drawn round, or nothing when we don't use the class.</summary>
     public static SpottedKind? KindOf(int number) => number switch
     {
         Person => SpottedKind.Person,
         >= FirstAnimal and <= LastAnimal => SpottedKind.Animal,
-        _ when Vehicles.Contains(number) => SpottedKind.Vehicle,
+        _ when Vehicles.ContainsKey(number) => SpottedKind.Vehicle,
         _ => null
     };
+
+    /// <summary>The maker's word for a vehicle of this class, and blank for any other class.</summary>
+    public static string NameOf(int number) => Vehicles.TryGetValue(number, out var vehicle) ? vehicle.Wire() : "";
 
     /// <summary>The animal's own name, or nothing when this class is no animal's.</summary>
     public static AnimalKind? AnimalOf(int number) =>
