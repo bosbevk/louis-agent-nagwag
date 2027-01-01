@@ -111,7 +111,7 @@ public sealed class JudgedKeepingTests : IPhotoKeeper
         rig.Follow.Show(FollowRig.AMan());
         rig.Follow.ShowCount(counted);
 
-        await rig.Follow.LookAsync("told");
+        await rig.LookToTheEndAsync();
 
         Assert.That(rig.Follow.Steps[0], Does.Contain(told));
         Assert.That(_scenes.Single().Text, Does.Contain(head));

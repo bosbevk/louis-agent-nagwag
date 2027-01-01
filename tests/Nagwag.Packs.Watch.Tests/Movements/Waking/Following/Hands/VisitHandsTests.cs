@@ -171,21 +171,26 @@ public sealed class VisitHandsTests
     public async Task AKnifeOfTheFirstLook_IsToldBeforeTheCloseUp(string hands, string thing)
     {
         await using var visit = new FollowRig(givesPlaces: true, most: WakeLimits.Default);
-        var closeUp = new TaskCompletionSource<string>();
+        var toldByThen = -1;
         visit.ShowInTurn(() => Task.FromResult(FollowRig.AMan(holds: "knife")),
-            () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)), () => closeUp.Task,
-            () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)));
+            () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)), () =>
+            {
+                // Counted as the close-up is asked, so it doesn't matter how late this test's own thread comes.
+                toldByThen = CountWarnings();
+                return Task.FromResult($$"""{"hands":"{{hands}}","thing":"{{thing}}","bag":"not seen"}""");
+            }, () => Task.FromResult(FollowRig.AMan(holds: "knife", like: 1)));
 
         visit.Rig.Move();
-        await visit.Rig.UntilAsync(() => visit.Steps.Count > 0, "The warning");
-        var asked = visit.Reader.Asks.Count;
-        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The close-up");
-        closeUp.SetResult($$"""{"hands":"{{hands}}","thing":"{{thing}}","bag":"not seen"}""");
-        await visit.Rig.UntilAsync(() => visit.CountEnds("nothing new") >= 2, "The end of its look");
+        await visit.Rig.UntilAsync(() => toldByThen >= 0, "The third question");
 
-        Assert.That(asked, Is.LessThan(3), "the warning came before the close-up");
-        Assert.That(visit.Steps.Count(line => line?.Contains("tool: a knife.", StringComparison.Ordinal) is true),
-            Is.EqualTo(1));
+        Assert.That(visit.Reader.Asks[2].Messages.SelectMany(one => one.Contents).OfType<DataContent>().Single().Data
+            .ToArray(), Is.Not.EqualTo(visit.Camera.Still), "the third question is the close-up");
+        Assert.That(toldByThen, Is.EqualTo(1), "the warning came before the close-up");
+        await visit.Rig.UntilAsync(() => visit.CountEnds("nothing new") >= 2, "The end of the close-up's look");
+        Assert.That(CountWarnings(), Is.EqualTo(1));
+
+        int CountWarnings() =>
+            visit.Steps.Count(line => line?.Contains("tool: a knife.", StringComparison.Ordinal) is true);
     }
 
     /// <summary>Quiet that begins while the photo is read stops the close-up, also before any stop comes.</summary>
