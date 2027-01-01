@@ -10,6 +10,7 @@ using Nagwag.Bench.Checks.Judging.Trial;
 using Nagwag.Bench.Checks.Looks;
 using Nagwag.Bench.Checks.Messages;
 using Nagwag.Bench.Checks.Messages.Holes;
+using Nagwag.Bench.Checks.Messages.Warming;
 using Nagwag.Bench.Checks.Scenes;
 using Nagwag.Bench.Checks.Scenes.Kept;
 using Nagwag.Bench.Checks.Scenes.Telling;
@@ -18,9 +19,15 @@ using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Checks.Typed.Steps;
 using Nagwag.Bench.Checks.Unpacking;
 using Nagwag.Bench.Checks.Visits;
+using Nagwag.Bench.Checks.Warming;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Launching;
+using Nagwag.Bench.Cli.Reaching;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Bench.Testing.Stops;
+using Nagwag.Devices.Contract.Health.Reporting;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Spotter.RfDetr;
 
@@ -28,8 +35,9 @@ using Nagwag.Spotter.RfDetr;
 // -- judge trial <id>, -- judge <id>, -- looks <folder>, -- scenes, -- scenes ask, -- scenes ask gemma,
 // -- scenes count, -- scenes count gemma, each of the scenes also with two forms after it, such as json+svg, or one
 // form and an effort, such as json off, -- visits <folder> <count> <way> <numbers> <results>, -- replay <id>,
-// -- runtime <wheel>, or -- timing <photos> <finder> <threads>, from the repository's root. Each but "scenes", its
-// count, Gemma and the last four asks a model that costs money, and nothing is asked until all of that is typed.
+// -- runtime <wheel>, -- timing <photos> <finder> <threads>, or -- warming <minutes> <log>, from the repository's root.
+// Each but "scenes", its count, Gemma and the last five asks a model that costs money, and nothing is asked until all
+// of that is typed.
 SettingChoice.TryParse(args.FirstOrDefault(), out ChecksCommand? command);
 string[] words = [.. args.Skip(1)];
 try
@@ -50,6 +58,7 @@ try
         ChecksCommand.Replay => ReplayAsync(words),
         ChecksCommand.Runtime => UnpackAsync(words),
         ChecksCommand.Timing => TimeAsync(words),
+        ChecksCommand.Warming => WarmAsync(words),
         // No conversation is asked for, so this says how to run it.
         _ => PlayAsync([])
     });
@@ -183,6 +192,30 @@ static async Task<int> TimeAsync(string[] words)
         var limits = new RfDetrLimits(threads);
         return await RfDetrSpotterMaker.MakeAsync(asked.Model, limits, _ => { }, stopping);
     }
+}
+
+// It asks no model, and the real Eye is only read, over the chat's own kind of line.
+static async Task<int> WarmAsync(string[] words)
+{
+    if (AskedWarming.From(words) is not { } asked) return Stop(MessageText.Format(WarmingUserText.HowTo));
+
+    LoopbackBypassProxy.Use();
+    using var settings = EvalsSettings.CreateBuilder(out var limits).Configuration;
+    var eye = BenchComposition.FindAddressToAsk(settings);
+    var lineTo = EyeLineOptions.ReadFrom(settings);
+    var ssh = SshCommand.Find(Environment.SystemDirectory, Environment.GetEnvironmentVariable("PATH"),
+        Environment.CurrentDirectory);
+    await using var line = EyeLine.ForThisComputer(eye, lineTo);
+    if (ssh is null || await line.OpenAsync() is not (LineOutcome.Opened or LineOutcome.AlreadyOpen))
+        return Stop(MessageText.Format(WarmingUserText.NotReached));
+
+    line.Keep();
+    using var stop = new PersonsStop();
+    var pi = new PiAsker(ssh, lineTo, asked.Log);
+    return (int)await new WarmingRun(Console.Out, ReadHealthAsync, pi.AskAsync, TimeProvider.System)
+        .RunAsync(asked.Minutes, stop.Token);
+
+    async Task<HealthReply?> ReadHealthAsync() => (await EyeHealthReader.ReadAsync(eye, limits.Health)).Health;
 }
 
 // Tells the person why nothing was done, and gives the exit code of a run that proved nothing.

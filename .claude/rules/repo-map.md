@@ -155,7 +155,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with
                                # Records/, Stops/, Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a
-                               # run back, Typed/, Timing/, Pretend/); the runner Nagwag.Devices.Drivers.IntegrationTests
+                               # run back, Typed/, Timing/, Warming/, Pretend/); the runner Nagwag.Devices.Drivers.IntegrationTests
                                # run as a program, shared parts in Bench/, rigs in Camera/Bench/, Pictures/Bench/ (the
                                # strip's) and Presence/Bench/, which references the device service; Clocks/ holds test
                                # clocks. More is in tests/README.md, the walls on hardware in rules/tests.md

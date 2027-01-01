@@ -29,5 +29,8 @@ public enum ChecksCommand
     Runtime,
 
     /// <summary>Times the person finder's looks at a folder's photos, on this computer alone.</summary>
-    Timing
+    Timing,
+
+    /// <summary>Reads for a while how warm the real Eye gets, with no model asked.</summary>
+    Warming
 }
