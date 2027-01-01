@@ -138,7 +138,15 @@ public sealed class StreamedWatchTests
         await rig.MoveAsync();
         finder.TakesToLook = TimeSpan.FromMinutes(5);
         var asks = rig.Follow.Reader.Asks.Count;
-        await rig.TakeAsync(7);
+        await rig.TakeAsync(6);
+        var clock = rig.Follow.Rig.Clock;
+        var halfSecond = TimeSpan.FromMilliseconds(500);
+        var set = clock.CountSet(halfSecond);
+        await rig.TakeAsync(1);
+        // The seventh photo sets two waits this long: the next pause of the queue's reader, and the packet's wait for
+        // the finder. Time that passes before the second one is set would never end it.
+        await rig.Follow.Rig.UntilAsync(() => clock.CountSet(halfSecond) >= set + 2,
+            "The packet's wait for the finder");
 
         rig.Follow.Rig.Watch.SetQuiet(isQuiet);
         // The finder already looks at the first photo, so only the time itself says when the packet has waited enough.
