@@ -13,6 +13,6 @@ internal enum ScenePresence
     /// <summary>A photo showed them on their way out.</summary>
     SeenLeaving,
 
-    /// <summary>They were missed often enough to be told of as gone, and nobody saw which way they went.</summary>
+    /// <summary>They were missed often enough to be told of as gone. The boxes may say which way.</summary>
     Gone
 }

@@ -38,6 +38,9 @@ public sealed class GoneOnceTests
 
     /// <summary>Which way somebody did go stays, and so does all of whoever has only just gone.</summary>
     [TestCase("They went to the left.")]
+    [TestCase("Person 1 went to the left.")]
+    [TestCase("Person 1 is gone, and went to the left.")]
+    [TestCase("Person 1 is gone, went to the left.")]
     [TestCase("I saw which way they went, to the left.")]
     [TestCase("I don't see the man who holds a crowbar.")]
     [TestCase("Somebody with a crowbar has left.")]

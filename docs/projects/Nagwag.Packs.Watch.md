@@ -1768,7 +1768,7 @@ they come, and `StillBook` keeps its boxes for the visit. `SeenWays` works the w
 vehicles, and `VisitWays` gives each way to whoever stood in its box in the last look. Each walk is told once, however
 many packets show it, and so is a turn: "They went to the right." A walk is told as soon
 as it is known who walked, also when the first look at them came late, but not when it ended more than thirty seconds
-ago. Whoever was still walking when they were last seen "went to the left", and then only is "gone". Where the boxes can't tell, as when two people crossed or there are fewer than three photos, nothing is said,
+ago. Whoever was still walking when they were last seen "went to the left", and then only is "gone". The scene and the story for the chat say that too: "gone, went to the left". One walk is one sentence, so that somebody also came nearer is left out when it only shows after the side was told. Where the boxes can't tell, as when two people crossed or there are fewer than three photos, nothing is said,
 which never means that they stood still. The Manager's scene has the same ways. What a model itself says of going left
 or right is taken out as its answer is read, by `WayWords`.
 

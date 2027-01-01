@@ -81,9 +81,12 @@ internal static partial class NowClaims
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AtPresent { get; }
 
-    /// <summary>"Nobody is there", "there's a man" and "I don't see anybody".</summary>
+    /// <summary>
+    /// "Nobody is there", "there's a man" and "I don't see anybody", and not "the man is gone, he went to the left".
+    /// </summary>
     [GeneratedRegex(
-        @"\b(?:nobody|no one|some(?:body|one)|(?:man|woman|person|child)(?: \d+)?) is\b|" +
+        @"\b(?:nobody|no one|some(?:body|one)|(?:man|woman|person|child)(?: \d+)?) is\b" +
+        @"(?! gone,? (?:and )?(?:(?:he|she|they) )?went\b)|" +
         @"\bthere(?:'s| is| are| isn't| aren't)\s+(?:not\s+)?(?:nobody|no one|any(?:body|one)|some(?:body|one)|" +
         @"(?:\w+ )?(?:man|woman|person|child|people))\b|" +
         @"\bI\s+(?:can |can't |cannot |don't |do not )?see\s+(?:nobody|no one|any(?:body|one)|some(?:body|one)|" +

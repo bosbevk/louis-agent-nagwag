@@ -59,6 +59,28 @@ public sealed class ClaimGuardClientTests
         Assert.That((chat.Calls.Count, chat.Requests), Is.EqualTo((0, 1)));
     }
 
+    /// <summary>The story the chat was given says which way somebody went, so the answer needs no tool.</summary>
+    [TestCase("which way did he go?", "He went to the left.")]
+    [TestCase("Which way did they go?", "They're gone. They went to the right and came nearer.")]
+    [TestCase("where did the man go?", "Man 1 is gone, he went to the left. I last saw him at 14:08:31.")]
+    public async Task WhichWaySomebodyWent_IsAnsweredAsItCame(string line, string answer)
+    {
+        using var chat = new GuardedChat(answer) { Line = line };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo(answer));
+        Assert.That((chat.Calls.Count, chat.Requests), Is.EqualTo((0, 1)));
+    }
+
+    /// <summary>That somebody is gone, with no way they went, is still a claim of now.</summary>
+    [Test]
+    public async Task ThatSomebodyIsGone_IsStillRead()
+    {
+        using var chat = new GuardedChat("The man is gone.", "Neither sensor notices anything.") { Line = "hello" };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("Neither sensor notices anything."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { GuardedChat.Presence }));
+    }
+
     /// <summary>How the Eye works by itself is no reading, so one look at its health is enough.</summary>
     [Test]
     public async Task HowItWorks_CostsNoCall()

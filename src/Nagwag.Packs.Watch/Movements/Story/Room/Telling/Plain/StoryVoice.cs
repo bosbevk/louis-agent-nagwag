@@ -167,7 +167,7 @@ internal sealed class StoryVoice(IReadOnlyList<RoomMember> members)
             _ => PlainMessage.AllAre
         };
         // Which way they went was told right before, by the boxes.
-        var wereSeen = gone.All(one => one.WalksOff);
+        var wereSeen = gone.All(one => one.WayOff.Length > 0);
         if (!others)
             return [SeveralWords.Begin(Fill(wereSeen ? PlainMessage.IsGone : PlainMessage.Gone, Text(together)))];
 

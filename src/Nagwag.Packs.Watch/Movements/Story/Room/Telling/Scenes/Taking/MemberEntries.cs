@@ -87,7 +87,7 @@ internal static class MemberEntries
             { IsToldAsGone: true } => ScenePresence.Gone,
             _ => ScenePresence.MayBeHidden
         };
-        return new SceneSeen(member.Since, member.LastSeenAt, presence);
+        return new SceneSeen(member.Since, member.LastSeenAt, presence) { Way = member.WayOut };
     }
 
     /// <summary>What an earlier look saw in the hands is no word of what is in them now.</summary>
