@@ -11,8 +11,10 @@ internal static class FixedThings
     /// <summary>The last word of their names.</summary>
     private static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
     {
-        "bench", "building", "bush", "bushes", "door", "fence", "fencing", "gate", "hedge", "house", "lamp", "path",
-        "plant", "plants", "pole", "post", "railing", "shed", "tree", "trees", "wall"
+        "bench", "building", "buildings", "bush", "bushes", "door", "driveway", "fence", "fencing", "garage", "garden",
+        "gate", "grass", "ground", "hedge", "house", "houses", "kerb", "lamp", "lawn", "path", "pavement", "plant",
+        "plants", "pole", "post", "railing", "road", "roof", "shed", "sidewalk", "sky", "street", "tree", "trees",
+        "wall", "yard"
     };
 
     /// <summary>What may follow a name to say where the thing is.</summary>

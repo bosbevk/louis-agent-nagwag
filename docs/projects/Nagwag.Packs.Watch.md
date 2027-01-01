@@ -673,6 +673,13 @@ and in no line of the program's, however many looks have it. With a finder that 
 model's word. Then one it has no better name for than "vehicle", and that does nothing, is a maybe until it is there in
 two looks in a row. What you see of the finder in the chat is still its people and animals alone.
 
+A small model calls a thing "unknown" or "white object" when it can't tell what it sees. `UnknownThings` leaves such a
+thing out of the description before the scene, the list and the lines are made of it, so neither you nor the Manager
+hears of "a white unknown". One that was known before keeps that name, and where the finder is sure of a vehicle there,
+the thing goes by the finder's word, such as "car". A vehicle the model has no better name for than "vehicle" is borne
+out only by a find the finder is sure of. `UnknownNames` knows the names that say no kind, also in a hand. What the place
+itself is made of, such as the street, the ground, a house or the sky, is a fixed thing like a gate and never came.
+
 Each turn is paid for, and nothing here stops for what
 it costs: that limit is the provider's, and the pack only hears of it as a refusal. `IAwakeHost.BeginTurn` tells the host
 when a turn begins, so it can count what is asked from there on.
@@ -1268,6 +1275,9 @@ nothing of a later sentence is new since then, such as "Man 1 is standing by the
 just that, it goes. That somebody is still there is no news either, and nor is another fence or path beside whoever still
 walks. Another place, another side or something else that they do is news, and a warning always stays. Where it isn't sure
 whom a sentence is about, it stays too.
+
+`UnknownSaid` takes out what an AI says of "the unknown" or of "a white object" that is only there. What somebody does
+with such a thing stays: "climbing the fence with an unknown object" is told as "with something".
 
 What is left is said plainly. `SelfSaid` makes "man 2 seems to be a man, standing on the right" into "man 2 is standing
 on the right". `KnownSex` writes "her" for "them" in a sentence about one woman, and leaves it wherever it may mean

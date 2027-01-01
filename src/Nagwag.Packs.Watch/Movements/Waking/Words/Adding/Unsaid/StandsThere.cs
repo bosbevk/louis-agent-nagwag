@@ -22,7 +22,7 @@ internal static partial class StandsThere
               at|by|near|in|on|with|of|to|from|behind|beside|along|under|over|and|or|who|that|the|an?|
               car|truck|van|vehicle)\b)[a-z-]+\s+){0,3}?
         (?:(?:fence|gate|wall|hedge|door|window|palisade|railing|path|pavement|road|bridge|tree|building|
-              pole|post|pillar|bush|house|garage|roof|street|driveway|yard)s? |
+              pole|post|pillar|bush|house|garage|roof|street|driveway|yard|sidewalk|lawn|ground|sky)s? |
            (?:street|garden|wall|porch|outside|outdoor|security|flood)[\s-]*(?:light|lamp)s? |
            (?:lamp|light)[\s-]*posts?)\b
         """;

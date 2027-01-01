@@ -87,6 +87,7 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         if (story is not null)
         {
             var described = story.Others.Count(other => other.Kind is OtherKind.Vehicle);
+            story = UnknownThings.Settle(story, question.Others, found);
             story = new FoundVehicles(question.Others).BearOut(story, found);
             story = judge.Vehicles.MarkNew(story, described, finds.Photo, found);
         }
@@ -103,6 +104,10 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
         var marks = JudgedMarks.Of(judged.Look, found).MarkStory(read.Reading);
         return read with { Reading = read.Reading with { Marks = marks } };
     }
+
+    /// <summary>A description that no finder looked beside, without the things whose kind nobody could name.</summary>
+    public static StoryReading Settle(StoryReading story, IReadOnlyList<ListedOther> listed) =>
+        UnknownThings.Settle(story, listed, finds: null);
 
     /// <summary>The newer photo with somebody in it, unless this description is there first.</summary>
     private async Task<EyePhoto?> WaitForSomebodyAsync(Task telling, EyePhoto photo, CancellationToken stop)
