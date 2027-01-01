@@ -35,6 +35,13 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
     private readonly SinglePhotosInstead _instead = new(parts, clock);
     private readonly ReadingTurns _turns = parts.PacketTurns ?? new ReadingTurns(limits.PacketsAtOnce);
     private int _movements;
+    private int _reading;
+
+    /// <summary>The packets of the newest movement that wait; none before the first.</summary>
+    private volatile WaitingPackets? _waiting;
+
+    /// <summary>Whether a model reads a packet now, or one waits for it.</summary>
+    public bool IsReading => Volatile.Read(ref _reading) > 0 || _waiting is { HasOne: true };
 
     /// <summary>
     /// What looks at the newest photo where the host has a detector of its own and no person finder, which would have
@@ -88,7 +95,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         var stills = Channel.CreateBounded<EyePhoto>(
             new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true },
             _ => burst.Tally.NoteNotLooked());
-        var waiting = new WaitingPackets();
+        var waiting = _waiting = new WaitingPackets(FindStrip());
         var taking = new StreamTaking(parts, offer, burst, waiting, _observer is null ? null : stills.Writer,
             () => action.CanRead(story), clock);
         var taken = taking.RunAsync(_stream, _instead);
@@ -98,6 +105,15 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         var written = WriteAsync(offer, burst, ended, counted, ending);
         return new BurstRun(taken, WasRefusedAsync(ended)) { Written = written };
     }
+
+    /// <summary>
+    /// What packets that wait have to fit in to become one. None where the model is fast, and where no person finder
+    /// says on which photos somebody is.
+    /// </summary>
+    private StripRoom? FindStrip() => limits.ReadsEveryPacket && story.Judge is { } judge
+        ? new StripRoom(limits.PacketPhotos ?? WakeLimits.PacketPhotosRange.Most,
+            photo => judge.FindDone(photo.Photo) is not { HasLooked: true, Boxes.Count: 0 })
+        : null;
 
     /// <summary>
     /// Takes the person finder's count once the photos are over. That of a burst that never began goes to the next one.
@@ -234,6 +250,7 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
         while (turn is not null || await waiting.HasOneAsync(stop).ConfigureAwait(false))
         {
             await (turn ?? _turns.BeginAsync(movement, stop)).ConfigureAwait(false);
+            Interlocked.Increment(ref _reading);
             try
             {
                 // Taken only now, so one that came during the wait goes first.
@@ -246,6 +263,12 @@ internal sealed class StreamedPacketWatch(AwakeParts parts, StoryLook story, Str
                 if (failure is not OperationCanceledException || !stop.IsCancellationRequested)
                     await burst.EndStillsAsync(PacketEnd.Fault).ConfigureAwait(false);
                 throw;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _reading);
+                // A look may have waited for this.
+                action.News.Ring();
             }
 
             // In line again before the turn is given back, or an older movement would come in between.

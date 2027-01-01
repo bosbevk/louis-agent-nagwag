@@ -79,6 +79,9 @@ internal sealed class AwakePackets
     /// <summary>Done once nothing of a burst runs any more, after the end.</summary>
     public Task Ended => _runner?.Ended ?? Task.CompletedTask;
 
+    /// <summary>Whether a model reads a set of the Eye's fast photos now, or one waits for it.</summary>
+    public bool IsReading => _streamed is { IsReading: true };
+
     /// <summary>Takes in the sensor status, remembering even a brief gap while an event was in progress.</summary>
     public void Hear(SensorsNow now)
     {

@@ -19,6 +19,10 @@ internal static class Newcomers
         throw new OperationCanceledException(stop);
     }
 
+    /// <summary>Whether there is such a photo by now.</summary>
+    public static bool HasOne(StoryLook story, FollowedLook since) => since.Seen.Seen is { } photo &&
+        story.Judge?.SeesSomebodyNewSince(photo, since.InRoom.People.Count) is true;
+
     /// <summary>
     /// Whether all that is new in it is that somebody went, whom nobody sees any more. The program tells that by
     /// itself, so an AI's words about it may be dropped. A warning never may.

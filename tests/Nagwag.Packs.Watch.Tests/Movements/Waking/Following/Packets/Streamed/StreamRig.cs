@@ -29,9 +29,10 @@ internal sealed class StreamRig : IAsyncDisposable
     /// <param name="judge">What has a person finder look before the model; left out, the model looks alone.</param>
     /// <param name="wordsWithin">How many seconds the program waits for the AI's words; left out, none.</param>
     /// <param name="asksHands">Whether a look may ask about somebody's hands as well.</param>
+    /// <param name="change">What else a test sets of what the looking may use.</param>
     public StreamRig(bool isFast = true, int atOnce = 1, DesktopPacketInput? detector = null,
         Func<AwakeRig, PhotoJudge>? judge = null, bool readsAll = false, bool asksHands = true,
-        int wordsWithin = 0)
+        int wordsWithin = 0, Func<WakeLimits, WakeLimits>? change = null)
     {
         var limits = WakeLimits.Default with
         {
@@ -41,6 +42,7 @@ internal sealed class StreamRig : IAsyncDisposable
             HandsEvery = asksHands ? WakeLimits.Default.HandsEvery : TimeSpan.Zero,
             NextLookAfter = TimeSpan.FromSeconds(LaterSeconds)
         };
+        if (change is not null) limits = change(limits);
         Follow = new FollowRig(wordsWithin, most: limits, realPhoto: true, recordTestRead: _records.Enqueue,
             packetInput: detector,
             judge: judge, stream: Open);
