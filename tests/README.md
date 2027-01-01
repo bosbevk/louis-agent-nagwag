@@ -1788,7 +1788,9 @@ this computer, in a folder of their own. Run them with `dotnet test tests/Nagwag
 that a file is taken only when its name, length and SHA-256 are the ones the code names, and its `HeldFilesTests` that
 the files that run the model are held only as a whole, with nothing beside them. `RuntimeLibrariesTests` holds their
 loading, with a loader that only notes what it is asked. The project also holds the command of `Nagwag.Bench.Checks` that
-puts those files out of their wheel, since that program has no test project of its own. All use small files of their own
+puts those files out of their wheel, and the one that times whole looks, over a pretend finder and a clock that is moved
+by hand, since that program has no test project of its own. For the same reason it holds the one that reads how warm the
+real Eye gets, over a pretend Eye's numbers: no line is opened and no Eye is asked. All use small files of their own
 in a temporary folder, or an interface with no runtime behind it. No model is read or run, and no library is loaded.
 It also holds the numbers in and out of the model, who is one box and who is two, what only asks for a look, and the
 spotter itself: the places a look runs, a stop, a failure, forgetting and the letting go, and that a hung one keeps no

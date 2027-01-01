@@ -61,9 +61,13 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
             puts the spotter's runtime files out of Intel's wheel, or the graphics card's out of
             Microsoft's two packages with "runtime card"; no model is asked
+          dotnet run -c Release --project tests/Nagwag.Bench.Checks -- timing <photos> <finder> <threads>
+            times the person finder's looks at a folder's photos for about a minute, on this computer's processor
+          dotnet run --project tests/Nagwag.Bench.Checks -- warming <minutes> <log>
+            reads every 10 seconds how warm your real Eye gets, and stops by itself when its camera gets too warm
 
-        All but visits, scenes alone, scenes ask gemma, scenes count, replay and runtime ask a real model that is paid
-        for, so each run of those costs a little. The conversations are:
+        All but visits, scenes alone, scenes ask gemma, scenes count, replay, runtime, timing and warming ask a real
+        model that is paid for, so each run of those costs a little. The conversations are:
           {Conversations}
         """)]
     [Holes(typeof(HowToRunHoles))]

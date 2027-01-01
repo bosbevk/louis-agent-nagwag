@@ -9,10 +9,10 @@
        send, and "scenes count" counts the kept answers again. "replay" plays a kept run back from its recording, and
        "runtime" puts the spotter's runtime files out of a wheel the person fetched. Those four ask no model and cost
        nothing. "visits" plays a folder's kept photos through the watch's own code, with the person finder and a model
-       on this computer alone, so it costs nothing either. The rest spends money, so no test and no check on GitHub
-       ever runs it live. It ships nowhere. It reads your key from the user secrets of the bench's command line, so it
-       names no store of its own. It is a friend of the watch pack's and the command line's, for the visits and the
-       scenes, and none of the service's. -->
+       on this computer alone, so it costs nothing either, and "timing" times that finder's looks at such photos. The
+       rest spends money, so no test and no check on GitHub ever runs it live. It ships nowhere. It reads your key from
+       the user secrets of the bench's command line, so it names no store of its own. It is a friend of the watch pack's
+       and the command line's, for the visits and the scenes, and none of the service's. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Nagwag.Bench.Checks</RootNamespace>
@@ -26,7 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nagwag.Bench.Cli\Nagwag.Bench.Cli.csproj" />
-    <!-- For the names and hashes of the runtime's files, which "runtime" puts out of their wheel. -->
+    <!-- For the names and hashes of the runtime's files, which "runtime" puts out of their wheel, and the finder that
+         "timing" times. -->
     <ProjectReference Include="..\..\src\Nagwag.Spotter.RfDetr\Nagwag.Spotter.RfDetr.csproj" />
     <ProjectReference Include="..\Nagwag.Bench.Testing\Nagwag.Bench.Testing.csproj" />
   </ItemGroup>
