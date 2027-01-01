@@ -1,44 +1,26 @@
 using System.Text.RegularExpressions;
-using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
-using Nagwag.Packs.Watch.Movements.Story.Room.Members;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Words.Adding;
 
 /// <summary>
 /// Leaves of an AI's words the sentences that tell the person something, once the program told them of the same look.
-/// What somebody wears, which things are there and where they stand is in the scene and is no news, and neither is what
-/// couldn't be seen.
+/// What somebody wears and which things are there is in the scene and is no news, and neither is what couldn't be told.
+/// Who is where, and who or what is gone, is news until the program told just that.
 /// </summary>
-/// <remarks>A sentence stays whole or goes whole, so none is ever left broken. In doubt it stays.</remarks>
+/// <remarks>
+/// A sentence stays whole or goes whole, so none is ever left broken. In doubt it stays: a line too many is better
+/// than news that nobody reads.
+/// </remarks>
 internal static partial class NewSentences
 {
-    /// <summary>Words that say who or where, or that somebody is there at all, and nothing of what happens.</summary>
-    private static readonly HashSet<string> Idle =
-    [
-        .. ComparedWords.StemsOf("""
-            man woman child person people somebody someone they them he she him it one two both other another different
-            same adult there here who which that this while as by next near beside behind looks like seems appears may
-            maybe wearing wears dressed has have was were been present visible currently left right middle side scene
-            picture photo view new nothing changed parked
-            """)
-    ];
-
-    /// <summary>What somebody does who does nothing else, which is no news of whoever still does it.</summary>
-    private static readonly HashSet<string> Resting =
-        [.. ComparedWords.StemsOf("stand standing stands sit sitting sits stay stays")];
-
-    /// <summary>The words that say somebody still does something.</summary>
-    private static readonly HashSet<string> Going =
-        [.. ComparedWords.StemsOf("still continue continues remain remains")];
-
-    /// <summary>These words without the sentences that only say again what the person read or can't be seen.</summary>
+    /// <summary>These words without the sentences that only say again what was read, or couldn't be told.</summary>
     /// <param name="words">The AI's words.</param>
     /// <param name="told">What the program told of this look, as an AI and as a person reads it.</param>
     /// <param name="look">The look, which has how everybody and everything looks.</param>
     public static string Keep(string words, string told, RoomLook look)
     {
-        var known = ComparedWords.StemsOf($"{told} {TellLooks(look)}").Concat(Idle).ToHashSet();
+        var known = new ToldLook(Ends.Split(told), look);
         var kept = "";
         foreach (var part in Ends.Split(words.Trim()).Where(IsNews))
         {
@@ -52,37 +34,45 @@ internal static partial class NewSentences
 
         bool IsNews(string part)
         {
-            if (Unseen.IsMatch(part)) return false;
+            string? who = null;
+            foreach (var clause in Clauses.Split(NotTold.Replace(part, " ")))
+            {
+                // "And she is at the gate" is of whom the words before it name.
+                who = Subject.Match(clause) is { Success: true } named ? named.Groups["number"].Value : who;
+                if (known.Lacks(clause, who)) return true;
+            }
 
-            var goesOn = GoesOn.IsMatch(part);
-            return ComparedWords.StemsOf(part).Any(stem => !known.Contains(stem) &&
-                !(goesOn && (Resting.Contains(stem) || Going.Contains(stem))) && !stem.All(char.IsAsciiDigit));
+            return false;
         }
     }
-
-    /// <summary>What everybody wears, and every other thing by its name and colour.</summary>
-    private static string TellLooks(RoomLook look) => string.Join(' ',
-    [
-        .. look.People.Select(person => person.Looks).SelectMany(looks => new[]
-            { looks.Colour.Wire(), looks.Clothing.Wire(), looks.Hat.Wire(), looks.Shoes.Wire() }),
-        .. look.Reading.Persons.Select(person => person.Details.Hair.Wire()),
-        .. look.Reading.Others.Select(other => $"{other.Name} {other.Colour.Wire()}")
-    ]);
 
     /// <summary>Where a sentence ends, or the half of one.</summary>
     [GeneratedRegex(@"(?<=[.!?;])\s+")]
     private static partial Regex Ends { get; }
 
-    /// <summary>Somebody still does what they did.</summary>
-    [GeneratedRegex(@"\b(?:still|continues?\s+to|remains?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex GoesOn { get; }
+    /// <summary>Where a sentence goes on about somebody else, or about them once more.</summary>
+    [GeneratedRegex(@"(?:,|\b(?:and|but|while))\s+(?=(?:man|woman|child|person)\s+\d|(?:he|she|they)\b)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Clauses { get; }
 
-    /// <summary>What isn't there, or couldn't be told.</summary>
+    /// <summary>Whom a clause is about: the first one it names.</summary>
+    [GeneratedRegex(@"\b(?:man|woman|child|person)\s+(?<number>\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Subject { get; }
+
+    /// <summary>
+    /// What couldn't be told, and that nothing changed, up to where something else begins. That somebody can't be seen
+    /// any more is none of it.
+    /// </summary>
     [GeneratedRegex("""
-        \b(?:can't|cannot|can\ not|couldn't|could\ not|unable\ to)\s+(?:tell|see|make\ out|say|know|determine)\b |
-        \b(?:don't|do\ not)\s+(?:see|know)\s+(?:what|who|where|if|whether)\b |
-        \b(?:not|no\ longer|isn't|aren't)\s+(?:visible|seen|known|clear|present|in\ view|shown|there)\b |
-        \bunknown\b | \bnothing\s+(?:else|new|more|has)\b | \bno\s+(?:other|change|new)\b
+        (?:\b(?:can't|cannot|can\ not|couldn't|could\ not|unable\ to|don't|do\ not)\s+
+           (?:tell|make\ out|say|know|determine|see\s+(?:what|who|where|if|whether|how|enough|clearly|well))\b |
+        \b(?:hands?|face)\s+(?:can't|cannot|isn't|aren't|is\ not|are\ not)\s+(?:be\ )?(?:seen|visible|known|clear)\b |
+        (?:\bwhat\b|(?:'s\ current\ |'s\ )position\b)[^,;.]*?\b(?:unknown|unclear|not\ known|not\ clear)\b |
+        \b(?:not|isn't)\s+(?:known|clear|sure|certain)\b | \bun(?:known|clear)\b |
+        \b(?:nothing|no)\s+(?:new|changes?|changed|has\ changed)\b)
+        (?:(?!\b(?:but|while|though|although)\b|\band\s+(?:he|she|they|the|an?|man|woman|child|person|somebody)\b).)*?
+        (?=[,;.!?]|$|\b(?:but|while|though|although|and)\b)
         """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
-    private static partial Regex Unseen { get; }
+    private static partial Regex NotTold { get; }
 }

@@ -10,6 +10,7 @@ using LouisAgent.Core.Logging;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.ModelView;
+using Nagwag.Bench.Cli.ModelView.Now;
 using Nagwag.Bench.Cli.Thinking.Forms;
 using Nagwag.Bench.Cli.Thinking.Spent;
 using Nagwag.Packs.Watch.Reading.Efforts;
@@ -19,8 +20,8 @@ namespace Nagwag.Bench.Cli.Thinking;
 /// <summary>
 /// A model provider whose thinking a person doesn't see: it asks for none of its text and passes none on, so the chat
 /// shows the answer alone. No failure says the key, a woken AI's turn thinks as its own setting says, and the model is
-/// given the tools and their answers as <see cref="ModelViewClient"/> has them. In all else it is the provider it
-/// holds.
+/// given the tools and their answers as <see cref="ModelViewClient"/> has them, and says nothing of now unread, as
+/// <see cref="NowGuardClient"/> sees to. In all else it is the provider it holds.
 /// </summary>
 /// <remarks>
 /// Decorator (Gang of Four) over the framework's strategy. The framework has no setting that hides a thought it asks
@@ -47,7 +48,8 @@ public sealed class UnshownThinkingProvider(ILlmProvider inner) : ILlmProvider
     /// <inheritdoc />
     public IChatClient Create(LlmOptions options)
     {
-        var client = new ModelViewClient(WatchForThinking(inner.Create(options), options), TimeProvider.System);
+        var view = new ModelViewClient(WatchForThinking(inner.Create(options), options), TimeProvider.System);
+        var client = new NowGuardClient(view);
         // Kept with the client, so what is learned of this model isn't taken for true of another.
         var usual = ManagerEffort is { } effort ? new LeastThinking(effort) : null;
         return new UnshownThinkingClient(new TurnThinkingClient(new UnshownKeyClient(client, options.ApiKey), usual));
