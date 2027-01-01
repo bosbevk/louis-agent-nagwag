@@ -1209,12 +1209,14 @@ The AI may use those clothes itself, or say that somebody "looks like the one se
 what they are, so the program doesn't say the doubt again. And of the only person in a photo it never adds "I also see",
 which would make two of them.
 
-When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each whole
-sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be told. With
-nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone stays until
-the program told just that of that very person, by the number when there are more of them. A thing that came or moved
-stays too. So in doubt you read something twice. One thing that couldn't be told always stays: what somebody holds, as in
-"He holds something small; I can't make out what."
+When the program told you of a look first, the AI's words are there for what they add. `NewSentences` leaves out each
+whole sentence that only says it again, with the clothes or the things that are there, or that says what couldn't be
+told. With nothing left there is no line. It never leaves out news: that somebody is at a thing, on another side or gone
+stays until the program told just that of that very person, by the number when there are more of them. A thing that came
+or moved stays too. Once the program told which way somebody went, the side they were on is no news any more: the boxes
+follow them after the photo that the AI looked at. "The middle of the area" counts as the middle. So in doubt you read
+something twice. One thing that couldn't be told always stays: what somebody holds, as in "He holds something small; I
+can't make out what."
 
 Some things are taken out of the AI's words even when the program told you nothing, and `BorneOutWords` does that. That
 it can't tell anything, or that somebody holds nothing, is no news. The picture goes too, so you read "on the right" and
@@ -1226,6 +1228,9 @@ fence, a street light or another fixed thing stands or can be seen somewhere is 
 out. `ParkedThere` does the same with a car that only stands parked or that one photo missed, and with an empty yard. A
 car "moved" only when it is read as driving or its boxes in two photos lie apart. What is said of a car stays while the
 program tells of one that came or went, but for that it stands parked when the program said so of the same look.
+`DrivenOn` takes out what the AI makes of a car that was on the move and isn't in the photo any more, as in "a grey
+sedan was seen driving through the fence". You read once that it is gone, in the program's words or as the AI's "I don't
+see the car any more." A sentence that names a person too stays.
 `LikeItself` takes out that something "looks like" what it was just called, or is called so twice.
 
 A warning has to come from the Looking agent, since only it sees the photos. A weapon, a way in that somebody tries or
@@ -1404,9 +1409,10 @@ One reading alone never says that somebody is gone, since a reader misses somebo
 clear pictures in a row that show everybody and not them do, or a single one while every sensor notices nothing. A
 picture between the two that can't be read counts neither way. Until then they are still here, `MissesSomebody` says that
 one is missed, and nothing is told when they are seen again. An animal or a thing is always gone after two clear looks,
-whatever the sensors say. The memory says "has left" only when the last picture of them
-showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or can't tell how
-many people there are takes nobody away. One that counts two people and lists one takes no person away.
+whatever the sensors say. Only a vehicle that was on the move is gone after one, when the person finder has no vehicle
+in that photo either: what drives past is seldom there for a second look. The memory says "has left" only when the last
+picture of them showed them on their way out. Otherwise it says that nobody saw them leave. An answer that broke off or
+can't tell how many people there are takes nobody away. One that counts two people and lists one takes no person away.
 
 Somebody whom a second photo has yet to place is in the memory too, as "a man" without a number. You hear of them at
 once, with "I can't tell yet if I've seen them before." While they wait, whoever they may be isn't gone. When the next
@@ -1773,7 +1779,7 @@ they come, and `StillBook` keeps its boxes for the visit. `SeenWays` works the w
 vehicles, and `VisitWays` gives each way to whoever stood in its box in the last look. Each walk is told once, however
 many packets show it, and so is a turn: "They went to the right." A walk is told as soon
 as it is known who walked, also when the first look at them came late, but not when it ended more than thirty seconds
-ago. Whoever was still walking when they were last seen "went to the left", and then only is "gone". Where the boxes can't tell, as when two people crossed or there are fewer than three photos, nothing is said,
+ago. Whoever was still walking when they were last seen "went to the left", and then only is "gone". The scene and the story for the chat say that too: "gone, went to the left". One walk is one sentence, so that somebody also came nearer is left out when it only shows after the side was told. Where the boxes can't tell, as when two people crossed or there are fewer than three photos, nothing is said,
 which never means that they stood still. The Manager's scene has the same ways. What a model itself says of going left
 or right is taken out as its answer is read, by `WayWords`.
 
@@ -1791,7 +1797,7 @@ ten seconds after the last time. There is no way to say "stop now" to the Eye. S
 to ten seconds more, and none of those is ever stored or read. The Eye says how old each photo is, so the watch knows by
 its own steady clock which were taken before it began, and passes over just those. A slow line changes nothing in that.
 
-Once its camera has closed, the Eye leaves it alone for 30 seconds, and nobody has half-second photos then. So whoever
+Once its camera has closed, the Eye leaves it alone for 5 seconds, and nobody has half-second photos then. So whoever
 comes right after the last one left must find it still open. The look that begins the photos may have to wait for the turn
 before it, so the watch doesn't wait for that look. When a sensor notices something while the camera is still open,
 `OpenWatch` asks the Eye at once to go on. The photos it takes from then on come in as soon as the look is there. This

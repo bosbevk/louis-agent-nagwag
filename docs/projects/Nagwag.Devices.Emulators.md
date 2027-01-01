@@ -710,7 +710,7 @@ the real driver, through `OpeningDriverRig`. The first holds that the pictures c
 times, that an opening called off leaves nothing open, that a second owner is refused, that a photo asked for meanwhile
 comes from the open camera, that a photo with settings of its own is refused, that a slow reader misses the oldest, and
 that a failed or too warm camera isn't opened. The second holds each way a hold ends, that an owner's silence ends it and
-its word keeps it, the 30 seconds of rest, and that a late letting go never closes a later hold.
+its word keeps it, the 5 seconds of rest, and that a late letting go never closes a later hold.
 `HeldPretendCameraTests` holds the pretend camera's own: another picture shown, its head turned, and a picture it can't
 read.
 

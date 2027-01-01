@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.Scene;
+using Nagwag.Packs.Watch.Messages.Scene.Holes;
 using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Parts;
@@ -15,6 +16,12 @@ internal static class StepHappenings
     /// </summary>
     public static IReadOnlyList<SceneHappening> HappeningsOf(RoomStep step, SceneId? who)
     {
+        if (step is { Kind: StepKind.LostSight, MustBeTold: true, Of.WayOut: { Length: > 0 } way })
+        {
+            var gone = MessageText.Format(SceneMessage.IsGoneThatWay, new SceneWordsHoles(way));
+            return [new SceneHappening(step.At, who, gone, SceneSource.Program)];
+        }
+
         // How long somebody is there, which way they went and how many there are, the program worked out itself.
         var source = step.Kind is StepKind.StaysLong or StepKind.Went or StepKind.Crowd or StepKind.AllGone
             ? SceneSource.Program

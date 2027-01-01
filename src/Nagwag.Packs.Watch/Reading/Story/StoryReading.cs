@@ -26,6 +26,9 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// </summary>
     public bool IsLightUnsettled { get; init; }
 
+    /// <summary>Whether the person finder looked for vehicles in the picture too, and has none.</summary>
+    public bool FinderHasNoVehicle { get; init; }
+
     /// <summary>What the model says of people beside its count.</summary>
     public SecondOpinion Opinion { get; init; } = SecondOpinion.None;
 

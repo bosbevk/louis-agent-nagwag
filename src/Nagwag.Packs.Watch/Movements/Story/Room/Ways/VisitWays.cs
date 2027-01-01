@@ -51,7 +51,7 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
         {
             Forget();
             var hasNews = false;
-            foreach (var here in members.Where(one => one.Presence is Presence.Here)) here.WalksOff = false;
+            foreach (var here in members.Where(one => one.Presence is Presence.Here)) here.WayOff = "";
             foreach (var way in ways)
             {
                 if (FindMember(way, ways) is not { } member) continue;
@@ -62,7 +62,9 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
 
                 _points[member] = [.. way.Points.Select(point => new SeenPoint(point.At, point.Area))];
                 if (walk.To.At >= from) hasNews |= Tell(member, walk, way.Points);
-                member.WalksOff = !way.Legs[^1].IsStill && _told.ContainsKey(member);
+                member.WayOff = !way.Legs[^1].IsStill && _told.TryGetValue(member, out var told)
+                    ? WordsOf(told.Across, told.Depth)
+                    : "";
             }
 
             return hasNews ? untold.List() : null;
@@ -82,7 +84,9 @@ internal sealed class VisitWays(Lock gate, IReadOnlyList<RoomMember> members, Un
         // Who stops for a moment and goes on walks on, and isn't told of again.
         var goesOn = before is not null && !walk.IsTurnFrom(before) && walk.From.At - before.To.At < SameAgainAfter;
         var across = goesOn && walk.Across == before!.Across ? MoveAcross.None : walk.Across;
-        var depth = goesOn && walk.Depth == before!.Depth ? MoveDepth.None : walk.Depth;
+        // One walk is one sentence. That they also come nearer is left out when it only shows after the side was told.
+        var isLate = goesOn && across is MoveAcross.None && before!.Depth is MoveDepth.None;
+        var depth = isLate || (goesOn && walk.Depth == before!.Depth) ? MoveDepth.None : walk.Depth;
         _told[member] = goesOn
             ? walk with
             {

@@ -15,8 +15,12 @@ public static class OpenCameraLimits
     /// <summary>How long letting go waits for the camera's program to be gone, longer than that may take.</summary>
     public static TimeSpan LongestClosing { get; } = TimeSpan.FromSeconds(7);
 
-    /// <summary>How long the camera isn't opened again after its last hold ended, for whatever reason.</summary>
-    public static TimeSpan RestAfterAHold { get; } = TimeSpan.FromSeconds(30);
+    /// <summary>
+    /// How long the camera isn't opened again after its last hold ended, for whatever reason, counted from when its
+    /// program was gone. It is 5 seconds by Louis's decision of 1 January 2027, so that somebody who comes soon after
+    /// the last one gets photos every half second. How long it rests after a failure is a rule of the driver's own.
+    /// </summary>
+    public static TimeSpan RestAfterAHold { get; } = TimeSpan.FromSeconds(5);
 
     /// <summary>The most pictures that wait for whoever reads them; the oldest goes first.</summary>
     public static int MostWaiting => 10;

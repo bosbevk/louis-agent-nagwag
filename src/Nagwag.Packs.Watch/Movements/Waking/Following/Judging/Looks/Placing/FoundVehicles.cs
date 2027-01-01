@@ -31,6 +31,7 @@ internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
             : [.. story.Others.Where(other => IsVehicle(other) && !IsKnown(other) && !IsFound(other, found, said))];
         return story with
         {
+            FinderHasNoVehicle = found is { Count: 0 },
             Others = [.. story.Others.Where(other => !wrong.Contains(other)).Select(Prove)],
             Marks = story.Marks is { } marks
                 ? marks with { Marks = [.. marks.Marks.Where(mark => !wrong.Exists(other => IsMarkOf(mark, other)))] }

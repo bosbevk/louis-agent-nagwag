@@ -109,7 +109,7 @@ internal static partial class GoneAlready
         """, Options)]
     private static partial Regex NobodySaw { get; }
 
-    /// <summary>"Woman 1 isn't seen now, and may be hidden", and not "woman 1 isn't at the gate now".</summary>
+    /// <summary>"Woman 1 isn't seen now, and may be hidden", and not "she is gone, went to the left".</summary>
     [GeneratedRegex($$"""
         {{NothingDone.Begins}}(?:
             i\s+(?:do\s+not|don['’]t|can\s*not|can['’]t|can\s+no\s+longer|no\s+longer)\s+see\s+(?:{{Who}}|{{Someone}})
@@ -121,6 +121,7 @@ internal static partial class GoneAlready
         {{NothingDone.Ends}}
         (?:\s*[,;]?\s+(?:(?:and|but|so)\s+)?(?:(?:he|she|they)\s+)?(?:is\s+|are\s+|{{MayBe}})
            {{Away}}{{NothingDone.Ends}})?
+        (?!\s*,?\s*(?:and\s+)?went\b)
         {{NothingDone.GoesOn}}
         """, Options)]
     private static partial Regex NotSeen { get; }

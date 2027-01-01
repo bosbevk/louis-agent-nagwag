@@ -1,6 +1,8 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Legs;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.Spotting.Boxes;
 using static Nagwag.Packs.Watch.Tests.Movements.Story.Room.PlayedVisit;
 
@@ -63,6 +65,25 @@ public sealed class VisitWaysTests
         Assert.That(told, Is.EqualTo(new[] { "They went to the right.", "", "They went to the left." }));
     }
 
+    /// <summary>
+    /// That they come nearer too is left out once the side was told, so one walk is one sentence. The scene has it.
+    /// </summary>
+    [TestCase(1.2, "came nearer")]
+    [TestCase(0.8, "went further away")]
+    public void WhatShowsLaterOfOneWalk_IsNotToldApart(double growth, string later)
+    {
+        _visit.Tell(At(Man, There));
+        string[] told = [Ways(WayOf(Walk(4))), Ways(WayOf(Walk(8)))];
+        _visit.Tell();
+        _visit.Tell();
+
+        Assert.That(told, Is.EqualTo(new[] { "They went to the left.", "" }));
+        Assert.That(_visit.Scene, Does.Contain($"gone, went to the left and {later}"));
+
+        ViewArea[] Walk(int photos) =>
+            [.. Enumerable.Range(0, photos).Select(at => Grown(at, -0.05, Math.Pow(growth, Math.Max(0, at - 3))))];
+    }
+
     /// <summary>A walk that ended too long ago is told to nobody.</summary>
     [Test]
     public void AnOldWalk_IsNotTold()
@@ -93,6 +114,40 @@ public sealed class VisitWaysTests
         var way = Ways(WayOf([.. Enumerable.Range(0, 4 + stands).Select(at => Box(There + (0.05 * Math.Min(at, 3))))]));
 
         Assert.That((way, $"{_visit.Tell()}{_visit.Tell()}{_visit.Tell()}"), Is.EqualTo((Right, gone)));
+    }
+
+    /// <summary>Every form of the scene, and the story for the chat, say which way whoever walked out went.</summary>
+    [TestCase(-0.05, 0, "gone, went to the left")]
+    [TestCase(0.05, 0, "gone, went to the right")]
+    [TestCase(0.05, 6, "gone, nobody saw which way")]
+    public void WhoeverIsGone_HasTheirWayInTheScene(double step, int stands, string how)
+    {
+        _visit.Tell(At(Man, There));
+        Ways(WayOf([.. Enumerable.Range(0, 4 + stands).Select(at => Box(There + (step * Math.Min(at, 3))))]));
+        _visit.Tell();
+        _visit.Tell();
+        var json = new SceneSetup([SceneForm.Json]).Write(_visit.TakeScene().Scene, at => $"{at:HH:mm:ss}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_visit.Scene, Does.Contain($"{how}, the rest is as last seen").And.Contain($"P1 is {how}"));
+            Assert.That(json, Does.Contain($"{how}, the rest is as last seen").And.Contain($"is {how}"));
+            Assert.That(_visit.Scene.Contains("nobody saw"), Is.EqualTo(stands > 0));
+            Assert.That(_visit.Story, Does.Contain(stands > 0 ? "gone, wasn't seen leaving" : how));
+        });
+    }
+
+    /// <summary>Whoever is back isn't gone any way.</summary>
+    [Test]
+    public void WhoeverIsBack_IsNotGoneThatWay()
+    {
+        _visit.Tell(At(Man, There));
+        Ways(Way(There, -0.05));
+        _visit.Tell();
+        _visit.Tell();
+        _visit.Tell(At("man hoodie black none boots 1", There));
+
+        Assert.That(_visit.Scene, Does.Contain("here since").And.Not.Contain("gone, went"));
     }
 
     /// <summary>A packet that is read late shows the walk before the last one, which isn't told again.</summary>

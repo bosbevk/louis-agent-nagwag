@@ -171,8 +171,8 @@ public static class HoldEndingContract
     }
 
     /// <summary>
-    /// Its heat closes it though its owner holds on. That is no failure: once it has rested it takes single photos, and
-    /// it isn't opened.
+    /// Its heat closes it though its owner holds on. That is no failure: ten seconds later, as far apart as a warm
+    /// camera's photos are, it takes single photos, and it isn't opened.
     /// </summary>
     public static async Task TooWarm_ItEndsByItsHeat_AndTakesSinglePhotosAgain(ICameraOpeningRig rig)
     {
@@ -181,7 +181,7 @@ public static class HoldEndingContract
         rig.WarmUp();
         await rig.SendNextAsync();
         var end = await held.Ended.WaitAsync(HeldOpen.Patience);
-        rig.Rest(OpenCameraLimits.RestAfterAHold);
+        rig.Rest(TimeSpan.FromSeconds(10));
         var photo = await HeldOpen.OutcomeOfAsync(
             rig.Camera.CaptureAsync(PictureRequest.Usual, CancellationToken.None));
         var opening = await HeldOpen.OutcomeOfAsync(

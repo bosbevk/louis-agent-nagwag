@@ -96,10 +96,13 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     public bool WasDoubted { get; set; }
 
     /// <summary>
-    /// Whether they were still walking when they were last seen, and the person is told which way. So it is known how
-    /// they went, when they are gone after that.
+    /// Which way they were still walking when they were last seen, as the person is told; empty when they weren't. So
+    /// it is known how they went, when they are gone after that.
     /// </summary>
-    public bool WalksOff { get; set; }
+    public string WayOff { get; set; } = "";
+
+    /// <summary>Which way they went, once they are gone; empty while they are there or when nobody knows.</summary>
+    public string WayOut => Presence is Presence.Here ? "" : WayOff;
 
     /// <summary>How many clear looks in a row didn't list them.</summary>
     public int Missed { get; private set; }

@@ -216,8 +216,9 @@ closes it, and comes back once the camera's program is gone, or fails as the cam
 
 A hold always ends with a reason. `Ended` gives an `OpenCameraEnd`: its owner asked or the device's state did, its owner
 fell silent, it got too warm, the camera was lost, or it was stopped. For the heat and a loss it carries the module's
-reason too. After any of them the camera isn't opened again for 30 seconds, and whoever asks hears `TooSoon` with the time
-left. Single photos may still be taken in that time. These four numbers are in `OpenCameraLimits`, in code, where no
+reason too. After any of them the camera isn't opened again for 5 seconds, and whoever asks hears `TooSoon` with the time
+left. They count from when its program was gone. Louis chose 5 on 1 January 2027, so that somebody who comes soon after
+the last one gets photos every half second. After a failure the driver rests longer, by a rule of its own. Single photos may still be taken in that time. These four numbers are in `OpenCameraLimits`, in code, where no
 setting reaches them.
 
 Which parts a camera answers for in its health is said once, on the interface itself, as it is for the presence
@@ -692,7 +693,7 @@ This is the place to look things up.
 | `Camera/Open/LetGoWhy.cs` | What its owner lets go for: `Asked` or `State` |
 | `Camera/Open/OpenCameraEnd.cs` | Why a hold ended: `By` and, for the heat and a loss, the module's `Reason` |
 | `Camera/Open/OpenCameraEndedBy.cs` | `Asked`, `State`, `Silence`, `Heat`, `Lost` or `Stopped` |
-| `Camera/Open/OpenCameraLimits.cs` | 5 s without a word, 7 s for a closing, 30 s of rest after a hold, and ten pictures waiting; `FindLongestUntil(until, clock)`, how long a word holds the camera |
+| `Camera/Open/OpenCameraLimits.cs` | 5 s without a word, 7 s for a closing, 5 s of rest after a hold, and ten pictures waiting; `FindLongestUntil(until, clock)`, how long a word holds the camera |
 | `Time/SteadyMoment.cs` | A moment on the steady clock, which setting the time of day never moves: `After`, `FindEarlier` and `FindTimeLeft(clock)`; one nobody made is long over |
 | `Kept/Reading/KeptAddress.cs` | Where a device's watch photos are read: `All`, `Template`, `WriteAfter(number)`, `WriteNameOf(number)` and `TryRead`, which takes only the one text an address has |
 | `Kept/Reading/KeptGroupReply.cs`, `WatchWire.cs` | What one read tells beside the photos: `Start`, `Pictures`, `Gaps`, `ReadUpTo` and `FirstHeld`; and the JSON options for all a watch answers |

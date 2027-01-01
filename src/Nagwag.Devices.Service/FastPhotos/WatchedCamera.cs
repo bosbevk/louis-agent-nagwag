@@ -223,6 +223,7 @@ internal sealed class WatchedCamera(
             case CameraBusyException:
                 return (GapReason.CameraClosed, TimeSpan.Zero);
             case CameraHeldBackException { Left: { } left }:
+                TellOfTheRest(left);
                 return (GapReason.CameraClosed, left);
             case CameraHeldBackException:
                 return (GapReason.Heat, TimeSpan.Zero);
@@ -233,6 +234,15 @@ internal sealed class WatchedCamera(
                 TellOnce(failure);
                 return (GapReason.CameraFailed, RestAfterAFailure);
         }
+    }
+
+    /// <summary>
+    /// Writes that the camera still rests this long. That is once for each rest, since nobody asks it again before.
+    /// </summary>
+    private void TellOfTheRest(TimeSpan left)
+    {
+        var waits = new WatchWaitsForRestHoles((int)Math.Ceiling(left.TotalSeconds));
+        logger.LogInformation("{Waits}", MessageText.Format(CameraMessage.WatchWaitsForRest, waits));
     }
 
     /// <summary>Writes one warning for a failure with no part at fault, until a hold has ended well again.</summary>

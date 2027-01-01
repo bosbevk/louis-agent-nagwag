@@ -195,6 +195,10 @@ public enum RoomMessage
     [Description("gone, wasn't seen leaving, first seen")]
     GoneFirstSeen,
 
+    [Description("gone, {Words}, first seen")]
+    [Holes(typeof(WordsHoles))]
+    GoneThatWayFirstSeen,
+
     [Description("- {Time} {Words}")]
     [Holes(typeof(AtHoles))]
     Noted,
