@@ -1,3 +1,4 @@
+using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Noticing.State;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Signs;
@@ -9,7 +10,8 @@ public sealed class SilenceTests
     [Test]
     public async Task AVisitThatIsOver_HasItsLongestSilence()
     {
-        await using var rig = new AwakeRig();
+        // No second look begins here. The clock would jump past its time while its model still asks for the photo.
+        await using var rig = new AwakeRig(WakeLimits.Default with { NextLookAfter = TimeSpan.FromMinutes(30) });
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Clock.Advance(TimeSpan.FromSeconds(40));
         rig.Move();
