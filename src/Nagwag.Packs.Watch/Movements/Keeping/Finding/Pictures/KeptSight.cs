@@ -14,6 +14,9 @@ namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record KeptSight(IReadOnlyList<SpottedBox> Boxes, StoryReading? Story)
 {
+    /// <summary>The other things it found, such as a bag; none in an older event.</summary>
+    public IReadOnlyList<SpottedThing> Things { get; init; } = [];
+
     /// <summary>
     /// The marks for the person's screen, as on a photo of now; none when there is nothing to draw. Nobody has a
     /// number, since "man 1" of one chat is another one in the next.
@@ -22,7 +25,8 @@ public sealed record KeptSight(IReadOnlyList<SpottedBox> Boxes, StoryReading? St
     {
         SpottedBox[] people = [.. Boxes.Where(box => box.Kind is SpottedKind.Person)];
         var story = Story ?? new StoryReading(people.Length, WritingToYou: false, [], [], Changed: "", CannotSee: "");
-        if (new FoundMarks(people, story.Count ?? 0, Boxes).MarkStory(story) is not { } marks) return null;
+        var found = new FoundMarks(people, story.Count ?? 0, Boxes) { Things = Things };
+        if (found.MarkStory(story) is not { } marks) return null;
 
         var seen = story.Persons.Select(person => person.Seen).ToList();
         return LabelledMarks.Of(marks, [.. seen.Select(one => one.Word.Wire())],

@@ -17,7 +17,11 @@ internal static class JudgedMarks
     {
         var people = look.Found.Select(one =>
             new SpottedBox(SpottedKind.Person, one.Area, one.Score) { MayBeAnimal = one.MayBeAnimal });
-        var things = finds?.Answer is Spotted spotted ? spotted.Boxes.Concat(spotted.Vehicles ?? []).ToList() : null;
-        return new FoundMarks([.. people], look.Verdict is PersonVerdict.Person ? look.Sure : 0, things);
+        var spotted = finds?.Answer as Spotted;
+        var boxes = spotted?.Boxes.Concat(spotted.Vehicles ?? []).ToList();
+        return new FoundMarks([.. people], look.Verdict is PersonVerdict.Person ? look.Sure : 0, boxes)
+        {
+            Things = spotted?.ListLooseThings() ?? []
+        };
     }
 }

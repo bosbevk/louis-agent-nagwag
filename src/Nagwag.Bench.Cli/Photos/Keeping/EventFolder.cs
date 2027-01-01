@@ -142,7 +142,8 @@ internal sealed class EventFolder
         {
             Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading],
             Found = KeptFind.AllOf(found?.Boxes) ?? photos[place].Found,
-            FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? photos[place].FoundVehicles
+            FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? photos[place].FoundVehicles,
+            FoundThings = KeptFind.AllOf(found?.Things) ?? photos[place].FoundThings
         };
         Write(_index with { Photos = photos });
     }

@@ -15,11 +15,14 @@ namespace Nagwag.Packs.Watch.Movements.Recording.Finds;
 /// </summary>
 /// <param name="people">Everybody the finder has on it.</param>
 /// <param name="sure">How many people are sure. Whoever only may be there gets no box.</param>
-/// <param name="things">
-/// All that the finder has on it, faint vehicles too; none when it was too late, and then nothing is marked.
+/// <param name="boxes">
+/// Every box the finder has on it, faint vehicles too; none when it was too late, and then nothing is marked.
 /// </param>
-internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IReadOnlyList<SpottedBox>? things)
+internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IReadOnlyList<SpottedBox>? boxes)
 {
+    /// <summary>The things beside those, such as a bag. They come last, so none takes the box of somebody.</summary>
+    public IReadOnlyList<SpottedThing> Things { get; init; } = [];
+
     /// <summary>The least score of a vehicle that gets a box. Fainter ones only bear out a model's word.</summary>
     private const double LeastScore = 0.3;
 
@@ -52,9 +55,9 @@ internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IRe
     /// <param name="described">How many people the model described in all.</param>
     public PhotoMarks? MarkLook(LookReading read, int described)
     {
-        List<ViewArea> boxes = [.. ListPeople().Take(sure)];
-        var isAlone = (boxes.Count, people.Count, read.Persons.Count, described) is (1, 1, 1, 1);
-        return Gather(boxes.Select(area => isAlone ? MarkOf(read.Persons[0], area, at: 0) : MarkSomebody(area)), []);
+        List<ViewArea> areas = [.. ListPeople().Take(sure)];
+        var isAlone = (areas.Count, people.Count, read.Persons.Count, described) is (1, 1, 1, 1);
+        return Gather(areas.Select(area => isAlone ? MarkOf(read.Persons[0], area, at: 0) : MarkSomebody(area)), []);
     }
 
     /// <summary>Everybody the finder has who can't be an animal, the surest first.</summary>
@@ -63,9 +66,9 @@ internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IRe
 
     private PhotoMarks? Gather(IEnumerable<PhotoMark> somebody, IReadOnlyList<StoryOther> others)
     {
-        if (things is null) return null;
+        if (boxes is null) return null;
 
-        var drawn = things.Where(box => box.Kind is not SpottedKind.Person &&
+        var drawn = boxes.Where(box => box.Kind is not SpottedKind.Person &&
                                         (box.Kind is not SpottedKind.Vehicle || box.Score >= LeastScore));
         List<PhotoMark> marks = [.. somebody];
         // Two pieces of the photo may show one thing, whole and cut off, and the larger box is the whole.
@@ -76,12 +79,27 @@ internal sealed class FoundMarks(IReadOnlyList<SpottedBox> people, int sure, IRe
                 marks.Add(new PhotoMark(box.Area, kind, NameOf(box, others), "", null));
         }
 
+        marks.AddRange(ListThings().Select(thing => new PhotoMark(
+            thing.Area, MarkKind.Thing, thing.Kind.Wire(), "", null)));
+
         return marks.Count == 0
             ? null
             : new PhotoMarks([.. marks.Take(MostBoxes)], Math.Max(0, marks.Count - MostBoxes))
             {
                 AreFound = true
             };
+    }
+
+    /// <summary>The surest thing at each place, since one bag may be found as a backpack and a handbag.</summary>
+    private List<SpottedThing> ListThings()
+    {
+        List<SpottedThing> kept = [];
+        foreach (var thing in Things.OrderByDescending(one => one.Score))
+        {
+            if (!kept.Exists(stays => Overlap.AreAlike(stays.Area, thing.Area))) kept.Add(thing);
+        }
+
+        return kept;
     }
 
     /// <summary>The finder's name for it, or a plain word for the vehicle the model described there.</summary>

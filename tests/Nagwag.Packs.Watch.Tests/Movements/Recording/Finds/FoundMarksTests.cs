@@ -87,6 +87,37 @@ public sealed class FoundMarksTests
         Assert.That(Mark(Story([]), [], vehicles: vehicles).Marks.Single().Area, Is.EqualTo(Right));
     }
 
+    /// <summary>A bag has its name, after everybody, and one that has two names there has the surer one.</summary>
+    [Test]
+    public void AThing_IsMarkedLast_ByItsSurestName()
+    {
+        var man = Who(AMan) with { Area = Left, IsInABox = true, HasOwnBox = true };
+        var found = new FoundMarks([Person(Left)], 1, [Person(Left)])
+        {
+            Things = [new(ThingKind.Handbag, Right, 0.6), new(ThingKind.Backpack, Right, 0.8)]
+        };
+
+        Assert.That(found.MarkStory(Story([man]))!.Marks.Select(mark => (mark.Kind, mark.Name, mark.Area)),
+            Is.EqualTo(new[] { (MarkKind.Man, "", Left), (MarkKind.Thing, "backpack", Right) }));
+    }
+
+    /// <summary>However many things lie about, everybody still has a box.</summary>
+    [Test]
+    public void ManyThings_TakeNobodysBox()
+    {
+        var things = Enumerable.Range(0, 25).Select(at =>
+            new SpottedThing(ThingKind.Bottle, new ViewArea(at * 0.04, 0.05, 0.03, 0.1), 0.9));
+        var found = new FoundMarks([Person(Left), Person(Right)], 2, [Person(Left), Person(Right)])
+        {
+            Things = [.. things]
+        };
+
+        var marks = found.MarkStory(Story([]))!;
+
+        Assert.That(marks.Marks.Take(2).Select(mark => mark.Area), Is.EquivalentTo(new[] { Left, Right }));
+        Assert.That(marks.Marks, Has.Count.EqualTo(20));
+    }
+
     /// <summary>With nothing found, or a finder that never looked, there are no marks at all.</summary>
     [Test]
     public void NothingFound_LeavesThePhotoPlain()

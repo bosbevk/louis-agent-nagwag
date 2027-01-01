@@ -64,8 +64,11 @@ public sealed record LabelledMarks(IReadOnlyList<LabelledMark> All)
         return All.FirstOrDefault(mark => mark.Label.Equals(asked, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Every label in one line, people first.</summary>
-    public string TellLabels() => string.Join(", ", All.Select(mark => mark.Label));
+    /// <summary>
+    /// Every label in one line, people first. A thing only the finder saw isn't named, or the AI might tell of it.
+    /// </summary>
+    public string TellLabels() => string.Join(", ",
+        All.Where(mark => !AreFound || mark.Mark.Kind is not MarkKind.Thing).Select(mark => mark.Label));
 
     /// <summary>One line for each with a letter, with that letter, what it is and why it is worth a look.</summary>
     /// <param name="byLetter">Whether they stand on the photo. When they don't, their lines have no letter.</param>

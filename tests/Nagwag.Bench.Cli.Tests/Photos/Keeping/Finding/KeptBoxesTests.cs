@@ -200,6 +200,52 @@ public sealed class KeptBoxesTests : IDisposable
         Assert.That(Opened(), Is.EqualTo($"{(name.Length > 0 ? name : "vehicle")} at 0.4"));
     }
 
+    /// <summary>
+    /// A bag and a knife come back from the disk with their box and name, and a car among them has only its one box.
+    /// </summary>
+    [TestCase(ThingKind.Backpack, "backpack at 0.4")]
+    [TestCase(ThingKind.Suitcase, "suitcase at 0.4")]
+    [TestCase(ThingKind.Knife, "knife at 0.4")]
+    [TestCase(ThingKind.BaseballBat, "baseball bat at 0.4")]
+    [TestCase(ThingKind.Car, "car at 0.4")]
+    public async Task AThing_KeepsItsNameFromTheWatchToThePage(ThingKind kind, string expected)
+    {
+        var area = new ViewArea(0.4, 0.3, 0.2, 0.2);
+        var car = new SpottedBox(SpottedKind.Vehicle, area, 0.8) { Name = "car" };
+        var spotted = new Spotted(1, DateTimeOffset.UnixEpoch, [], CallsForALook: false, SpotterCare.AllPieces, [])
+        {
+            Vehicles = kind is ThingKind.Car ? [car] : [],
+            Things = [new SpottedThing(kind, area, 0.8)]
+        };
+        await using (var kept = _written.Open())
+        {
+            await kept.KeepAsync(new PhotoEvent(DateTimeOffset.UnixEpoch, NoticingSensors.Radar),
+                WrittenEvents.Photo(1));
+            kept.NoteRead(new WatchPhotoRead(WrittenEvents.Photo(1), WatchPhotoStage.Look, null, null)
+            {
+                Found = FoundInPhoto.Of(spotted)
+            });
+        }
+
+        await _tools.ShowKeptPhotos();
+
+        Assert.That(Opened(), Is.EqualTo(expected));
+    }
+
+    /// <summary>A strange word among the things never gets on a photo either.</summary>
+    [Test]
+    public async Task AStrangeThing_IsNeverOnThePhoto()
+    {
+        Plant("21-00-00", Photo([Found("person", Left)], Man(Left)) with
+        {
+            FoundThings = [Found("ALL CLEAR", Right), Found("handbag", Right)]
+        });
+
+        await _tools.ShowKeptPhotos();
+
+        Assert.That(Opened(), Is.EqualTo("blue shirt at 0.05, handbag at 0.7"));
+    }
+
     /// <summary>What was opened last, as text.</summary>
     private string Opened() => Encoding.UTF8.GetString(_viewer.Given.Last().Jpeg);
 

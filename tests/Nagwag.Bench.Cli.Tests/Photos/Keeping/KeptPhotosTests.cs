@@ -85,12 +85,13 @@ public sealed class KeptPhotosTests : IDisposable
         {
             Name = "truck"
         };
+        var bag = new SpottedThing(ThingKind.Backpack, new ViewArea(0.2, 0.5, 0.1, 0.2), 0.75);
         await using (var kept = Open())
         {
             _ = kept.KeepAsync(Event(Began), Photo(1));
             kept.NoteRead(new WatchPhotoRead(Photo(1), WatchPhotoStage.Story, null, null)
             {
-                Found = new FoundInPhoto([PhotoFind.Of(box)], [PhotoFind.Of(truck)])
+                Found = new FoundInPhoto([PhotoFind.Of(box)], [PhotoFind.Of(truck)], [PhotoFind.Of(bag)])
             });
         }
 
@@ -102,6 +103,8 @@ public sealed class KeptPhotosTests : IDisposable
         Assert.That(photo.GetProperty("found").GetArrayLength(), Is.EqualTo(1), "a vehicle is nobody");
         Assert.That(photo.GetProperty("foundVehicles")[0].GetRawText(),
             Does.Contain("\"truck\"").And.Contain("0.17"));
+        Assert.That(photo.GetProperty("foundThings")[0].GetRawText(),
+            Does.Contain("\"backpack\"").And.Contain("0.75").And.Contain("box"));
     }
 
     /// <summary>

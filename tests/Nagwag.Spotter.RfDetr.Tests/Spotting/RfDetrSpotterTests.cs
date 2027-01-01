@@ -2,6 +2,7 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Pictures.Opening;
 using Nagwag.Pictures.Pressing;
 using Nagwag.Spotter.RfDetr.Native;
@@ -61,6 +62,23 @@ public sealed class RfDetrSpotterTests
 
         Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((6, 0, false)));
         Assert.That(spotted.Vehicles, Is.Not.Empty);
+    }
+
+    /// <summary>
+    /// A chair found by all six runs is among the things, calls for no look, also outside the view, and costs no run.
+    /// </summary>
+    [TestCase(0.5, true)]
+    [TestCase(9.5, false)]
+    public async Task AChair_IsAThing_AndNothingMore(double middle, bool isInView)
+    {
+        const int chair = 62;
+        _rig.Finds(new Outputs().Box(0, middle, 0.5, 0.3, 0.4).Score(0, chair, 0.9));
+
+        var spotted = await _rig.LookAsync();
+
+        Assert.That((_rig.Runs, spotted.Boxes.Count, spotted.CallsForALook), Is.EqualTo((6, 0, false)));
+        Assert.That(spotted.Vehicles, Is.Empty);
+        Assert.That(spotted.Things.Any(one => one.Kind is ThingKind.Chair), Is.EqualTo(isInView));
     }
 
     /// <summary>What a person set for the joining is what a look joins by.</summary>

@@ -17,6 +17,9 @@ public static class RfDetrRanges
     /// <summary>The score that calls for a look, as long as it is lower than the one that makes a box.</summary>
     public static AllowedRange<double> FaintScore { get; } = new(0.05, 0.9);
 
+    /// <summary>The score that makes a thing worth telling of.</summary>
+    public static AllowedRange<double> ThingScore { get; } = new(0.3, 0.9);
+
     /// <summary>How near a piece's side a box is taken for cut. Any further, whole people would be too.</summary>
     public static AllowedRange<double> CutEdge { get; } = new(0, 0.01);
 

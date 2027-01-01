@@ -26,27 +26,45 @@ internal static class DetrClasses
         AnimalKind.Elephant, AnimalKind.Bear, AnimalKind.Zebra, AnimalKind.Giraffe
     ];
 
-    /// <summary>Bicycle, car, motorcycle, bus and truck. Between them are an airplane and a train.</summary>
-    private static readonly Dictionary<int, ThingKind> Vehicles = new()
+    /// <summary>The things, of which the vehicles have an airplane and a train between them.</summary>
+    private static readonly Dictionary<int, ThingKind> Things = new()
     {
         [AnyVehicle] = ThingKind.Bicycle,
         [3] = ThingKind.Car,
         [4] = ThingKind.Motorcycle,
         [6] = ThingKind.Bus,
-        [8] = ThingKind.Truck
+        [8] = ThingKind.Truck,
+        [15] = ThingKind.Bench,
+        [27] = ThingKind.Backpack,
+        [28] = ThingKind.Umbrella,
+        [31] = ThingKind.Handbag,
+        [33] = ThingKind.Suitcase,
+        [39] = ThingKind.BaseballBat,
+        [44] = ThingKind.Bottle,
+        [49] = ThingKind.Knife,
+        [62] = ThingKind.Chair,
+        [64] = ThingKind.PottedPlant,
+        [72] = ThingKind.Tv,
+        [73] = ThingKind.Laptop,
+        [77] = ThingKind.CellPhone
     };
 
-    /// <summary>What a box of this class is drawn round, or nothing when we don't use the class.</summary>
+    /// <summary>
+    /// What a box of this class is drawn round, or nothing when it gets none, as every thing but a vehicle.
+    /// </summary>
     public static SpottedKind? KindOf(int number) => number switch
     {
         Person => SpottedKind.Person,
         >= FirstAnimal and <= LastAnimal => SpottedKind.Animal,
-        _ when Vehicles.ContainsKey(number) => SpottedKind.Vehicle,
+        _ when ThingOf(number)?.IsVehicle() is true => SpottedKind.Vehicle,
         _ => null
     };
 
+    /// <summary>The thing of this class, or nothing when it is no thing's or one we don't use.</summary>
+    public static ThingKind? ThingOf(int number) => Things.TryGetValue(number, out var thing) ? thing : null;
+
     /// <summary>The maker's word for a vehicle of this class, and blank for any other class.</summary>
-    public static string NameOf(int number) => Vehicles.TryGetValue(number, out var vehicle) ? vehicle.Wire() : "";
+    public static string NameOf(int number) => ThingOf(number) is { } thing && thing.IsVehicle() ? thing.Wire() : "";
 
     /// <summary>The animal's own name, or nothing when this class is no animal's.</summary>
     public static AnimalKind? AnimalOf(int number) =>

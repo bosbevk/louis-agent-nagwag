@@ -99,12 +99,19 @@ One look can be up to six runs. `LookPieces` names the places: the whole view, a
 as high as it is, each half a piece further on. Somebody small is larger in a piece, and so easier to find.
 
 `FoundNumbers` reads a run's two outputs. There are 300 rows, each with a box and a score for each of 91 classes, and we
-use sixteen of them: a person, ten animals, and a bicycle, car, motorcycle, bus and truck. The vehicles come out of the
+use 29 of them: a person, ten animals, a bicycle, car, motorcycle, bus and truck, and thirteen other things. The
+vehicles come out of the
 same run and are kept apart: they get no box in the chat and call for no look, and only
 [bear out what a model calls a vehicle](Nagwag.Packs.Watch.md). For that a faint one is enough. Each has the model's own
 word as its `Name`, such as "car", a `ThingKind`. A box in a piece is set back into the whole view at once. An output of
 another shape, or with one number that isn't finite, is a fault, so it can't pass for an empty photo. One box that lies wholly outside the view is no reason to lose the whole photo. That row
 is left out, and the look asks for a closer one.
+
+`FoundThings` reads the other things from the same outputs, apart from the people, so none takes anybody's place: a
+bench, backpack, umbrella, handbag, suitcase, baseball bat, bottle, knife, chair, potted plant, television, laptop and
+phone, and the vehicles too. `ThingLimits` says which count and from what score, 0.5 unless it is given another. A knife
+or a bat counts only near a person, since one lying alone is most often something else of that shape. They go along as
+`Spotted.Things`, and none asks for a closer look.
 
 `FoundSplit` holds the two thresholds. A person whose score reaches the higher one is a box, whatever else scores higher in
 that row. The model scores each class on its own, so a person at 0.6 is just as sure a find beside an animal at 0.7. An
@@ -224,6 +231,7 @@ its length and its SHA-256.
 | `Running/OpenVinoCheck.cs`, `TensorReader.cs` | A failed call thrown with its words, and an output read with care |
 | `Numbers/` | The pixels made into numbers, the outputs made into finds, and the classes we use |
 | `Pieces/` | The places one look takes, how small a box each can find, and the joining |
+| `Things/` | The things beside people and animals: which count, and each made one |
 | `Faint/` | The two thresholds, and the still spots |
 | `Licences/` | The texts that go along with the runtime and the model |
 | `RfDetrSpotterMaker.cs`, `RuntimeOnce.cs` | A spotter made from its folder, the runtime loaded once |

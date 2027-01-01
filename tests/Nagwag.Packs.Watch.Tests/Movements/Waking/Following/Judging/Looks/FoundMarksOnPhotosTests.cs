@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
 using Nagwag.Packs.Watch.Reading;
@@ -34,6 +35,51 @@ public sealed class FoundMarksOnPhotosTests
         {
             ("black hoodie", "sitting", JudgeRig.Person.Area), ("car", "", ACar.Area)
         }));
+    }
+
+    /// <summary>
+    /// A bag has its box on the offered photo and is kept with it. The person and the AI both read just what they would
+    /// without it.
+    /// </summary>
+    [Test]
+    public async Task ABag_HasItsBox_AndIsNoNews()
+    {
+        var bag = new SpottedThing(ThingKind.Backpack, new ViewArea(0.6, 0.6, 0.1, 0.2), 0.8);
+        await using var without = await LookAsync([]);
+        await using var with = await LookAsync([bag]);
+
+        Assert.That(with.Follow.Rig.Offered.LastOffer!.Marks!.All.Select(mark => mark.Title),
+            Is.EqualTo(new[] { "black hoodie", "backpack" }));
+        Assert.That(with.Records.Select(read => read.Found).OfType<FoundInPhoto>().First().Things,
+            Is.EqualTo(new[] { PhotoFind.Of(bag) }));
+        Assert.That(with.Follow.Steps, Is.EqualTo(without.Follow.Steps).And.Not.Empty);
+        Assert.That(with.Follow.Rig.Calls.Select(call => call.Looked),
+            Is.EqualTo(without.Follow.Rig.Calls.Select(call => call.Looked)).And.Not.Empty);
+    }
+
+    /// <summary>A bag where nobody is wakes nobody and tells nothing, just as an empty view.</summary>
+    [Test]
+    public async Task ABagAlone_IsAnEmptyView()
+    {
+        await using var without = await LookAsync([], isEmpty: true);
+        await using var with = await LookAsync(
+            [new SpottedThing(ThingKind.Backpack, new ViewArea(0.6, 0.6, 0.1, 0.2), 0.8)], isEmpty: true);
+
+        Assert.That(with.Follow.Steps, Is.EqualTo(without.Follow.Steps));
+        Assert.That(with.Follow.Rig.Calls.Select(call => call.Looked),
+            Is.EqualTo(without.Follow.Rig.Calls.Select(call => call.Looked)));
+        Assert.That(with.Verdicts.Select(one => one.Verdict), Is.EqualTo(without.Verdicts.Select(one => one.Verdict)));
+    }
+
+    /// <summary>One whole look at a man, or at nobody, with these things lying there.</summary>
+    private static async Task<JudgeRig> LookAsync(SpottedThing[] things, bool isEmpty = false)
+    {
+        var rig = isEmpty ? new JudgeRig() : new JudgeRig(null, JudgeRig.Person);
+        rig.Finder.Things = things;
+        rig.Follow.Show(isEmpty ? FollowRig.Nobody : FollowRig.AMan());
+        // An empty view is told nobody, so there its look ends without a line.
+        await (isEmpty ? rig.Follow.LookAsync() : rig.LookToTheEndAsync());
+        return rig;
     }
 
     /// <summary>

@@ -24,7 +24,10 @@ internal static class KeptSights
 
         var boxes = found.Concat(photo.FoundVehicles ?? []).Select(ToBox).OfType<SpottedBox>().ToList();
         var read = photo.Readings.LastOrDefault(reading => reading.Story is not null);
-        return new KeptSight(boxes, read?.Story is { } story ? ToReading(story, read.People, boxes) : null);
+        return new KeptSight(boxes, read?.Story is { } story ? ToReading(story, read.People, boxes) : null)
+        {
+            Things = [.. (photo.FoundThings ?? []).Select(ToThing).OfType<SpottedThing>()]
+        };
     }
 
     private static StoryReading ToReading(KeptStory story, int? count, IReadOnlyList<SpottedBox> boxes)
@@ -65,11 +68,17 @@ internal static class KeptSights
             return new SpottedBox(SpottedKind.Animal, area, find.Sure) { Animal = animal };
 
         // The index has a vehicle by its name, and only as a vehicle where nothing gave one.
-        if (TryRead<ThingKind>(find.Kind) is { } vehicle)
+        if (TryRead<ThingKind>(find.Kind) is { } vehicle && vehicle.IsVehicle())
             return new SpottedBox(SpottedKind.Vehicle, area, find.Sure) { Name = vehicle.Wire() };
 
         return TryRead<SpottedKind>(find.Kind) is { } kind ? new SpottedBox(kind, area, find.Sure) : null;
     }
+
+    /// <summary>The thing again; none for a word the program doesn't know, or a place outside the photo.</summary>
+    private static SpottedThing? ToThing(KeptFind find) =>
+        find.Box.ToArea() is { } area && TryRead<ThingKind>(find.Kind) is { } kind && !kind.IsVehicle()
+            ? new SpottedThing(kind, area, find.Sure)
+            : null;
 
     private static TChoice Read<TChoice>(string word, TChoice otherwise) where TChoice : struct, Enum =>
         TryRead<TChoice>(word) ?? otherwise;
