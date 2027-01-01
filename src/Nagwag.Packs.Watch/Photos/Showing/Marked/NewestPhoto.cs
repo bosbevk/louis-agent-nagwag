@@ -11,12 +11,22 @@ public sealed class NewestPhoto
     private readonly Lock _gate = new();
     private (OfferedPhoto Photo, DateTimeOffset At)? _last;
 
+    /// <summary>
+    /// Gives the marks of a photo that no reading has marked yet; none where nothing else finds any. Any thread may
+    /// ask.
+    /// </summary>
+    public Func<EyePhoto, LabelledMarks?>? FindMarks { get; set; }
+
     /// <summary>The photo and when it was taken, or came where the Eye didn't say; none before the first.</summary>
     public (OfferedPhoto Photo, DateTimeOffset At)? Last
     {
         get
         {
-            lock (_gate) return _last;
+            (OfferedPhoto Photo, DateTimeOffset At)? last;
+            lock (_gate) last = _last;
+            return last is { Photo: { Marks: null } photo } found
+                ? (photo with { Marks = FindMarks?.Invoke(photo.Photo) }, found.At)
+                : last;
         }
     }
 

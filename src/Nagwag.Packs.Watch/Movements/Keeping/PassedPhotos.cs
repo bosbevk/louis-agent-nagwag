@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Keeping.Counting;
 using Nagwag.Packs.Watch.Movements.Looking;
 using Nagwag.Packs.Watch.Movements.Recording;
@@ -66,6 +67,9 @@ internal sealed class PassedPhotos
 
     /// <summary>How long after its last sign an event still goes on, for a photo a person asks for.</summary>
     public TimeSpan OverAfter { get; init; }
+
+    /// <summary>Gives the marks of the newest photo while no reading has marked it yet.</summary>
+    public Func<EyePhoto, LabelledMarks?>? FindMarks { set => _newest.FindMarks = value; }
 
     private DiskWait Disk { get; }
 

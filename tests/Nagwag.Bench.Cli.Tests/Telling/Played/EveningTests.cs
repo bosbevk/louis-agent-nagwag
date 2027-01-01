@@ -121,7 +121,7 @@ public sealed class EveningTests
               └ Looking agent   nobody · a garden with bushes
               Maybe a person, in the middle. I'm still looking.
 
-            ● 19:41  I no longer see what may have been a person.
+            ● 19:41:09  I no longer see what may have been a person.
 
             """));
     }

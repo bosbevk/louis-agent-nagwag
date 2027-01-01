@@ -16,6 +16,12 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 /// <param name="listed">The vehicles that were known before, by the numbers the model was given.</param>
 internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
 {
+    /// <summary>The least score of a vehicle that may be told as one that came. A gate may be a faint one.</summary>
+    private const double SureScore = 0.5;
+
+    /// <summary>Whether the looks before this one found no vehicle, and none that came since was described.</summary>
+    public bool FoundNoneBefore { get; init; }
+
     /// <summary>The description without the vehicles the finder looked for in vain.</summary>
     /// <param name="story">What the model described.</param>
     /// <param name="finds">What the finder found by now; none while it still looks.</param>
@@ -40,7 +46,9 @@ internal sealed class FoundVehicles(IReadOnlyList<ListedOther> listed)
         StoryOther Prove(StoryOther other) => IsVehicle(other)
             ? other with
             {
-                Proof = found is not null && IsFound(other, found, said) ? VehicleProof.Found : VehicleProof.NotLooked
+                Proof = found is not null && IsFound(other, found, said) ? VehicleProof.Found : VehicleProof.NotLooked,
+                HasCome = FoundNoneBefore && found is not null &&
+                          IsFound(other, [.. found.Where(box => box.Score >= SureScore)], said)
             }
             : other;
     }

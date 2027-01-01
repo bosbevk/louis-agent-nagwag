@@ -65,7 +65,8 @@ public class WokenAgentTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  The man ").And.EndsWith($"{SaidToThem} {Offer}"));
+                Assert.That(woken.Lines[0],
+                    Does.Match(@"^\d\d:\d\d:\d\d  The man ").And.EndsWith($"{SaidToThem} {Offer}"));
                 Assert.That(woken.VisitLine,
                     Does.Match(@"^\d\d:\d\d:\d\d The motion sensor and the radar noticed something\.$"));
                 Assert.That(woken.Lines[1], Does.StartWith("Here it is, from "));

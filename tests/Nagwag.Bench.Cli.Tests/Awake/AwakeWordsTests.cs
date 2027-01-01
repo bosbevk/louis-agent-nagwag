@@ -33,9 +33,9 @@ public sealed class AwakeWordsTests
 
         Assert.That(told, Is.EqualTo((string[])
         [
-            "22:00  A man sits at the desk.",
-            "22:00  A man sits at the desk. Want to see it?",
-            "22:00  A man sits at the desk."
+            "22:00:00  A man sits at the desk.",
+            "22:00:00  A man sits at the desk. Want to see it?",
+            "22:00:00  A man sits at the desk."
         ]));
     }
 
@@ -45,12 +45,12 @@ public sealed class AwakeWordsTests
     {
         var news = new AwakeNews(At, "A man sits at the desk.", Why: null, PhotoAt: At.AddSeconds(150));
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:02  A man sits at the desk."));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:02:30  A man sits at the desk."));
     }
 
     /// <summary>Words about a photo from before the one last told of say so.</summary>
-    [TestCase(false, "22:00  A moment earlier: A man sits at the desk.")]
-    [TestCase(true, "22:00  A moment earlier: A man sits at the desk. Want to see it?")]
+    [TestCase(false, "22:00:00  A moment earlier: A man sits at the desk.")]
+    [TestCase(true, "22:00:00  A moment earlier: A man sits at the desk. Want to see it?")]
     public void WordsAboutAnOlderPhoto_SayThatTheyAreOlder(bool asks, string line)
     {
         var news = new AwakeNews(At, "A man sits at the desk.", Why: null, HasPhoto: true)
@@ -63,8 +63,8 @@ public sealed class AwakeWordsTests
     }
 
     /// <summary>People the AI had no word for are told of in the program's own sentence, with the photo.</summary>
-    [TestCase(PeopleSeen.One, "22:00  I see somebody. Want to see it?")]
-    [TestCase(PeopleSeen.MoreThanOne, "22:00  I see more than one person. Want to see it?")]
+    [TestCase(PeopleSeen.One, "22:00:00  I see somebody. Want to see it?")]
+    [TestCase(PeopleSeen.MoreThanOne, "22:00:00  I see more than one person. Want to see it?")]
     public void PeopleItHadNoWordFor_AreToldOfByTheProgram(PeopleSeen people, string line)
     {
         var news = new AwakeNews(At, Said: null, Why: null, HasPhoto: true, Sees: people) { Asks = true };
@@ -98,7 +98,7 @@ public sealed class AwakeWordsTests
             Asks = true
         };
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line} Want to see it?"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  {line} Want to see it?"));
     }
 
     /// <summary>
@@ -122,7 +122,7 @@ public sealed class AwakeWordsTests
         var doubts = said is null ? null : new Doubts([], []) { WithOwnSentence = [waits, decided] };
         var news = new AwakeNews(At, said, Why: null, Sees: PeopleSeen.MoreThanOne, Names: names, Doubts: doubts);
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  {line}"));
         Assert.That(waits.TellName(), Is.EqualTo("man"));
     }
 
@@ -142,7 +142,7 @@ public sealed class AwakeWordsTests
         };
         var news = new AwakeNews(At, Said: null, Why: null, Sees: PeopleSeen.One, Names: [woman]);
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  {line}"));
     }
 
     /// <summary>Whatever may be a person or an animal is told as just that, and is still told.</summary>
@@ -160,7 +160,7 @@ public sealed class AwakeWordsTests
         };
         var news = new AwakeNews(At, Said: null, Why: null, Sees: PeopleSeen.One, Names: [one]);
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {line}"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  {line}"));
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public sealed class AwakeWordsTests
             Asks = true
         };
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  {told} Want to see it?"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  {told} Want to see it?"));
     }
 
     /// <summary>
@@ -204,7 +204,7 @@ public sealed class AwakeWordsTests
         // The person reads what each wears where its own note has the number.
         var read = added.Replace("man 1", "the man in the black coat").Replace("man 2", "the man in the red coat")
             .Replace("man 3", "the man in the blue coat");
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00  Get up now. {read} Want to see it?"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo($"22:00:00  Get up now. {read} Want to see it?"));
         Assert.That(new AwakePrompt(Clock).Write(call), Does.Contain($"you told the person \"Get up now. {added}\""));
 
         static SeenPerson[] Named(string numbers) =>
@@ -241,9 +241,9 @@ public sealed class AwakeWordsTests
 
         Assert.That(new AwakeWords(Clock).Read(news), Is.EqualTo((told,
             "The man in the black coat waits at the gate. A dog barks. Looks like somebody from before.",
-            $"22:00  {told} Want to see it?")));
+            $"22:00:00  {told} Want to see it?")));
         Assert.That(new AwakeWords(Clock).Write(news with { Doubts = null, HasPhoto = false }),
-            Is.EqualTo($"22:00  {said.Replace("Man 1", "The man")} I saw more than this. Ask me."));
+            Is.EqualTo($"22:00:00  {said.Replace("Man 1", "The man")} I saw more than this. Ask me."));
     }
 
     /// <summary>Why nobody could look is a sentence of the program's own, for each reason another one.</summary>
@@ -353,7 +353,7 @@ public sealed class AwakeWordsTests
             Asks = true
         };
 
-        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00  The man has left. Want to see it?"));
+        Assert.That(new AwakeWords(Clock).Write(news), Is.EqualTo("22:00:00  The man has left. Want to see it?"));
     }
 
     /// <summary>A clock whose person lives two hours ahead of UTC.</summary>

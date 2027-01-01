@@ -656,6 +656,11 @@ with a door open, its lights on or a broken window it is news. A vehicle that is
 word on what it does, is taken as standing. One that comes later without a word is news,
 and one that drove in and then parks is news once more. One that is gone or back is news too.
 
+A car that only stands there is news when it came: the finder saw no vehicle at all in a look before, and now it is sure
+of one, by a score of 0.5 or more. You read "A silver sedan is standing in the middle. Want to see it?" once. A fainter
+find may be a gate, so you don't hear of it. Neither do you when another vehicle was there before, since the finder
+can't say which of them came.
+
 A model may take a gate for a vehicle, so the finder that looks first has a say. `FoundVehicles` holds each vehicle of the
 description against the ones the finder has: one it looked for and didn't find is left out, for you and for the AI. For
 the model's only vehicle one anywhere in the photo will do, since a model is often wrong about the place. A car you know
@@ -785,7 +790,8 @@ When something did happen, `StepTeller` tells you at once who came or left, such
 sitting on the left.", and offers the photo with its boxes. That takes no model: the photo and its one reading are all you
 wait for. Every line with a photo offers it, and only some ask if you want to see it: the first of a visit, and after
 that one where somebody came or more people are counted, or `TurnedOutNew` says that somebody you were told of as unknown
-is new. `VisitBook` remembers that it asked, and `AwakeNews.Asks` carries it to whoever writes the line.
+is new. A car that came asks too, and a parked one never does. `VisitBook` remembers that it asked
+of people, and `AwakeNews.Asks` carries it to whoever writes the line.
 
 Then `VisitFollower` wakes the AI for that same photo. It reads the visit so far, what the program told you just now,
 what else is new, who is there and what it can point at, all that a model may have said in a frame. It is asked
@@ -1508,6 +1514,10 @@ short form `FoundPlaces` has put people in their boxes already, and says of each
 model gave that very place, or has nobody else in that third of the photo, where the finder has no other box. The long
 form says no place, so there only one person alone is known. Everybody else is a "person", since no clothes are better
 than another one's.
+
+You may ask for a photo while the model still reads it. `NewestPhoto` then takes the marks from what the finder has by
+that time, so animals and vehicles have their boxes. People have none yet, since somebody only the finder saw may not be
+there.
 
 These plates have no number and no letter. Somebody's has what they wear, with how they hold themselves under it, or
 "person" when that isn't known. A thing's has the finder's short name for it, such as "dog". A vehicle the finder has no

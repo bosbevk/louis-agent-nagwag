@@ -1,9 +1,11 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
@@ -52,6 +54,10 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         Action<WatchPhotoRead>? record, PassedPhotos passed)
     {
         if (reader is null) return this;
+
+        // A person may ask for a photo that the model still reads, and the finder has looked at it by then.
+        if (Judge is { } judge && !reader.GivesPlaces)
+            passed.FindMarks = photo => JudgedMarks.OfThings(judge.FindDone(photo));
 
         return this with
         {

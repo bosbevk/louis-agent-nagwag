@@ -28,6 +28,9 @@ internal sealed record FollowedLook(RoomLook InRoom, TurnEnd Seen,
     /// <summary>Whether somebody is in it for sure, so an AI's words about people may stand.</summary>
     public bool HoldsPeople => Verdict is null or { Verdict: PersonVerdict.Person };
 
+    /// <summary>Whether the person finder looked at it and saw nobody, and nothing faint either.</summary>
+    public bool IsEmptyToTheFinder => Verdict is { Finder: SpotterSaid.None, TooFaint: 0 };
+
     /// <summary>What of an AI's words this photo bears out.</summary>
     public string BearOut(string answer) => Verdict?.Verdict switch
     {

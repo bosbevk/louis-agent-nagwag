@@ -61,6 +61,25 @@ public sealed class FoundMarksTests
         }));
     }
 
+    /// <summary>One car found whole and in pieces has one box, and a faint find has none.</summary>
+    [Test]
+    public void OneCarFoundManyTimes_HasOneBox()
+    {
+        var (whole, beside) = (new ViewArea(0.24, 0.25, 0.57, 0.49), new ViewArea(0, 0.18, 0.25, 0.4));
+        SpottedBox[] vehicles =
+        [
+            new(SpottedKind.Vehicle, new ViewArea(0.33, 0.25, 0.33, 0.48), 0.97),
+            new(SpottedKind.Vehicle, whole, 0.96),
+            new(SpottedKind.Vehicle, new ViewArea(0.34, 0.24, 0.26, 0.16), 0.86),
+            new(SpottedKind.Vehicle, beside, 0.8),
+            new(SpottedKind.Vehicle, new ViewArea(0.91, 0.25, 0.09, 0.07), 0.15)
+        ];
+
+        var marks = Mark(Story([]), [], vehicles: vehicles).Marks;
+
+        Assert.That(marks.Select(mark => mark.Area), Is.EqualTo(new[] { whole, beside }));
+    }
+
     /// <summary>The finder's own name for a box counts first, and then a plain word of the description.</summary>
     [TestCase("truck", "blue car", "truck")]
     [TestCase("", "blue car", "car")]

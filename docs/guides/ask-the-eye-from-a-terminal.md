@@ -237,7 +237,7 @@ With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice somet
 says what it sees in one or two sentences and offers the photo:
 
 ```text
-14:02  Man 1 sits at the desk, hands behind his head. Want to see it?
+14:02:09  Man 1 sits at the desk, hands behind his head. Want to see it?
 ```
 
 With the person finder on, you also see who says what. RF-DETR, on your own computer, and the Looking agent each look at

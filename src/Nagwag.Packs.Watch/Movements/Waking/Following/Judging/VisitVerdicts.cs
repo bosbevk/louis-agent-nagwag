@@ -2,7 +2,10 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room.Crowds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Maybe;
+using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -26,6 +29,22 @@ internal sealed class VisitVerdicts(MaybeLimits limits, TimeProvider clock)
 
     /// <summary>Those who may be there.</summary>
     public MaybePeople Maybes { get; } = new(limits, clock);
+
+    /// <summary>
+    /// Whether the finder saw no vehicle at all in an earlier look, and no look since then described one it found. The
+    /// looks set it one after the other.
+    /// </summary>
+    public bool HadNoVehicle { get; private set; }
+
+    /// <summary>Notes what this look has of vehicles.</summary>
+    /// <param name="story">The description, held against the finder.</param>
+    /// <param name="finds">What the finder found; none when it was too late.</param>
+    public void NoteVehicles(StoryReading story, StillFinds? finds)
+    {
+        if (finds?.Answer is not Spotted { Vehicles: { } vehicles }) return;
+
+        HadNoVehicle = vehicles.Count == 0 || (HadNoVehicle && !story.Others.Any(other => other.HasCome));
+    }
 
     /// <summary>
     /// The verdict on a model's answer: how many are sure, and how many more only one of the two saw. It says from

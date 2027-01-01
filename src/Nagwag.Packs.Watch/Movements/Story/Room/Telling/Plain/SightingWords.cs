@@ -13,6 +13,9 @@ namespace Nagwag.Packs.Watch.Movements.Story.Room.Telling.Plain;
 /// <summary>How somebody or something was, as it stands in a sentence after "is".</summary>
 internal static class SightingWords
 {
+    /// <summary>Colours the form has no word for, so a silver car isn't called a grey silver one.</summary>
+    private static readonly string[] Metals = ["silver", "gold"];
+
     /// <summary>How a model or the program says that it can't make out a thing.</summary>
     private static readonly string[] Unclear = ["n't clear", "not clear", "unclear"];
 
@@ -45,7 +48,8 @@ internal static class SightingWords
     public static string NameNew(MemberName name, StoryOther other)
     {
         var colour = other.Colour is ClothingColour.CannotTell or ClothingColour.Mixed ? "" : other.Colour.Wire();
-        var what = colour.Length == 0 || name.What.Split(' ').Contains(colour) ? name.What : $"{colour} {name.What}";
+        var isNamed = name.What.Split(' ').Any(word => word == colour || Metals.Contains(word));
+        var what = colour.Length == 0 || isNamed ? name.What : $"{colour} {name.What}";
         return name.Which > 1 ? Fill(PlainMessage.Another, what) : AddArticle(what);
     }
 

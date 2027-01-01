@@ -57,7 +57,7 @@ public class FirstSightTests
             TestContext.Out.WriteLine(
                 $"Movement to the sensors' line {sensors.TotalMilliseconds:0} ms, to who is there " +
                 $"{who.TotalMilliseconds:0} ms, to the AI's words {since.Elapsed.TotalMilliseconds:0} ms.");
-            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
+            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
             Assert.That(woken.Lines[1], Does.EndWith(SaidToThem), "the first line has asked already");
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1), "one photo for both");
             Assert.That(model.FirstSightRequests.All, Has.Count.EqualTo(1));

@@ -184,6 +184,10 @@ internal sealed class LooksBeside(AwakeParts parts, AwakeTeller teller, VisitBoo
     {
         visit.NotePhoto();
         visit.NoteSeen(look.Seen.Reading!.People);
-        teller.Signs.NoteLooked(look.Seen with { MissesSomebody = look.InRoom.MissesSomebody });
+        teller.Signs.NoteLooked(look.Seen with
+        {
+            MissesSomebody = look.InRoom.MissesSomebody,
+            IsEmptyToTheFinder = look.IsEmptyToTheFinder
+        });
     }
 }

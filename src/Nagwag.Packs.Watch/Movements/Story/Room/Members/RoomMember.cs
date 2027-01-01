@@ -47,6 +47,9 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// <summary>What bore it out as a vehicle. Once one was found, no later look takes that back.</summary>
     private VehicleProof _proof = first.Proof;
 
+    /// <summary>Whether it is a vehicle that came where none was, so that it stands there is news once.</summary>
+    public bool HasCome { get; private set; } = first.HasCome;
+
     /// <summary>Whether it waits to be said that too little can be seen to tell if it is still them.</summary>
     public bool IsDoubtWaiting { get; private set; }
 
@@ -138,7 +141,8 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
     /// Whether such a step is only that a vehicle stands as it stood, which is never news. One that just drove, or that
     /// is elsewhere now, is.
     /// </summary>
-    private bool OnlyStands(StepKind kind) => kind is StepKind.Came or StepKind.Does && !_didMore && Stands;
+    private bool OnlyStands(StepKind kind) => kind is StepKind.Came or StepKind.Does && !_didMore && Stands &&
+                                              !(kind is StepKind.Came && HasCome);
 
     /// <summary>With no word of what a vehicle does, one that was there first is taken to stand.</summary>
     private bool Stands => Other is { Kind: OtherKind.Vehicle } &&
@@ -150,6 +154,7 @@ internal sealed class RoomMember(int? number, MemberName name, StoryOther? other
         var stood = Stands;
         _wasInTwoLooks |= this is { Presence: Presence.Here, Missed: 0 };
         if (_proof is not VehicleProof.Found) _proof = now.Proof;
+        HasCome |= now.HasCome;
         _didMore = Presence is not Presence.Here || !stood || now.IsElsewhere(Last);
         if (now.Does.Length > 0) LastDid = now.Does;
         // "Stands with a door open" begins as "stands parked" does, and is more than that.

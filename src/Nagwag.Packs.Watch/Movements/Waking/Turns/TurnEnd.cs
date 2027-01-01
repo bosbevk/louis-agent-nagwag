@@ -61,6 +61,9 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
     public bool MissesSomebody { get; init; }
 
+    /// <summary>Whether the person finder looked at its photo and saw nobody, and nothing faint either.</summary>
+    public bool IsEmptyToTheFinder { get; init; }
+
     /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
     /// somebody. Words that only point at something tell nothing, and the person then hears that it failed.

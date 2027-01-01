@@ -135,6 +135,7 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         end = end with
         {
             MissesSomebody = look.InRoom.MissesSomebody,
+            IsEmptyToTheFinder = look.IsEmptyToTheFinder,
             Answer = KeepNew(told),
             // Nobody is told who of a crowd may be one of before.
             Names = look.InRoom.IsOfAll ? [] : end.Names?.Select(NoteSentence).ToList()
@@ -278,6 +279,8 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         var news = new AwakeNews(movementAt, Said: null, Why: null, HasPhoto: hasPhoto, PhotoAt: seen.Seen!.TakenAt)
         {
             Steps = plain,
+            // Nobody has to get up for a parked car, but one that came is worth a look.
+            Asks = hasPhoto && steps.Any(step => step is { Kind: StepKind.Came, Of.HasCome: true }),
             IsUnsure = unsure is not null || steps[0].IsWarning
         };
         teller.Tell(news, hasPhoto ? offered : null);

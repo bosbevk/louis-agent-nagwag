@@ -41,6 +41,9 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
     /// <summary>What bears out that it is a vehicle; it says nothing of anything else.</summary>
     public VehicleProof Proof { get; init; }
 
+    /// <summary>Whether it is a vehicle that came where none was before.</summary>
+    public bool HasCome { get; init; }
+
     /// <summary>Which third of the picture the middle of this place is in.</summary>
     public static StorySpot SpotOf(ViewArea area) => (area.Left + (area.Width / 2)) switch
     {
@@ -61,7 +64,11 @@ internal sealed record Sighting(StorySpot Spot, ViewArea? Area, PersonPosture Po
 
     /// <summary>How an animal or a thing was.</summary>
     public static Sighting SightingOf(StoryOther other) =>
-        new(other.Spot, other.Area, PersonPosture.CannotTell, other.Does, Holds: null) { Proof = other.Proof };
+        new(other.Spot, other.Area, PersonPosture.CannotTell, other.Does, Holds: null)
+        {
+            Proof = other.Proof,
+            HasCome = other.HasCome
+        };
 
     /// <summary>
     /// Whether this is another place than before. One at the border of two spots is read as either, so where both

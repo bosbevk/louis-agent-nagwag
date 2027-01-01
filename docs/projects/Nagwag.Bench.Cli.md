@@ -1173,9 +1173,9 @@ came or left as soon as the photo is read, and that agent's words follow when th
 the first word instead, for as long as you set there. It thinks as hard as the first of these that isn't blank says: `Awake:ManagerThinking`, `Agents:ManagerAgent:Effort`,
 `Awake:Thinking`. That is `low` with a settings file that has Haiku as Manager, and not at all with the others,
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
-first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
+first read one short sentence of who is there, such as "14:02:09  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  The man in the black shirt sits at the desk, hands behind his head. Want to see it?" People get a word
+example, "14:02:09  The man in the black shirt sits at the desk, hands behind his head. Want to see it?" People get a word
 and a number as they are first seen. You never read that number in a line: `WornNames` writes what they wear in its place. Somebody who seems to be back is told of as "Looks like the man in the black shirt again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
@@ -1293,10 +1293,10 @@ Only while a yes or no question of the chat is open does everything wait for you
 its question. What still waits when the chat ends is written then.
 
 Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
-where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
-the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or `ja`, never
-reaches the agent: the program opens the newest offered photo itself and says one line, "Here it is, from 09:03.", and
-your next line tells the agent which photo it opened. A yes after the agent's own question goes to the agent.
+where somebody new came, more people are counted or a car came. Asking or not, the offer stands until you write to the
+agent, so the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or
+`ja`, never reaches the agent: the program opens the newest offered photo itself and says one line, "Here it is, from
+09:03.", and your next line tells the agent which photo it opened. A yes after the agent's own question goes to the agent.
 
 A line that plainly asks for a photo is the program's to answer at any time, since a small model gets it wrong. `show me`,
 `show it`, `show the photo`, `open it`, `open the photo`, `wys my` and `wys dit` open the offered photo while its offer
@@ -1312,7 +1312,7 @@ the gate (B)." When you ask before the marks are ready, the photo opens without 
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
 photos stay in memory by default, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
 again. When nobody could look the chat says so in the program's own
-words, such as "14:02  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
+words, such as "14:02:09  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
 again after `Awake:NoLookToldAgainAfter` while it goes on, at once when the reason changes, and "I can see again." once a
 look works. The exact cause goes to the log.
 
@@ -1344,7 +1344,8 @@ Move or delete the folder when you have finished with it, and copy out selected 
 Somebody who stands still soon gives the sensors nothing to notice. So when the last look showed somebody you were told
 of, and the sensors go quiet, you read once "09:04:12  They
 are still there, standing in the middle." A look that can't tell whether anybody is there says so instead, at most once
-in `Awake:StillLookingEvery`: "I looked: I can't tell from the photo whether anybody is there."
+in `Awake:StillLookingEvery`: "I looked: I can't tell from the photo whether anybody is there." Once, right after a
+photo with nobody, you don't read that when the person finder looked and saw nobody, and nothing faint either.
 
 Once somebody was there and is gone, and nobody came for five minutes, one line says "09:11  It is quiet again. Nobody
 came back." It waits until every sensor is quiet, but a sensor that noticed something with nobody there doesn't start

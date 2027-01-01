@@ -44,7 +44,7 @@ internal sealed class AwakeWords(TimeProvider clock)
 
     private (string Sentence, string? InFull, string Line) ReadWithNames(AwakeNews news)
     {
-        var at = _times.Minute(news.At, clock.GetLocalNow());
+        var at = _times.Time(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news is { HasPhoto: true, Asks: true } ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
