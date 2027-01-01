@@ -33,11 +33,19 @@ internal static partial class StandsThere
 
     private const string Seen = @"(?:visible|seen|in\s+view|there)";
 
+    /// <summary>"Of the area" or "in an open yard": all of the place, which says nothing of where in it.</summary>
+    internal const string OfThePlace = """
+        (?:in|inside|of|across|around)\s+(?:the|an?|your)\s+(?:(?:open|outdoor|outside|dark|whole|empty)\s+)*
+        (?:garage|carport|yard|garden|driveway|street|area|place|property|space|field|grounds?|
+           parking\s+(?:lot|area))
+        """;
+
     /// <summary>Where it is, which makes it no news either.</summary>
     internal const string Where = $$"""
         (?:\s+(?:now|here|there|again|too|(?:on|to|in|at)\s+the\s+(?:far\s+)?
-           (?:left|right|middle|cent(?:re|er)|back(?:ground)?|front|foreground|distance) |
-           (?:in|inside|of)\s+the\s+(?:garage|carport|yard|driveway|street|parking\s+(?:lot|area)) |
+           (?:left|right|middle|cent(?:re|er)|back(?:ground)?|front|foreground|distance)
+              (?:[\s-]+(?:hand\s+)?side)? |
+           {{OfThePlace}} |
            (?:near|by|beside|behind|along|at|against|next\s+to|close\s+to|in\s+front\s+of)\s+{{Fixed}}))*
         """;
 
