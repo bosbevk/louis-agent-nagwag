@@ -54,6 +54,19 @@ public sealed class KeptPicturesTests : IDisposable
         Assert.That(_viewer.Given.Single().Path, Does.EndWith(".jpg"));
     }
 
+    /// <summary>Another everyday word for the same garment opens the photo at once, with no question first.</summary>
+    [TestCase("man in the blue top")]
+    [TestCase("blue T-shirt")]
+    public async Task AnotherWordForIt_OpensThePhotoToo(string words)
+    {
+        _written.PlantPhotos("21-00-00", [1], WrittenEvents.Wearing("blue", "shirt"));
+
+        var told = await _tools.ShowKeptPhotos([words]);
+
+        Assert.That(told, Does.Contain("event 2026-12-31 21-00-00, photo 1: man, blue shirt"));
+        Assert.That(_viewer.Given, Has.Count.EqualTo(1));
+    }
+
     /// <summary>Photos of several events open on one page, in order of time, each under what the list says.</summary>
     [Test]
     public async Task SeveralPhotos_OpenOnOnePage_InOrderOfTime()

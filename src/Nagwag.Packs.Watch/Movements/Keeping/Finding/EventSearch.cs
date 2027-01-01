@@ -67,11 +67,14 @@ public sealed record EventSearch(DateOnly? Day, TimeOnly? From, TimeOnly? To, IR
         }
     }
 
-    /// <summary>Whether one of the words looked for is in this text: each whole word of it, in any order.</summary>
+    /// <summary>
+    /// Whether one of the words looked for is in this text: each whole word of it, in any order, and a garment by any
+    /// of its everyday names.
+    /// </summary>
     public bool Fits(string text)
     {
-        var there = SplitWords(text).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return Words.Any(phrase => SplitWords(phrase).All(there.Contains));
+        var there = GarmentWords.PutAlike(SplitWords(text)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Words.Any(phrase => GarmentWords.PutAlike(SplitWords(phrase)).All(there.Contains));
     }
 
     private static bool SaysOrigin(string entry)
