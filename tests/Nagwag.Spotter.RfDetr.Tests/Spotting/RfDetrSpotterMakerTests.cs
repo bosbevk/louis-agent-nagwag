@@ -2,8 +2,12 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Files;
+using Nagwag.Spotter.RfDetr.Loading;
 using Nagwag.Spotter.RfDetr.Native;
+using Nagwag.Spotter.RfDetr.Pieces;
+using Nagwag.Spotter.RfDetr.Tests.Engines;
 using Nagwag.Spotter.RfDetr.Tests.Loading;
 using Nagwag.Spotter.RfDetr.Tests.Numbers;
 using Nagwag.Spotter.RfDetr.Tests.Running;
@@ -23,7 +27,7 @@ public sealed class RfDetrSpotterMakerTests
     private NotingLoader _loader = null!;
     private string _folder = "";
     private PinnedFile _model = null!;
-    private RuntimeOnce _runtime = null!;
+    private RuntimeOnce<IOpenVinoCalls> _runtime = null!;
 
     [SetUp]
     public void MakeTheFolder()
@@ -37,7 +41,8 @@ public sealed class RfDetrSpotterMakerTests
         var runtime = Directory.CreateDirectory(Path.Combine(_folder, "runtime")).FullName;
         _model = Stand(_folder, "model.onnx", 9);
         var pins = PinnedFiles.Runtime.Select((file, at) => Stand(runtime, file.Name, (byte)at)).ToList();
-        _runtime = new RuntimeOnce(_loader, _ => _calls, pins);
+        _runtime = new RuntimeOnce<IOpenVinoCalls>(
+            _loader, RuntimeFiles.Processor with { Pins = pins }, _ => _calls);
     }
 
     [TearDown]
@@ -50,7 +55,7 @@ public sealed class RfDetrSpotterMakerTests
 
     /// <summary>
     /// The model is compiled with the threads asked for and run once to see that it runs. Then an empty picture goes
-    /// the whole way of a photo, the view and its five pieces.
+    /// the whole way of a photo, the view and its two pieces.
     /// </summary>
     [Test]
     public async Task MakingASpotter_LoadsTheRuntime_AndLooksAtAnEmptyPicture()
@@ -59,7 +64,7 @@ public sealed class RfDetrSpotterMakerTests
 
         Assert.That(_loader.Loaded, Has.Count.EqualTo(5));
         Assert.That(_calls.Compiled, Does.Contain("INFERENCE_NUM_THREADS=2"));
-        Assert.That(_calls.Log.Count(call => call == "Infer"), Is.EqualTo(1 + 6));
+        Assert.That(_calls.Log.Count(call => call == "Infer"), Is.EqualTo(1 + 3));
         Assert.That(_calls.RanOn, Has.Length.EqualTo(3 * 384 * 384));
         Assert.That(_heard.Single().Why, Is.Null);
     }
@@ -118,6 +123,20 @@ public sealed class RfDetrSpotterMakerTests
         Assert.That(_heard.Single().Took, Is.GreaterThanOrEqualTo(WarmUp.Longest));
     }
 
+    /// <summary>With a card, the processor still has its own first look, and then the card takes the photos.</summary>
+    [Test]
+    public async Task WithACard_TheProcessorIsWarmedFirst_AndTheCardLooks()
+    {
+        var model = new StagedModel();
+        var onTheCard = new LookEngine(model, LookPieces.ForTheCard, new RfDetrLimits());
+        var card = new CardEngine(_ => Task.FromResult(onTheCard), CardLimits.Default, (_, _) => { }, _clock);
+        await using var spotter = await MakeAsync(new RfDetrLimits(), card);
+
+        await spotter.LookAsync(new PhotoToSpot(1, SpotterRig.Photo, null), CancellationToken.None);
+
+        Assert.That((_calls.Log.Count(call => call == "Infer"), model.Runs), Is.EqualTo((1 + 3, 6)));
+    }
+
     /// <summary>A second spotter loads no library again.</summary>
     [Test]
     public async Task TheRuntime_IsLoadedOnce_ForManySpotters()
@@ -157,9 +176,9 @@ public sealed class RfDetrSpotterMakerTests
     }
 
     /// <summary>A spotter from the stand-ins, with these limits.</summary>
-    private Task<RfDetrSpotter> MakeAsync(RfDetrLimits limits) =>
+    private Task<RfDetrSpotter> MakeAsync(RfDetrLimits limits, CardEngine? card = null) =>
         RfDetrSpotterMaker.MakeAsync(
-            _folder, limits, _runtime, _model, _clock, _heard.Add, CancellationToken.None);
+            _folder, limits, _runtime, _model, _clock, _heard.Add, card, CancellationToken.None);
 
     /// <summary>Makes every run from now on find these.</summary>
     private void Finds(Outputs outputs)

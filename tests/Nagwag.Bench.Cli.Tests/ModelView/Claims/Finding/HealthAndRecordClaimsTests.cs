@@ -27,6 +27,9 @@ public sealed class HealthAndRecordClaimsTests
     [TestCase(Pics, "I can't see a picture myself.", false)]
     [TestCase("was there a dog yesterday?", "I don't see any dog.", true)]
     [TestCase("was there a dog yesterday?", "Which yard do you mean, no other?", false)]
+    [TestCase("no small white dog?", "I did not see a small white dog during my most recent look.", true)]
+    [TestCase("no small white dog?", "It was on the road, small and white.", false)]
+    [TestCase("no small white box?", "I did not see a small white box.", false)]
     [TestCase("hello", "I have no record of that.", true)]
     [TestCase("hello", "I don't know.", false)]
     public void NothingOfTheKind_IsFound(string line, string sentence, bool isClaim) =>

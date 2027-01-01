@@ -77,7 +77,8 @@ It needs an Eye to ask. The pretend one will do, started in another terminal wit
 when nothing answers on the Eye's address, the program opens the line itself, with Windows' own `ssh` and no window,
 and ends it as it ends, however it ends. A line or a pretend Eye that answers already is used and left alone. The ssh
 asks for no password and takes no key it doesn't know, so your key has to get you in by itself, and you connect by hand
-once first. If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
+once first. It also compresses what travels, so the photos, which come as text, are here sooner.
+If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
 you chat is opened again, with a longer wait each time. The `EyeLine` settings say whom it reaches and how long it
 takes; a blank `EyeLine:Host` opens no line. Only Windows does this; elsewhere you open the tunnel yourself. The code is
 in `Reaching/`.
@@ -113,7 +114,8 @@ user secrets, the environment's variables and the command line still count over 
 option and its file out of the arguments before the program looks at your question, wherever they stand. A relative
 name counts from the program's own folder. Named with no file, twice, or with one that isn't there, the start
 stops and says so, and a damaged one is told as any other settings file is. The five that ship name only
-each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. A key in one stops the start
+each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. That one is on in the
+program's own settings too, so with one of the other three the chat doesn't start. A key in one stops the start
 too: any value that starts with `sk-`, and any under a name with a part that ends in `Key`, `Hash`, `Token`, `Secret`,
 `Password`, `Passphrase`, `Authorization` or `ConnectionString`, with an s or a number after it too, so `ApiKey2` and
 `Tokens:x` count. A blank passes, and so do a yes or no and a number under a name ending in `Tokens`, an answer's
@@ -221,8 +223,10 @@ Who is there now, how the Eye is and what was earlier are never made up. In the 
 on a sentence at a time. When one says what a sensor notices, that the camera works or how warm it is, or that there is
 no record of something, and no tool told that since your message, that sentence and all behind it is held back. The
 program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`, or `ShowKeptPhotos` with the words and
-the day from your own line. The agent then answers from that. Where the sensors can't be read you get one sentence that
-says so.
+the day from your own line. `FindEvents` gets the day too, and of your words only a vehicle or an animal you named, by
+the finder's word for it: "dog" for "the small white dogs". When your line names one, "I did not see
+it" counts as no record too, also where you asked nothing of earlier. The agent then answers from that. Where the
+sensors can't be read you get one sentence that says so.
 
 Claude signs each thought with all that stood before it, and refuses a request in which that is not the same any more. A
 yes the program said before the model thought is therefore sent back behind that thought, by `ThoughtsFirst`.
@@ -513,6 +517,10 @@ Ctrl+C ends the program while it waits, and so does typing `exit`. Any other lin
 lost. A chat that looks at no photo by itself, and a single question, wait for nothing and have no such row.
 `FinderWait` does the waiting.
 
+RF-DETR looks on the graphics card that `Spotter:Card` names. Where that card can't be used, the chat says once, when it
+opens, that it looks on the processor, with 2 pieces of the photo instead of 5. When the card stops later, the chat says
+that, and again when the card is back. The log has the cause, by the fault's name alone.
+
 A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
 apart either, so the program tells you itself, before your first question:
 
@@ -520,7 +528,7 @@ apart either, so the program tells you itself, before your first question:
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
 This is a pretend Eye.
-Photos go to claude-haiku-5-5 at Anthropic.
+Photos are kept local.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
@@ -841,19 +849,73 @@ stays. With your consent off or in quiet the watch looks at nothing, so then onl
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
 for the documents isn't used, since that may lead to OneDrive.
 
-`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken
-and `what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once
-there is one. What RF-DETR found stands there too, under `found`, also when the reading failed. The vehicles it saw are
-apart from that, under `foundVehicles`, each as "car", "truck" or what else it is, faint ones too. They are there to
-check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
+`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time. At its top you find only what you open first,
+`story.txt` and `scene.svg`, beside four folders. `photos` has `photo-1.jpg` and on as they were taken, `agents` has the
+files for the program and its agents, and `with-boxes` and `strips` are for the copies with boxes and the film strips.
+`EventPaths` alone knows where each file lies, so whoever writes, reads or clears one away asks it. An event of before
+has all its files together. It is known by where its index lies, stays as it is, and is found and cleared away as ever.
+
+`StoryFile` writes the story anew with each line you read in the chat, each with its time. A line the watch only kept
+for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
+event, such as `20:17:50. The motion sensor noticed something. Nothing was written in the chat.` An event no sensor
+noticed, of a photo you asked for, has no story until there is a line. It is written after the photo, so on a full disk
+it takes no photo's room, and one that can't be written is tried again with the next photo.
+
+The index is `what-it-saw.json` in `agents`. It names a photo just before its file is written, and gets the reading once
+there is one. What RF-DETR found stands there too, under `found`, of every photo it looked at, also one that nobody read
+or whose reading failed. An empty list means that it looked and found nothing, and `null` that it hasn't looked yet.
+Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
+also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
+
+The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo it got,
+in such a set or alone, says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when
+its answer contradicts itself. A photo it got more than once keeps the most that was seen. When the reading failed or the
+agent couldn't tell, nothing is written there, so `null` never means that nobody was there. Three more words stand beside
+it: `lookerWasUnsure` when the agent once answered that it couldn't tell, `lookerSawAnimal`, and
+`lookerSawMovingVehicle` for a vehicle that did more than stand there.
+
+With `KeptPhotos:OnlyPeopleCarsAnimals` at `true`, the program also works out why each photo stays. It does so once
+nothing was added to the event for a minute, and for every event when it ends. Under `stays` you then read `person`,
+`maybePerson`, `animal`, `movingVehicle`, `askedFor` or `notChecked`. `nothing` means that both RF-DETR and the Looking
+agent looked, and nothing in the photo keeps it. The log counts those for each event. No photo is moved or deleted for
+it. When something more becomes known of a photo later, its event is judged again.
+
+`KeepRule` decides, and in doubt a photo stays. People are weighed as the watch weighs them, by `PersonJudge`, but any
+box round a person counts, however low its score. So does what RF-DETR found too faint for a box, which the index has
+under `foundFaintPerson`. RF-DETR gives nothing below the lower of its two thresholds, so that is the weakest sign of
+somebody the program knows of. An animal counts from a score of 0.3, or when the Looking agent saw one. One that is part
+of the view, such as a tree that looks like a giraffe, isn't among RF-DETR's finds in the first place. A vehicle counts
+from 0.2, and only when it moves: `VehicleWays` holds its box against the photo before and the one after, and all others
+within two seconds. A parked car is at the same place on each of them, and keeps no photo. When a parked car isn't found
+on one of those photos, it looks as if it had gone, and then the photos round that stay too.
+
+The film strip the agent got is kept too, the very bytes that were sent, as `strip-12.jpg` in `strips` when photo 12 was
+its newest. The reading says under `stripFile` which one it read. A look that got its photos one by one had no strip, so
+it has none here. `EventCopies` writes them with a worker of its own, below everything else on the computer, so none
+takes a place in the queue of photos. The photos go first: with less than 1 GB free on the disk no strip is written, and
+with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
+`KeptPhotos:Gigabytes`, and it goes with its event.
+
+`EventCopies` also draws the copies in `with-boxes`, each under its photo's own name. Only a photo with an answer that
+has something to draw gets one, so none with nobody on it, with a car too faint for a box, or that nobody looked at yet.
+It is the same picture that opens when you ask for that kept photo, since `KeptSight` draws both, so nobody is called
+"man 1" on it. It is drawn once its find is written, also when that comes long after the photo, and once more when a
+reading brings the clothes. While one waits, what becomes known later takes its place, and strips go first. A copy is for
+your eyes alone: no AI gets one, and the search, "all pics" and `story.txt` know only the plain photos. The same 1 GB
+stays free for the photos. At the end of the program three seconds are left for what waits, and a copy that isn't drawn
+by then isn't drawn later. The photo still opens with its boxes. An event of before gets none.
+
+The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
+faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
 box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
 `foundThings` with their box and score. Each has its box and name on an opened photo, and is never told of in the chat by
-itself. A photo you asked for has `askedFor` there, and what RF-DETR found in it too, where a model described it for you.
+itself. A photo you asked for has `askedFor` there.
 Photo and index are each
 written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
 folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
-photo and no empty folders. A second event in the same second gets `-2` after its name, and so does the rest of a visit
-past 500 photos.
+photo and no empty folders. A file that is half written lies in `agents`, never where you look. A second event in the
+same second gets `-2` after its name. A long visit stays in one folder, however many photos it has. The index is written
+again with each, which took about 23 milliseconds with 3,000 photos in it.
 
 Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
 worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
@@ -933,7 +995,8 @@ inside it. Its own rules let it load nothing, and it stands in the private folde
 The agent hears the list in words, never a picture. It is a match by what was read of the clothes and the rest, so
 photos of different events may show different people.
 
-The scene of each look stands in the same folder, in three files that `SceneFiles` writes. `scene.json` has one entry a
+The scene of each look is kept with the event, in three files that `SceneFiles` writes: `scene.svg` at the top, for you,
+and the other two in `agents`. `scene.json` has one entry a
 look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
 forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
 a picture of the event for you, on your own drawing of the place. Those two are written over at each look. A scene whose
@@ -950,13 +1013,15 @@ The end of the program waits five seconds at most for what is still to be writte
 
 `EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
 past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
-folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index,
-the photos that index names and the three scene files. Only those count as room taken. It follows no link, and a day or
-an event it can't look into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
+folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the files
+with names of ours: the index, the story, the scenes, and the photos, copies and strips by the numbers that index has.
+Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event
+alone when one of its folders is a link. A day or an event it can't look into is left for a later time, while it goes on
+with the rest. Nothing is cleared while the program is closed.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
-for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` and the scene files go,
-with their `.saving` ones. The index and all else in it stay. A folder with no index at all is never touched.
+for ever either: once it is past its days, every file in it with a name of ours goes, half written ones too. In an event
+of before those are `photo-1.jpg` to `photo-500.jpg` and the scene files. The index and all else in it stay. A folder with no index at all is never touched.
 
 ### 12. What the camera sees
 
@@ -998,15 +1063,17 @@ This is on until you say no, and it means that a picture of your yard leaves you
 The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for the AI and none is sent. The tool stays,
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
-tool can change it. While it is on, the start says where your photos go, such as
+tool can change it. While it is on and photos may leave this computer, the start says where they go, such as
 "Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
 
-`Pictures:StayHere` at `true` keeps photos to a model on this computer. The composition holds it where it makes the
+`Pictures:StayHere` keeps photos to a model on this computer. It is `true` as the program comes, and where nobody set it
+too. So a plain start stops, and so does one with `haiku-haiku.json`, `haiku-sonnet.json` or `gemma-haiku.json`, since
+their Looking agent runs at Anthropic. Haiku as the Manager agent still gets words, which hold no photo. The composition holds it where it makes the
 Looking agent's client: `PictureConsent.FindWhyNotTo` asks `ChosenModel.IsHere`, and with a model elsewhere no client is
 made. `FindWhyNoModel` asks the same before the Eye is asked anything, so you read a plain stop that names the setting
 and the profile. Here means `localhost`, `localhost.` or a loopback IP address, and no model that Ollama passes on to its
 cloud. The name `loopback` doesn't count. A server on `127.0.0.1` that passes on what it gets, such as a tunnel, can't
-be seen. The start then says "Photos stay on this PC." When something that counts over a settings file turns the switch
+be seen. The start then says "Photos are kept local." When something that counts over a settings file turns the switch
 off, `IsStayOverruled` finds it in the configuration's sources, and the start says so.
 
 ### Another model
@@ -1068,19 +1135,20 @@ photo goes to it at its `LookSide`, for a question of yours too. A size below 51
 collage and every photo of an action reading keep to it too. `PacketPhotos` has such a reading get that many whole
 photos instead of a collage, and `PacketAnswerTokens` bounds its answer. `PacketWay` says how they go: `separate` is one
 by one, as a blank has it too once `PacketPhotos` is set, and `film-strip` is all of them on one picture, which ships
-for `gemma` and goes only when there is a close-up of somebody beside it. Neither `LookSide` nor `PacketEarlierSide`
-holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all of those but the
-newest smaller still: they only show how somebody moved, and a model on your own graphics card has read them sooner. All
-four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how many packets of
-the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers answer both side by
-side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only, never about the
-Manager agent.
+for `gemma` and always goes, with a close-up of somebody beside it or without. Neither `LookSide` nor
+`PacketEarlierSide` holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all
+of those but the newest smaller still: they only show how somebody moved, and a model on your own graphics card has read
+them sooner. All four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how
+many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers
+answer both side by side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only,
+never about the Manager agent.
 
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on
 this computer which model it runs, at `/v1/models`, for three seconds at most and with no key. llama's server gives the
-name of its `--alias` there, which has to be the profile's `Model`. When nothing answers, when another model runs, or
-when the server doesn't say, the start stops, names what it can and shows the command, which the program never runs. The
+name of its `--alias` there, a newer one among the model's `aliases`, and that has to be the profile's `Model`. When
+nothing answers, when another model runs, or when the server doesn't say, the start stops, names what it can and shows
+the command, which the program never runs. The
 window gets the pair's title only after that, and only with `--settings`.
 
 The command has the server answer two questions at once, and has it not think. A server started with thinking on may
@@ -1340,6 +1408,12 @@ tells that they are gone. A photo that is too dark is never called empty, and on
 once. The finder takes a bush for an animal now and then, so an animal it alone sees counts as nobody here, and only the
 log keeps it. When the Looking agent names an animal too, you read both rows.
 
+A sensor may say yes in its very first reading, when the chat has just begun to listen. Somebody may already be there,
+so the watch wakes and looks as always. But when that photo shows nobody, the line isn't said at all, and only the log
+keeps it. Somebody in it is told with the sensor's line as ever, and a car or an animal in the program's own words
+behind the photo's time. When nobody could look, the sensor's line comes alone. A yes after a first no is told like any
+other.
+
 `ChatRows` alone decides where a row begins, where it breaks and what colour it has, by the width the window has just
 then. The framework would put a star before each line and cut it in the middle of a word. So `ChatPainter` stands in the
 console's output, hands the framework a short slip in place of the text, and draws our rows where that slip comes by.
@@ -1595,15 +1669,20 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Scenes/` | The scenes beside an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost |
+| `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
+| `Photos/Keeping/Writing/OpenEvent.cs` | The event that goes on: when it needs a folder, and what is written into an earlier one |
+| `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips and the copies with boxes |
+| `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
+| `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
+| `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `EndedEvents.cs`, `JudgedEvents.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, `VehicleWays`, which tells a car that drives from a parked one, `EndedEvents`, which events are over, and `JudgedEvents`, which has it written and counted; and the reasons |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
 | `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
 | `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
 | `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
-| `Photos/Keeping/Failures/DiskFault.cs` | What a failed write means for a photo: a full disk or one that can't be written to |
+| `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
 | `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
-| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
+| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the four lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
 | `Photos/Viewing/PhotoPage.cs` | The page that shows several kept photos together, each under its day and time |
@@ -1695,7 +1774,7 @@ same command when the key is missing.
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
-| `Pictures:StayHere` | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
+| `Pictures:StayHere` | `true` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks`, `:TurnDollars` | not in the file | Limits on money that a file from before may still hold: they stop no start and set nothing, and one line at the start says so |
@@ -1724,16 +1803,21 @@ same command when the key is missing.
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
 | `Spotter:Folder` | blank | The folder with the files of the program that finds people on a photo; a full path, or blank for the `spotter` folder beside the program's own |
 | `Spotter:Threads` | `4` | How many of the computer's threads it works on, 1 to 64 |
+| `Spotter:Card` | `0` | Which of the computer's graphics cards it looks on, 0 to 7; where that one can't be used it looks on the processor |
 | `Spotter:BoxScore` | `0.3` | How sure it has to be of somebody, 0.3 to 0.9 |
 | `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
 | `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |
 | `Spotter:CloseUps` | `2` | The most close-ups the AI gets with one question, 1 to 4 |
+| `Spotter:AnimalStaysFor`, `:AnimalPhotos` | `00:01:00`, `3` | How long an animal is found at one place, 1 to 10 minutes, and on how many photos, 3 to 20, before it is part of the view |
+| `Spotter:AnimalOverlap` | `0.4` | The share two boxes have in common when they are at one place, 0.3 to 0.9 |
+| `Spotter:AnimalForgottenAfter` | `00:10:00` | How long after the last find there the place is forgotten, 1 minute to 1 hour |
 | `MaybePerson:SettledAfter` | `00:00:12` | How long what may be a person stands still, with nobody seen in it, before it is muted, 12 seconds to a minute |
 | `MaybePerson:RecheckEvery` | `00:01:00` | How often a muted one is looked at closely again, 15 seconds to a minute |
 | `MaybePerson:ToldAgainAfter` | `00:10:00` | How long after it was told one that is still there is told again, 1 to 10 minutes |
 | `MaybePerson:LinesEvery` | `00:01:00` | The least time between two lines about any of them, 10 seconds to a minute |
 | `KeptPhotos:Folder` | blank | The folder the photos of the watch and those you ask for are kept in, an event each; blank is `Documents\louis-agent Eye\events` in your own user folder |
 | `KeptPhotos:Days`, `:Gigabytes` | `7`, `20` | How long an event stays, 1 to 365 days, and how much room all may take, 1 to 2000 GB; the oldest go first |
+| `KeptPhotos:OnlyPeopleCarsAnimals` | `false` | Whether the program writes beside each photo why it stays, or that nothing in it keeps it, once its event is over; no photo goes for it |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
@@ -1809,7 +1893,8 @@ calls the Eye's tools at, never at an address with a user or a password in it or
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at. `SettingsFileTests`, in `Starting/Switches/`, holds how the `--settings` file is named, that it counts
 over the program's own settings and under all others, and that a key in it stops the start. `PairFilesTests`, in
-`Settings/`, holds that each shipped file gives its pair and holds nothing else, and `PairStartTests`, in the integration
+`Settings/`, holds that each shipped file gives its pair and holds nothing else, and that with each a photo can go only to a model
+here, and `PairStartTests`, in the integration
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
 when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
@@ -1842,7 +1927,9 @@ woken turn, a typed question and a look from what went over the wire, the first 
 and every stop, none of which says what was written. `TwoAgentsTests`, in the integration tests' `BenchCli/Models/`,
 gives each agent a model of its own and holds that every photo reaches the Looking agent's alone, that
 none goes with the switch off, and that each is asked under its own key.
-`ManagerSeesNoPhotoTests` and `EveryProfileTests`, in `BenchCli/Privacy/` beside it, hold that the Manager agent gets
+`ShippedPairsTests`, in `BenchCli/Privacy/` beside it, holds that the program stops before it asks the Eye anything where
+the Looking agent runs elsewhere, and that Haiku as the Manager agent is sent no picture. `ManagerSeesNoPhotoTests` and
+`EveryProfileTests`, there too, hold that the Manager agent gets
 words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
 of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
 refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
@@ -1931,10 +2018,16 @@ answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when
-the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` holds what an event on the disk looks like, who
+the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
+stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk looks like, who
 can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
-behind, and `EventShelfTests` what is cleared away and what
-never is. In `Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
+behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests` what is cleared away and
+what never is. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
+`StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why, and `JudgedEventsTests` when that
+is written, and that every photo is still there after it. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
+it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
+from the chat, and that a hundred of them hold up no photo and no strip. In
+`Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
 and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
 the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
 again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptBoxesTests` holds the boxes that
@@ -1999,8 +2092,8 @@ Four more of the `BenchStartTests` start the program with nothing wrong. One hol
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is, and that no photo opens by itself. One waits for that question, swaps
 the Eye for another on the same port and types an order, and then does it all again with `/tools`: each time the program
-ends, no model is asked and no tool is listed. The last holds what it says of where photos go, with
-nothing set at all too. Another starts it on the setting's old name, and on a word it can't read.
+ends, no model is asked and no tool is listed. The last holds what it says of where photos go, and that with
+nothing set at all they stay here. Another starts it on the setting's old name, and on a word it can't read.
 
 `EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
 Eye with motors, one without and the first kind again, with no new question, and `/tools` lists the turns only where

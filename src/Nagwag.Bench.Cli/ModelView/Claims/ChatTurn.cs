@@ -219,7 +219,12 @@ internal sealed class ChatTurn
     {
         var given = new Dictionary<string, object?>();
         if (_asked.Day.Length > 0) given["day"] = _asked.Day;
-        if (!_asked.WantsPhotos) return (nameof(EventTools.FindEvents), given);
+        if (!_asked.WantsPhotos)
+        {
+            // Only these, since an event fits an entry by all its words, and nobody kept "how many people".
+            if (_asked.Things.Count > 0) given["words"] = _asked.Things;
+            return (nameof(EventTools.FindEvents), given);
+        }
 
         if (_asked.Words.Length > 0) given["words"] = new[] { _asked.Words };
         return (nameof(KeptPhotoTools.ShowKeptPhotos), given);

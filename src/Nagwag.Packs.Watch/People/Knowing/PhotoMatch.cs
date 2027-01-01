@@ -30,7 +30,7 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
         look.Reading is { People: PeopleSeen.One, WritingToYou: false } &&
         look.Persons is [{ IsUnclear: false } only] &&
         known.Where(one => one.Whereabouts is Whereabouts.Here).ToList() is [var before] &&
-        before.StaysInTheirTop(only);
+        (before.StaysInTheirTop(only) || before.StaysInTheirColour(only));
 
     /// <summary>
     /// Whom each person is, from left to right: none for somebody who keeps no number, and whether it is news that it
@@ -58,7 +58,7 @@ internal sealed class PhotoMatch(LookReading look, IReadOnlyList<KnownPerson> kn
 
     /// <summary>
     /// Whether the reader clearly saw that this person is nobody on its list. It isn't believed of one who was alone in
-    /// the watch's photo just before and is alone now, in the same top.
+    /// the watch's photo just before and is alone now, in the same top or another garment of its colour.
     /// </summary>
     public bool IsSomebodyElse(int at) => look.Persons[at].IsSomebodyElse && IsClear(at) && !_staysAlone;
 

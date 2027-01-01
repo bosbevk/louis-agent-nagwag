@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 
@@ -19,8 +20,19 @@ public interface IPhotoKeeper
     /// </summary>
     Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo);
 
+    /// <summary>The file that has this very photo by now; none while it isn't there or nobody keeps it.</summary>
+    string? FindFile(EyePhoto photo) => null;
+
     /// <summary>Keeps what the Looking agent read in a photo that was kept before.</summary>
     void NoteRead(WatchPhotoRead read);
+
+    /// <summary>
+    /// Keeps what the person finder made of a photo that was kept before, also that it looked and found nothing. It
+    /// may come long after the photo's event, and with a copy of the photo.
+    /// </summary>
+    void NoteFound(EyePhoto photo, FoundInPhoto found)
+    {
+    }
 
     /// <summary>Keeps the scene of the visit after a look at a photo that was kept before.</summary>
     void KeepScene(PhotoScene scene);

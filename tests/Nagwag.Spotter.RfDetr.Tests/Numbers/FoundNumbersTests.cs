@@ -17,9 +17,9 @@ public sealed class FoundNumbersTests
     public void ABoxInAPiece_LandsRightInTheWholePhoto()
     {
         var outputs = new Outputs().Box(7, 0.5, 0.5, 0.3, 0.4).Score(7, Person, 0.9);
-        var piece = LookPieces.All[3];
+        var piece = LookPieces.ForTheProcessor.All[2];
 
-        var find = Read(outputs, place: 3).Single();
+        var find = Read(outputs, place: 2).Single();
 
         Assert.That(find.Box.Kind, Is.EqualTo(SpottedKind.Person));
         Assert.That(find.Box.Score, Is.EqualTo(0.9).Within(1e-6));
@@ -27,7 +27,7 @@ public sealed class FoundNumbersTests
         Assert.That(find.Box.Area.Width, Is.EqualTo(0.3 * piece.Width).Within(1e-6));
         Assert.That(find.Box.Area.Top, Is.EqualTo(0.3).Within(1e-6));
         Assert.That(find.Box.Area.Height, Is.EqualTo(0.4).Within(1e-6));
-        Assert.That((find.Run, find.IsCut, find.LeadsItsRow), Is.EqualTo((3, false, true)));
+        Assert.That((find.Run, find.Place, find.IsCut, find.LeadsItsRow), Is.EqualTo((2, piece, false, true)));
     }
 
     /// <summary>Only a person or an animal is found, and only from the lowest score up.</summary>
@@ -111,11 +111,9 @@ public sealed class FoundNumbersTests
     [TestCase(0, 0.1, false)]
     [TestCase(1, 0.1, false)]
     [TestCase(1, 0.9, true)]
-    [TestCase(3, 0.1, true)]
-    [TestCase(3, 0.9, true)]
-    [TestCase(3, 0.5, false)]
-    [TestCase(5, 0.1, true)]
-    [TestCase(5, 0.9, false)]
+    [TestCase(1, 0.5, false)]
+    [TestCase(2, 0.1, true)]
+    [TestCase(2, 0.9, false)]
     public void ABoxAtAPiecesSide_IsCutOnlyWhereThePieceCutsThePhoto(int place, double middle, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -126,9 +124,9 @@ public sealed class FoundNumbersTests
     /// <summary>
     /// With the narrowest edge a box near a side is whole, and the photo's own side, last piece too, still cuts nobody.
     /// </summary>
-    [TestCase(3, 0.105, 0.01, true)]
-    [TestCase(3, 0.105, 0, false)]
-    [TestCase(5, 0.95, 0, false)]
+    [TestCase(2, 0.105, 0.01, true)]
+    [TestCase(2, 0.105, 0, false)]
+    [TestCase(2, 0.95, 0, false)]
     public void HowNearASideCounts_IsSaidByTheCaller(int place, double middle, double cutEdge, bool isCut)
     {
         var outputs = new Outputs().Box(0, middle, 0.5, 0.2, 0.2).Score(0, Person, 0.9);
@@ -158,7 +156,7 @@ public sealed class FoundNumbersTests
         var labels = new TensorValues([photos, rows, classes], new float[photos * rows * classes]);
 
         Assert.That(
-            () => FoundNumbers.Read(dets, labels, LookPieces.All[0], 0, 0.15, 0.01),
+            () => FoundNumbers.Read(dets, labels, LookPieces.ForTheProcessor.All[0], 0, 0.15, 0.01),
             Throws.TypeOf<InvalidDataException>());
     }
 
@@ -188,7 +186,7 @@ public sealed class FoundNumbersTests
     [Test]
     public void ABoxOutsideItsPiece_ButInTheView_IsFound()
     {
-        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 3);
+        var found = ReadRun(new Outputs().Box(0, 1.5, 0.5, 0.2, 0.2).Score(0, Person, 0.9), place: 1);
 
         Assert.That((found.Finds.Count, found.HasOneOutside), Is.EqualTo((1, false)));
     }
@@ -199,5 +197,6 @@ public sealed class FoundNumbersTests
 
     /// <summary>All a run on the place of this number gave.</summary>
     private static FoundInRun ReadRun(Outputs outputs, int place = 0, double cutEdge = 0.01) =>
-        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.All[place], place, 0.15, cutEdge);
+        FoundNumbers.Read(outputs.DetsValues, outputs.LabelsValues, LookPieces.ForTheProcessor.All[place], place, 0.15,
+            cutEdge);
 }

@@ -124,10 +124,10 @@ public sealed class WaysToldTests
     {
         await using var rig = await WatchAsync(StandsStill, 0.1);
 
-        await WalkAsync(rig, 0.1, 0.04, photos: 3);
+        await WalkAsync(rig, 0.1, 0.04, photos: 1);
         var early = NewsOf(rig);
         if (missing > 0) await rig.Rig.PassAsync(() => rig.Rig.Queue.Miss(missing, GapReason.Heat));
-        await WalkAsync(rig, 0.22, 0.04, photos: 8);
+        await WalkAsync(rig, 0.14, 0.04, photos: 8);
 
         Assert.That(early, Is.Empty);
         Assert.That(NewsOf(rig), Is.EqualTo(new[] { "They went to the right." }));

@@ -11,7 +11,15 @@ public enum KeepingLogMessage
     [Holes(typeof(KeepingFaultHoles))]
     NotWritten,
 
+    [Description("A strip or a copy with boxes couldn't be written ({Fault}). The photos themselves are kept.")]
+    [Holes(typeof(KeepingFaultHoles))]
+    NotBeside,
+
     [Description("The oldest kept photos couldn't be cleared away ({Fault}). It is tried again in an hour.")]
     [Holes(typeof(KeepingFaultHoles))]
-    NotCleared
+    NotCleared,
+
+    [Description("The event of {EventAtUtc} is over. Nothing keeps {WouldGo} of its {Photos} photos. None was moved.")]
+    [Holes(typeof(JudgedEventHoles))]
+    EventJudged
 }

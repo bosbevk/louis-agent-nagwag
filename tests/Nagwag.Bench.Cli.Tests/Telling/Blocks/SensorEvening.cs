@@ -30,17 +30,25 @@ internal sealed class SensorEvening : IAsyncDisposable
     public ToldLines Told => _rig.Told;
     public MovementLines Lines { get; }
 
-    public void Motion(double at)
+    public void Motion(double at, bool isFromTheStart = false)
     {
         PassTo(at);
         var walk = _walks[at] = new News.Walk(Began.AddSeconds(at));
-        Lines.Tell(new News(EyeNews.MotionNoticed, walk.Began, walk));
+        Lines.Tell(new News(EyeNews.MotionNoticed, walk.Began, walk) { IsFromTheStart = isFromTheStart });
     }
 
-    public void Radar(double at, double of)
+    public void Radar(double at, double of, bool isFromTheStart = false)
     {
         PassTo(at);
-        Lines.Tell(new News(EyeNews.RadarNoticed, _walks[of].Began, _walks[of]));
+        Lines.Tell(new News(EyeNews.RadarNoticed, _walks[of].Began, _walks[of]) { IsFromTheStart = isFromTheStart });
+    }
+
+    /// <summary>The news of a movement that began some time before it came.</summary>
+    public void MotionOfBefore(double at, double began, bool isFromTheStart)
+    {
+        PassTo(at);
+        var walk = _walks[began] = new News.Walk(Began.AddSeconds(began));
+        Lines.Tell(new News(EyeNews.MotionNoticed, walk.Began, walk) { IsFromTheStart = isFromTheStart });
     }
 
     public void EndVisit() => Lines.Hear(SensorsNow.Nothing);
@@ -51,7 +59,8 @@ internal sealed class SensorEvening : IAsyncDisposable
     {
         PassTo(at);
         _host.TellFinding(new HelperFinding(HelperName.LookingAgent, "nobody", HelperSight.Nobody,
-            Began.AddSeconds(photo)) { People = 0 });
+            Began.AddSeconds(photo))
+        { People = 0 });
     }
 
     /// <summary>The program tells this of a photo of nobody.</summary>

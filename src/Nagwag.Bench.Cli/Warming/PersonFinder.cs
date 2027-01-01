@@ -5,7 +5,6 @@ using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Recovery;
 using Nagwag.Spotter.RfDetr;
-using Nagwag.Spotter.RfDetr.Warming;
 
 namespace Nagwag.Bench.Cli.Warming;
 
@@ -33,10 +32,9 @@ internal sealed class PersonFinder : IAsyncDisposable
 
     /// <summary>The same, with the way to make a spotter and the clock given.</summary>
     internal PersonFinder(SpotterOptions options, MaybePersonOptions maybe,
-        Func<Action<WarmUpEnd>, CancellationToken, Task<ISpotter>> make, TimeProvider clock)
+        Func<FinderNews, CancellationToken, Task<ISpotter>> make, TimeProvider clock)
     {
-        _spotter = new RecoveringSpotter(null, stop => make(_news.HearWarmUp, stop), options.LongestLook, _news.Hear,
-            clock);
+        _spotter = new RecoveringSpotter(null, stop => make(_news, stop), options.LongestLook, _news.Hear, clock);
         Fitted = new FittedSpotter(_spotter, options.ToWatchLimits() with { Maybe = maybe.ToLimits() });
     }
 
@@ -69,11 +67,12 @@ internal sealed class PersonFinder : IAsyncDisposable
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => _spotter.DisposeAsync();
 
-    /// <summary>The way to make the real one from the files in its folder.</summary>
-    private static Func<Action<WarmUpEnd>, CancellationToken, Task<ISpotter>> MakeFrom(SpotterOptions options,
+    /// <summary>The way to make the real one from the files in its folder, on the card where that works.</summary>
+    private static Func<FinderNews, CancellationToken, Task<ISpotter>> MakeFrom(SpotterOptions options,
         string programsFolder)
     {
         var (folder, limits) = (options.FindFolder(programsFolder), options.ToFinderLimits());
-        return async (hear, stop) => await RfDetrSpotterMaker.MakeAsync(folder, limits, hear, stop);
+        return async (news, stop) => await RfDetrSpotterMaker.MakeWithCardAsync(
+            folder, limits, options.Card, news.HearWarmUp, news.HearCard, stop);
     }
 }

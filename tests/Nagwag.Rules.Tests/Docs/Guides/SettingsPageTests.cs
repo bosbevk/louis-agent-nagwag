@@ -22,6 +22,7 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Rules.Tests.Projects;
@@ -140,10 +141,15 @@ public sealed class SettingsPageTests
         ["ModelPictures:gemma:PacketEarlierSide"] = ReadFrom(ReadingLimits.EarlierSideRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
         ["Spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
+        ["Spotter:Card"] = ReadFrom(SpotterRanges.Card),
         ["Spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),
         ["Spotter:LongestLook"] = ReadFrom(SpotterRanges.LongestLook),
         ["Spotter:LookWaits"] = ReadFrom(SpotLimits.LookWaitsRange),
         ["Spotter:CloseUps"] = ReadFrom(SpotLimits.CloseUpsRange),
+        ["Spotter:AnimalStaysFor"] = ReadFrom(FixedAnimalLimits.StaysForRange),
+        ["Spotter:AnimalPhotos"] = ReadFrom(FixedAnimalLimits.PhotosRange),
+        ["Spotter:AnimalOverlap"] = ReadFrom(FixedAnimalLimits.OverlapRange),
+        ["Spotter:AnimalForgottenAfter"] = ReadFrom(FixedAnimalLimits.ForgottenAfterRange),
         ["MaybePerson:SettledAfter"] = ReadFrom(MaybeLimits.SettledAfterRange),
         ["MaybePerson:RecheckEvery"] = ReadFrom(MaybeLimits.RecheckEveryRange),
         ["MaybePerson:ToldAgainAfter"] = ReadFrom(MaybeLimits.ToldAgainAfterRange),

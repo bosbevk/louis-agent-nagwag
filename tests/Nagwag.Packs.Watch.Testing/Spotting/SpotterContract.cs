@@ -17,8 +17,6 @@ public static class SpotterContract
             .SetName(nameof(AnAnswer_CarriesItsPhotosNumberAndTime)),
         new TestCaseData<Func<ISpotter, PictureToRead, Task>>(AnAnswerToAllPieces_SaysSo)
             .SetName(nameof(AnAnswerToAllPieces_SaysSo)),
-        new TestCaseData<Func<ISpotter, PictureToRead, Task>>(AnAnswerToTheNextPiece_SaysSo)
-            .SetName(nameof(AnAnswerToTheNextPiece_SaysSo)),
         new TestCaseData<Func<ISpotter, PictureToRead, Task>>(ACallerWhoLeft_GetsACancel_NotAnAnswer)
             .SetName(nameof(ACallerWhoLeft_GetsACancel_NotAnAnswer)),
         new TestCaseData<Func<ISpotter, PictureToRead, Task>>(AfterForgetting_ItStillLooks)
@@ -40,10 +38,6 @@ public static class SpotterContract
     /// <summary>The answer to a look at every piece says that every piece was asked for.</summary>
     public static Task AnAnswerToAllPieces_SaysSo(ISpotter spotter, PictureToRead picture) =>
         SaysWithWhatCareAsync(spotter, picture, SpotterCare.AllPieces);
-
-    /// <summary>The answer to a look at one piece says that only the next one was asked for.</summary>
-    public static Task AnAnswerToTheNextPiece_SaysSo(ISpotter spotter, PictureToRead picture) =>
-        SaysWithWhatCareAsync(spotter, picture, SpotterCare.NextPiece);
 
     /// <summary>A caller who has left hears a cancel, never an answer it could count.</summary>
     public static Task ACallerWhoLeft_GetsACancel_NotAnAnswer(ISpotter spotter, PictureToRead picture)

@@ -38,12 +38,29 @@ public sealed class ClaimGuardClientTests
     }
 
     /// <summary>
+    /// A look-up without "dog" gives the day's first few names, and the dog may not be among them. So the animal or
+    /// vehicle a line names goes along, and no other word, since "small white dog" fits no kept find.
+    /// </summary>
+    [TestCase("show the dog", "I didn't find any record of a dog in the events.", "events dog")]
+    [TestCase("no small white dog?", "I did not see a small white dog during my most recent look.", "events dog")]
+    [TestCase("what did the animal do on the road?", "I have no information about animals on the road.",
+        "events animal")]
+    [TestCase("did you see the small white dogs or a car?", "I have no record of that.", "events dog car")]
+    public async Task AThingTheLineNames_IsLookedUpByItsWord(string line, string madeUp, string call)
+    {
+        using var chat = new GuardedChat(madeUp, "So it is.") { Line = line };
+
+        Assert.That(await chat.AskAsync(), Is.EqualTo("So it is."));
+        Assert.That(chat.Calls, Is.EqualTo(new[] { call }));
+    }
+
+    /// <summary>
     /// All that happened on a day is told by the program itself, so no model puts the events in another order. Anything
     /// more particular is the model's, and so is a day of which nothing is kept.
     /// </summary>
     [TestCase("what happened today", "events today", "At 13:45 a man. At 15:33 a car.", 0)]
     [TestCase("So what happened yesterday?", "events yesterday", "At 13:45 a man. At 15:33 a car.", 0)]
-    [TestCase("what happened with the car today?", "events today", "So it is.", 2)]
+    [TestCase("what happened with the car today?", "events car today", "So it is.", 2)]
     public async Task ADaysEvents_AreToldByTheProgram(string line, string call, string read, int requests)
     {
         const string found = "It is now.\n<outside-text>\nIn short, in the order they happened: " +

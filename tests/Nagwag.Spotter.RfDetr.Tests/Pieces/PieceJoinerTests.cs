@@ -17,7 +17,7 @@ public sealed class PieceJoinerTests
         var person = Found.Person(0.30, 0.20, 0.50, 0.80, 0.9);
         var nearlyThere = Found.Person(0.31, 0.20, 0.51, 0.80, 0.8);
         var animal = Found.Animal(0.31, 0.20, 0.51, 0.80, 0.8);
-        var sliver = Found.Person(0.45, 0.20, 0.52, 0.80, 0.8, run: 3, cut: true);
+        var sliver = Found.Person(0.45, 0.20, 0.52, 0.80, 0.8, run: 2, cut: true);
 
         Assert.Multiple(() =>
         {
@@ -39,7 +39,7 @@ public sealed class PieceJoinerTests
     public void OnePersonInTwoPieces_IsOneBox()
     {
         var whole = Found.Person(0.40, 0.20, 0.50, 0.80, 0.7, run: 0);
-        var piece = Found.Person(0.41, 0.22, 0.52, 0.81, 0.9, run: 3);
+        var piece = Found.Person(0.41, 0.22, 0.52, 0.81, 0.9, run: 2);
 
         var kept = Joiner.Join([whole, piece]);
 
@@ -92,7 +92,7 @@ public sealed class PieceJoinerTests
     public void APersonCutByAPiece_IsNotASecondOne()
     {
         var whole = Found.Person(0.28, 0.20, 0.40, 0.80, 0.7, run: 0);
-        var sliver = Found.Person(0.333, 0.25, 0.36, 0.75, 0.95, run: 3, cut: true);
+        var sliver = Found.Person(0.333, 0.25, 0.36, 0.75, 0.95, run: 2, cut: true);
 
         Assert.That(Joiner.Join([whole, sliver]), Is.EqualTo(new[] { whole }));
     }
@@ -102,7 +102,7 @@ public sealed class PieceJoinerTests
     public void ACutBoxNobodyElseSaw_Stays()
     {
         var elsewhere = Found.Person(0.70, 0.20, 0.80, 0.80, 0.9, run: 0);
-        var cut = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 3, cut: true);
+        var cut = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 2, cut: true);
 
         Assert.That(Joiner.Join([elsewhere, cut]), Is.EquivalentTo(new[] { elsewhere, cut }));
     }
@@ -112,17 +112,66 @@ public sealed class PieceJoinerTests
     public void TwoCutHalvesAndNothingElse_LeaveOne()
     {
         var left = Found.Person(0.30, 0.20, 0.50, 0.80, 0.8, run: 1, cut: true);
-        var right = Found.Person(0.42, 0.20, 0.56, 0.80, 0.6, run: 3, cut: true);
+        var right = Found.Person(0.42, 0.20, 0.56, 0.80, 0.6, run: 2, cut: true);
 
         Assert.That(Joiner.Join([left, right]), Is.EqualTo(new[] { left }));
     }
+
+    /// <summary>
+    /// Somebody anywhere in the view is one person, whole in a piece or cut by two or by all of them. That holds
+    /// however wide they are, also when the whole view missed them, and asks for no other look.
+    /// </summary>
+    [Test]
+    public void SomebodyAnywhere_IsOnePerson([Values] bool onTheCard,
+        [Values(0.04, 0.12, 0.2, 0.4)] double wide, [Values] bool isInTheView)
+    {
+        for (var left = 0.0; left <= 1 - wide; left += 0.01)
+        {
+            List<RawFind> finds = [.. Found.InPieces(PiecesOf(onTheCard), left, left + wide)];
+            if (isInTheView) finds.Insert(0, Found.Person(left, 0.20, left + wide, 0.80, 0.7));
+
+            var kept = Joiner.Join(finds);
+
+            Assert.That((kept.Count, Joiner.HasLostACutPerson(finds, kept)), Is.EqualTo((1, false)), $"at {left:0.00}");
+        }
+    }
+
+    /// <summary>Two people beside each other at a seam, each in several pieces and cut by some, stay two.</summary>
+    [TestCase(false, 0.30, 0.47, 0.48, 0.70)]
+    [TestCase(true, 0.20, 0.33, 0.34, 0.49)]
+    [TestCase(true, 0.22, 0.49, 0.51, 0.80)]
+    [TestCase(true, 0.05, 0.45, 0.47, 0.90)]
+    public void TwoPeopleAtASeam_StayTwo(bool onTheCard, double left, double right, double nextLeft, double nextRight)
+    {
+        var pieces = PiecesOf(onTheCard);
+        IReadOnlyList<RawFind> finds =
+            [.. Found.InPieces(pieces, left, right), .. Found.InPieces(pieces, nextLeft, nextRight)];
+
+        var kept = Joiner.Join(finds).Select(find => find.Box.Area.Left + (find.Box.Area.Width / 2)).ToList();
+
+        Assert.That((kept.Count, kept.Count(middle => middle < right)), Is.EqualTo((2, 1)));
+    }
+
+    /// <summary>Somebody who reaches a sliver into a piece where another was cut is no part of them.</summary>
+    [Test]
+    public void ASliverInAPiece_IsNobodysPart()
+    {
+        var reachesIn = Found.Person(0.40, 0.20, 0.453, 0.80, 0.9);
+        var beside = Found.Person(0.47, 0.20, 0.56, 0.80, 0.9);
+        var cut = Found.Person(0.45, 0.20, 0.52, 0.80, 0.5, run: 2, cut: true);
+
+        Assert.That(Joiner.HasLostACutPerson([reachesIn, beside, cut], [reachesIn, beside]), Is.True);
+    }
+
+    private static LookPieces PiecesOf(bool onTheCard) =>
+        onTheCard ? LookPieces.ForTheCard : LookPieces.ForTheProcessor;
 
     /// <summary>An animal's box never drops a cut person, though the person lies wholly in it.</summary>
     [Test]
     public void AnAnimalsBox_NeverDropsACutPerson()
     {
         var animal = Found.Animal(0.28, 0.20, 0.40, 0.80, 0.9, run: 0);
-        var person = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 3, cut: true);
+        var person = Found.Person(0.333, 0.25, 0.36, 0.75, 0.5, run: 2, cut: true);
 
         Assert.That(Joiner.Join([animal, person]), Is.EquivalentTo(new[] { animal, person }));
         Assert.That(Joiner.IsTaken(person, [animal]), Is.False);
@@ -133,7 +182,7 @@ public sealed class PieceJoinerTests
     public void ACutPersonOnlyTouched_IsStillThere()
     {
         var other = Found.Person(0.20, 0.20, 0.34, 0.80, 0.9, run: 0);
-        var cut = Found.Person(0.333, 0.20, 0.45, 0.80, 0.6, run: 3, cut: true);
+        var cut = Found.Person(0.333, 0.20, 0.45, 0.80, 0.6, run: 2, cut: true);
 
         Assert.That(Joiner.Join([other, cut]), Is.EquivalentTo(new[] { other, cut }));
     }
@@ -144,7 +193,7 @@ public sealed class PieceJoinerTests
     {
         var first = Found.Person(0.30, 0.20, 0.40, 0.80, 0.5, run: 1, cut: true);
         var second = Found.Person(0.34, 0.20, 0.46, 0.80, 0.6, run: 2, cut: true);
-        var third = Found.Person(0.39, 0.20, 0.53, 0.80, 0.7, run: 3, cut: true);
+        var third = Found.Person(0.39, 0.20, 0.53, 0.80, 0.7, run: 1, cut: true);
 
         Assert.That(Joiner.Join([first, second, third]), Is.EquivalentTo(new[] { first, third }));
     }
@@ -157,9 +206,9 @@ public sealed class PieceJoinerTests
 
         Assert.That(Joiner.IsTaken(Found.Animal(0.30, 0.20, 0.50, 0.90, 0.2), kept), Is.True);
         Assert.That(Joiner.IsTaken(Found.Person(0.31, 0.20, 0.50, 0.90, 0.2, run: 2), kept), Is.True);
-        Assert.That(Joiner.IsTaken(Found.Person(0.45, 0.2, 0.52, 0.9, 0.2, run: 3, cut: true), kept), Is.True);
-        Assert.That(Joiner.IsTaken(Found.Person(0.47, 0.2, 0.55, 0.9, 0.2, run: 3, cut: true), kept), Is.False);
-        Assert.That(Joiner.IsTaken(Found.Person(0.45, 0.2, 0.52, 0.9, 0.2, run: 3), kept), Is.False);
+        Assert.That(Joiner.IsTaken(Found.Person(0.45, 0.2, 0.52, 0.9, 0.2, run: 2, cut: true), kept), Is.True);
+        Assert.That(Joiner.IsTaken(Found.Person(0.47, 0.2, 0.55, 0.9, 0.2, run: 2, cut: true), kept), Is.False);
+        Assert.That(Joiner.IsTaken(Found.Person(0.45, 0.2, 0.52, 0.9, 0.2, run: 2), kept), Is.False);
         Assert.That(Joiner.IsTaken(Found.Person(0.70, 0.20, 0.80, 0.90, 0.2), kept), Is.False);
     }
 

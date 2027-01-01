@@ -24,16 +24,17 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     private const long MostBytes = 8 * 1024 * 1024;
 
     /// <summary>Gets what was found on a photo of this event after it was kept, to write it there.</summary>
-    public Action<EventPlace, int, FoundInPhoto>? KeepFound { get; init; }
+    public Action<EventPlace, int, LateNote>? KeepNote { get; init; }
 
     /// <inheritdoc />
     public FoundPhoto NoteFound(FoundPhoto photo, FoundInPhoto found)
     {
         var place = EventPlace.Try(() => EventPlace.ListIn(root))?.FirstOrDefault(one =>
             one.Name.Tell() == photo.Event);
-        if (place?.ReadIndex()?.WithFound(photo.Number, found) is not { } kept) return photo;
+        var note = new LateNote(found, Looker: null);
+        if (place?.ReadIndex()?.With([(photo.Number, note)]) is not { } kept) return photo;
 
-        KeepFound?.Invoke(place, photo.Number, found);
+        KeepNote?.Invoke(place, photo.Number, note);
         return photo with { Sight = KeptSights.Of(kept.Photos[photo.Number - 1]) };
     }
 
@@ -124,12 +125,7 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     {
         if (EventPlace.Try(() => ReadFile(photo)) is not { } jpeg) return null;
 
-        var picture = new EyePhoto(jpeg, "")
-        {
-            TakenAt = photo.Kept.TakenAt,
-            Strip = photo.Kept.Strip?.ToReply(),
-            IsKept = true
-        };
+        var picture = photo.Kept.ToPhoto(jpeg);
         var at = EventWords.TellTime(photo.At);
         return new FoundPhoto(photo.Place.Name.Tell(), photo.Number, at, photo.Words, picture,
             KeptSights.Of(photo.Kept));
@@ -141,7 +137,9 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
     /// </summary>
     private static byte[]? ReadFile(FittingPhoto photo)
     {
-        var file = new FileInfo(Path.Combine(photo.Place.Path, EventFolder.NameOf(photo.Number)));
+        if (photo.Place.Paths is not { } paths) return null;
+
+        var file = new FileInfo(paths.Photo(photo.Number));
         var isOurs = file is { Exists: true, LinkTarget: null, Length: <= MostBytes };
         return isOurs ? File.ReadAllBytes(file.FullName) : null;
     }

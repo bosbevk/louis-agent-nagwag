@@ -1,5 +1,6 @@
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Recording;
 
@@ -12,4 +13,10 @@ public sealed record WatchActionRead(ReadOnlyMemory<byte>? Collage, IReadOnlyLis
 {
     /// <summary>All that was answered, each step too; none when the photos didn't show it clearly.</summary>
     public DoingReading? Answer { get; init; }
+
+    /// <summary>
+    /// What that answer says of people in all these photos together. Without an answer it can't tell, and that is never
+    /// that nobody is there.
+    /// </summary>
+    public ModelSaid Said => Answer is { } answer ? ModelOpinion.Of(answer).Said : ModelSaid.CannotTell;
 }

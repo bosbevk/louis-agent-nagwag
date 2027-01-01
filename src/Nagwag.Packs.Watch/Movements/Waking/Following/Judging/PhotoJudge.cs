@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Late;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Timing;
@@ -15,6 +16,7 @@ using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -30,6 +32,10 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log, TimeProvider clock)
 {
     private volatile VisitVerdicts _visit = new(limits.Maybe, clock);
+
+    // Made by whichever thread asks first, since both hand on to this judge.
+    private PhotosForTheFinder? _photos;
+    private LatePeople? _late;
 
     /// <summary>
     /// Who is there in the visit that goes on. A burst keeps the one it began in, since its answers may come later.
@@ -112,12 +118,29 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     /// <summary>A new visit begins, of which nobody is known.</summary>
     public void BeginVisit()
     {
+        _visit.End();
         _visit = new VisitVerdicts(limits.Maybe, clock);
         book.BeginVisit();
     }
 
-    /// <summary>Has the finder look at a still beside all else, unless it is still busy with another one.</summary>
-    public void NoteStill(EyePhoto still, CancellationToken stop) => book.LookBeside(still, stop);
+    /// <summary>Has the finder look at every photo that comes in, whoever else wants it.</summary>
+    public PhotosForTheFinder Photos => LazyInitializer.EnsureInitialized(ref _photos, () => new(book, clock)
+    {
+        Came = photo => Late.NoteCame(photo, _visit),
+        Ended = log.Bursts.WriteLook,
+        Looked = (photo, finds) =>
+        {
+            log.Bursts.WriteOnlyInTheRow(photo, finds, clock);
+            Late.Hear(photo, finds);
+        }
+    });
+
+    /// <summary>Whoever was found too late for the look or the packet their photo was in.</summary>
+    public LatePeople Late => LazyInitializer.EnsureInitialized(ref _late, () => new((photo, verdict) =>
+    {
+        if (verdict is not null) Write(photo, verdict);
+        else Weighed?.Invoke();
+    }));
 
     /// <summary>
     /// Whether the newest photo has a car where the last look had none. Of one place it says so once.
@@ -161,8 +184,8 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public void NoteStep(EyePhoto photo, LookStep step) => log.FirstLine.Note(photo, step, clock);
 
     /// <summary>
-    /// The same for the photos of a packet, of which only the last is waited for. A photo without a number gives no
-    /// close-up, since the model couldn't tell which one that is from.
+    /// The same for the photos of a packet, each of which is looked at while the finder has the time. A photo without a
+    /// number gives no close-up, since the model couldn't tell which one that is from.
     /// </summary>
     /// <param name="sent">The photos.</param>
     /// <param name="visit">The visit they are of, which may be over by now.</param>
@@ -181,10 +204,15 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     public Judgement Judge(PhotoFinds finds, ModelOpinion model, Action<WatchVerdict> raised, CancellationToken stop)
     {
         // A find that came while the model read counts at once, so no older verdict is ever written after it.
-        if (finds.IsLate && book.FindDone(finds.Photo) is { } late) finds = finds.With(late);
+        finds = finds.WithLate(book.FindDone);
         var judged = finds.Visit.Judge(finds, model);
-        Write(finds, judged.Verdict);
-        if (finds.IsLate && GoesOn(finds.Visit)) _ = RaiseAsync(finds, model, judged.Verdict, raised, stop);
+        Write(finds.Photo, judged.Verdict);
+        var isAwaited = finds.IsLate && GoesOn(finds.Visit);
+        if (isAwaited) Late.Await(finds.Photo);
+        if (judged.Verdict.Verdict is null or PersonVerdict.Nobody)
+            Late.Expect(finds, model, judged.Verdict, book.FindDone);
+        else Late.Hear(finds, judged.Verdict);
+        if (isAwaited) _ = RaiseAsync(finds, model, judged.Verdict, raised, stop);
         return judged;
     }
 
@@ -202,10 +230,12 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
     private async Task<PhotoFinds> FindAsync(IReadOnlyList<SentPhoto> sent, VisitVerdicts visit, bool hasNumbers,
         TimeSpan longest, CancellationToken stop)
     {
-        var newest = sent[^1].Photo;
+        var (newest, began) = (sent[^1].Photo, clock.GetTimestamp());
         // The finder's time is for the visit that goes on. Of one before, only what was found by now counts.
         var last = GoesOn(visit) ? await book.LookWithinAsync(newest, longest, clock, stop) : book.FindDone(newest);
-        IReadOnlyList<StillFinds?> all = [.. sent.SkipLast(1).Select(one => book.FindDone(one.Photo)), last];
+        var hasTime = GoesOn(visit) && last is not null;
+        var earlier = await FindEarlierAsync(sent.SkipLast(1), hasTime, began, longest, stop);
+        IReadOnlyList<StillFinds?> all = [.. earlier, last];
 
         var named = sent.Zip(all, (one, finds) => (Sent: one, Finds: finds))
             .Where(one => one.Finds is { Boxes.Count: > 0 } && (!hasNumbers || one.Sent.Number is not null))
@@ -221,15 +251,40 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
         };
     }
 
+    /// <summary>
+    /// What was found on a packet's photos before its newest. One the finder passed over is looked at now, while it
+    /// has the time, and all of them together wait no longer than one would.
+    /// </summary>
+    private async Task<IReadOnlyList<StillFinds?>> FindEarlierAsync(IEnumerable<SentPhoto> sent, bool hasTime,
+        long began, TimeSpan longest, CancellationToken stop)
+    {
+        List<StillFinds?> all = [];
+        foreach (var (_, photo) in sent)
+        {
+            var finds = book.FindDone(photo);
+            var left = longest - clock.GetElapsedTime(began);
+            // One after the other, so a look at a newer photo never waits behind all of these.
+            if (finds is null && hasTime && left > TimeSpan.Zero)
+            {
+                finds = await book.LookWithinAsync(photo, left, clock, stop);
+                hasTime = finds is not null;
+            }
+
+            all.Add(finds);
+        }
+
+        return all;
+    }
+
     private bool HasAnybody(StillFinds finds) => FoundPerson.ListIn(finds).Any(one => !Maybes.IsMuted(one));
 
     /// <summary>Whether this is the visit that goes on, and not one before.</summary>
     private bool GoesOn(VisitVerdicts visit) => ReferenceEquals(visit, _visit);
 
     /// <summary>Writes the verdict down with its photo's time, once the visit has it.</summary>
-    private void Write(PhotoFinds finds, WatchVerdict verdict)
+    private void Write(EyePhoto photo, WatchVerdict verdict)
     {
-        log.WriteVerdict(finds.Photo.TakenAt ?? clock.GetUtcNow(), verdict);
+        log.WriteVerdict(photo.TakenAt ?? clock.GetUtcNow(), verdict);
         Weighed?.Invoke();
     }
 
@@ -252,12 +307,18 @@ internal sealed class PhotoJudge(StillBook book, SpotLimits limits, AwakeLog log
             var sure = after is PersonVerdict.Person ? Math.Min(model.People, found.Finder.People) : 0;
             // The look was told of by now, so whoever is sure only since then has to be told here.
             found.Visit.Raise(found, (found with { IsALook = false }).Weigh(after, model, sure));
-            Write(found, verdict);
+            Late.NoteRaised(found.Photo);
+            Write(found.Photo, verdict);
             raised(verdict);
         }
         catch (Exception)
         {
             // The look was over, or the record couldn't be written. The first verdict stands. Nobody waits for this.
+        }
+        finally
+        {
+            // A newer look or a new visit may have kept them from being told.
+            Late.AwaitNoMore(finds.Photo, book.FindDone(finds.Photo));
         }
     }
 }

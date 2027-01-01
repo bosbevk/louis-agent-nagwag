@@ -207,8 +207,8 @@ public sealed class BenchCompositionTests
     }
 
     /// <summary>
-    /// With photos kept here, no client is made for a Looking agent elsewhere, whoever starts the chat and whatever was
-    /// checked before.
+    /// As committed photos are kept here, so no client is made for a Looking agent elsewhere, whoever starts the chat
+    /// and whatever was checked before.
     /// </summary>
     [Test]
     public void PhotosThatStay_AreHeldWhereTheClientIsMade()
@@ -217,7 +217,6 @@ public sealed class BenchCompositionTests
         builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            [PictureConsent.StayHere] = "true",
             ["Llm:Profiles:anthropic:ApiKey"] = "made-up"
         });
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);

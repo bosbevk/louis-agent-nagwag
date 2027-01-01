@@ -145,7 +145,7 @@ internal sealed class KnownPerson(ListedPerson first, bool isLightUnsettled = fa
     /// Whether they were in the last clear picture too, and this one wears a top in their very colour. A reading may
     /// call that a shirt in one picture and a dress in the next.
     /// </summary>
-    private bool StaysInTheirColour(DescribedPerson person) =>
+    public bool StaysInTheirColour(DescribedPerson person) =>
         IsSurelyHere && !_isMissed && MayBeCalled(person.Word) && person.Looks.WearsItsColour(First.Looks);
 
     /// <summary>A clear picture showed everybody, and not them.</summary>

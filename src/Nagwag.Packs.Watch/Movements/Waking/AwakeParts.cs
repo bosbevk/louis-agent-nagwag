@@ -18,6 +18,7 @@ using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Spotting;
 using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
@@ -63,6 +64,7 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         if (Judge is { } judge && !reader.GivesPlaces)
             passed.FindMarks = photo => JudgedMarks.OfThings(judge.FindDone(photo));
 
+        passed.Finder = Judge?.Photos;
         return this with
         {
             Passed = passed,
@@ -95,7 +97,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
         if (fitted is null) return this with { PacketInput = input };
 
         var tracker = new LocalTracker(fitted.Limits.Tracks, TimeProvider.System);
-        var judge = new PhotoJudge(new StillBook(fitted.Spotter, tracker), fitted.Limits, Log, TimeProvider.System);
+        var book = new StillBook(fitted.Spotter, tracker)
+        { FixedAnimals = new FixedAnimals(fitted.Limits.FixedAnimals) };
+        var judge = new PhotoJudge(book, fitted.Limits, Log, TimeProvider.System);
         var checkpoints = (int)(limits.TurnTime / SpotLimits.FreshFor);
         return this with
         {

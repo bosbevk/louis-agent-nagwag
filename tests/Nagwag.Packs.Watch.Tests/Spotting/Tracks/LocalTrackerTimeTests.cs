@@ -183,7 +183,7 @@ public class LocalTrackerTimeTests
     }
 
     /// <summary>
-    /// The short look goes through one piece in turn, so somebody too narrow for the whole view is found only when
+    /// Where a look takes one piece in turn, somebody too narrow for the whole view is found only when
     /// their piece comes round. Half a second apart, they are one track all along, walking, never doubted, beside one
     /// found every time. At the right edge one piece of the five holds them, a little further in two do.
     /// </summary>

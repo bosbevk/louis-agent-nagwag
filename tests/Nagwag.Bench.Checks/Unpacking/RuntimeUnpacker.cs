@@ -5,56 +5,51 @@ using Nagwag.Spotter.RfDetr.Files;
 namespace Nagwag.Bench.Checks.Unpacking;
 
 /// <summary>
-/// Puts the runtime's files out of their wheel, which is a zip file, into the runtime folder. The wheel is checked
-/// before it is opened, each file is taken by our own name for it and never by the zip's, and the folder gets its name
-/// only when every file in it is right.
+/// Puts a runtime's files out of the zip files they come in into one folder. Each zip is checked before it is opened,
+/// each file is taken by our own name for it and never by the zip's, and the folder gets its name only when every file
+/// in it is right.
 /// </summary>
 public static class RuntimeUnpacker
 {
-    /// <summary>The runtime folder's name, inside the spotter's folder.</summary>
-    private const string RuntimeFolder = "runtime";
+    /// <summary>What the folder's name gets while the files are written and checked.</summary>
+    private const string Unfinished = ".new";
 
-    /// <summary>What the folder is called while the files are written and checked.</summary>
-    private const string UnfinishedFolder = "runtime.new";
-
-    /// <summary>Where this wheel keeps its libraries.</summary>
-    private const string InTheWheel = "openvino/libs/";
-
-    /// <summary>Unpacks these files of the wheel with this SHA-256 into the runtime folder of the spotter's.</summary>
-    /// <exception cref="ArgumentException">The spotter's folder isn't a full path.</exception>
+    /// <summary>Unpacks the files of these into this folder, which isn't there yet.</summary>
+    /// <exception cref="ArgumentException">The folder isn't a full path.</exception>
     public static async Task<UnpackOutcome> UnpackAsync(
-        string wheel, string wheelSha256, string folder, IReadOnlyList<PinnedFile> files,
-        CancellationToken cancellationToken)
+        IReadOnlyList<UnpackSource> sources, string folder, CancellationToken cancellationToken)
     {
         if (!Path.IsPathFullyQualified(folder))
             throw new ArgumentException(null, nameof(folder));
-
-        var runtime = Path.Combine(folder, RuntimeFolder);
-        if (Path.Exists(runtime))
+        if (Path.Exists(folder))
             return new UnpackOutcome(UnpackEnding.AlreadyThere);
-        if (!File.Exists(wheel))
+        if (!sources.All(source => File.Exists(source.Path)))
             return new UnpackOutcome(UnpackEnding.NoWheel);
 
+        var opened = new List<OpenedSource>();
         try
         {
-            // Held for reading only, so the file that is opened as a zip is the one that was hashed.
-            await using var stream = new FileStream(wheel, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var hash = await SHA256.HashDataAsync(stream, cancellationToken);
-            if (Convert.ToHexStringLower(hash) != wheelSha256)
-                return new UnpackOutcome(UnpackEnding.AnotherWheel);
+            foreach (var source in sources)
+            {
+                if (await OpenedSource.OpenAsync(source, cancellationToken) is not { } open)
+                    return new UnpackOutcome(UnpackEnding.AnotherWheel);
+                opened.Add(open);
+            }
 
-            stream.Position = 0;
-            using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-            var unfinished = Path.Combine(folder, UnfinishedFolder);
-            var outcome = await WriteAsync(zip, unfinished, files, cancellationToken);
+            var outcome = await WriteAsync(opened, folder + Unfinished, cancellationToken);
             if (outcome.Ending == UnpackEnding.Unpacked)
-                Directory.Move(unfinished, runtime);
+                Directory.Move(folder + Unfinished, folder);
 
             return outcome;
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             return new UnpackOutcome(UnpackEnding.CannotWrite);
+        }
+        finally
+        {
+            foreach (var open in opened)
+                open.Dispose();
         }
     }
 
@@ -63,10 +58,10 @@ public static class RuntimeUnpacker
     /// right.
     /// </summary>
     private static async Task<UnpackOutcome> WriteAsync(
-        ZipArchive zip, string unfinished, IReadOnlyList<PinnedFile> files, CancellationToken cancellationToken)
+        IReadOnlyList<OpenedSource> sources, string unfinished, CancellationToken cancellationToken)
     {
-        // Every one is looked at first, so a wheel with a file of another length has nothing written at all.
-        var entries = files.Select(file => (File: file, Entry: zip.GetEntry(InTheWheel + file.Name))).ToList();
+        // Every one is looked at first, so a zip with a file of another length has nothing written at all.
+        var entries = sources.SelectMany(source => source.FindEntries()).ToList();
         var other = entries.FirstOrDefault(pair => pair.Entry?.Length != pair.File.Length);
         if (other.File is not null)
             return new UnpackOutcome(UnpackEnding.AnotherFile, other.File.Name);
@@ -80,6 +75,7 @@ public static class RuntimeUnpacker
                 await entry!.ExtractToFileAsync(Path.Combine(unfinished, file.Name), cancellationToken);
 
             // The same check as before a load: each length and hash, and nothing beside them.
+            PinnedFile[] files = [.. entries.Select(pair => pair.File)];
             (await HeldFiles.HoldAsync(unfinished, files, cancellationToken)).Dispose();
             return new UnpackOutcome(UnpackEnding.Unpacked);
         }
@@ -100,5 +96,45 @@ public static class RuntimeUnpacker
     {
         if (Directory.Exists(unfinished))
             Directory.Delete(unfinished, recursive: true);
+    }
+
+    /// <summary>A zip that was found to be the one we know, and is held open.</summary>
+    private sealed class OpenedSource(UnpackSource source, FileStream stream, ZipArchive zip) : IDisposable
+    {
+        /// <summary>Opens it, or gives none when it is another one, which is never opened as a zip.</summary>
+        public static async Task<OpenedSource?> OpenAsync(UnpackSource source, CancellationToken cancellationToken)
+        {
+            // Held for reading only, so the file that is opened as a zip is the one that was hashed.
+            var stream = new FileStream(source.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try
+            {
+                var hash = await SHA256.HashDataAsync(stream, cancellationToken);
+                if (Convert.ToHexStringLower(hash) == source.Sha256)
+                {
+                    stream.Position = 0;
+                    var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+                    return new OpenedSource(source, stream, zip);
+                }
+            }
+            catch
+            {
+                await stream.DisposeAsync();
+                throw;
+            }
+
+            await stream.DisposeAsync();
+            return null;
+        }
+
+        /// <summary>Each file we take from it, with its place in the zip or none.</summary>
+        public IEnumerable<(PinnedFile File, ZipArchiveEntry? Entry)> FindEntries() =>
+            source.Files.Select(file => (file, zip.GetEntry(source.Inside + file.Name)));
+
+        /// <summary>Closes it.</summary>
+        public void Dispose()
+        {
+            zip.Dispose();
+            stream.Dispose();
+        }
     }
 }

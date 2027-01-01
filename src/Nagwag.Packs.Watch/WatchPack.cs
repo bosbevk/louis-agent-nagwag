@@ -12,6 +12,7 @@ using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Newest;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
@@ -284,6 +285,7 @@ public sealed class WatchPack : IAgentPack
             ? null
             : StartWaking(opening, listened, log, awake,
                 lines ?? new MovementLines(_ => { }, TimeProvider.System));
+        _passed.FindWith(Spotter);
         // The AI hears each notice last, so the person has the sensor's own line first.
         var heard = new HeardEvents(waking is null ? makeHearers(listened) : [.. makeHearers(listened), waking], log);
         var byItself = opensPhotos && waking is null ? StartPhotos(opening, photos, log, heard) : null;
@@ -297,7 +299,8 @@ public sealed class WatchPack : IAgentPack
             waking?.Hear(now);
         });
         return new EventListening(listening, byItself, heard.HearAnotherEye, waking,
-            waking is null ? lines : null);
+            waking is null ? lines : null,
+            () => new BurstLog(log).WriteRest(_passed.Finder?.EndMovement()));
     }
 
     /// <summary>The local input for opted-in desktop simulations with a pretend camera.</summary>
@@ -352,6 +355,7 @@ public sealed class WatchPack : IAgentPack
             {
                 heard.Hear(use);
                 written.Write(use);
-            }, written, photos, TimeProvider.System, _opener.Newest);
+            }, written, photos, TimeProvider.System, _opener.Newest,
+            photo => _passed.Finder?.Add(photo, isNews: false));
     }
 }

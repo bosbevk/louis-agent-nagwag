@@ -24,7 +24,7 @@ public sealed class RealPeopleTests
 
     private RfDetrSpotter? _spotter;
 
-    /// <summary>Makes a spotter for each test, so each starts at the first piece, or skips it.</summary>
+    /// <summary>Makes a spotter for each test, or skips it.</summary>
     [SetUp]
     public async Task MakeTheSpotter()
     {
@@ -42,11 +42,10 @@ public sealed class RealPeopleTests
     }
 
     /// <summary>The one person on the second picture has the only box of a person, about where they stand.</summary>
-    [TestCase(SpotterCare.AllPieces)]
-    [TestCase(SpotterCare.NextPiece)]
-    public async Task OnePerson_IsFoundWhereTheyStand(SpotterCare care)
+    [Test]
+    public async Task OnePerson_IsFoundWhereTheyStand()
     {
-        var people = await FindPeopleAsync("night-002.jpg", care);
+        var people = await FindPeopleAsync("night-002.jpg");
 
         Assert.That(people, Has.Count.EqualTo(1));
         Assert.That(IsAbout(people[0], new ViewArea(0.448, 0.39, 0.047, 0.19)), Is.True, $"{people[0]}");
@@ -61,29 +60,11 @@ public sealed class RealPeopleTests
     [TestCase(0.822, 0.530, 0.044, 0.177, TestName = "InACrowd_TheSmallOneFarOff_IsFound")]
     public async Task InACrowd_EachIsFound(double left, double top, double width, double height)
     {
-        var people = await FindPeopleAsync("night-003.jpg", SpotterCare.AllPieces);
+        var people = await FindPeopleAsync("night-003.jpg");
 
         Assert.That(
             people.Any(person => IsAbout(person, new ViewArea(left, top, width, height))), Is.True,
             string.Join(Environment.NewLine, people));
-    }
-
-    /// <summary>
-    /// The pieces find people the whole view misses: the look whose piece lies over the right side sees more of them
-    /// there than the looks before it, whose pieces lie elsewhere.
-    /// </summary>
-    [Test]
-    public async Task APiece_FindsPeopleTheWholeViewMisses()
-    {
-        var onTheRight = new List<int>();
-        for (var look = 0; look < 3; look++)
-        {
-            var people = await FindPeopleAsync("night-003.jpg", SpotterCare.NextPiece);
-            onTheRight.Add(people.Count(person => person.Left >= 2.0 / 3));
-        }
-
-        TestContext.Out.WriteLine(string.Join(", ", onTheRight));
-        Assert.That(onTheRight[2], Is.GreaterThan(Math.Max(onTheRight[0], onTheRight[1])));
     }
 
     /// <summary>Whether a box lies about where this person was seen by eye.</summary>
@@ -96,12 +77,12 @@ public sealed class RealPeopleTests
     }
 
     /// <summary>The places of the people a look at this picture finds.</summary>
-    private async Task<IReadOnlyList<ViewArea>> FindPeopleAsync(string name, SpotterCare care)
+    private async Task<IReadOnlyList<ViewArea>> FindPeopleAsync(string name)
     {
         var file = RepositoryFolder.PathFromSource($"src/Nagwag.Devices.Emulators/Camera/Pictures/{name}");
         var picture = new PictureToRead(await File.ReadAllBytesAsync(file), Strip: null);
         var answer = await _spotter!.LookAsync(
-            new PhotoToSpot(1, picture, SpotterPhotos.Taken, care), CancellationToken.None);
+            new PhotoToSpot(1, picture, SpotterPhotos.Taken), CancellationToken.None);
 
         return [.. ((Spotted)answer).Boxes.Where(box => box.Kind == SpottedKind.Person).Select(box => box.Area)];
     }

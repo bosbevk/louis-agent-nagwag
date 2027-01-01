@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Sections.Finding;
 using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Sections.Finding;
@@ -29,12 +30,15 @@ public sealed class SpotterOptionsTests
     public void WhatAPersonSets_ReachesTheFinderAndTheWatch()
     {
         var options = SpotterOptions.ReadFrom(Set(("Folder", Somewhere), ("Threads", "2"), ("BoxScore", "0.5"),
-            ("LookWaits", "00:00:00"), ("CloseUps", "4")));
+            ("LookWaits", "00:00:00"), ("CloseUps", "4"), ("AnimalStaysFor", "00:02:00"), ("AnimalPhotos", "5"),
+            ("AnimalOverlap", "0.5"), ("AnimalForgottenAfter", "00:20:00")));
 
         Assert.That(options.FindFolder("elsewhere"), Is.EqualTo(Somewhere));
         Assert.That((options.ToFinderLimits().Threads, options.ToFinderLimits().BoxScore), Is.EqualTo((2, 0.5)));
         Assert.That((options.ToWatchLimits().LookWaits, options.ToWatchLimits().CloseUps),
             Is.EqualTo((TimeSpan.Zero, 4)));
+        Assert.That(options.ToWatchLimits().FixedAnimals,
+            Is.EqualTo(new FixedAnimalLimits(TimeSpan.FromMinutes(2), 5, 0.5, TimeSpan.FromMinutes(20))));
     }
 
     /// <summary>Left blank, its files lie beside the program's own folder, so one copy serves every version.</summary>
@@ -50,10 +54,15 @@ public sealed class SpotterOptionsTests
     /// <summary>What it can't take stops the start by the setting's name, and never repeats what was written.</summary>
     [TestCase("Folder", "models/finder")]
     [TestCase("Threads", "0")]
+    [TestCase("Card", "-1")]
     [TestCase("BoxScore", "0.29")]
     [TestCase("LongestLook", "00:00:06")]
     [TestCase("LookWaits", "00:00:02.5")]
     [TestCase("CloseUps", "5")]
+    [TestCase("AnimalStaysFor", "00:00:59")]
+    [TestCase("AnimalPhotos", "1")]
+    [TestCase("AnimalOverlap", "0.95")]
+    [TestCase("AnimalForgottenAfter", "00:00:30")]
     public void WhatItCantTake_IsRefusedByName(string name, string value) =>
         Assert.That(() => SpotterOptions.ReadFrom(Set((name, value))), Throws.InstanceOf<DamagedSettingsException>()
             .With.Message.Contains($"Spotter:{name}").And.Message.Not.Contains(value));

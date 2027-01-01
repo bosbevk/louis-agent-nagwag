@@ -39,10 +39,9 @@ public sealed class RfDetrSpotterOnTheRuntimeTests
     [TestCaseSource(typeof(SpotterContract), nameof(SpotterContract.Cases))]
     public Task ItKeepsTheContract(Func<ISpotter, PictureToRead, Task> check) => check(_spotter!, Picture());
 
-    /// <summary>Twenty looks of each care, the middle one and the slowest written out.</summary>
-    [TestCase(SpotterCare.AllPieces)]
-    [TestCase(SpotterCare.NextPiece)]
-    public async Task ALook_TakesThisLong(SpotterCare care)
+    /// <summary>Twenty looks, the middle one and the slowest written out.</summary>
+    [Test]
+    public async Task ALook_TakesThisLong()
     {
         var picture = Picture();
         var times = new List<double>();
@@ -50,13 +49,13 @@ public sealed class RfDetrSpotterOnTheRuntimeTests
         {
             var taken = Stopwatch.StartNew();
             var answer = await _spotter!.LookAsync(
-                new PhotoToSpot(look, picture, SpotterPhotos.Taken, care), CancellationToken.None);
+                new PhotoToSpot(look, picture, SpotterPhotos.Taken), CancellationToken.None);
             times.Add(taken.Elapsed.TotalSeconds);
             Assert.That(answer, Is.InstanceOf<Spotted>());
         }
 
         times.Sort();
-        TestContext.Out.WriteLine($"{care}: middle {times[10]:0.000} s, slowest {times[^1]:0.000} s.");
+        TestContext.Out.WriteLine($"middle {times[10]:0.000} s, slowest {times[^1]:0.000} s.");
     }
 
     /// <summary>

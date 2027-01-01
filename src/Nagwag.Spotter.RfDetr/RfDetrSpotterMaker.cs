@@ -1,6 +1,9 @@
+using Nagwag.Spotter.RfDetr.Engines;
 using Nagwag.Spotter.RfDetr.Files;
 using Nagwag.Spotter.RfDetr.Loading;
 using Nagwag.Spotter.RfDetr.Native;
+using Nagwag.Spotter.RfDetr.Onnx;
+using Nagwag.Spotter.RfDetr.Pieces;
 using Nagwag.Spotter.RfDetr.Running;
 using Nagwag.Spotter.RfDetr.Warming;
 
@@ -9,9 +12,13 @@ namespace Nagwag.Spotter.RfDetr;
 /// <summary>Makes the spotter from the files of its folder, or says why it can't be had.</summary>
 public static class RfDetrSpotterMaker
 {
-    /// <summary>The one loading of the real runtime that a program has.</summary>
-    internal static RuntimeOnce Real { get; } = new(
-        new WindowsRuntimeLoader(), loaded => new NativeOpenVino(loaded), PinnedFiles.Runtime);
+    /// <summary>The one loading of the processor's real runtime that a program has.</summary>
+    internal static RuntimeOnce<IOpenVinoCalls> Real { get; } = new(
+        new WindowsRuntimeLoader(), RuntimeFiles.Processor, loaded => new NativeOpenVino(loaded));
+
+    /// <summary>The same for the graphics card's.</summary>
+    internal static RuntimeOnce<ICardCalls> RealCard { get; } = new(
+        new WindowsRuntimeLoader(), RuntimeFiles.Card, _ => new OnnxCalls());
 
     /// <summary>
     /// Checks and loads the runtime in the folder's <c>runtime</c> folder, checks, reads and compiles the model, and
@@ -24,19 +31,45 @@ public static class RfDetrSpotterMaker
     /// <exception cref="PinnedFileException">A file can't be had.</exception>
     public static Task<RfDetrSpotter> MakeAsync(
         string folder, RfDetrLimits limits, Action<WarmUpEnd> hear, CancellationToken cancellationToken) =>
-        MakeAsync(folder, limits, Real, PinnedFiles.Model, TimeProvider.System, hear, cancellationToken);
+        MakeAsync(
+            folder, limits, Real, PinnedFiles.Model, TimeProvider.System, hear, card: null, cancellationToken);
 
-    /// <summary>The same, with the runtime, the model's pin and the clock given.</summary>
+    /// <summary>
+    /// The same, and then has it look on a graphics card, with more pieces. Where the card can't be used, or stops
+    /// later, the processor looks and the card is tried again.
+    /// </summary>
+    /// <param name="folder">The folder with the files, the card's in its <c>card</c> folder.</param>
+    /// <param name="limits">What the spotter keeps to.</param>
+    /// <param name="card">Which of the computer's graphics cards, from 0.</param>
+    /// <param name="hear">Hears how the processor's first look went. One that fails makes no spotter.</param>
+    /// <param name="hearCard">Hears each change of whether the card looks, with its cause.</param>
+    /// <param name="cancellationToken">Calls the making off.</param>
+    /// <exception cref="PinnedFileException">A file the processor needs can't be had.</exception>
+    public static Task<RfDetrSpotter> MakeWithCardAsync(
+        string folder, RfDetrLimits limits, int card, Action<WarmUpEnd> hear, Action<CardNews, Exception?> hearCard,
+        CancellationToken cancellationToken)
+    {
+        var maker = new CardMaker(RealCard, folder, PinnedFiles.Model, card, limits);
+        var engine = new CardEngine(maker.MakeAsync, CardLimits.Default, hearCard, TimeProvider.System);
+        return MakeAsync(
+            folder, limits, Real, PinnedFiles.Model, TimeProvider.System, hear, engine, cancellationToken);
+    }
+
+    /// <summary>The same, with the runtime, the model's pin, the clock and the card's engine given.</summary>
     internal static async Task<RfDetrSpotter> MakeAsync(
-        string folder, RfDetrLimits limits, RuntimeOnce runtime, PinnedFile model, TimeProvider clock,
-        Action<WarmUpEnd> hear, CancellationToken cancellationToken)
+        string folder, RfDetrLimits limits, RuntimeOnce<IOpenVinoCalls> runtime, PinnedFile model, TimeProvider clock,
+        Action<WarmUpEnd> hear, CardEngine? card, CancellationToken cancellationToken)
     {
         var calls = await runtime.LoadAsync(Path.Combine(folder, "runtime"), cancellationToken);
         var bytes = await PinnedFileReader.ReadAsync(folder, model, cancellationToken);
-        var spotter = new RfDetrSpotter(LoadRunning(calls, bytes, limits.Threads), limits, clock);
+        var engine = new LookEngine(LoadRunning(calls, bytes, limits.Threads), LookPieces.ForTheProcessor, limits);
+        var spotter = new RfDetrSpotter(engine, limits, clock, card);
         try
         {
             await WarmUp.RunAsync(spotter, clock, hear, cancellationToken);
+            // Only now, so the empty picture above was the processor's, which takes over at any moment.
+            if (card is not null)
+                await card.StartAsync(cancellationToken);
             return spotter;
         }
         catch

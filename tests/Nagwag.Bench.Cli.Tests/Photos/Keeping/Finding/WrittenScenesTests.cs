@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Movements.Keeping;
@@ -67,7 +68,7 @@ public sealed class WrittenScenesTests : IDisposable
     public async Task AReader_NeverCostsAScene()
     {
         await _written.WriteAsync();
-        var files = new SceneFiles(_written.Folder);
+        var files = new SceneFiles(EventPaths.OfNew(_written.Folder));
         var scene = Scene(1, "waves");
         using var over = new CancellationTokenSource();
         var reading = Task.Run(() =>

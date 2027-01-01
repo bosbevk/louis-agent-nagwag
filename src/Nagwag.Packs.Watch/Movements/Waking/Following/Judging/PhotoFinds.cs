@@ -1,6 +1,7 @@
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading.CloseUps;
+using Nagwag.Packs.Watch.Spotting.Answers;
 using Nagwag.Packs.Watch.Spotting.Stills;
 using Nagwag.Packs.Watch.Spotting.Verdicts;
 
@@ -26,6 +27,38 @@ internal sealed record PhotoFinds(EyePhoto Photo, SpotterOpinion Finder, IReadOn
 
     /// <summary>Whether it was still looking when the question had to go out.</summary>
     public bool IsLate => Newest is null;
+
+    /// <summary>Whether it broke on one of the photos or wasn't there for it, and wasn't only too slow.</summary>
+    public bool HasFailed => Earlier.Select(one => one.Finds).Append(Newest).Any(finds =>
+        finds?.Answer is NotSpotted { Why: not (SpotterFailure.Busy or SpotterFailure.TooSlow) });
+
+    /// <summary>The photos that were looked at, the newest last, and what was found.</summary>
+    public IEnumerable<(EyePhoto Photo, StillFinds Finds)> ListLooked() =>
+        from one in Earlier.Append((Photo, Finds: Newest))
+        where one.Finds is { HasLooked: true }
+        select (one.Photo, one.Finds!);
+
+    /// <summary>The photos that weren't looked at, or not in time.</summary>
+    public IEnumerable<EyePhoto> ListNotLooked() =>
+        from one in Earlier.Append((Photo, Finds: Newest))
+        where one.Finds is not { HasLooked: true }
+        select one.Photo;
+
+    /// <summary>The same with what was found meanwhile on the photos that weren't looked at in time.</summary>
+    public PhotoFinds WithLate(Func<EyePhoto, StillFinds?> findDone)
+    {
+        var newest = FindNow((Photo, Newest));
+        List<(EyePhoto Photo, StillFinds? Finds)> earlier = [.. Earlier.Select(one => (one.Photo, FindNow(one)))];
+        return this with
+        {
+            Newest = newest,
+            Earlier = earlier,
+            Finder = SpotterOpinion.Of([.. earlier.Select(one => one.Finds), newest])
+        };
+
+        StillFinds? FindNow((EyePhoto Photo, StillFinds? Finds) one) =>
+            one.Finds is { HasLooked: true } ? one.Finds : findDone(one.Photo) ?? one.Finds;
+    }
 
     /// <summary>The same once the newest photo was looked at after all.</summary>
     public PhotoFinds With(StillFinds newest) => this with

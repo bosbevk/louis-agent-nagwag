@@ -67,6 +67,33 @@ public sealed class KeptGroupTests
         Assert.That(failure.Why, Is.EqualTo(PhotoFailure.NotAPhoto));
     }
 
+    /// <summary>
+    /// Asked where its queue ends, the Eye gives its last number alone, which is far before the one that was asked
+    /// after. As the answer to an ordinary read that is believed in nothing.
+    /// </summary>
+    [Test]
+    public void TheEnd_IsBelievedForThatQuestionAlone()
+    {
+        var end = Reply([], [], upTo: 40);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReadEnd(end), Is.EqualTo((Start, 0, Number(40))));
+            Assert.Throws<PhotoFailedException>(() => Read(end, after: Number(long.MaxValue)));
+            Assert.Throws<PhotoFailedException>(() => ReadEnd(Reply([Facts(40)], [], upTo: 40), Picture(40)));
+        });
+    }
+
+    /// <summary>An Eye that was started again gives its new start, with its first photos.</summary>
+    [Test]
+    public void TheEndOfAnotherStart_IsThatOnesFirstGroup()
+    {
+        var other = StartName.New();
+        var group = KeptGroup.EndOf(AnswerWith(Reply([Facts(1)], [], upTo: 1), Picture(1)), Queue, other);
+
+        Assert.That((group.Start, group.Parts.Count), Is.EqualTo((Start, 1)));
+    }
+
     /// <summary>What isn't the Eye's own form is a failure too, and says nothing of what it held.</summary>
     [TestCase("not json")]
     [TestCase("{}")]
@@ -128,14 +155,26 @@ public sealed class KeptGroupTests
             .SetArgDisplayNames("a photo past its end");
     }
 
-    private static KeptGroup Read(KeptGroupReply reply, KeptNumber? after, params ResourceContents[] pictures)
+    private static KeptGroup Read(KeptGroupReply reply, KeptNumber? after, params ResourceContents[] pictures) =>
+        KeptGroup.Of(AnswerWith(reply, pictures), Queue, after);
+
+    /// <summary>What this answer says of where the queue of its own start ends.</summary>
+    private static (StartName Start, int Parts, KeptNumber? End) ReadEnd(KeptGroupReply reply,
+        params ResourceContents[] pictures)
+    {
+        var group = KeptGroup.EndOf(AnswerWith(reply, pictures), Queue, Start);
+        return (group.Start, group.Parts.Count, group.ReadUpTo);
+    }
+
+    /// <summary>These facts and pictures as the Eye sends them.</summary>
+    private static ReadResourceResult AnswerWith(KeptGroupReply reply, params ResourceContents[] pictures)
     {
         var facts = new TextResourceContents
         {
-            Uri = Queue.WriteAfter(after),
+            Uri = Queue.All,
             Text = JsonSerializer.Serialize(reply, WatchWire.Options)
         };
-        return KeptGroup.Of(new ReadResourceResult { Contents = [facts, .. pictures] }, Queue, after);
+        return new ReadResourceResult { Contents = [facts, .. pictures] };
     }
 
     private static KeptGroupReply Reply(KeptFacts[] pictures, KeptGap[] gaps, long upTo) =>

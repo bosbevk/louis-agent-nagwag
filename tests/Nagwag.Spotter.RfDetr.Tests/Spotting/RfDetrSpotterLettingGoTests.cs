@@ -39,7 +39,7 @@ public sealed class RfDetrSpotterLettingGoTests
         Assert.That((second.IsCompleted, _rig.Runs), Is.EqualTo((false, 1)));
         _goOn.Set();
         await Task.WhenAll(first, second).WaitAsync(Patience);
-        Assert.That(_rig.Runs, Is.EqualTo(12));
+        Assert.That(_rig.Runs, Is.EqualTo(6));
     }
 
     /// <summary>Letting go during a look frees nothing until the look has ended, then frees once.</summary>

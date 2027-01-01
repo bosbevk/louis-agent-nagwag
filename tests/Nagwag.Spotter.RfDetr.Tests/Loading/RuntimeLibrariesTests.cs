@@ -13,6 +13,9 @@ public sealed class RuntimeLibrariesTests
     private string _folder = "";
     private List<PinnedFile> _pins = [];
 
+    /// <summary>The stand-ins as the processor's runtime.</summary>
+    private RuntimeFiles Files => RuntimeFiles.Processor with { Pins = _pins };
+
     /// <summary>Gives each test a folder with a stand-in under each of the runtime's names.</summary>
     [SetUp]
     public void MakeTheFolder()
@@ -97,7 +100,7 @@ public sealed class RuntimeLibrariesTests
         var loader = new NotingLoader { SuitsThisSystem = false };
 
         Assert.That(
-            async () => await RuntimeLibraries.LoadAsync(PathOf("nowhere"), _pins, loader, CancellationToken.None),
+            async () => await RuntimeLibraries.LoadAsync(PathOf("nowhere"), Files, loader, CancellationToken.None),
             Throws.TypeOf<PinnedFileException>()
                 .With.Property(nameof(PinnedFileException.Fault)).EqualTo(PinnedFileFault.OtherSystem));
         Assert.That(loader.Loaded, Is.Empty);
@@ -150,7 +153,7 @@ public sealed class RuntimeLibrariesTests
 
     /// <summary>Loads the stand-ins of the test's folder.</summary>
     private Task<RuntimeLibraries> LoadAsync(NotingLoader loader) =>
-        RuntimeLibraries.LoadAsync(_folder, _pins, loader, CancellationToken.None);
+        RuntimeLibraries.LoadAsync(_folder, Files, loader, CancellationToken.None);
 
     /// <summary>Where a file of this name lies in the test's folder.</summary>
     private string PathOf(string name) => Path.Combine(_folder, name);

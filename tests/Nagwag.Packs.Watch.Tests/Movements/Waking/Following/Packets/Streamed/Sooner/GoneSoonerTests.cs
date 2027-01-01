@@ -37,6 +37,27 @@ public sealed class GoneSoonerTests
         });
     }
 
+    /// <summary>
+    /// The finder gets every photo that comes, half a second apart, and two in a row may both miss them. So they went
+    /// only once there is nobody for about a second.
+    /// </summary>
+    [Test]
+    public async Task EveryPhotoIsLookedAt_AndHalfASecondOfNobody_IsNotEnough()
+    {
+        await using var stage = await WatchAManAsync(Never);
+        await stage.TakeUntilAsync(() => false, photos: 4);
+        var before = stage.Finder.Asked.Count;
+
+        stage.ShowNobody();
+        await stage.TakeUntilAsync(() => false, photos: 2);
+        var asked = stage.Finder.Asked.Count - before;
+        stage.Finder.Boxes = [JudgeRig.Person];
+        await stage.TakeUntilAsync(() => false, photos: 2);
+
+        Assert.That(asked, Is.EqualTo(2));
+        Assert.That(stage.Rig.Follow.Steps, Has.Count.EqualTo(1));
+    }
+
     /// <summary>One photo may miss them, so while they are in every other one nobody is told that they went.</summary>
     [Test]
     public async Task OnePhotoOfNobody_IsNotEnough()

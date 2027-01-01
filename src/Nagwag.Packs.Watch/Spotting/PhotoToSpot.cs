@@ -31,6 +31,14 @@ public sealed record PhotoToSpot
     /// <summary>When the Eye says it took it, or none. It is only carried along, never used for a time limit.</summary>
     public DateTimeOffset? TakenAt { get; }
 
-    /// <summary>How much of the photo to go through: all of it, unless the caller asks for less.</summary>
+    /// <summary>
+    /// Says that somebody waits for another look. Only a look with one may take longer than others, until it says so.
+    /// </summary>
+    public CancellationToken? GivesWay { get; init; }
+
+    /// <summary>Hears that its look begins, once it waits behind nobody else's. It never waits.</summary>
+    internal Action? Begins { get; init; }
+
+    /// <summary>How much of the photo to go through: all of it.</summary>
     public SpotterCare Care { get; }
 }

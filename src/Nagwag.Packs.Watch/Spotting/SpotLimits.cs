@@ -1,5 +1,6 @@
 using Nagwag.Devices.Contract.Ranges;
 using Nagwag.Packs.Watch.Spotting.Maybe;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
 using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Spotting;
@@ -21,6 +22,9 @@ public sealed record SpotLimits(TimeSpan LookWaits, int CloseUps)
 
     /// <summary>What becomes of somebody only one of the two sees.</summary>
     public MaybeLimits Maybe { get; init; } = MaybeLimits.Default;
+
+    /// <summary>When an animal that stays at one place is part of the view.</summary>
+    public FixedAnimalLimits FixedAnimals { get; init; } = FixedAnimalLimits.Default;
 
     /// <summary>What a program runs with when nobody set anything.</summary>
     public static SpotLimits Default { get; } = new(TimeSpan.FromSeconds(1), CloseUps: 2);

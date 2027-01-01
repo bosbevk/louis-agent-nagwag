@@ -32,12 +32,30 @@ foreach ($pair in $pairs) {
     }
 }
 
-# Where the kept photos go may have been set by hand, and is carried over. Settings that can't be read stop it here.
+# Where the kept photos go, and whether only people, cars and animals count, may have been set by hand, and are carried
+# over. Settings that can't be read stop it here.
 $settings = Join-Path $To 'appsettings.json'
 $photosGoTo = ''
+$onlySome = $false
 if (Test-Path $settings) {
-    try { $photosGoTo = (Get-Content $settings -Raw | ConvertFrom-Json).KeptPhotos.Folder }
+    try {
+        $keptPhotos = (Get-Content $settings -Raw | ConvertFrom-Json).KeptPhotos
+        $photosGoTo = $keptPhotos.Folder
+        # Written as true or as "true", the chat takes both.
+        $onlySome = "$($keptPhotos.OnlyPeopleCarsAnimals)" -eq 'true'
+    }
     catch { throw "$settings can't be read. Mend it, and run this again. Nothing was changed." }
+}
+
+# Turns that switch on in the new settings, where it is off.
+function Set-OnlySome {
+    if (-not $onlySome -or -not (Test-Path $settings)) { return }
+    $new = Get-Content $settings -Raw
+    if (($new | ConvertFrom-Json).KeptPhotos.OnlyPeopleCarsAnimals) { return }
+    $off = [regex]'(?<="OnlyPeopleCarsAnimals"\s*:\s*)false'
+    if (-not $off.IsMatch($new)) { throw "Set KeptPhotos:OnlyPeopleCarsAnimals to true in $settings yourself." }
+    Set-Content $settings $off.Replace($new, 'true', 1) -NoNewline
+    'Only people, cars and animals still count for the kept photos'
 }
 
 # Puts that folder in the new settings, whose own is blank. All else in them stays as it came.
@@ -69,9 +87,10 @@ if ((git -C $PSScriptRoot rev-parse --is-shallow-repository) -eq 'false') {
 
 dotnet publish $PSScriptRoot -c Release -o $To -p:IncludeNativeLibrariesForSelfExtract=true -nodeReuse:false @version
 # A publish that failed may have laid new settings there already, and the next run would find them blank.
-if ($LASTEXITCODE -ne 0) { Set-PhotosFolder; throw 'It could not be published. No shortcut was made.' }
+if ($LASTEXITCODE -ne 0) { Set-OnlySome; Set-PhotosFolder; throw 'It could not be published. No shortcut was made.' }
 # Publishing leaves a file that was edited later than the new one, and an old one can't stand beside a new program.
 Copy-Item (Join-Path $PSScriptRoot '*.json') $To -Force
+Set-OnlySome
 Set-PhotosFolder
 # Only programmers use this, and it is 101 MB.
 Remove-Item (Join-Path $To 'libSkiaSharp.pdb') -ErrorAction SilentlyContinue

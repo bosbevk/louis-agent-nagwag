@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Streaming;
@@ -56,6 +57,9 @@ internal sealed class StagedQueue(DeadlineClock clock)
 
     /// <summary>How often the queue was read.</summary>
     public int Reads => Volatile.Read(ref _reads);
+
+    /// <summary>The places of the photos that were sent over a line, each as often as it was.</summary>
+    public ConcurrentQueue<long> Sent { get; } = new();
 
     /// <summary>How many lines were opened.</summary>
     public int Opened => Volatile.Read(ref _opened);
@@ -133,17 +137,23 @@ internal sealed class StagedQueue(DeadlineClock clock)
     {
         lock (_gate)
         {
-            var from = after?.Start == _start ? after.Place : 0;
+            var from = after?.Start == _start ? Math.Min(after.Place, _place) : 0;
             var before = WithoutStrip ?? long.MaxValue;
             StreamPart[] parts =
             [
-                .. _parts.Where(part => part.Number.Place > from && part.Number.Place < before).Take(4)
-                    .Select(part => part with { Age = AgeOf(part) })
+                .. _parts.Where(part => part.Last.Place > from && part.Number.Place < before).Take(4)
+                    .Select(part => CutTo(part, from) with { Age = AgeOf(part) })
             ];
-            var upTo = parts is [.., var last] ? last.Number.Place + Math.Max(last.Missing, 1) - 1 : from;
+            foreach (var part in parts.Where(part => part.Photo is not null)) Sent.Enqueue(part.Number.Place);
+            var upTo = parts is [.., var last] ? last.Last.Place : from;
             return new KeptGroup(_start, parts, upTo == 0 ? null : new KeptNumber(_start, upTo));
         }
     }
+
+    /// <summary>What of this part comes after the place, since a read may begin in the middle of a gap.</summary>
+    private static StreamPart CutTo(StreamPart part, long from) => part.Number.Place > from
+        ? part
+        : part with { Number = new KeptNumber(part.Number.Start, from + 1), Missing = part.Last.Place - from };
 
     /// <summary>How old the photo is as it is read. One of a moment ahead, as several at once are, is new.</summary>
     private TimeSpan AgeOf(StreamPart part) =>
@@ -170,6 +180,10 @@ internal sealed class StagedQueue(DeadlineClock clock)
                 await Task.Delay(queue.ReadTakes, clock, ending).ConfigureAwait(false);
             return queue.Read(after);
         }
+
+        /// <inheritdoc />
+        public Task<KeptGroup> FindEndAsync(StartName start, CancellationToken ending) =>
+            ReadAsync(new KeptNumber(start, long.MaxValue), ending);
 
         /// <inheritdoc />
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

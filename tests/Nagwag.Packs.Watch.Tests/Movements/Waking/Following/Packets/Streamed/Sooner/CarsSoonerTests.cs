@@ -60,7 +60,7 @@ public sealed class CarsSoonerTests
         foreach (var (left, width) in new[] { (0.82, 0.18), (0.6, 0.25), (wide.Left, wide.Width), (0, 0.25) })
         {
             Show([new ViewArea(left, wide.Top, width, wide.Height)]);
-            await TakeAsync(rig, 2);
+            await TakeAsync(rig, 1);
         }
 
         Show();

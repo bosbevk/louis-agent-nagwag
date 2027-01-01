@@ -20,6 +20,9 @@ internal sealed class HeldNotice(ChatText text, DateTimeOffset at, IDisposable w
     /// <summary>Whether it still is what one event's sensors noticed, and nothing was added that can't wait.</summary>
     public bool IsOneNotice => text.Voice is ChatVoice.Sensor && !text.Words.Contains('\n');
 
+    /// <summary>Whether it was there from the sensors' first reading on.</summary>
+    public bool IsFromTheStart => text.IsFromTheStart;
+
     /// <summary>Puts this in its place, and says no once the person could see it.</summary>
     public bool TryReplace(ChatText next)
     {

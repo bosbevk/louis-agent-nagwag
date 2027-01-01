@@ -22,6 +22,7 @@ public sealed class SshCommandTests
             "-o", "ConnectTimeout=10",
             "-o", "ServerAliveInterval=10",
             "-o", "ServerAliveCountMax=3",
+            "-o", "Compression=yes",
             "-L", "127.0.0.1:5200:127.0.0.1:5100",
             "nagwag-eye@nagwag-eye.local"
         }));

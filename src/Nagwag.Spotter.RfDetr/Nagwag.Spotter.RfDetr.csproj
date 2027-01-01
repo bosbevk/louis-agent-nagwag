@@ -2,13 +2,18 @@
 
   <!-- Where people and animals will be found on a photo with the model RF-DETR, on the main computer. Today it makes
        sure that the model's file, and the files that run it, are the very ones the code names, before anything may be
-       made of them, loads the latter, runs the model and reads boxes out of what it gives. It takes no package of its
-       own, and of our projects the watch pack, for the port it will answer and its boxes. -->
+       made of them, loads the latter, runs the model and reads boxes out of what it gives. Its one package is
+       Microsoft's C# for ONNX Runtime, which holds no library of the system's: those are files we check and load. Of our
+       projects it takes the watch pack, for the port it will answer and its boxes. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Spotter.RfDetr</RootNamespace>
     <!-- For the imports of Intel's C interface, which the compiler writes. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />

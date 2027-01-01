@@ -26,4 +26,16 @@ public static class PinnedFiles
         new("openvino_intel_cpu_plugin.dll", 48_327_432,
             "e7d705ccdbb48d2acabeb3f264eb0efb70dd73aac63a05dd14fd66c00fcd1e01")
     ];
+
+    /// <summary>
+    /// The files that run the model on a graphics card on 64-bit Windows, in the order they are loaded: Microsoft's
+    /// DirectML 1.15.4, then two of its ONNX Runtime 1.24.4, whose version is the one of the package we call it with.
+    /// </summary>
+    public static IReadOnlyList<PinnedFile> Card { get; } =
+    [
+        new("DirectML.dll", 18_527_776, "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1"),
+        new("onnxruntime_providers_shared.dll", 22_040,
+            "265c8daf29637cb259cac8be9f08f2cd45f3883f0f0e4949cbfddd5b4cbec3b6"),
+        new("onnxruntime.dll", 17_328_152, "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40")
+    ];
 }

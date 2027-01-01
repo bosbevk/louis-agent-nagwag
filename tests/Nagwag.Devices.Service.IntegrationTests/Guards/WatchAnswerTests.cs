@@ -4,9 +4,11 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera;
 using Nagwag.Devices.Contract.Camera.Pictures.Reported;
+using Nagwag.Devices.Contract.Kept;
 using Nagwag.Devices.Contract.Measuring;
 using Nagwag.Devices.Emulators.Camera;
 using Nagwag.Devices.Service.FastPhotos.Reading;
@@ -14,6 +16,8 @@ using Nagwag.Devices.Service.Frames.Strip;
 using Nagwag.Devices.Service.Hosting;
 using Nagwag.Devices.Service.IntegrationTests.Hosting;
 using Nagwag.Devices.Service.Kept;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming.Reading;
 
 namespace Nagwag.Devices.Service.IntegrationTests.Guards;
 
@@ -64,6 +68,28 @@ public sealed class WatchAnswerTests
         if (!leavesByItself)
             Assert.That(async () => await taken.CopyToAsync(Stream.Null).WaitAsync(Patience),
                 Throws.InstanceOf<IOException>(), "the slow one had its whole answer");
+    }
+
+    /// <summary>
+    /// The watch's own line asks the Eye where its queue ends and has the last number with no photo, and reads on from
+    /// any number before it.
+    /// </summary>
+    [Test]
+    public async Task TheEndOfTheQueue_ComesWithoutAPhoto()
+    {
+        await using var service = CreateService(new FakeTimeProvider(DateTimeOffset.UtcNow));
+        await service.StartAsync();
+        var kept = service.Services.GetRequiredService<KeptPictures>();
+        FillWithPhotos(kept);
+        using var patience = new CancellationTokenSource(Patience);
+        var log = new WatchLog(NullLogger.Instance);
+        await using var line = await EyeWatchLine.OpenAsync(new Uri(Address), PhotoLimits.Default, log, patience.Token);
+
+        var end = await line.FindEndAsync(kept.Start, patience.Token);
+        var after = await line.ReadAsync(new KeptNumber(kept.Start, end.ReadUpTo!.Place - 1), patience.Token);
+
+        Assert.That((end.Start, end.Parts.Count, end.ReadUpTo.Place), Is.EqualTo((kept.Start, 0, 4L)));
+        Assert.That(after.Parts.Select(part => part.Number), Is.EqualTo(new[] { end.ReadUpTo }));
     }
 
     /// <summary>

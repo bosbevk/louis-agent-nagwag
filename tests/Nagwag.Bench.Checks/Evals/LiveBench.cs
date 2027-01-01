@@ -94,6 +94,8 @@ public sealed class LiveBench(ILlmProvider? standIn = null)
             [McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address))] = eye.Address.ToString()
         };
         builder.Configuration.AddInMemoryCollection(forAPlay);
+        // A stand-in is in this process, whatever address its profile holds. A real model is held to the setting.
+        if (standIn is not null) builder.Configuration[PictureConsent.StayHere] = "false";
         if (WithoutKey) builder.Configuration.AddInMemoryCollection(EvalsSettings.WithoutKeys(builder.Configuration));
         // Any other Eye is waited for as long as the terminal waits, so what is measured is what a person gets.
         if (eye.Scene == EyeScene.AnswerLost) builder.Configuration.AddInMemoryCollection(ShortWaits.Settings);

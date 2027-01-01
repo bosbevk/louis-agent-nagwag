@@ -421,6 +421,8 @@ public sealed class BenchChat
             // Both are on as committed. Here no photo goes anywhere and nothing is woken unless a test asks for it.
             [PictureConsent.Setting] = "false",
             [LookSwitch.Setting] = "false",
+            // The scripted model is in this process, whatever address its profile holds.
+            [PictureConsent.StayHere] = "false",
             [EyeTools.HashSettingFor(hasNoMotors)] =
                 await AcceptAsync(builder.Configuration, hasNoMotors, PartsOf(settings))
         };

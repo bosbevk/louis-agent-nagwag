@@ -19,12 +19,19 @@ public sealed record KeptPhotosOptions
     /// <summary>How many gigabytes all of them may take together.</summary>
     public int Gigabytes { get; init; } = 20;
 
+    /// <summary>
+    /// Whether the program writes beside each photo of an event that is over why it stays, or that nothing in it keeps
+    /// it. No photo goes for it.
+    /// </summary>
+    public bool OnlyPeopleCarsAnimals { get; init; }
+
     /// <summary>Each setting and its range.</summary>
     private static IReadOnlyList<SettingRule<KeptPhotosOptions>> Rules =>
     [
         SettingRule<KeptPhotosOptions>.ForName(nameof(Folder)),
         SettingRule<KeptPhotosOptions>.For(nameof(Days), options => options.Days, KeptPhotosRanges.Days),
-        SettingRule<KeptPhotosOptions>.For(nameof(Gigabytes), options => options.Gigabytes, KeptPhotosRanges.Gigabytes)
+        SettingRule<KeptPhotosOptions>.For(nameof(Gigabytes), options => options.Gigabytes, KeptPhotosRanges.Gigabytes),
+        SettingRule<KeptPhotosOptions>.ForSwitch(nameof(OnlyPeopleCarsAnimals))
     ];
 
     /// <summary>The folder in full, for a person whose own folder is this one.</summary>

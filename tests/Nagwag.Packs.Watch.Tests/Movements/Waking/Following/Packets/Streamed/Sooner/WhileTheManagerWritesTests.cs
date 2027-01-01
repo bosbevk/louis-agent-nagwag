@@ -61,12 +61,14 @@ public sealed class WhileTheManagerWritesTests
         // One look misses him and the next one says that he is gone.
         await stage.TakeUntilAsync(() => manager.Woken >= 2, photos: 40);
         await manager.UntilWokenAsync(2);
+        // The turn about the newcomer may begin before the end of this test, and isn't called off.
+        var aboutHim = manager.Stop;
 
         stage.ShowSomebody();
         await stage.TakeUntilToldAsync(3);
         await stage.UntilToldAsync(3);
 
-        Assert.That(manager.IsCalledOff, Is.True);
+        Assert.That(aboutHim.IsCancellationRequested, Is.True);
         Assert.That(stage.Rig.Follow.Steps[1], Does.Contain("gone").IgnoreCase);
         Assert.That(stage.Rig.Follow.Steps[2], Does.Contain("red jacket").And.Not.Contain("gone"));
     }
@@ -93,11 +95,13 @@ public sealed class WhileTheManagerWritesTests
         Assert.That(manager.IsCalledOff, Is.False);
     }
 
-    /// <summary>Nobody is there for two looks of the finder, and then somebody else is.</summary>
+    /// <summary>
+    /// Nobody is there for half a second, too short to say that they went, and then somebody else is.
+    /// </summary>
     private static async Task ComesAfterNobodyAsync(SoonerStage stage)
     {
         stage.ShowNobody();
-        await stage.TakeUntilToldAsync(int.MaxValue, photos: 4);
+        await stage.TakeUntilToldAsync(int.MaxValue, photos: 2);
         stage.ShowSomebody();
     }
 
@@ -125,6 +129,9 @@ public sealed class WhileTheManagerWritesTests
         }
 
         public int Woken => Volatile.Read(ref _woken);
+
+        /// <summary>What calls off the newest turn.</summary>
+        public CancellationToken Stop => _stop;
 
         public bool IsCalledOff => _stop.IsCancellationRequested;
 

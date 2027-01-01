@@ -13,4 +13,8 @@ internal sealed record KeptLine(
     DateTimeOffset At,
     string Said,
     string? InFull,
-    int? Photo);
+    int? Photo)
+{
+    /// <summary>Whether the person never read it, since they knew of something newer by then.</summary>
+    public bool IsAside { get; init; }
+}

@@ -18,8 +18,8 @@ internal sealed class WhoWent(AwakeParts parts, SeenNow seen)
     private (EyePhoto Photo, int People)? _went;
 
     /// <summary>
-    /// Whether the person finder had whoever the last look showed, and two newer photos clearly have nobody. Somebody
-    /// whom only a model sees never goes by this.
+    /// Whether the person finder had whoever the last look showed, and newer photos clearly have nobody for about a
+    /// second. Somebody whom only a model sees never goes by this.
     /// </summary>
     public static bool IsSeen(StoryLook story, FollowedLook? last) => FindPhoto(story, last) is not null;
 

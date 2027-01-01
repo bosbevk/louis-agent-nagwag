@@ -27,7 +27,9 @@ public sealed class FilmStripQuestionTests
     {
         FindsSomebody,
         FindsNobody,
-        TakesTooLong
+        TakesTooLong,
+        Fails,
+        IsNotThere
     }
 
     private static readonly byte[] Still =
@@ -43,21 +45,24 @@ public sealed class FilmStripQuestionTests
     };
 
     /// <summary>
-    /// With a close-up the model gets one picture, as large as it was drawn although a look's are smaller. Without one,
-    /// since nobody was found or the finder wasn't done in time, it gets the same photos one by one. The log says so.
+    /// Whatever the person finder makes of the photos, and without one too, the model gets one strip. It is as large as
+    /// it was drawn although a look's pictures are smaller, and the log says why no close-up went with it.
     /// </summary>
-    [TestCase(Finder.FindsSomebody, new[] { 2014 }, "one strip, 2 rows of 3")]
-    [TestCase(Finder.FindsNobody, new[] { 640, 640, 640, 640, 640, 640 }, "6 pictures (the person finder saw nobody)")]
-    [TestCase(Finder.TakesTooLong, new[] { 640, 640, 640, 640, 640, 640 }, "6 pictures (no close-up came in time)")]
-    public async Task APacket_IsAStrip_OnlyWithACloseUp(Finder finder, int[] sides, string logged)
+    [TestCase(Finder.FindsSomebody, "one strip, 2 rows of 3")]
+    [TestCase(Finder.FindsNobody, "one strip, no close-up (the person finder saw nobody), 2 rows of 3")]
+    [TestCase(Finder.TakesTooLong, "one strip, no close-up (no close-up came in time), 2 rows of 3")]
+    [TestCase(Finder.Fails, "one strip, no close-up (the person finder failed), 2 rows of 3")]
+    [TestCase(Finder.IsNotThere, "one strip, no close-up (there is no person finder), 2 rows of 3")]
+    public async Task APacket_IsAlwaysOneStrip(Finder finder, string logged)
     {
-        PretendSpotter spotter = null!;
-        StillBook book = null!;
-        await using var visit = new FollowRig(lookSide: 640, judge: rig =>
+        StillBook? book = null;
+        await using var visit = new FollowRig(lookSide: 640, judge: finder is Finder.IsNotThere ? null : rig =>
         {
-            spotter = new PretendSpotter(rig.Clock)
+            var spotter = new PretendSpotter(rig.Clock)
             {
-                Boxes = finder is Finder.FindsNobody ? [] : [JudgeRig.Person]
+                Boxes = finder is Finder.FindsNobody ? [] : [JudgeRig.Person],
+                TakesToLook = finder is Finder.TakesTooLong ? TimeSpan.FromMinutes(5) : TimeSpan.Zero,
+                Failure = finder is Finder.Fails ? new InvalidOperationException("It broke.") : null
             };
             book = new StillBook(spotter, new LocalTracker(new TrackLimits(), rig.Clock));
             return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(rig.Log), rig.Clock);
@@ -69,9 +74,9 @@ public sealed class FilmStripQuestionTests
         var packet = Packet([1, 2, 3, 4, 5, 6]);
 
         // In a visit each still was looked at as it came in, unless the finder is behind.
-        if (finder is Finder.TakesTooLong) spotter.TakesToLook = TimeSpan.FromMinutes(5);
-        else
+        if (book is not null && finder is not Finder.TakesTooLong)
             foreach (var one in packet.Earlier.OfType<VisitPhoto>()) await book.LookAsync(one.Photo, default);
+        // Time passes here only for a finder that is late, so with the others the strip waits for nothing.
         var reading = action.ReadPacketAsync(visit.Story, packet, action.MakeQuestion(packet)!,
             CancellationToken.None);
         if (finder is Finder.TakesTooLong)
@@ -85,14 +90,44 @@ public sealed class FilmStripQuestionTests
         var sent = visit.Reader.Asks.Single().Messages.SelectMany(message => message.Contents).OfType<DataContent>();
         var sizes = sent.Select(one => PictureSize.TryRead(one.Data.Span)!).Select(size => size.Width).ToArray();
         // The close-ups come last, and how many there are is the finder's own matter.
-        Assert.That(sizes.Take(sides.Length), Is.EqualTo(sides));
-        Assert.That(sizes.Length > sides.Length, Is.EqualTo(finder is Finder.FindsSomebody));
+        Assert.That(sizes[0], Is.EqualTo(2014));
+        Assert.That(sizes.Length > 1, Is.EqualTo(finder is Finder.FindsSomebody));
         Assert.That(read!.Steps.Single().What, Is.EqualTo("the gate"));
         Assert.That(ListSets(visit), Is.EqualTo(new[]
         {
             $"The set of photos up to 2027-01-10T20:00:03.000Z went to the Looking agent as {logged}. " +
             "It was read in 0 ms."
         }));
+    }
+
+    /// <summary>
+    /// A finder that is done with the newest photo and not yet with the others gets what is left of half a second for
+    /// all of those together. Then the strip goes, with the close-up there is.
+    /// </summary>
+    [Test]
+    public async Task TheStrip_WaitsHalfASecondInAll()
+    {
+        var takes = TimeSpan.FromSeconds(0.3);
+        await using var visit = new FollowRig(judge: rig => new PhotoJudge(
+            new StillBook(new PretendSpotter(rig.Clock)
+            {
+                Boxes = [JudgeRig.Person],
+                TakesToLook = takes
+            }, new LocalTracker(new TrackLimits(), rig.Clock)), SpotLimits.Default, new AwakeLog(rig.Log), rig.Clock));
+        var (action, clock) = (ActionOf(visit, Limits), visit.Rig.Clock);
+        var packet = Packet([1, 2, 3, 4, 5, 6]);
+
+        var reading = action.ReadPacketAsync(visit.Story, packet, action.MakeQuestion(packet)!,
+            CancellationToken.None);
+        await visit.Rig.UntilAsync(() => clock.Runs(SpotLimits.PacketWaits) && clock.Runs(takes), "The newest photo");
+        clock.Advance(takes);
+        var left = SpotLimits.PacketWaits - takes;
+        await visit.Rig.UntilAsync(() => clock.Runs(left) && clock.Runs(takes), "What is left for the others");
+        clock.Advance(left);
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 1, "The question");
+        await ((Task)reading).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        Assert.That(ListSets(visit).Single(), Does.Contain("as one strip, 2 rows of 3."));
     }
 
     /// <summary>A reading that fails is in the log too, with the time it took and how the photos went.</summary>
@@ -116,8 +151,8 @@ public sealed class FilmStripQuestionTests
     }
 
     /// <summary>
-    /// Of a whole packet the newest six go, which are truly half a second apart, one by one too. A step of the answer
-    /// still points to the photos it names.
+    /// Of a whole packet the newest six go, which are truly half a second apart. A step of the answer still points to
+    /// the photos it names.
     /// </summary>
     [Test]
     public async Task AWholePacket_LeavesItsOldestPhotoOut()
@@ -135,24 +170,9 @@ public sealed class FilmStripQuestionTests
 
         var newest = new long[] { 44, 45, 46, 47, 48, 49 };
         Assert.That(strip.Photos.Select(photo => photo.Number), Is.EqualTo(newest));
-        Assert.That(strip.OneByOne!.Photos.Select(photo => photo.Number), Is.EqualTo(newest));
         Assert.That(strip.IsEveryHalfSecond, Is.True);
         Assert.That(read!.Steps.Select(step => (step.From, step.To)), Is.EqualTo(new[] { (44L, 49L) }));
         Assert.That(exported.Single().Action!.Prior.Select(frame => frame.TileNumber), Is.EqualTo(newest[..^1]));
-    }
-
-    /// <summary>The photos sent one by one after all are the strip's, with their own numbers.</summary>
-    [Test]
-    public async Task WithoutACloseUp_ThePhotosKeepTheirNumbers()
-    {
-        await using var visit = new FollowRig();
-        var strip = ActionOf(visit, Limits).MakeQuestion(Packet([43, 44, 46, 47]))!;
-
-        var sent = strip.WithCloseUps([]);
-
-        Assert.That((strip.Way, sent.Way), Is.EqualTo((DoingWay.FilmStrip, DoingWay.Separate)));
-        Assert.That(sent.HasItsPictures, Is.True);
-        Assert.That(sent.Photos.Select(photo => photo.Number), Is.EqualTo(new long[] { 43, 44, 46, 47 }));
     }
 
     /// <summary>

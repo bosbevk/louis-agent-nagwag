@@ -3,6 +3,7 @@ using Nagwag.Bench.Cli.Messages.Keeping.Events;
 using Nagwag.Bench.Cli.Messages.Keeping.Events.Holes;
 using Nagwag.Bench.Cli.Photos.Keeping.Finding.Scenes;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Photos.Keeping.Telling;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding;
 
@@ -88,7 +89,7 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         cancellationToken.ThrowIfCancellationRequested();
         if (asDrawing)
         {
-            return PlainScene.ReadDrawing(place.Path) is { } drawing
+            return place.Paths is { } paths && PlainScene.ReadDrawing(paths) is { } drawing
                 ? new EventLines(EventLookUp.Read, [drawing])
                 : EventLines.Of(EventLookUp.NoDrawing);
         }
@@ -96,13 +97,14 @@ internal sealed class KeptEvents(string root, TimeProvider clock) : IKeptEvents
         if (place.ReadIndex() is not { } kept) return EventLines.Of(EventLookUp.CantBeRead);
 
         return new EventLines(EventLookUp.Read,
-            [.. new EventWords(kept, clock.LocalTimeZone).TellAll(), TellScene(place.Path)]);
+            [.. new EventWords(kept, clock.LocalTimeZone).TellAll(), TellScene(place.Paths)]);
     }
 
     /// <summary>The scene in one line, or that there is none.</summary>
-    private static string TellScene(string folder)
+    private static string TellScene(EventPaths? paths)
     {
-        if (PlainScene.ReadJson(folder) is not { } json) return MessageText.Format(EventWordsText.NoScene);
+        if (paths is null || PlainScene.ReadJson(paths) is not { } json)
+            return MessageText.Format(EventWordsText.NoScene);
 
         var scene = new JustWordsHoles(json);
         return MessageText.Format(EventWordsText.Scene, scene);

@@ -14,16 +14,23 @@ namespace Nagwag.Rules.Tests.Projects.Adapters;
 public sealed class SpotterRuntimeTests
 {
     private const string Loader = "NativeLibrary";
-    private const string Runtime = "openvino";
+
+    /// <summary>What runs the model on the processor and on the graphics card.</summary>
+    private static readonly string[] Runtimes = ["openvino", "onnxruntime", "directml"];
 
     private const string Project = "src/Nagwag.Spotter.RfDetr/";
 
     /// <summary>
-    /// Each licence text as its maker ships it, with its SHA-256: four from Intel's wheel of the runtime, one from
-    /// RF-DETR's package.
+    /// Each licence text as its maker ships it, with its SHA-256: five from Microsoft's two packages for the graphics
+    /// card, four from Intel's wheel for the processor, one from RF-DETR's package.
     /// </summary>
     private static readonly (string Path, string Sha256)[] Licences =
     [
+        ("DirectML/LICENSE.txt", "a05138e3a085ff60a44881eedfa58dccb03ecc1d7b1f6ae888418e8c2fec4b8d"),
+        ("DirectML/LICENSE-CODE.txt", "903df5512f7d02609fed0c780a9b704f5a3eeb6e4d84ebe42a29845c81899a3c"),
+        ("DirectML/ThirdPartyNotices.txt", "2c95795c13ff48a58b6ed916f37901c23d964b5d9d601af422f17ad2172e7950"),
+        ("ONNX-Runtime/LICENSE", "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"),
+        ("ONNX-Runtime/ThirdPartyNotices.txt", "fb0af774b4d7cffc5b9d046f2aaeade2f37df2f80abf8033c95dfffcc77a8866"),
         ("OpenVINO/LICENSE", "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"),
         ("OpenVINO/onednn_third-party-programs.txt",
             "f1b16991dfe8488f3f5f07cccba575c31c91175a9f2c8d9e1569665f86e0b2f6"),
@@ -53,7 +60,7 @@ public sealed class SpotterRuntimeTests
             .Where(file => !MayNameThem.Any(place => file.Path.StartsWith(place, StringComparison.Ordinal)))
             .Where(file => file.Root.DescendantTokens().Any(token =>
                 (token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == Loader) ||
-                token.ValueText.Contains(Runtime, StringComparison.OrdinalIgnoreCase)))
+                Runtimes.Any(runtime => token.ValueText.Contains(runtime, StringComparison.OrdinalIgnoreCase))))
             .Select(file => file.Path);
 
         Assert.That(outside, Is.Empty);

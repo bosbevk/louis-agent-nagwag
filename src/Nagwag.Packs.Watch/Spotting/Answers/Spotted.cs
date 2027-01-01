@@ -25,6 +25,12 @@ public sealed record Spotted(
     : SpotterAnswer(Number, TakenAt)
 {
     /// <summary>
+    /// Whether what it saw without a box may be a person, each time anew; none when it doesn't say. Unlike
+    /// <see cref="CallsForALook"/> it goes on for one that stays still.
+    /// </summary>
+    public bool? HasFaintPerson { get; init; }
+
+    /// <summary>
     /// The vehicles it found, faint ones too; none when it doesn't look for any. They are no boxes, so nobody counts a
     /// car as somebody, and they only bear out what a model calls one.
     /// </summary>
@@ -35,6 +41,12 @@ public sealed record Spotted(
     /// takes the place of somebody, and none calls for a look.
     /// </summary>
     public IReadOnlyList<SpottedThing> Things { get; init; } = [];
+
+    /// <summary>
+    /// The animals it found that are part of the view, such as a tree that looks like one. They are no boxes, so none
+    /// counts as somebody or calls for a look.
+    /// </summary>
+    public IReadOnlyList<SpottedBox> PartOfView { get; init; } = [];
 
     /// <summary>Those of them that are no vehicle, such as a bag, since a vehicle has a box of its own.</summary>
     public IReadOnlyList<SpottedThing> ListLooseThings() => [.. Things.Where(thing => !thing.Kind.IsVehicle())];

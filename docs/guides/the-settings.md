@@ -246,10 +246,15 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `Awake:PhotosKept` | How many offered photos stay in memory while the chat runs, the newest ones. As many more of the visit that goes on stay beside them | `50` | `1` to `200` |
 | `Awake:PhotoBytes` | How large each of those two sets may be together, in bytes | `134217728`, which is 128 MiB | `16777216` to `536870912`, which is 16 to 512 MiB |
 | `Spotter:Threads` | How many of your computer's threads the program that finds people on a photo works on. More is quicker, and leaves less for the rest | `4` | `1` to `64` |
+| `Spotter:Card` | Which of your computer's graphics cards it looks on, counted from 0. Where that card can't be used, it looks on the processor, and the chat says so | `0` | `0` to `7` |
 | `Spotter:BoxScore` | How sure it has to be of somebody, from 0 to 1. A lower one finds more people, and more that aren't there | `0.3` | `0.3` to `0.9` |
 | `Spotter:LongestLook` | The longest it may take over one photo | `00:00:01.5`, a second and a half | `00:00:01` to `00:00:05` |
 | `Spotter:LookWaits` | How long a look of the AI waits for it. After that the AI looks alone | `00:00:01`, one second | `00:00:00` to `00:00:02` |
 | `Spotter:CloseUps` | The most close-ups of what it found that the AI gets with one photo. Each makes the look dearer and slower | `2` | `1` to `4` |
+| `Spotter:AnimalStaysFor` | How long an animal has to be found at the same place before it is part of the view and doesn't count until it moves. A tree that looks like one is left out this way. A person always counts | `00:01:00`, one minute | `00:01:00` to `00:10:00` |
+| `Spotter:AnimalPhotos` | On how many photos it has to be found there too | `3` | `3` to `20` |
+| `Spotter:AnimalOverlap` | How much two finds have to cover each other to be at the same place, from 0 to 1. A lower one takes in more round the place | `0.4` | `0.3` to `0.9` |
+| `Spotter:AnimalForgottenAfter` | How long after the last find at a place the place is forgotten | `00:10:00`, ten minutes | `00:01:00` to `01:00:00` |
 | `MaybePerson:SettledAfter` | How long something that may be a person has to stand still, with the AI seeing nobody in it, before the chat stops telling of it | `00:00:12`, 12 seconds | `00:00:12` to `00:01:00` |
 | `MaybePerson:RecheckEvery` | How often such a thing gets a close look again | `00:01:00`, one minute | `00:00:15` to `00:01:00` |
 | `MaybePerson:ToldAgainAfter` | How long after you read of it one that is still there is told again | `00:10:00`, ten minutes | `00:01:00` to `00:10:00` |
@@ -268,22 +273,23 @@ It reads them once, as it starts. They never go in the Eye's `eye.env`.
 | `EyeLine:RetryAfter` | How long the chat waits before it opens a lost line again, the first time | `00:00:02`, two seconds | `00:00:01` to `00:00:30` |
 | `EyeLine:RetryAtMost` | The longest that wait grows to | `00:01:00`, one minute | `00:00:30` to `00:10:00` |
 | `EyeLine:StartRetryAtMost` | The longest wait between two tries while the chat waits at its start for an Eye that isn't on; the first is `RetryAfter` | `00:00:30`, 30 seconds | `00:00:05` to `00:05:00` |
-| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. The newest in a row go, together on one film strip or one by one | `6` | `1` to `6` |
+| `ModelPictures:gemma:PacketPhotos` | How many photos `gemma` reads to say what somebody is doing. The newest in a row go, together on one film strip while `PacketWay` is `film-strip` | `6` | `1` to `6` |
 | `ModelPictures:gemma:PacketEarlierSide` | The longest side, in pixels, of each of those photos but the newest, which keeps the size of `LookSide`. Smaller ones are read sooner, and show well enough how somebody moved. Blank is as large as the newest | `576` | `512` to `2576` |
 | `ModelPictures:gemma:PacketAnswerTokens` | The longest answer of `gemma` about what somebody is doing, in tokens. What is cut off counts as far as it came | `300` | `80` to `1000` |
 | `ModelPictures:gemma:PacketsAtOnce` | How many packets of fast photos `gemma` reads at once, the newest first. On one graphics card two at once make each answer nearly twice as late | `1` | `1` to `4` |
 
-The five `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
+The `Spotter` rows are for a program on your own computer that looks for people before the AI does. Close-ups of
 what it finds go to the AI along with the photo. The chat shows what each of the two saw. When only one of them sees
 somebody, you read that there may be a person, and the four `MaybePerson` rows say how often. Its files belong in a
 folder `spotter` beside the program's own, or where `Spotter:Folder` says, as a full path. Without them the chat says
 once that the person finder isn't working, and the watch goes on without it.
 
 `ModelPictures:gemma:PacketWay` is `film-strip`: `gemma` gets those photos as one picture, a strip of film with the
-number, date and time over each photo, which it reads sooner than six pictures. When the person finder has no close-up
-to send with it, they go one by one all the same, since `gemma` then misses people on a strip. With `separate` they
-always go one by one. `PacketEarlierSide` holds only for photos that go one by one. With `collage` it gets what the paid
-models get. Their own `PacketWay` is blank.
+number, date and time over each photo, which it reads sooner than six pictures. It always gets a strip, whether the
+person finder found somebody, found nobody, was too late, failed or isn't there. Only when a strip can't be drawn, such
+as from a broken newest photo, do they go one by one. On a strip with no close-up beside it `gemma` can miss people, and
+the log says of each such strip why it had none. With `separate` the photos always go one by one. `PacketEarlierSide`
+holds only for photos that go one by one. With `collage` it gets what the paid models get. Their own `PacketWay` is blank.
 
 The last three belong to a model, so any other profile may have them too, under its own name. The first two are blank for
 the others: such a model gets one collage and the newest photo, and the usual room for its answer. Both do nothing while
@@ -416,7 +422,8 @@ thinks at `low`, your chat goes by the model's own `Thinking`, which is `medium`
 `Awake:Thinking`, which is `off`. Over 24 invented scenes, the watchman's Haiku took 2.2 seconds an answer at `low` and
 1.6 at `off`, and told a maybe as sure once instead of seven times.
 
-To have Sonnet look, thinking a little, and Haiku manage, from the program's folder:
+To have Sonnet look, thinking a little, and Haiku manage, from the program's folder. Your photos then go to Anthropic, so
+the chat starts only with [`Pictures:StayHere`](#where-your-photos-go) at `false`:
 
 ```powershell
 dotnet user-secrets set "Agents:LookingAgent:Profile" "sonnet"
@@ -471,7 +478,8 @@ drawings asked about here had the yard behind the figures, which the watchman's 
 
 To try several pairs side by side, give each a small file of its own and name it at the start. Five lie beside the
 program: `haiku-sonnet.json`, `haiku-haiku.json`, `haiku-gemma.json`, `gemma-haiku.json` and `gemma-gemma.json`. The
-Manager agent's model comes first, the Looking agent's second.
+Manager agent's model comes first, the Looking agent's second. Only the two that end in `-gemma` start as the program
+comes: with the other three photos would leave this computer, and `Pictures:StayHere` stops that.
 
 ```powershell
 & '.\louis-agent Eye.exe' --settings haiku-gemma.json
@@ -487,8 +495,9 @@ be read stops the start, which says so. So does a key in one, told by the settin
 
 From a checkout, `pwsh -File src/Nagwag.Bench.Cli/publish-the-five-icons.ps1` publishes the program once, into
 `Documents\louis-agent-eye\program-next`, and puts a shortcut for each pair on your desktop. It leaves your other
-program folders alone. The settings files in `program-next` are replaced by the new ones each time, and only the
-folder you set in `KeptPhotos:Folder` is carried over. Yours are copied first, to a `settings-before-…` folder in there
+program folders alone. The settings files in `program-next` are replaced by the new ones each time, and only two
+things in them are carried over: the folder you set in `KeptPhotos:Folder`, and `KeptPhotos:OnlyPeopleCarsAnimals` when
+you switched it on. Yours are copied first, to a `settings-before-…` folder in there
 that the script names, so take your other changes over from it.
 
 ### A model on this computer, with llama.cpp
@@ -498,8 +507,8 @@ It says so and shows the command that starts it, which it never runs itself. The
 runs. When that isn't the one in `Model`, it names both, shows the command and doesn't start, so the window's title never
 names the wrong one. Every photo goes to it at its `LookSide`, one you ask about too.
 
-With the two pairs whose Looking agent is `gemma`, your photos stay on this computer. `Pictures:StayHere` holds that: it
-is `true` in both files, and the chat then doesn't start when the Looking agent's model is anywhere else, such as a cloud
+Your photos stay on this computer. `Pictures:StayHere` holds that: it is `true` as the program comes, and the chat then
+doesn't start when the Looking agent's model is anywhere else, such as a cloud
 profile in your user secrets or an address on your home network. Only `localhost` and this computer's own numbers, such
 as `127.0.0.1`, count as here. What the chat can't see is a program at such an address that passes the photos on, such as
 a tunnel or a relaying server. So have only a model's own server listen there.
@@ -547,13 +556,13 @@ from 54.9 to 101.3. If the server won't start on your PC, leave these two flags 
 ## Where your photos go
 
 The chat's `Pictures` settings are yes or no too, and you keep your own the same way as above. The chat says at its start
-which model your photos go to and where that model runs, or "Photos stay on this PC." with `Pictures:StayHere` on. When
+which model your photos go to and where that model runs, or "Photos are kept local." with `Pictures:StayHere` on. When
 your user secrets, a variable or an argument turns that one off over a settings file that has it on, the start says so.
 
 | Setting | What it says | Default | Allowed |
 |---|---|---|---|
 | `Pictures:GoToTheAi` | Whether a photo may go to the AI, when you ask what the camera sees, ask for a photo, or it looks by itself | `true` | `true` or `false` |
-| `Pictures:StayHere` | Whether photos may go only to a model on this computer. With any other Looking agent the chat then doesn't start | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | `true` or `false` |
+| `Pictures:StayHere` | Whether photos may go only to a model on this computer. With any other Looking agent the chat then doesn't start | `true` | `true` or `false` |
 | `Pictures:LookByThemselves` | Whether the AI looks by itself when your sensors notice something, and tells you what it is. Each look costs a little | `true` | `true` or `false` |
 | `Awake:Thinking` | How hard a model thinks for a look that begins by itself, and for the AI that look wakes. More thinking makes his lines later. The chat you type in goes by its model's own `Thinking`. An `Effort` you wrote for the agent wins over both, and `Awake:ManagerThinking` over all of them for the AI that is woken | `off` | `off`, `low`, `medium` or `high` |
 | `Pictures:OpenByThemselves` | Whether a photo opens on your screen by itself. It does so only with `Pictures:LookByThemselves` at `false` and a pretend camera | `false` | `true` or `false` |
@@ -581,6 +590,14 @@ They are kept in `Documents\louis-agent Eye\events` in your own user folder. Wri
 to have them there. Half a path counts from the program's folder. A folder that is there already keeps its own rights,
 and each event in it is closed to other people. So the disk must be one that keeps rights, such as NTFS. On an exFAT
 disk, as many USB sticks are, no photo is kept and the chat says so once.
+
+`KeptPhotos:OnlyPeopleCarsAnimals` is `false` by default. Set it to `true` to see which photos have nobody and nothing on
+them. No photo is moved or deleted for it: it only makes the list. A minute after the last news of an event, and when the
+program ends, `what-it-saw.json` in the event's folder says under `stays` why each photo stays, and the log counts the
+photos that nothing keeps. A photo stays for a person, and also for the weakest sign of one, for an animal, for a car that
+comes, drives or goes, when you asked for it, and when it wasn't checked. A parked car keeps none, and neither does an
+animal that has been at the same place for a minute, until it moves. `nothing` is for a photo that RF-DETR and the
+Looking agent both looked at, with none of this on it.
 
 ## What your Eye has
 

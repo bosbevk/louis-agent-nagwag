@@ -8,6 +8,8 @@ public static class SpotterRanges
 {
     public static AllowedRange<int> Threads { get; } = new(1, 64);
 
+    public static AllowedRange<int> Card { get; } = new(0, 7);
+
     public static AllowedRange<double> BoxScore => RfDetrRanges.BoxScore;
 
     public static AllowedRange<TimeSpan> LongestLook { get; } =

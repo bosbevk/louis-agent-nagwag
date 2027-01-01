@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Storage.Closing;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Finding;
@@ -27,8 +28,11 @@ internal sealed record EventPlace(EventName Name, string Path)
         ];
     }
 
+    /// <summary>Where the event's files lie; none when no event of ours is there, or it can't be looked into.</summary>
+    public EventPaths? Paths => Try(() => EventPaths.Find(Path));
+
     /// <summary>The event's index; none when it can't be read or is damaged.</summary>
-    public KeptEvent? ReadIndex() => Try(() => KeptEvent.Read(Path));
+    public KeptEvent? ReadIndex() => Try(() => Paths is { } paths ? KeptEvent.Read(paths.Agents) : null);
 
     /// <summary>What this look at the disk gives; none when the disk refuses it, which costs only that look.</summary>
     public static T? Try<T>(Func<T?> look) where T : class

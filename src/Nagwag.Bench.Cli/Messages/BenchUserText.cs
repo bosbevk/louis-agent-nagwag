@@ -64,7 +64,7 @@ public enum BenchUserText
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
 
-    [Description("Photos stay on this PC.")]
+    [Description("Photos are kept local.")]
     PhotosStay,
 
     [Description("""

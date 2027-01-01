@@ -55,7 +55,7 @@ public sealed class FoundLaterTests : IDisposable
             await kept.KeepAsync(during, WrittenEvents.Photo(2));
         }
 
-        var index = KeptEvent.Read(_written.Folder)!;
+        var index = KeptEvent.Read(_written.Agents)!;
         Assert.That(index.Photos.Select(photo => photo.FoundVehicles?.Count), Is.EqualTo(new int?[] { 1, null }));
     }
 

@@ -177,6 +177,7 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
         var reader = new PictureReader(_eye, ReadingLimits.Default, _clock, PictureSight.Yes);
         var book = new StillBook(_eye.Finder, new LocalTracker(new TrackLimits(), _clock));
         var judge = new PhotoJudge(book, SpotLimits.Default, log, _clock);
+        passed.Finder = judge.Photos;
         var story = new StoryLook(_turn, photographer, reader, limits, people, _clock, offered.Has)
         {
             Judge = judge,
@@ -184,8 +185,8 @@ internal sealed class PlayedEvening : IAwakeHost, IAsyncDisposable
             RecordTestRead = passed.NoteRead,
             Passed = passed
         };
-        return new AwakeParts(this, _turn, new PhotoLock(health, () => Task.FromResult(health), opensByItself: false),
-            offered, CanLook: true, log, _lines, people, Story: story)
+        var hold = new PhotoLock(health, () => Task.FromResult(health), opensByItself: false, _clock);
+        return new AwakeParts(this, _turn, hold, offered, CanLook: true, log, _lines, people, Story: story)
         {
             Judge = judge,
             Passed = passed

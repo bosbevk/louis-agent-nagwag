@@ -53,7 +53,9 @@ internal static class SshCommand
             "StrictHostKeyChecking=yes",
             $"ConnectTimeout={(int)eye.ConnectTime.TotalSeconds}",
             $"ServerAliveInterval={(int)eye.AliveEvery.TotalSeconds}",
-            $"ServerAliveCountMax={eye.AliveMisses}"
+            $"ServerAliveCountMax={eye.AliveMisses}",
+            // The photos come as text, which packs smaller, so each is here sooner.
+            "Compression=yes"
         ];
         start.ArgumentList.Add("-N");
         foreach (var option in options)

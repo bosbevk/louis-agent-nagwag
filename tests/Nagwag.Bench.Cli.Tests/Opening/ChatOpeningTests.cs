@@ -213,7 +213,7 @@ public sealed class ChatOpeningTests
     /// <summary>
     /// Photos that are kept here are said to stay, and a switch that somebody turned off over its file is never silent.
     /// </summary>
-    [TestCase(true, false, "Photos stay on this PC.")]
+    [TestCase(true, false, "Photos are kept local.")]
     [TestCase(false, true, $"{Goes}\nPictures:StayHere is on in a settings file, but")]
     public void WhetherPhotosStay_IsSaid(bool stays, bool isOverruled, string said)
     {

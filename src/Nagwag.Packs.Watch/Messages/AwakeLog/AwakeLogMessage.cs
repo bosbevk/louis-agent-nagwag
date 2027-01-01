@@ -3,6 +3,7 @@ using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Bursts;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Rows;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Sets;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Timing;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
@@ -66,20 +67,58 @@ public enum AwakeLogMessage
     [Holes(typeof(PacketBurstHoles))]
     PacketBurst,
 
+    [Description("With the burst after the photo of {PhotoAtUtc}, photos that came in: {Came}, looked at by the " +
+                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited for it at once: " +
+                 "{Longest}. Seconds from the last photo until none waited: {EmptyAfter}.")]
+    [Holes(typeof(FinderCountHoles))]
+    FinderCount,
+
+    [Description("At the end, photos that came in after the last burst or with none: {Came}, looked at by the " +
+                 "person finder: {Looked}, not looked at: {NotLooked}. The most that waited for it at once: " +
+                 "{Longest}. Seconds from the last photo until none waited: {EmptyAfter}.")]
+    [Holes(typeof(FinderRestHoles))]
+    FinderRest,
+
+    [Description("some still wait")] StillWaiting,
+
+    [Description("Only the row of waiting photos found somebody in the photo of {PhotoAtUtc}: people {People}, " +
+                 "animals {Animals}. That was {Seconds} seconds after it came in.")]
+    [Holes(typeof(OnlyInTheRowHoles))]
+    OnlyInTheRow,
+
+    [Description("The person finder and the photo of {PhotoAtUtc}: waited {Waited} s, took {Took} s, {Outcome}. " +
+                 "Stopped and done again: {Stopped}. Animals that are part of the view: {PartOfView}.")]
+    [Holes(typeof(RowLookHoles))]
+    RowLook,
+
+    [Description("a time the Eye didn't say")] NoTime,
+
+    [Description("looked at")] LookedAt,
+
+    [Description("not looked at")] NotLookedAt,
+
     [Description("The set of photos up to {PhotoAtUtc} went to the Looking agent as {Way}. {Outcome} in " +
                  "{Milliseconds} ms.")]
     [Holes(typeof(PhotoSetHoles))]
     PhotoSet,
 
-    [Description("one strip, {Rows} rows of {Columns}")]
-    [Holes(typeof(StripHoles))]
+    [Description("one strip, {Rows}")]
+    [Holes(typeof(OneStripHoles))]
     OneStrip,
 
-    [Description("one strip, one row")] OneRowStrip,
+    [Description("one strip, no close-up ({Why}), {Rows}")]
+    [Holes(typeof(StripAloneHoles))]
+    StripAlone,
+
+    [Description("{Rows} rows of {Columns}")]
+    [Holes(typeof(StripRowsHoles))]
+    StripRows,
+
+    [Description("one row")] OneRow,
 
     [Description("one collage")] OneCollage,
 
-    [Description("{Count} pictures ({Why})")]
+    [Description("{Count} pictures (no strip was made of them)")]
     [Holes(typeof(SinglePicturesHoles))]
     SinglePictures,
 
@@ -87,7 +126,11 @@ public enum AwakeLogMessage
 
     [Description("no close-up came in time")] NoCloseUp,
 
-    [Description("no strip was made of them")] NoStrip,
+    [Description("the person finder failed")] FinderFailed,
+
+    [Description("there is no person finder")] NoFinder,
+
+    [Description("somebody was found and none was cut")] NoneCut,
 
     [Description("It was read")] SetRead,
 
@@ -136,6 +179,21 @@ public enum AwakeLogMessage
                  "{Story}, hands {Hands}.")]
     [Holes(typeof(FirstLineHoles))]
     FirstLine,
+
+    [Description("One read of the Eye's queue: {Photos} photos, {Bytes} bytes, {Milliseconds} ms. Age of the newest: " +
+                 "{Newest}. The camera was {Camera} when it moved.")]
+    [Holes(typeof(QueueReadHoles))]
+    QueueRead,
+
+    [Description("open")] CameraOpen,
+
+    [Description("closed")] CameraClosed,
+
+    [Description("{Milliseconds} ms")]
+    [Holes(typeof(SilenceHoles))]
+    NewestAge,
+
+    [Description("none came")] NoneCame,
 
     [Description("not done")] NotDone,
 

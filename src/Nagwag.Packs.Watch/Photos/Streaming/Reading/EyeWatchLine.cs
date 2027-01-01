@@ -22,11 +22,15 @@ internal sealed class EyeWatchLine : IWatchLine
     /// <summary>Where the queue is read; none when the Eye offers none.</summary>
     private readonly KeptAddress? _queue;
 
+    private readonly WatchLog _log;
+
     /// <summary>Over a connection that is open, which it closes when it is let go.</summary>
-    private EyeWatchLine(EyeConnection eye, KeptAddress? queue) => (_eye, _queue) = (eye, queue);
+    private EyeWatchLine(EyeConnection eye, KeptAddress? queue, WatchLog log) =>
+        (_eye, _queue, _log) = (eye, queue, log);
 
     /// <summary>Reaches the Eye at this address, and looks whether it offers a queue.</summary>
-    public static async Task<IWatchLine> OpenAsync(Uri? address, PhotoLimits limits, CancellationToken ending)
+    public static async Task<IWatchLine> OpenAsync(Uri? address, PhotoLimits limits, WatchLog log,
+        CancellationToken ending)
     {
         if (address is null) throw new PhotoFailedException(PhotoFailure.EyeLost);
 
@@ -36,7 +40,7 @@ internal sealed class EyeWatchLine : IWatchLine
             var hasResources = eye.Client.ServerCapabilities.Resources is not null;
             var offered = hasResources ? await eye.Client.ListResourceTemplatesAsync(cancellationToken: ending) : [];
             var queues = offered.Select(one => FindQueue(one.ProtocolResourceTemplate)).OfType<KeptAddress>();
-            return new EyeWatchLine(eye, queues.FirstOrDefault());
+            return new EyeWatchLine(eye, queues.FirstOrDefault(), log);
         }
         catch
         {
@@ -51,11 +55,7 @@ internal sealed class EyeWatchLine : IWatchLine
         if (_queue is null) return StreamTrouble.NotOffered;
 
         var answer = await _eye.Client.CallToolAsync(DeviceTool.CameraWatch.Wire(), cancellationToken: ending);
-        // Whatever the Eye's gate says no for, it is the device's no.
-        if (answer.IsError is true) return StreamTrouble.NotAllowed;
-
-        var reply = answer.StructuredContent?.Deserialize<WatchReply>(WatchWire.Options);
-        return reply is null ? throw new PhotoFailedException(PhotoFailure.EyeLost) : TroubleIn(reply);
+        return TroubleIn(answer, _log);
     }
 
     /// <inheritdoc />
@@ -68,7 +68,35 @@ internal sealed class EyeWatchLine : IWatchLine
     }
 
     /// <inheritdoc />
+    public async Task<KeptGroup> FindEndAsync(StartName start, CancellationToken ending)
+    {
+        if (_queue is not { } queue) throw new PhotoFailedException(PhotoFailure.EyeLost);
+
+        // Nothing comes after a number this far on, so the Eye only says which one it gave last.
+        var farPastTheEnd = new KeptNumber(start, long.MaxValue);
+        var answer = await _eye.Client.ReadResourceAsync(queue.WriteAfter(farPastTheEnd), cancellationToken: ending);
+        return KeptGroup.EndOf(answer, queue, start);
+    }
+
+    /// <inheritdoc />
     public ValueTask DisposeAsync() => _eye.DisposeAsync();
+
+    /// <summary>Why this answer isn't an open camera, which is written down; none when it is one.</summary>
+    internal static StreamTrouble? TroubleIn(CallToolResult answer, WatchLog log)
+    {
+        if (answer.IsError is true)
+        {
+            // Whatever the Eye's gate says no for, it is the device's no.
+            log.WriteKeptOut(RefusalNote.FindIn(answer.Meta));
+            return StreamTrouble.NotAllowed;
+        }
+
+        var reply = answer.StructuredContent?.Deserialize<WatchReply>(WatchWire.Options) ??
+                    throw new PhotoFailedException(PhotoFailure.EyeLost);
+        var trouble = TroubleIn(reply);
+        if (trouble is not null) log.WriteClosed(reply);
+        return trouble;
+    }
 
     /// <summary>Why this answer isn't an open camera; none when it is one.</summary>
     internal static StreamTrouble? TroubleIn(WatchReply reply) => (reply.State, reply.Reason) switch

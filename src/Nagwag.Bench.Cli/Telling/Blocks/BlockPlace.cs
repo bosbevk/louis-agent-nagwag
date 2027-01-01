@@ -72,7 +72,7 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
         // It comes late now and then, when the photo that was taken for it has had its answer.
         if (_answered is var (head, nobody) && at <= head.PhotoAt)
         {
-            if (nobody is not null) EndNotice(head, text.Words.TrimEnd('.'), nobody, at);
+            if (nobody is not null && !text.IsFromTheStart) EndNotice(head, text.Words.TrimEnd('.'), nobody, at);
             return _ => false;
         }
 
@@ -111,8 +111,7 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
             _answered = (head, head.EndsNotice ? text.Words : null);
         if (head.EndsNotice)
         {
-            TakeUpTo(head);
-            EndNotice(head, noticed?.Take(), text.Words, noticed?.At);
+            EndUpTo(head, text.Words);
             return;
         }
 
@@ -206,6 +205,18 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
     private void Remember(WhoIsThere who) => _told = (who, clock.GetTimestamp());
 
     /// <summary>
+    /// Ends all that was noticed before this photo of nobody. Only the first that wasn't there from the start is told.
+    /// </summary>
+    private void EndUpTo(PhotoHead head, string nobody)
+    {
+        var before = _notices.FindAll(one => one.At <= head.PhotoAt);
+        var told = before.Find(one => !one.IsFromTheStart);
+        foreach (var one in before) one.Take();
+        _notices.RemoveAll(before.Contains);
+        EndNotice(head, told?.Take(), nobody, told?.At);
+    }
+
+    /// <summary>
     /// Says that nobody is there behind what the sensor noticed, once until there is something else. After somebody was
     /// told of it says nothing, since only a line that they are gone may end that.
     /// </summary>
@@ -272,8 +283,7 @@ internal sealed class BlockPlace(ShowLine show, TimeProvider clock, Action<Actio
 
         if (_half is var (head, nobody) && notice.At <= head.PhotoAt)
         {
-            TakeUpTo(head);
-            EndNotice(head, notice.Take(), nobody, notice.At);
+            EndUpTo(head, nobody);
             return;
         }
 

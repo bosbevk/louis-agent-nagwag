@@ -28,6 +28,12 @@ internal sealed record KeptReading(
     /// <summary>How whoever those photos showed looked; none likewise.</summary>
     public IReadOnlyList<KeptLooks>? Looks { get; init; }
 
+    /// <summary>
+    /// What the film strip it was given is called; none when it got its photos one by one, or in an older event. The
+    /// file is missing when the disk had no room for it.
+    /// </summary>
+    public string? StripFile { get; init; }
+
     /// <summary>Whether the reading failed, so nobody knows what it would have said.</summary>
     public bool Failed { get; init; }
 

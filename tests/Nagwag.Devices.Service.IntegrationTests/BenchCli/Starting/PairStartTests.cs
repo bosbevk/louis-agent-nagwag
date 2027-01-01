@@ -21,12 +21,18 @@ public class PairStartTests
     [TearDown]
     public void RemoveIt() => _chat.Dispose();
 
-    /// <summary>The local model talks, asked under its own name, and the start needs no key at all.</summary>
-    [Test]
-    public async Task APairsFile_ChoosesTheModels()
+    /// <summary>
+    /// The local model talks, asked under its own name, and the start needs no key at all. A newer server has that name
+    /// among its aliases, and one whose aliases say nothing is known by its id.
+    /// </summary>
+    [TestCase("gemma-4-e4b", "")]
+    [TestCase("gemma-4-e4b", "null")]
+    [TestCase("gemma-4-e4b", "7")]
+    [TestCase("ggml-org/gemma-4-E4B-it-GGUF:Q4_0", "[null, 7, \"gemma-4-e4b\"]")]
+    public async Task APairsFile_ChoosesTheModels(string running, string aliases)
     {
         await using var eye = await PretendEye.StartAsync();
-        using var gemma = new ModelStandIn { Running = "gemma-4-e4b" };
+        using var gemma = new ModelStandIn { Running = running, Aliases = aliases };
         var start = _chat.PrepareForTheEye(("Llm:Profiles:gemma:Endpoint", $"{gemma.Address}/v1"));
         start.Environment.Remove(KeyVariable);
         foreach (var argument in new[] { "--settings", "gemma-gemma.json", "Say hello." })
@@ -58,12 +64,15 @@ public class PairStartTests
     /// With no server at its address, another model there, or one that doesn't say, the start names what it can and
     /// shows how to start the right one. Nothing but that is asked of the server.
     /// </summary>
-    [TestCase(null, "The model gemma-4-e4b isn't running: nothing answers at {0}")]
-    [TestCase("qwen3-vl-4b", "The server at {0} runs qwen3-vl-4b, and these settings ask for gemma-4-e4b.")]
-    [TestCase("", "Something answers at {0}, but it doesn't say that it runs gemma-4-e4b.")]
-    public async Task TheWrongLocalModel_StopsTheStart_WithHowToStartTheRightOne(string? running, string said)
+    [TestCase(null, "", "The model gemma-4-e4b isn't running: nothing answers at {0}")]
+    [TestCase("qwen3-vl-4b", "", "The server at {0} runs qwen3-vl-4b, and these settings ask for gemma-4-e4b.")]
+    [TestCase("qwen3-vl-4b", "[\"gemma-4-e4b-it\"]",
+        "The server at {0} runs qwen3-vl-4b, and these settings ask for gemma-4-e4b.")]
+    [TestCase("", "", "Something answers at {0}, but it doesn't say that it runs gemma-4-e4b.")]
+    public async Task TheWrongLocalModel_StopsTheStart_WithHowToStartTheRightOne(string? running, string aliases,
+        string said)
     {
-        using var server = running is null ? null : new ModelStandIn { Running = running };
+        using var server = running is null ? null : new ModelStandIn { Running = running, Aliases = aliases };
         var start = _chat.Prepare();
         var address = new Uri(server?.Address ?? start.Environment[EyeAddressVariable]!).Authority;
         start.Environment["Llm__Profiles__gemma__Endpoint"] = $"http://{address}/v1";

@@ -1,13 +1,17 @@
 using System.Text.Json.Serialization;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Index.Staying;
 using Nagwag.Devices.Contract.Time;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
+using Nagwag.Packs.Watch.Movements.Recording.Looker;
+using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 
 namespace Nagwag.Bench.Cli.Photos.Keeping.Index;
 
 /// <summary>One kept photo of an event.</summary>
-/// <param name="File">Its file, beside the index.</param>
+/// <param name="File">What its file is called. Where that lies is never read from here.</param>
 /// <param name="TakenAt">When the Eye took it, or when it came where the Eye didn't say, in UTC.</param>
 /// <param name="AskedFor">Whether the person asked for it, and not the watch.</param>
 /// <param name="Readings">What the watch read in it, in order; none when no reading of it came through.</param>
@@ -33,12 +37,68 @@ internal sealed record KeptPhoto(
     /// <summary>The strip under it; none when it has none, and in an older event, which doesn't say.</summary>
     public KeptStrip? Strip { get; init; }
 
+    /// <summary>
+    /// What the Looking agent made of people in this photo, alone or with the few it got together: the most it did.
+    /// None when it never got this one, or never could tell.
+    /// </summary>
+    public ModelSaid? Looker { get; init; }
+
+    /// <summary>Whether the Looking agent once answered that it couldn't tell.</summary>
+    public bool LookerWasUnsure { get; init; }
+
+    /// <summary>Whether the Looking agent ever saw an animal there.</summary>
+    public bool LookerSawAnimal { get; init; }
+
+    /// <summary>Whether it ever saw a vehicle there that did more than stand.</summary>
+    public bool LookerSawMovingVehicle { get; init; }
+
+    /// <summary>
+    /// Whether the person finder saw something too faint for a box that may be a person; none where it didn't say, and
+    /// in an older event.
+    /// </summary>
+    public bool? FoundFaintPerson { get; init; }
+
+    /// <summary>
+    /// Why it stays when only people, animals and moving vehicles are kept; none when nobody judged that yet.
+    /// </summary>
+    public KeepReason? Stays { get; init; }
+
+    /// <summary>This photo with what became known later. An answer that is there already is never made less.</summary>
+    public KeptPhoto With(LateNote note)
+    {
+        var photo = Found is null && note.Found is { } found ? With(found) : this;
+        return note.Looker is { } says ? photo.With(says) : photo;
+    }
+
+    /// <summary>This photo with what the Looking agent said of it; the same one when that is nothing new.</summary>
+    private KeptPhoto With(LookerSays says)
+    {
+        var isUnsure = says.People is ModelSaid.CannotTell;
+        var next = this with
+        {
+            Looker = isUnsure || Looker >= says.People ? Looker : says.People,
+            LookerWasUnsure = LookerWasUnsure || isUnsure,
+            LookerSawAnimal = LookerSawAnimal || says.SawAnimal,
+            LookerSawMovingVehicle = LookerSawMovingVehicle || says.SawMovingVehicle
+        };
+        return next == this ? this : next;
+    }
+
     /// <summary>This photo with what was found in it. What these finds say nothing of stays as it was.</summary>
     public KeptPhoto With(FoundInPhoto? found) => this with
     {
+        FoundFaintPerson = found?.HasFaintPerson ?? FoundFaintPerson,
         Found = KeptFind.AllOf(found?.Boxes) ?? Found,
         FoundVehicles = KeptFind.AllOf(found?.Vehicles) ?? FoundVehicles,
         FoundThings = KeptFind.AllOf(found?.Things) ?? FoundThings
+    };
+
+    /// <summary>The photo again with these bytes of its file, to show or to draw on.</summary>
+    public EyePhoto ToPhoto(byte[] jpeg) => new(jpeg, "")
+    {
+        TakenAt = TakenAt,
+        Strip = Strip?.ToReply(),
+        IsKept = true
     };
 
     /// <summary>

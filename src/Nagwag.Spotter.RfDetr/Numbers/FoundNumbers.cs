@@ -55,7 +55,7 @@ internal static class FoundNumbers
                 {
                     Animal = DetrClasses.AnimalOf(number)
                 };
-                finds.Add(new RawFind(box, run, seen.IsCut, leads));
+                finds.Add(new RawFind(box, run, place, seen.IsCut, leads));
             }
         }
 

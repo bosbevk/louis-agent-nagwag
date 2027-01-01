@@ -53,6 +53,9 @@ internal sealed class ModelStandIn : IDisposable
     /// <summary>The model it says it runs, in the way of llama's server; blank, it doesn't say.</summary>
     public string Running { get; init; } = "";
 
+    /// <summary>What stands under the model's aliases there, as it is written; blank, it has none.</summary>
+    public string Aliases { get; init; } = "";
+
     /// <summary>What the answer to a request waits for, by its body; nothing until a test holds one back.</summary>
     public Func<string, Task> BeforeAnswer { get; init; } = _ => Task.CompletedTask;
 
@@ -107,7 +110,7 @@ internal sealed class ModelStandIn : IDisposable
             "/v1/chat/completions" => ("text/event-stream", OpenAi),
             "/prices.json" => ("application/json", Prices),
             "/v1/models" when Running.Length > 0 => ("application/json",
-                $$"""{"object":"list","data":[{"id":"{{Running}}","object":"model","meta":null}]}"""),
+                $$"""{"object":"list","data":[{"id":"{{Running}}",{{AliasesField}}"object":"model","meta":null}]}"""),
             _ => ("text/plain", "")
         };
         context.Response.StatusCode = Refusal.Length > 0 ? 401 : body.Length > 0 ? 200 : 404;
@@ -117,6 +120,8 @@ internal sealed class ModelStandIn : IDisposable
         context.Response.OutputStream.Write(bytes);
         context.Response.Close();
     }
+
+    private string AliasesField => Aliases.Length > 0 ? $"\"aliases\":{Aliases}," : "";
 
     /// <summary>A reply as Anthropic gives one in a single piece.</summary>
     private string AnthropicWhole => $$"""

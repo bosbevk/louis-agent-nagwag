@@ -81,31 +81,32 @@ internal static class ModelServers
                 !BenchComposition.IsThisComputer(address)) continue;
 
             var running = await ListRunningAsync(address);
-            if (running?.Contains(model.Model) != true) return Tell(model.Model, running, address.Authority, command);
+            if (running?.Any(one => one.IsCalled(model.Model)) != true)
+                return Tell(model.Model, running, address.Authority, command);
         }
 
         return null;
     }
 
     /// <summary>The words for a server that doesn't run this model.</summary>
-    private static string Tell(string model, IReadOnlyList<string>? running, string address, string command)
+    private static string Tell(string model, IReadOnlyList<Running>? running, string address, string command)
     {
         var silent = new ModelServerSilentHoles(model, address, command);
         if (running is null) return MessageText.Format(ServerUserText.ModelServerSilent, silent);
         if (running.Count == 0) return MessageText.Format(ServerUserText.ModelServerUnread, silent);
 
         // The name comes from outside, so only plain letters of it reach the screen.
-        var name = string.Concat(running[0].Where(letter => letter is >= ' ' and <= '~').Take(MostLetters));
+        var name = string.Concat(running[0].Id!.Where(letter => letter is >= ' ' and <= '~').Take(MostLetters));
         var another = new ModelServerRunsAnotherHoles(model, name, address, command);
         return MessageText.Format(ServerUserText.ModelServerRunsAnother, another);
     }
 
     /// <summary>
-    /// The names of what the server there runs, as it gives them; none of them when it doesn't say, and nothing at all
+    /// What the server there runs, each with the name it gives; none of them when it doesn't say, and nothing at all
     /// when no server answers in time.
     /// </summary>
     /// <seealso href="https://github.com/ggml-org/llama.cpp/tree/master/tools/server">llama.cpp's server: GET /v1/models</seealso>
-    private static async Task<IReadOnlyList<string>?> ListRunningAsync(Uri address)
+    private static async Task<IReadOnlyList<Running>?> ListRunningAsync(Uri address)
     {
         // It is asked on this computer, so it may not send the question on to another.
         using var straight = new HttpClientHandler { AllowAutoRedirect = false };
@@ -118,7 +119,7 @@ internal static class ModelServers
         {
             var said = await http.GetByteArrayAsync(new Uri(address, "/v1/models"));
             var listing = JsonSerializer.Deserialize<Listing>(said, JsonSerializerOptions.Web);
-            return [.. (listing?.Data ?? []).Select(one => one?.Id).OfType<string>()];
+            return [.. (listing?.Data ?? []).OfType<Running>().Where(one => one.Id is not null)];
         }
         catch (Exception silent) when (silent is TaskCanceledException or
                                            HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError })
@@ -144,6 +145,14 @@ internal static class ModelServers
     /// <summary>The models a server says it runs.</summary>
     private sealed record Listing(IReadOnlyList<Running?>? Data);
 
-    /// <summary>One of them, by the name its requests give it.</summary>
-    private sealed record Running(string? Id);
+    /// <summary>One of them, by its own name and the others its requests may give it.</summary>
+    /// <param name="Id">Its own name, which a newer server makes of where the model is from.</param>
+    /// <param name="Aliases">Its other names, left as they came, since an odd one may not hide the name above.</param>
+    private sealed record Running(string? Id, JsonElement Aliases)
+    {
+        /// <summary>Whether this is one of its names, to the letter.</summary>
+        public bool IsCalled(string name) => Id == name ||
+            Aliases.ValueKind is JsonValueKind.Array && Aliases.EnumerateArray().Any(alias =>
+                alias.ValueKind is JsonValueKind.String && alias.ValueEquals(name));
+    }
 }

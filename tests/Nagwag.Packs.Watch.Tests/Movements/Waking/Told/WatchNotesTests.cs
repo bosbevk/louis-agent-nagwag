@@ -57,7 +57,8 @@ public sealed class WatchNotesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept.Told, Is.EqualTo(new[] { new ToldLine(at, "The man is at the van.", null, photo) }));
+            var aside = new ToldLine(at, "The man is at the van.", null, photo) { IsAside = true };
+            Assert.That(kept.Told, Is.EqualTo(new[] { aside }));
             Assert.That(notes.TakeNew().Notes, Is.Empty);
         });
     }

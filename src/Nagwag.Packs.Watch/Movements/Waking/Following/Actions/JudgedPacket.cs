@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
@@ -25,8 +26,15 @@ internal sealed class JudgedPacket
     /// <summary>The close-ups that go along; none where no person finder looks.</summary>
     public IReadOnlyList<CloseUp> CloseUps => _finds?.CloseUps ?? [];
 
-    /// <summary>Whether the person finder looked at all of them and saw nobody.</summary>
-    public bool SawNobody => _finds?.Finder.Said is SpotterSaid.None;
+    /// <summary>Why no close-up goes along, for the log. It says nothing where one does.</summary>
+    public AwakeLogMessage WhyNoCloseUp => _finds switch
+    {
+        null => AwakeLogMessage.NoFinder,
+        { Finder.Said: SpotterSaid.None } => AwakeLogMessage.FinderSawNobody,
+        { Finder.Said: SpotterSaid.Person or SpotterSaid.PersonOrAnimal } => AwakeLogMessage.NoneCut,
+        { HasFailed: true } => AwakeLogMessage.FinderFailed,
+        _ => AwakeLogMessage.NoCloseUp
+    };
 
     /// <summary>Has the person finder say what is on the photos of this question.</summary>
     /// <param name="story">What looks, with the finder it goes by.</param>

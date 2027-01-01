@@ -90,10 +90,12 @@ internal sealed class FollowRig : IAsyncDisposable
             };
             var reader = new PictureReader(Reader, reading, useReaderClock ? rig.Clock : TimeProvider.System, sight,
                 refusalOf: AwakeRig.RefusalOf);
+            var made = judge?.Invoke(rig);
+            rig.Passed.Finder = made?.Photos;
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
                 RecordTestRead = recordTestRead,
-                Judge = judge?.Invoke(rig),
+                Judge = made,
                 Found = rig.TellFinding,
                 Passed = rig.Passed
             };
@@ -126,8 +128,8 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
     public static string AMan(string does = "types", string posture = "sitting", int? like = null,
-        string spot = "left", string holds = "", string clothing = "hoodie") =>
-        Picture(Somebody("man", clothing, does, posture, like, spot, holds));
+        string spot = "left", string holds = "", string clothing = "hoodie", string colour = "black") =>
+        Picture(Somebody("man", clothing, does, posture, like, spot, holds, colour));
 
     /// <summary>A man and a woman, who in a second picture have these numbers on the list.</summary>
     public static string TwoPeople(int? man = null, int? woman = null) => Picture(

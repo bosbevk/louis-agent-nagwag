@@ -31,15 +31,29 @@ internal sealed class FoundSplit(RfDetrLimits limits, TimeProvider clock)
     {
         IReadOnlyList<RawFind> sure = [.. finds.Where(IsBox)];
         var boxes = _joiner.Join(sure);
-        var faint = finds
-            .Where(find => !IsBox(find) && find.Box.Score >= limits.FaintScore && !_joiner.IsTaken(find, boxes))
-            .Select(find => find.Box);
+        var faint = ListFaint(finds, boxes);
 
         // Both are asked each time: the first never goes quiet, and the second notes what it is given.
         var hasLostSomebody = _joiner.HasLostACutPerson(sure, boxes);
         var hasNewFaintOne = _still.SeeNew(faint);
         return ([.. boxes.Select(find => WithDoubt(find.Box, finds))], hasLostSomebody || hasNewFaintOne);
     }
+
+    /// <summary>
+    /// Whether a person may be there who has no box, however long they stay where they are. It notes nothing.
+    /// </summary>
+    public bool HasFaintPerson(IReadOnlyList<RawFind> finds)
+    {
+        IReadOnlyList<RawFind> sure = [.. finds.Where(IsBox)];
+        var boxes = _joiner.Join(sure);
+        return _joiner.HasLostACutPerson(sure, boxes) ||
+               ListFaint(finds, boxes).Any(box => box.Kind == SpottedKind.Person);
+    }
+
+    /// <summary>The finds too faint for a box, but those a box stands for already.</summary>
+    private IEnumerable<SpottedBox> ListFaint(IReadOnlyList<RawFind> finds, IReadOnlyList<RawFind> boxes) => finds
+        .Where(find => !IsBox(find) && find.Box.Score >= limits.FaintScore && !_joiner.IsTaken(find, boxes))
+        .Select(find => find.Box);
 
     /// <summary>
     /// A person's box, marked when it lies inside that of an animal the model is fairly sure of. It is read from all

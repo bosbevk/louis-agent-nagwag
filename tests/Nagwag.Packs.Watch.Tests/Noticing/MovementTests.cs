@@ -35,16 +35,44 @@ public sealed class MovementTests
         Assert.That(rig.Told, Is.EqualTo(two));
     }
 
-    /// <summary>Nothing is known before the first answer, so a yes there is a movement.</summary>
-    [Test]
-    public async Task AYesAtTheStart_IsAMovement()
+    /// <summary>
+    /// Nothing is known before the first answer, so a yes there is a movement, and it says that it was there from the
+    /// start. After a no it is a movement like any other.
+    /// </summary>
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public async Task AYesAtTheStart_IsAMovementThatSaysSo(int yesAt, bool isFromTheStart)
     {
-        await using var rig = new ListeningRig(_ => Reply.Yes);
+        await using var rig = new ListeningRig(now => now >= yesAt ? Reply.Yes : Reply.No);
 
         rig.Pass(3);
 
-        Notice[] one = [new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor)];
-        Assert.That(rig.Told, Is.EqualTo(one));
+        Notice one = new Notice.Movement(ListeningRig.At(yesAt), NoticingSensors.MotionSensor)
+        {
+            IsFromTheStart = isFromTheStart
+        };
+        Assert.That(rig.Told, Is.EqualTo(new[] { one }));
+    }
+
+    /// <summary>
+    /// When the other sensor joins the movement of the start, it says whether that was its own first reading too.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ASensorThatJoinsTheStart_SaysWhetherItWasThereToo(bool isItsFirst)
+    {
+        await using var rig = new ListeningRig(now => now >= 1
+            ? Reply.BothYes
+            : Reply.Read(motionSensor: true, radar: isItsFirst ? null : false));
+
+        rig.Pass(3);
+
+        Notice[] two =
+        [
+            new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor) { IsFromTheStart = true },
+            new Notice.Joined(ListeningRig.At(0), NoticingSensors.Radar) { IsFromTheStart = isItsFirst }
+        ];
+        Assert.That(rig.Told, Is.EqualTo(two));
     }
 
     /// <summary>An ask with no reading is neither yes nor no, so the yes before it and the one after are one.</summary>
@@ -55,7 +83,10 @@ public sealed class MovementTests
 
         rig.Pass(4);
 
-        Notice[] one = [new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor)];
+        Notice[] one =
+        [
+            new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor) { IsFromTheStart = true }
+        ];
         Assert.That(rig.Told, Is.EqualTo(one));
     }
 
@@ -78,9 +109,9 @@ public sealed class MovementTests
 
         rig.Pass(6);
 
-        var first = new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor);
-        Assert.That(rig.Told, Does.Contain(first));
-        Assert.That(rig.Told.Contains(first with { At = ListeningRig.At(comes) }), Is.EqualTo(isNew));
+        var later = new Notice.Movement(ListeningRig.At(comes), NoticingSensors.MotionSensor);
+        Assert.That(rig.Told, Does.Contain(later with { At = ListeningRig.At(0), IsFromTheStart = true }));
+        Assert.That(rig.Told.Contains(later), Is.EqualTo(isNew));
     }
 
     /// <summary>

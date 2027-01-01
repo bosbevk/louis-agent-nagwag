@@ -46,7 +46,10 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed, bool pr
     /// <inheritdoc />
     public async Task<bool> MayAskAsync(CancellationToken ending)
     {
-        var look = await hold.LookAsync(ending, pretendOnly);
+        // Only a sensor wakes the Eye, and only the first ask can come before that.
+        var look = await (MovedAt is { } movedAt && !WasAsked
+            ? hold.LookOnceAwakeAsync(movedAt, ending, pretendOnly)
+            : hold.LookAsync(ending, pretendOnly));
         _newest = look.Newest;
         // Quiet is looked at last, since it may have been asked for during the look at the Eye.
         Hold = look.Hold switch
@@ -66,6 +69,9 @@ internal sealed class PhotoAttempt(PhotoLock hold, Func<bool> wasHushed, bool pr
         Tries++;
         hold.Use(_newest);
     }
+
+    /// <inheritdoc />
+    public void NoteUnderWay() => hold.WhenUnderWay?.Invoke();
 
     /// <inheritdoc />
     public void NoteNoStill() => Tries--;

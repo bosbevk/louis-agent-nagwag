@@ -106,6 +106,19 @@ public sealed class PictureConsentTests
             Is.EqualTo((stays, isOverruled)));
     }
 
+    /// <summary>Photos stay here until somebody says no, in the committed file and where it says nothing.</summary>
+    [TestCase("{ }", true)]
+    [TestCase("""{ "Pictures": { "GoToTheAi": true } }""", true)]
+    [TestCase("""{ "Pictures": { "StayHere": false } }""", false)]
+    public void PhotosStay_WhereNobodySaysNo(string file, bool stays)
+    {
+        var committed = new ConfigurationBuilder()
+            .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json")).Build();
+
+        Assert.That(PictureConsent.StaysHere(Read(file)), Is.EqualTo(stays));
+        Assert.That(committed[PictureConsent.StayHere], Is.EqualTo("True"));
+    }
+
     /// <summary>The settings a file with these words gives.</summary>
     private static IConfigurationRoot Read(string file)
     {

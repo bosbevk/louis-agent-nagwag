@@ -18,11 +18,29 @@ internal sealed class NewestSomebody
     private EyePhoto? _nobody;
     private EyePhoto? _beforeThem;
 
-    /// <summary>How many photos of nobody it takes, since the finder may miss somebody in one.</summary>
-    private const int EmptyWhenGone = 2;
+    /// <summary>
+    /// How far apart two photos of nobody have to be, since the finder may miss somebody in one and in the very next.
+    /// The Eye's half seconds are never exact, so it is a little less than a second.
+    /// </summary>
+    private static readonly TimeSpan EmptyFor = TimeSpan.FromSeconds(0.9);
 
-    /// <summary>The last photos that clearly have nobody, all of them after whoever was last found.</summary>
+    /// <summary>The first and the last photo that clearly have nobody, both after whoever was last found.</summary>
     private readonly List<EyePhoto> _empty = [];
+
+    /// <summary>The numbers of the photos that came and wait to be looked at.</summary>
+    private readonly HashSet<long> _expected = [];
+
+    /// <summary>This photo will be looked at, and until then nobody can say that it shows nobody.</summary>
+    public void Expect(EyePhoto photo)
+    {
+        lock (_gate) _expected.Add(Number(photo));
+    }
+
+    /// <summary>This photo waits no more, looked at or not.</summary>
+    public void NoteNoLonger(EyePhoto photo)
+    {
+        lock (_gate) _expected.Remove(Number(photo));
+    }
 
     /// <summary>Takes in what was found on a photo: somebody, or clearly nobody.</summary>
     public void Take(EyePhoto photo, StillFinds finds)
@@ -30,6 +48,7 @@ internal sealed class NewestSomebody
         var hasSomebody = finds.Boxes.Any(box => box.Kind is SpottedKind.Person);
         lock (_gate)
         {
+            if (finds.HasLooked) _expected.Remove(Number(photo));
             if (!hasSomebody)
             {
                 if (finds.Answer is not Spotted spotted) return;
@@ -43,7 +62,8 @@ internal sealed class NewestSomebody
             _empty.RemoveAll(one => !IsNewer(one, photo));
             if (_newest is var (newest, _) && !IsNewer(photo, newest)) return;
 
-            (_newest, _beforeThem) = ((photo, finds), _nobody);
+            _newest = (photo, finds);
+            if (_nobody is not null && IsNewer(photo, _nobody)) _beforeThem = _nobody;
             _came.TrySetResult();
             _came = NewSign();
         }
@@ -56,24 +76,37 @@ internal sealed class NewestSomebody
         {
             (_newest, _nobody, _beforeThem) = (null, null, null);
             _empty.Clear();
+            _expected.Clear();
         }
     }
 
-    /// <summary>The newest photo of nobody, once enough after the last somebody clearly are; none before.</summary>
+    /// <summary>
+    /// The newest photo of nobody, once enough after the last somebody clearly are; none before, nor while one between
+    /// them still waits to be looked at, which may show them.
+    /// </summary>
     public EyePhoto? FindEmptied()
     {
-        lock (_gate) return _newest is not null && _empty.Count >= EmptyWhenGone ? _empty.MaxBy(Number) : null;
+        lock (_gate)
+            return _newest is not null && _empty is [var first, var last] &&
+                last.TakenAt - first.TakenAt >= EmptyFor &&
+                !_expected.Any(one => one > Number(first) && one < Number(last))
+                    ? last
+                    : null;
     }
 
-    /// <summary>It is one of those that show that whoever was there went, each once and only the last.</summary>
+    /// <summary>
+    /// It is one of those that show that whoever was there went, of which the first and the last count.
+    /// </summary>
     private void NoteEmpty(EyePhoto photo)
     {
-        _nobody = photo;
+        // A packet's older photo may be looked at after newer ones.
+        if (_nobody is null || IsNewer(photo, _nobody)) _nobody = photo;
         var isAfterThem = _newest is not var (newest, _) || IsNewer(photo, newest);
         if (!isAfterThem || _empty.Exists(one => Number(one) == Number(photo))) return;
 
         _empty.Add(photo);
-        if (_empty.Count > EmptyWhenGone) _empty.Remove(_empty.MinBy(Number)!);
+        _empty.Sort((one, other) => Number(one).CompareTo(Number(other)));
+        if (_empty.Count > 2) _empty.RemoveAt(1);
     }
 
     private static long Number(EyePhoto photo) => photo.CaptureSequence;

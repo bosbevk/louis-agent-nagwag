@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Nagwag.Bench.Cli.Photos.Keeping;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Testing;
 
@@ -39,6 +40,30 @@ public sealed class EventShelfTests : IDisposable
 
         Assert.That(Events(), Is.EqualTo(new[] { "2026-12-24/20-00-01" }));
         Assert.That(Directory.Exists(Path.Combine(_root, "2026-12-23")), Is.False);
+    }
+
+    /// <summary>
+    /// An event with its files in folders goes whole too, with what was half written, and counts all of it in the room.
+    /// What a person put in one of those folders stays, and a folder that only leads elsewhere is left alone.
+    /// </summary>
+    [Test]
+    public void AnEventWithFolders_GoesWhole_ButForWhatIsTheirs()
+    {
+        var gone = PlantNew("2026-12-01", "08-00-00");
+        PlantNew("2026-12-01", "09-00-00");
+        Write("2026-12-01/09-00-00/photos/photo-01.jpg", "mine");
+        Write("2026-12-01/09-00-00/notes.txt", "mine");
+        var linked = PlantNew("2026-12-01", "10-00-00");
+        var elsewhere = Path.Combine(_root, "elsewhere");
+        Directory.Move(Path.Combine(linked, "photos"), elsewhere);
+        FolderLink.Make(Path.Combine(linked, "photos"), elsewhere);
+
+        Assert.That(Shelf(room: 2 * OnePhoto).TryMakeRoom(1, open: null), Is.True);
+
+        Assert.That(Directory.Exists(gone), Is.False);
+        Assert.That(FilesLeft().Where(path => path.Contains("09-00-00", StringComparison.Ordinal)),
+            Is.EqualTo(new[] { "2026-12-01/09-00-00/notes.txt", "2026-12-01/09-00-00/photos/photo-01.jpg" }));
+        Assert.That(File.Exists(Path.Combine(elsewhere, "photo-1.jpg")), Is.True);
     }
 
     /// <summary>When the room is too small the oldest go, as few as make it fit.</summary>
@@ -224,6 +249,22 @@ public sealed class EventShelfTests : IDisposable
             .Write(path, isFirst: true);
         File.WriteAllBytes(Path.Combine(path, "photo-1.jpg"), new byte[OnePhoto]);
         return path;
+    }
+
+    /// <summary>The same as the program writes it now, with one of every file it gives a name to.</summary>
+    private string PlantNew(string day, string time)
+    {
+        var paths = EventPaths.OfNew(Path.Combine(_root, day, time));
+        foreach (var folder in paths.Folders) Directory.CreateDirectory(folder);
+        new KeptEvent(Now, NoticingSensors.Radar, "looker", "manager", [new KeptPhoto("photo-1.jpg", Now, false, [])])
+            .Write(paths.Agents, isFirst: true);
+        File.WriteAllBytes(paths.Photo(1), new byte[OnePhoto]);
+        string[] others =
+        [
+            paths.WithBoxes(1), paths.Strip(1), paths.Story, paths.ScenePicture, paths.Scenes, paths.SceneForModel
+        ];
+        foreach (var file in others.Append(paths.SavingOf(paths.Strip(1)))) File.WriteAllText(file, "ours");
+        return paths.Folder;
     }
 
     private void Write(string path, string text)

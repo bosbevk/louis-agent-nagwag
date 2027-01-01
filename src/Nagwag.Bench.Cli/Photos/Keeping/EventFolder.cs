@@ -1,6 +1,7 @@
-using System.Globalization;
+using Nagwag.Bench.Cli.Photos.Keeping.Finding;
 using Nagwag.Bench.Cli.Photos.Keeping.Index;
 using Nagwag.Bench.Cli.Photos.Keeping.Index.Seen;
+using Nagwag.Bench.Cli.Photos.Keeping.Saving;
 using Nagwag.Bench.Cli.Photos.Keeping.Scenes;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
@@ -13,12 +14,8 @@ namespace Nagwag.Bench.Cli.Photos.Keeping;
 /// <summary>The one event whose photos are being written now, in a folder closed to other people.</summary>
 internal sealed class EventFolder
 {
-    /// <summary>
-    /// The most photos in one folder. The index is written again with each, so an endless visit goes on in a new one.
-    /// </summary>
-    public const int MostPhotos = 500;
-
     private readonly TimeProvider _clock;
+    private readonly EventPaths _paths;
 
     /// <summary>Where each photo stands in the index, by its number in the camera's order.</summary>
     private readonly Dictionary<long, int> _places = [];
@@ -27,14 +24,17 @@ internal sealed class EventFolder
 
     private KeptEvent _index;
 
-    private EventFolder(string path, KeptEvent index, TimeProvider clock) =>
-        (Path, _index, _clock, _scenes) = (path, index, clock, new SceneFiles(path));
+    /// <summary>Whether the story on the disk says all that is known by now.</summary>
+    private bool _isStoryWhole;
+
+    private EventFolder(EventPaths paths, KeptEvent index, TimeProvider clock) =>
+        (_paths, _index, _clock, _scenes) = (paths, index, clock, new SceneFiles(paths));
 
     /// <summary>The folder's full path.</summary>
-    public string Path { get; }
+    public string Path => _paths.Folder;
 
-    /// <summary>Whether the next photo needs a new folder: this one is full, or somebody took it away.</summary>
-    public bool IsOver => _index.Photos.Count >= MostPhotos || !Directory.Exists(Path);
+    /// <summary>Whether the next photo needs a new folder, since somebody took this one away.</summary>
+    public bool IsOver => !_paths.CanTakePhotos;
 
     /// <summary>Makes a new one under this folder, with its index in it and no photo yet.</summary>
     /// <param name="root">The folder of all events.</param>
@@ -52,33 +52,40 @@ internal sealed class EventFolder
         while (Directory.Exists(System.IO.Path.Combine(root, name.Path)))
             name = name with { Number = name.Number + 1 };
 
-        var path = System.IO.Path.Combine(root, name.Path);
-        var day = System.IO.Path.GetDirectoryName(path)!;
+        var paths = EventPaths.OfNew(System.IO.Path.Combine(root, name.Path));
+        var day = System.IO.Path.GetDirectoryName(paths.Folder)!;
         var isNewDay = !Directory.Exists(day);
         try
         {
-            (makePrivate ?? PrivateFolder.Make)(path);
-            about.Write(path, isFirst: true);
+            // What is made in a closed folder is closed too.
+            (makePrivate ?? PrivateFolder.Make)(paths.Folder);
+            foreach (var folder in paths.Folders) Directory.CreateDirectory(folder);
+            about.Write(paths.Agents, isFirst: true);
         }
         catch (Exception)
         {
             // Or a disk that is full or keeps no rights would get one more empty folder with each photo.
-            TryDelete(System.IO.Path.Combine(path, KeptEvent.SavingName));
-            EmptyFolder.TryRemove(path);
+            TryDelete(paths.SavingOf(paths.Index));
+            foreach (var folder in paths.Folders) EmptyFolder.TryRemove(folder);
+            EmptyFolder.TryRemove(paths.Folder);
             if (isNewDay) EmptyFolder.TryRemove(day);
             throw;
         }
 
-        return new EventFolder(path, about, clock);
+        return new EventFolder(paths, about, clock);
     }
 
-    /// <summary>Keeps this photo as it was taken. When it can't be, nothing of it is left.</summary>
+    /// <summary>
+    /// Keeps this photo as it was taken and gives its number here. When it can't be, nothing of it is left.
+    /// </summary>
     /// <param name="photo">The photo.</param>
     /// <param name="during">The event as it is known by now, and whether the person asked for this photo.</param>
-    public void Add(EyePhoto photo, PhotoEvent during)
+    public int Add(EyePhoto photo, PhotoEvent during)
     {
         var number = _index.Photos.Count + 1;
-        var kept = new KeptPhoto(NameOf(number), photo.TakenAt ?? _clock.GetUtcNow(), during.IsAskedFor, [])
+        var file = _paths.Photo(number);
+        var kept = new KeptPhoto(System.IO.Path.GetFileName(file), photo.TakenAt ?? _clock.GetUtcNow(),
+            during.IsAskedFor, [])
         {
             Strip = KeptStrip.Of(photo.Strip)
         };
@@ -87,7 +94,7 @@ internal sealed class EventFolder
         Write(before with { NoticedBy = before.NoticedBy | during.By, Photos = [.. before.Photos, kept] });
         try
         {
-            Save(number, photo.Jpeg.Span);
+            Save(file, photo.Jpeg.Span);
         }
         catch (Exception)
         {
@@ -96,18 +103,21 @@ internal sealed class EventFolder
         }
 
         _places[photo.CaptureSequence] = number - 1;
+        // The story comes after the photo, so on a full disk it takes no photo's room.
+        if (!_isStoryWhole || _index.NoticedBy != before.NoticedBy) WriteStory();
+        return number;
     }
 
     /// <summary>Makes this photo's file, which has its own name only once it is whole.</summary>
-    private void Save(int number, ReadOnlySpan<byte> jpeg)
+    private void Save(string path, ReadOnlySpan<byte> jpeg)
     {
-        var saving = System.IO.Path.Combine(Path, SavingNameOf(number));
+        var saving = _paths.SavingOf(path);
         try
         {
             using (var file = new FileStream(saving, FileMode.Create, FileAccess.Write, FileShare.Read, bufferSize: 0))
                 file.Write(jpeg);
             // It takes no other file's place: one that was there already isn't ours.
-            File.Move(saving, System.IO.Path.Combine(Path, NameOf(number)), overwrite: false);
+            File.Move(saving, path, overwrite: false);
         }
         catch (Exception)
         {
@@ -129,13 +139,16 @@ internal sealed class EventFolder
         }
     }
 
-    /// <summary>Writes what was read beside its photo. A reading of a photo that isn't here is left out.</summary>
+    /// <summary>
+    /// Writes what was read beside its photo, and gives the photo as it is known now, with its number here. A reading
+    /// of a photo that isn't here is left out.
+    /// </summary>
     /// <param name="capture">The photo's number in the camera's order.</param>
     /// <param name="reading">What was read; none when it was only searched for people.</param>
     /// <param name="found">What was found in it before; none when this reading says nothing of that.</param>
-    public void Note(long capture, KeptReading? reading, FoundInPhoto? found)
+    public (int Number, KeptPhoto Photo)? Note(long capture, KeptReading? reading, FoundInPhoto? found)
     {
-        if (!_places.TryGetValue(capture, out var place)) return;
+        if (!_places.TryGetValue(capture, out var place)) return null;
 
         var photos = _index.Photos.ToArray();
         photos[place] = photos[place].With(found) with
@@ -143,12 +156,23 @@ internal sealed class EventFolder
             Readings = reading is null ? photos[place].Readings : [.. photos[place].Readings, reading]
         };
         Write(_index with { Photos = photos });
+        return (place + 1, photos[place]);
     }
 
-    /// <summary>Writes what was found on a photo only as the person opened it, by its number here.</summary>
-    public void NoteFoundLater(int number, FoundInPhoto found)
+    /// <summary>Writes the index as this makes it, and leaves it as it is when this gives none.</summary>
+    public void Change(Func<KeptEvent, KeptEvent?> change)
     {
-        if (_index.WithFound(number, found) is { } next) Write(next);
+        if (change(_index) is { } next) Write(next);
+    }
+
+    /// <summary>
+    /// Does the same in an event of before this one, in its folder. One that is gone or can't be read gets nothing.
+    /// </summary>
+    public static void ChangeEarlier(string folder, Func<KeptEvent, KeptEvent?> change)
+    {
+        if (EventPaths.Find(folder) is not { Agents: var agents }) return;
+
+        if (EventPlace.Try(() => KeptEvent.Read(agents)) is { } kept) change(kept)?.Write(agents, isFirst: false);
     }
 
     /// <summary>
@@ -162,6 +186,7 @@ internal sealed class EventFolder
         if (capture is not null && photo is null) return;
 
         Write(_index with { Told = [.. _index.Told ?? [], line with { Photo = photo }] });
+        WriteStory();
     }
 
     /// <summary>Writes which photos of the event were lost, beside those that are here.</summary>
@@ -171,18 +196,16 @@ internal sealed class EventFolder
     /// <summary>Writes the scene of a look beside its photo. One of a photo that isn't here is left out.</summary>
     public void KeepScene(PhotoScene scene)
     {
-        if (_places.TryGetValue(scene.CaptureSequence, out var place)) _scenes.Add(scene, NameOf(place + 1));
+        if (_places.TryGetValue(scene.CaptureSequence, out var place))
+            _scenes.Add(scene, _index.Photos[place].File);
     }
 
-    /// <summary>What a photo's file is called.</summary>
-    public static string NameOf(int number) => string.Create(CultureInfo.InvariantCulture, $"photo-{number}.jpg");
-
-    /// <summary>What that file is called while it is being written.</summary>
-    public static string SavingNameOf(int number) => $"{NameOf(number)}.saving";
+    /// <summary>Writes the story as it stands now. When it can't be, the next photo tries it again.</summary>
+    private void WriteStory() => _isStoryWhole = StoryFile.TryWrite(_paths, _index, _clock.LocalTimeZone);
 
     private void Write(KeptEvent next)
     {
-        next.Write(Path, isFirst: false);
+        next.Write(_paths.Agents, isFirst: false);
         _index = next;
     }
 }

@@ -4,6 +4,7 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Notes;
 using Nagwag.Bench.Cli.Messages.ModelView;
 using Nagwag.Bench.Cli.Messages.ModelView.Holes;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Asking;
 
 namespace Nagwag.Bench.Cli.ModelView.Claims.Finding;
 
@@ -120,6 +121,9 @@ internal sealed partial record AskedLine(string Line)
     /// <summary>What was seen by its own words, in one entry; empty when it only asks who or what there was.</summary>
     public string Words => string.Join(' ', Word.Matches(Days.Replace(Line, " ")).Select(word => word.Value)
         .Where(word => !Empty.Contains(word)));
+
+    /// <summary>The vehicles and animals it names, by the finder's own words; empty for none.</summary>
+    public IReadOnlyList<string> Things => ThingWords.ListIn(Words.Split(' '));
 
     [GeneratedRegex(@"\b(?:pics?|pictures?|photos?|images?|foto'?s?)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

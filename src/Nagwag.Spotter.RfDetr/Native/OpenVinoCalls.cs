@@ -11,7 +11,7 @@ namespace Nagwag.Spotter.RfDetr.Native;
 /// </summary>
 internal static partial class OpenVinoCalls
 {
-    private const string Library = RuntimeLibraries.CallsLibrary;
+    private const string Library = RuntimeFiles.IntelsCalls;
 
     /// <summary>Makes the engine.</summary>
     [LibraryImport(Library, EntryPoint = "ov_core_create")]

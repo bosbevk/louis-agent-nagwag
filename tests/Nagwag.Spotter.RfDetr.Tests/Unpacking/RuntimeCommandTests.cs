@@ -23,7 +23,23 @@ public sealed class RuntimeCommandTests
 
         Assert.That(code, Is.Not.Zero);
         Assert.That(said, Does.Contain("-- runtime <wheel>")
-            .And.Contain("openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl"));
+            .And.Contain("openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl")
+            .And.Contain("-- runtime card <onnxruntime> <directml>"));
+    }
+
+    /// <summary>The card's two packages are refused by what they are too, and "card" alone is no wheel.</summary>
+    [TestCase(true, "microsoft.ai.directml.1.15.4.nupkg, so nothing was written")]
+    [TestCase(false, "-- runtime <wheel>")]
+    public async Task TheCardsPackages_AreChecked(bool areNamed, string says)
+    {
+        var file = Path.Combine(_data, "some.nupkg");
+        File.WriteAllBytes(file, [1, 2, 3]);
+
+        var (code, said) = await RunAsync(areNamed ? ["card", file, file] : ["card"]);
+
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(said, Does.Contain(says));
+        Assert.That(Directory.EnumerateDirectories(_data), Is.Empty);
     }
 
     /// <summary>A file that isn't the wheel we know is said to be another one, and nothing is made.</summary>
@@ -36,7 +52,7 @@ public sealed class RuntimeCommandTests
         var (code, said) = await RunAsync([file]);
 
         Assert.That(code, Is.Not.Zero);
-        Assert.That(said, Does.Contain("wasn't opened"));
+        Assert.That(said, Does.Contain("so nothing was written"));
         Assert.That(Directory.EnumerateDirectories(_data), Is.Empty);
     }
 

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Devices.Contract.Health;
+using Nagwag.Devices.Contract.State;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Holding;
@@ -250,7 +251,7 @@ internal sealed class AwakeRig : IAwakeHost, IAsyncDisposable
     public DateTimeOffset Move(NoticingSensors by = Both)
     {
         // The same parts as at the opening, or it would be another Eye.
-        Health = EventPhotosRig.HealthWith(_pretend, EventPhotosRig.AnEvent());
+        Health = EventPhotosRig.HealthWith(_pretend, EventPhotosRig.AnEvent(), OperatingState.Detection);
         return MoveWithNoNewEvent(by);
     }
 

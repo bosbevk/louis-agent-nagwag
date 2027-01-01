@@ -251,7 +251,7 @@ public class BenchStartTests
 
     /// <summary>
     /// Where photos go is said before it asks for a question, with nothing set at all too: then it watches, and photos
-    /// go to the model of the settings, here at a closed address on this computer.
+    /// stay on this computer, where the model of the settings is here, at a closed address.
     /// </summary>
     [TestCase(null, true)]
     [TestCase("true", true)]
@@ -268,7 +268,7 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(before.Contains("Photos go to claude-haiku-5-5 on this computer."), Is.EqualTo(said), before);
+            Assert.That(before.Contains("Photos are kept local."), Is.EqualTo(said), before);
             Assert.That(before.Contains("I'm watching. Your Eye is on."), Is.EqualTo(said), before);
         });
     }

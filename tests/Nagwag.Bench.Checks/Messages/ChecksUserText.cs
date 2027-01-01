@@ -59,7 +59,8 @@ public enum ChecksUserText
           dotnet run --project tests/Nagwag.Bench.Checks -- visits <folder> <count> <way> <numbers> <results>
             plays a folder's photos through the watch, with a model on this computer alone, so it costs nothing
           dotnet run --project tests/Nagwag.Bench.Checks -- runtime <wheel>
-            puts the spotter's runtime files out of Intel's wheel; no model is asked
+            puts the spotter's runtime files out of Intel's wheel, or the graphics card's out of
+            Microsoft's two packages with "runtime card"; no model is asked
 
         All but visits, scenes alone, scenes ask gemma, scenes count, replay and runtime ask a real model that is paid
         for, so each run of those costs a little. The conversations are:

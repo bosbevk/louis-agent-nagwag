@@ -21,7 +21,7 @@
             "id": "pins",
             "icon": "file",
             "title": "PinnedFiles",
-            "text": "Each file's name, length and SHA-256, in code: the model and the five that run it."
+            "text": "Each file's name, length and SHA-256, in code: the model and the files that run it."
           },
           {
             "id": "read",
@@ -39,7 +39,13 @@
             "id": "load",
             "icon": "box",
             "title": "RuntimeLibraries",
-            "text": "Loads the five checked files by their full paths, in their order."
+            "text": "Loads a runtime's checked files by their full paths, in their order."
+          },
+          {
+            "id": "card",
+            "icon": "box",
+            "title": "CardEngine",
+            "text": "Looks on the graphics card while that works. Else the processor looks at the same photo."
           },
           {
             "id": "run",
@@ -73,6 +79,7 @@
       { "from": "top", "to": "read" },
       { "from": "top", "to": "hold" },
       { "from": "top", "to": "load" },
+      { "from": "top", "to": "card" },
       { "from": "top", "to": "run" },
       { "from": "top", "to": "boxes" },
       { "from": "top", "to": "spotter" },

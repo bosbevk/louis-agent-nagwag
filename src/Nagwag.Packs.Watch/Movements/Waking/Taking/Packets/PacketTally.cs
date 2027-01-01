@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Nagwag.Devices.Contract.Kept;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Spotting.Stills.Waiting;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 
@@ -36,11 +37,14 @@ internal sealed class PacketTally
     /// <summary>Packets a model was asked about, and gave no answer that could be used.</summary>
     public int Failed => Volatile.Read(ref _failed);
 
+    /// <summary>What the person finder made of the movement's photos; none where there is no finder.</summary>
+    public FinderCount? Finder { get; set; }
+
     /// <summary>Stills the detector never judged, its failures counted in.</summary>
-    public int NotLooked => Volatile.Read(ref _notLooked);
+    public int NotLooked => Finder?.NotLooked ?? Volatile.Read(ref _notLooked);
 
     /// <summary>How often the detector broke, or took so long that its answer was worth nothing.</summary>
-    public int DetectorFailures => Volatile.Read(ref _detectorFailures);
+    public int DetectorFailures => Finder?.Failures ?? Volatile.Read(ref _detectorFailures);
 
     /// <summary>Photos the Eye never had, or that came and couldn't be used.</summary>
     public long Missing => Volatile.Read(ref _missing);

@@ -72,7 +72,10 @@ public sealed class PresenceAnswerTests
             new Reply(now is 0 or 1 or 3 ? yes : empty, TimeSpan.Zero));
 
         rig.Pass(7.9);
-        Notice movement = new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor);
+        Notice movement = new Notice.Movement(ListeningRig.At(0), NoticingSensors.MotionSensor)
+        {
+            IsFromTheStart = true
+        };
         Assert.That(rig.Told, Is.EqualTo(new[] { movement }));
 
         rig.Pass(0.1);

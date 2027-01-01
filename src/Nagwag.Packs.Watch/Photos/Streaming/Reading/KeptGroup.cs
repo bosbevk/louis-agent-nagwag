@@ -36,6 +36,19 @@ internal sealed record KeptGroup(StartName Start, IReadOnlyList<StreamPart> Part
         return AreInOrder(parts, told, after) ? new KeptGroup(told.Start, parts, told.ReadUpTo) : throw Unusable();
     }
 
+    /// <summary>
+    /// The answer to where the queue ends, which is the last number alone. One of this start that has anything else in
+    /// it is a failure, and one of another start is that one's first group.
+    /// </summary>
+    /// <param name="answer">What the Eye answered.</param>
+    /// <param name="address">The queue that was asked about.</param>
+    /// <param name="start">The start whose end was asked for.</param>
+    public static KeptGroup EndOf(ReadResourceResult answer, KeptAddress address, StartName start)
+    {
+        var group = Of(answer, address, after: null);
+        return group.Start != start || group.Parts.Count == 0 ? group : throw Unusable();
+    }
+
     /// <summary>The photo of these facts, or that it can't be used.</summary>
     private static StreamPart ReadPhoto(KeptFacts facts, ResourceContents content, KeptAddress address)
     {

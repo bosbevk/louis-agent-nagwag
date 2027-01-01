@@ -1,9 +1,8 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Movements.Recording.Finds;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Facing;
 using Nagwag.Packs.Watch.Reading.Story;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
 using Nagwag.Packs.Watch.Spotting.Answers;
@@ -16,7 +15,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 /// Where the person finder had a vehicle in the last look, of the visit before too, so a car that came is told from one
 /// that was parked there. It goes by the boxes alone, since the same yard looks otherwise by night.
 /// </summary>
-internal sealed partial class VehiclesBefore
+internal sealed class VehiclesBefore
 {
     /// <summary>The least score of a vehicle that may be told as one that came. A gate may be a faint one.</summary>
     private const double SureScore = 0.5;
@@ -29,9 +28,6 @@ internal sealed partial class VehiclesBefore
 
     /// <summary>How much two sizes may differ when a view that moved shows the same car elsewhere.</summary>
     private const double SameSize = 0.15;
-
-    /// <summary>How many degrees the camera may face otherwise and still show the same view.</summary>
-    private const double SameView = 1;
 
     /// <summary>Held for each look, since one that was left behind may end beside another.</summary>
     private readonly Lock _gate = new();
@@ -52,7 +48,7 @@ internal sealed partial class VehiclesBefore
 
         lock (_gate)
         {
-            var before = _last is var (stood, said) && !HasTurned(said, photo.Said) ? stood : null;
+            var before = _last is var (stood, said) && !CameraAim.HasTurned(said, photo.Said) ? stood : null;
             var now = ListWhole(found);
             List<ViewArea> came = before is null ? [] : ListNew(before, now);
             List<ViewArea> untold = [.. came];
@@ -84,7 +80,7 @@ internal sealed partial class VehiclesBefore
         if (finds.Answer is not Spotted { Vehicles: { } found }) return false;
 
         lock (_gate)
-            return _last is var (stood, said) && !HasTurned(said, photo.Said) &&
+            return _last is var (stood, said) && !CameraAim.HasTurned(said, photo.Said) &&
                    ListNew(stood, ListWhole(found)).Count > 0;
     }
 
@@ -142,18 +138,4 @@ internal sealed partial class VehiclesBefore
     private static bool IsAsLarge(ViewArea one, ViewArea other) =>
         Math.Abs(one.Width - other.Width) <= SameSize * one.Width &&
         Math.Abs(one.Height - other.Height) <= SameSize * one.Height;
-
-    /// <summary>Whether the Eye says of both photos where the camera faced, and that differs.</summary>
-    private static bool HasTurned(string before, string now) =>
-        (Aim.Match(before), Aim.Match(now)) is ({ Success: true } then, { Success: true } here) &&
-        (DegreesApart(then, here, "pan") > SameView || DegreesApart(then, here, "tilt") > SameView);
-
-    private static double DegreesApart(Match one, Match other, string angle) => Math.Abs(
-        double.Parse(one.Groups[angle].Value, CultureInfo.InvariantCulture) -
-        double.Parse(other.Groups[angle].Value, CultureInfo.InvariantCulture));
-
-    /// <summary>"Facing pan 12.5 and tilt -3 degrees", as the Eye says it of a photo.</summary>
-    [GeneratedRegex(@"\bpan (?<pan>-?\d{1,4}(?:\.\d{1,6})?) and tilt (?<tilt>-?\d{1,4}(?:\.\d{1,6})?)\b",
-        RegexOptions.CultureInvariant)]
-    private static partial Regex Aim { get; }
 }

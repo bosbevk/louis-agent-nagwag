@@ -29,7 +29,8 @@ public sealed class EyePhotographer
     /// <summary>One for the Eye at this address, or for none.</summary>
     public EyePhotographer(Uri? address, PhotoLimits limits)
         : this(ending => EyePhotoLine.OpenAsync(address, limits, ending), limits, TimeProvider.System) =>
-        Stream = new StreamSource(ending => EyeWatchLine.OpenAsync(address, limits, ending), NumberNext);
+        Stream = new StreamSource(
+            ending => EyeWatchLine.OpenAsync(address, limits, new WatchLog(Log), ending), NumberNext);
 
     /// <summary>One that reaches its Eye in this way, on this clock.</summary>
     internal EyePhotographer(Func<CancellationToken, Task<IPhotoLine>> open, PhotoLimits limits, TimeProvider clock)
@@ -40,7 +41,7 @@ public sealed class EyePhotographer
         _turn = new CameraTurn(limits, clock);
     }
 
-    /// <summary>Where the Eye's words of a refused photo go.</summary>
+    /// <summary>Where the Eye's words of a refused photo go, and why it holds no camera open for a watch.</summary>
     internal ILogger Log { get; set; } = NullLogger.Instance;
 
     /// <summary>
@@ -168,7 +169,13 @@ public sealed class EyePhotographer
             // The next ask can start before this JPEG is fetched or read.
             var sequence = NumberNext();
             var askedAt = _clock.GetTimestamp();
-            asking = turn.AskAsync(line.AskAsync);
+            asking = turn.AskAsync(during =>
+            {
+                // Only once it has gone out, so what the guard asks for then comes behind it.
+                var sent = line.AskAsync(during);
+                guard?.NoteUnderWay();
+                return sent;
+            });
             var answer = await asking.WaitAsync(ending.Token);
 
             if (AskingAgain.TookNoStill(answer)) guard?.NoteNoStill();

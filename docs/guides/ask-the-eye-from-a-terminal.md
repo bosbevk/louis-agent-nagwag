@@ -55,7 +55,11 @@ Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers us
 Remove-Item bin/chat/libSkiaSharp.pdb
 ```
 
-Then double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
+Your photos stay on this computer as the program comes, so it opens only with a Looking agent that runs here. Start it
+with [the settings file of such a pair](the-settings.md#one-program-a-settings-file-for-each-pair), such as
+`haiku-gemma.json`. A plain start stops and says why, until you choose such a model yourself.
+
+You can also double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
 it. From source, `dotnet run` in `src/Nagwag.Bench.Cli` does the same.
 
 ## The line to the Eye
@@ -106,7 +110,7 @@ with its model and effort, and a few lines:
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos are kept local.` with
   [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
@@ -233,7 +237,9 @@ protected".
 
 ## Let the AI say what the camera sees
 
-Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose.
+Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose. That
+has to be one on this computer, or the chat doesn't start, until you set
+[`Pictures:StayHere`](the-settings.md#where-your-photos-go) to `false`.
 With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice something. It looks at the first movement,
 says what it sees in one or two sentences and offers the photo:
 
@@ -265,10 +271,15 @@ on below it. A sentence that was half written moves down with it. Only while Orb
 everything wait, so answer that first.
 
 When both see nobody, the sensor's line ends "nobody, both agree". You read that once in ten minutes, unless
-somebody came in between. When nobody came for five minutes after somebody left, you read once "It is quiet
+somebody came in between. A sensor that says yes right at the start is looked at too, and you read nothing of it when
+nobody is there. When nobody came for five minutes after somebody left, you read once "It is quiet
 again. Nobody came back." White words are sure, and yellow ones aren't, or say that something is wrong. When only one of
 them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
 means that one is sure.
+
+On a busy computer a photo may be looked at a while after it was taken. When somebody turns out to be on one, and you
+weren't told of them, you read "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see
+it?" The time is the photo's, so they may be gone by now.
 
 With more than three people you read one number for them all, such as "I see about 11 people, most of them in the
 middle." You read it again once there are at least three more. Only somebody you have to be warned of, such as one with a
@@ -406,16 +417,21 @@ starts:
 Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
 ```
 
-Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
-and `what-it-saw.json`, which says when each was taken, which sensors noticed something, all that was read on it and by
-which model, and what the chat told you. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
-administrators.
+Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`. Only your Windows account
+can open it, beside Windows itself and the computer's administrators. Start with `story.txt`. It says what happened, in
+the words you saw in the chat, with the times. When the chat said nothing, it says which sensor noticed something. The
+photos as they were taken are in `photos`, `photo-1.jpg` and on. In `with-boxes` are only those with somebody or something
+on them, under the same name, with the boxes and words you see when you ask for such a photo. They come a moment after
+the photo. In `strips` are the film strips the watchman's AI looked at, a few photos on one picture. With less than 1 GB
+free on your disk no copy with boxes and no strip is kept, so the photos have that room.
 
-Beside them is what the watchman was told in place of the photo. `scene.json` has it for each look, with its time, its
-photo and whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its
-words, the one an AI may read.
+The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
+which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in
+UTC. `scene.json` has what the watchman was told in place of the photo, for each look, with its time, its photo and
+whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its words, the one
+an AI may read. An event from before this has all its files together, and everything works with it as ever.
 
-`scene.svg` is a picture for you, which you can open in a browser. It shows everybody who was there during the event
+`scene.svg`, beside the story, is a picture for you, which you can open in a browser. It shows everybody who was there during the event
 where they were last seen, each with a short plate, such as "blue shirt" and "11:44 to 11:45" under it. Whoever is gone
 is paler, and a dashed line means maybe a person. It is on your own drawing of the place if you
 [gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene), and else on a plain ground.
@@ -438,8 +454,9 @@ that reads your photos, as with any other question about a picture.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
-Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
-event's `what-it-saw.json` is damaged, its photos and scenes still go once they are too old, and that file stays. How long,
+Whatever else you put in that folder is left alone, unless you give it the name of one of our files inside an event, such
+as `photo-1.jpg`. When an event's `what-it-saw.json` is damaged, the rest of it still goes once it is too old, and that
+file stays. How long,
 how much and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
 
 The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat
