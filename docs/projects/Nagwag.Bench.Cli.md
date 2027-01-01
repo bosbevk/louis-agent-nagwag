@@ -77,7 +77,8 @@ It needs an Eye to ask. The pretend one will do, started in another terminal wit
 when nothing answers on the Eye's address, the program opens the line itself, with Windows' own `ssh` and no window,
 and ends it as it ends, however it ends. A line or a pretend Eye that answers already is used and left alone. The ssh
 asks for no password and takes no key it doesn't know, so your key has to get you in by itself, and you connect by hand
-once first. If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
+once first. It also compresses what travels, so the photos, which come as text, are here sooner.
+If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
 you chat is opened again, with a longer wait each time. The `EyeLine` settings say whom it reaches and how long it
 takes; a blank `EyeLine:Host` opens no line. Only Windows does this; elsewhere you open the tunnel yourself. The code is
 in `Reaching/`.
