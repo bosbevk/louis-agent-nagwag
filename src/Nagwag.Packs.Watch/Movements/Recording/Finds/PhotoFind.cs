@@ -11,6 +11,10 @@ namespace Nagwag.Packs.Watch.Movements.Recording.Finds;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
 public sealed record PhotoFind(string Kind, double Sure, ViewArea Area)
 {
-    /// <summary>What is in this box: an animal by its own name where it has one.</summary>
-    public static PhotoFind Of(SpottedBox box) => new(box.Animal?.Wire() ?? box.Kind.Wire(), box.Score, box.Area);
+    /// <summary>What is in this box: an animal or a vehicle by its own name where it has one.</summary>
+    public static PhotoFind Of(SpottedBox box)
+    {
+        var kind = box.Animal?.Wire() ?? box.Kind.Wire();
+        return new PhotoFind(box.Name.Length > 0 ? box.Name : kind, box.Score, box.Area);
+    }
 }

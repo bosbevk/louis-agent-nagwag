@@ -41,7 +41,7 @@ internal sealed record JudgedReading(StoryReading Reading, Judgement Judged, Cou
 
         var kept = Choose(story.Persons, look);
         // Whoever may as well be an animal is no place for somebody who is sure.
-        var places = new FoundPlaces(look.Found.Where(one => !one.MayBeAnimal).Select(one => one.Area));
+        var places = new FoundPlaces([.. look.Found.Where(one => !one.MayBeAnimal).Select(one => one.Area)]);
         StoryPerson[] notSure = [.. story.Persons.Where((_, index) => !kept.Contains(index))];
         var persons = places.PlaceAll([.. kept.Select(index => story.Persons[index])], notSure);
         var cut = story with

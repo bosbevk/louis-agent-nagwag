@@ -5,7 +5,6 @@ using Nagwag.Packs.Watch.Messages.EventTool;
 using Nagwag.Packs.Watch.Movements.Keeping.Finding.Pictures;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
-using Nagwag.Packs.Watch.Photos.Showing.Pages;
 
 namespace Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 
@@ -112,12 +111,12 @@ public sealed class KeptPhotoTools(Func<IKeptPictures?> findPictures, PhotoOpene
             .FirstOrDefault(some => some.Photos.Count > 0);
     }
 
-    /// <summary>One photo opens as any other does, with its boxes, and more of them together on one page.</summary>
+    /// <summary>One photo opens as any other does, and several together on one page, each with its boxes.</summary>
     private async Task<ShownPhoto> OpenAsync(IReadOnlyList<FoundPhoto> photos, CancellationToken stop)
     {
         if (photos is not [var one])
         {
-            var page = photos.Select(photo => new PagePhoto(photo.Photo, photo.TellWhich())).ToList();
+            var page = photos.Select(photo => (photo.ToOffer(), photo.TellWhich())).ToList();
             return await opener.TryOpenSeveralAsync(page, stop) ? ShownPhoto.Shown : ShownPhoto.NotShown;
         }
 

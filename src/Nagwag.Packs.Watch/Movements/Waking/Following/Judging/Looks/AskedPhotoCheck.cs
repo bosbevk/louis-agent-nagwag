@@ -63,8 +63,8 @@ internal sealed class AskedPhotoCheck(FittedSpotter finder, PictureReader reader
         var cut = JudgedLook.Cut(look, judged);
         if (!reader.GivesPlaces)
         {
-            var found = new FoundMarks(judged.Look, finds.Newest ?? judge.FindDone(photo));
-            cut = cut with { Marks = found.MarkLook(cut) };
+            var found = JudgedMarks.Of(judged.Look, finds.Newest ?? judge.FindDone(photo));
+            cut = cut with { Marks = found.MarkLook(cut, look.Persons.Count) };
         }
 
         return new CheckedLook(cut, Tell(finds.Newest, count, judged, look));

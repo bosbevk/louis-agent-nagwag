@@ -83,12 +83,25 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         }
     }
 
-    /// <summary>Opens these together, or says no. Then the photo before them is still the last.</summary>
-    internal async Task<bool> TryOpenSeveralAsync(IReadOnlyList<PagePhoto> photos, CancellationToken stop)
+    /// <summary>
+    /// Opens these together, each with its marks where it has any, or says no. Then the photo before them is still the
+    /// last.
+    /// </summary>
+    /// <param name="photos">The photos, each with what stands above it.</param>
+    /// <param name="stop">A person's stop.</param>
+    internal async Task<bool> TryOpenSeveralAsync(IReadOnlyList<(OfferedPhoto Photo, string Title)> photos,
+        CancellationToken stop)
     {
         // No marks follow over the photos they ask for now.
         Volatile.Read(ref _last)?.Pass();
-        if (!await screen.TryShowSeveralAsync(photos, stop)) return false;
+        List<PagePhoto> page = [];
+        foreach (var (photo, title) in photos)
+        {
+            var plain = new PagePhoto(photo.Photo, title);
+            page.Add(await TryDrawAsync(photo, stop) is { } marked ? plain with { Marked = marked } : plain);
+        }
+
+        if (!await screen.TryShowSeveralAsync(page, stop)) return false;
 
         var opening = new Opening(Guid.NewGuid()) { IsOfSeveral = true };
         opening.End(isBare: false);
@@ -132,20 +145,34 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         }
     }
 
-    /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
-    private async Task<bool> TryShowMarkedAsync(OfferedPhoto photo, CancellationToken stop)
+    /// <summary>The copy with the marks; none when there is nothing to mark, or it fails or takes too long.</summary>
+    private async Task<byte[]?> TryDrawAsync(OfferedPhoto photo, CancellationToken stop)
     {
-        if (photo.Marks is not { All.Count: > 0 } || TryDraw(photo) is not { } drawing) return false;
+        if (photo.Marks is not { All.Count: > 0 } || TryDraw(photo) is not { } drawing) return null;
 
         try
         {
-            var marked = await drawing.WaitAsync(LongestDrawing, stop);
+            return await drawing.WaitAsync(LongestDrawing, stop);
+        }
+        catch (Exception) when (!stop.IsCancellationRequested)
+        {
+            // Whatever went wrong, the photo itself is still there to open.
+            return null;
+        }
+    }
+
+    /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
+    private async Task<bool> TryShowMarkedAsync(OfferedPhoto photo, CancellationToken stop)
+    {
+        if (await TryDrawAsync(photo, stop) is not { } marked) return false;
+
+        try
+        {
             stop.ThrowIfCancellationRequested();
             return await screen.TryShowMarkedAsync(photo.Photo, marked, stop);
         }
         catch (Exception) when (!stop.IsCancellationRequested)
         {
-            // Whatever went wrong, the photo itself is still there to open.
             return false;
         }
     }

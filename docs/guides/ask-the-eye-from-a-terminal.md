@@ -309,14 +309,14 @@ come when you type `quiet` or open another photo first.
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
 under its own name, and no AI ever gets the copy.
 
-All of that is with a model whose settings say it gives places (`Places` at `pixels` or `thousandths`, in
-[the settings](the-settings.md#whether-the-ai-marks-your-photos)). Of the models that come with the program only
-`anthropic` does. With any other, such as Gemma, the boxes come from RF-DETR, the program on your PC that finds people.
-Then there is a box round each person it is sure of, and round each animal and vehicle it found. Beside the box stands a
-short name instead of a number or a letter: what somebody wears, such as "blue shirt", or "person" when nobody knows
-that, and "dog" or "vehicle" for the rest. Somebody who only may be there has no box. Nothing is said of a gate or a
-bottle without one, since RF-DETR doesn't look for those. When it found nothing, is off or was too late, the plain photo
-opens.
+All of that is with a model whose settings say it gives places (`Places` at `pixels` or `thousandths`, in [the
+settings](the-settings.md#whether-the-ai-marks-your-photos)). Of the models that come with the program only `anthropic`
+does. With any other, such as Gemma, the boxes come from RF-DETR, the program on your PC that finds people. Then there
+is a box round each person it is sure of, and round each animal and vehicle it found. Beside the box stands a short name
+instead of a number or a letter: what somebody wears, such as "blue shirt", or "person" when nobody knows that or can't
+say which of several people it is, and "dog" or "vehicle" for the rest. Somebody who only may be there has no box.
+Nothing is said of a gate or a bottle without one, since RF-DETR doesn't look for those. When it found nothing, is off
+or was too late, the plain photo opens.
 
 It keeps looking while you wait for an answer or for your own yes to a question, so you can hear of somebody right after
 it. What it tells you never answers that question for you.
@@ -418,12 +418,13 @@ Tuesday evening?" It looks them up and reads the words that were kept. It gets n
 Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
 kept then.
 
-Ask to see them too, such as "show me all photos of the one with the blue shirt". One photo opens in your picture viewer.
-Several open together in your browser, each under its day and time, twelve at most, and the chat says how many more there
-are. They are found by what was read of the clothes and the rest, never by a face, so they may be different people. A
-photo that was never read in full can't be found this way, and the chat says how many of those there are. Ask about one of
-them, such as "what does the man hold?", and that photo goes to the model that reads your photos, as with any other
-question about a picture.
+Ask to see them too, such as "show me all photos of the one with the blue shirt". One photo opens in your picture
+viewer. Several open together in your browser, each under its day and time, twelve at most, and the chat says how many
+more there are. Each has the same boxes as a photo of now, such as "blue shirt", and the kept photo itself stays as it
+was. A photo of an older event may have none. They are found by what was read of the clothes and the rest, never by a
+face, so they may be different people. A photo that was never read in full can't be found this way, and the chat says
+how many of those there are. Ask about one of them, such as "what does the man hold?", and that photo goes to the model
+that reads your photos, as with any other question about a picture.
 
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.

@@ -102,10 +102,9 @@ internal sealed class KeptPictures(string root, TimeProvider clock) : IKeptPictu
             Strip = photo.Kept.Strip?.ToReply(),
             IsKept = true
         };
-        var persons = photo.Kept.Readings.LastOrDefault(reading => reading.Story is not null)?.Story?.Persons ?? [];
         var at = EventWords.TellTime(photo.At);
         return new FoundPhoto(photo.Place.Name.Tell(), photo.Number, at, photo.Words, picture,
-            [.. persons.Select(person => (person.Name ?? person.Kind, person.Box?.ToArea()))]);
+            KeptSights.Of(photo.Kept));
     }
 
     /// <summary>

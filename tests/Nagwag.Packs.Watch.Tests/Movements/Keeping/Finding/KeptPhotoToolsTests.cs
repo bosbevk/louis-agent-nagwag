@@ -12,6 +12,7 @@ using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting.Boxes;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Keeping.Finding;
@@ -188,7 +189,7 @@ public sealed class KeptPhotoToolsTests
             let taken = new DateTimeOffset(2026, 12, 31, 20, 15, number, TimeSpan.Zero)
             select new FoundPhoto("one", number, $"2026-12-31 20:15:0{number}", "man blue shirt",
                 new EyePhoto(new[] { (byte)number }, "") { TakenAt = taken, IsKept = true },
-                [("man 1", new ViewArea(0.1, 0.2, 0.3, 0.4))])
+                new KeptSight([new SpottedBox(SpottedKind.Person, new ViewArea(0.1, 0.2, 0.3, 0.4), 0.9)], null))
         ]);
 
         /// <inheritdoc />

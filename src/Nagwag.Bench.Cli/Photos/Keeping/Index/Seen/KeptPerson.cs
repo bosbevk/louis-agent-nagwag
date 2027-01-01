@@ -41,6 +41,11 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
     /// <summary>How old they look; none likewise.</summary>
     public string? Age { get; init; }
 
+    /// <summary>
+    /// Whether the person finder's box round them can only be theirs; none without such a box, and in an older event.
+    /// </summary>
+    public bool? OwnBox { get; init; }
+
     /// <summary>What is kept of them.</summary>
     public static KeptPerson Of(StoryPerson person, string? name)
     {
@@ -51,7 +56,8 @@ internal sealed record KeptPerson(string? Name, string Kind, bool MayBeAnimal, s
         {
             Hair = person.Details.Hair.Wire(),
             Face = person.Details.Face.Wire(),
-            Age = person.Details.Age.Wire()
+            Age = person.Details.Age.Wire(),
+            OwnBox = person.IsInABox ? person.HasOwnBox : null
         };
     }
 

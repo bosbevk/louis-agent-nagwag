@@ -70,7 +70,7 @@ internal sealed class LookReader(PictureReader reader, LeastThinking thinking, P
             hear(more, HelperSight.Somebody, story!.MostPeople);
         if (reader.GivesPlaces) return read;
 
-        var marks = new FoundMarks(judged.Look, found).MarkStory(read.Reading);
+        var marks = JudgedMarks.Of(judged.Look, found).MarkStory(read.Reading);
         return read with { Reading = read.Reading with { Marks = marks } };
     }
 

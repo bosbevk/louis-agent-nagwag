@@ -11,7 +11,7 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 /// guesses, so its box counts wherever the two differ.
 /// </summary>
 /// <param name="boxes">Where the finder has somebody.</param>
-internal sealed class FoundPlaces(IEnumerable<ViewArea> boxes)
+internal sealed class FoundPlaces(IReadOnlyList<ViewArea> boxes)
 {
     private readonly List<ViewArea> _left = [.. boxes];
 
@@ -26,7 +26,7 @@ internal sealed class FoundPlaces(IEnumerable<ViewArea> boxes)
         {
             var alike = _left.Where(box => person.Area is { } area && Overlap.AreAlike(area, box)).ToList();
             var best = alike.MaxBy(box => Overlap.CountShare(person.Area!, box));
-            placed.Add(best is null ? person : Take(person, best));
+            placed.Add(best is null ? person : Take(person, best, isOnlyTheirs: true));
         }
 
         return placed;
@@ -47,20 +47,35 @@ internal sealed class FoundPlaces(IEnumerable<ViewArea> boxes)
                 ? null
                 : _left.Where(one => others.All(other => CountGap(one, person) <= CountGap(one, other)))
                     .MinBy(one => CountGap(one, person));
-            placed.Add(box is null ? person : Take(person, box));
+            placed.Add(box is null ? person : Take(person, box, IsOnlyFor(person, box, [.. persons, .. others])));
         }
 
         return placed;
     }
 
-    private StoryPerson Take(StoryPerson person, ViewArea box)
+    /// <summary>
+    /// Whether nobody else can be in this box: it is the only one for the only person, or it lies in the third of the
+    /// photo where the model has them and nobody else, and the finder has no other.
+    /// </summary>
+    private bool IsOnlyFor(StoryPerson person, ViewArea box, IReadOnlyList<StoryPerson> everybody)
+    {
+        if (boxes.Count == 1 && everybody.Count == 1) return true;
+
+        var spot = Sighting.SpotOf(box);
+        return person.Spot == spot && everybody.Count(one => one.Spot == spot) == 1 &&
+               everybody.All(one => one.Spot is not StorySpot.CannotTell) &&
+               boxes.Count(one => Sighting.SpotOf(one) == spot) == 1;
+    }
+
+    private StoryPerson Take(StoryPerson person, ViewArea box, bool isOnlyTheirs)
     {
         _left.Remove(box);
         return person with
         {
             Area = box,
             Spot = Sighting.SpotOf(box),
-            IsInABox = true
+            IsInABox = true,
+            HasOwnBox = isOnlyTheirs
         };
     }
 
