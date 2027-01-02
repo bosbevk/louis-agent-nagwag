@@ -31,6 +31,9 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
     /// <summary>The most people anybody counted with them.</summary>
     private int _most;
 
+    /// <summary>The most people the finder had in a photo they may be in.</summary>
+    private int _mostFound;
+
     private int _nobodyAnswers;
     private long _checkedAt;
     private long? _toldAt;
@@ -75,6 +78,7 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
         (Photo, _nobodyAnswers, _checkedAt) = (look.Photo, 0, now);
         (_area, _track) = (found?.Area ?? _area, found?.Track ?? _track);
         NoteCounted(look.Counted);
+        _mostFound = Math.Max(_mostFound, look.Found.Count);
 
         var stands = found is not null && _stood is { } stood && Overlap.StandsOver(stood, found.Area);
         var isStill = stands && look.SeesNobody;
@@ -101,6 +105,15 @@ internal sealed class MaybePerson(MaybeLimits limits, TimeProvider clock, int be
         return look.HasLooked && _nobodyAnswers >= NobodyWhenGone &&
                !(_track is { } track && look.Followed.Contains(track));
     }
+
+    /// <summary>
+    /// Whether the person read already that whoever this may be is gone: no photo of them is newer than that, and none
+    /// had more people than were told of.
+    /// </summary>
+    /// <param name="at">When the photo was taken that showed all of them gone; none when nobody was told so.</param>
+    /// <param name="people">How many they were.</param>
+    public bool WentWith(DateTimeOffset? at, int people) =>
+        Photo?.TakenAt <= at && Math.Max(_most, _mostFound) <= people;
 
     /// <summary>The person was told that they may be there.</summary>
     public void NoteTold() => (IsOwed, _toldAt) = (false, clock.GetTimestamp());

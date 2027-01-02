@@ -25,8 +25,14 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
 
     private readonly List<MaybePerson> _all = [];
 
-    /// <summary>What waits to be read of those who are gone, each sentence once.</summary>
-    private readonly HashSet<string> _gone = [];
+    /// <summary>What waits to be read of those who are gone.</summary>
+    private readonly List<(MaybePerson One, string Words)> _gone = [];
+
+    /// <summary>The most people a look was sure of since the person last read that all are gone.</summary>
+    private int _mostSure;
+
+    /// <summary>When the photo was taken that they last read that of, and how many had gone; neither before.</summary>
+    private (DateTimeOffset? At, int People) _allGone;
 
     /// <summary>When the newest photo was taken that showed one of them gone; none when that isn't known.</summary>
     private DateTimeOffset? _goneAt;
@@ -57,7 +63,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
     {
         get
         {
-            lock (_gate) return _gone.Count > 0 || _all.Exists(one => one.IsOwed);
+            lock (_gate) return _gone.Count > 0 || _all.Exists(IsOwed);
         }
     }
 
@@ -96,6 +102,7 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
 
         lock (_gate)
         {
+            if (look.IsInTheStory) _mostSure = Math.Max(_mostSure, look.Sure);
             var (sure, doubtful) = Split(look);
             var before = _all.ToList();
             var seen = new HashSet<MaybePerson>();
@@ -155,14 +162,34 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
     {
         lock (_gate)
         {
-            var photo = _all.LastOrDefault(one => one.IsOwed)?.Photo;
-            var owed = _all.Where(one => one.IsOwed && ReferenceEquals(one.Photo, photo)).ToList();
-            string[] said = [.. _gone, .. owed.Select(TellOpen).Distinct()];
+            var photo = _all.FindLast(IsOwed)?.Photo;
+            var owed = _all.Where(one => IsOwed(one) && ReferenceEquals(one.Photo, photo)).ToList();
+            string[] said = [.. _gone.Select(one => one.Words).Distinct(), .. owed.Select(TellOpen).Distinct()];
             if (said.Length == 0) return null;
 
             _gone.Clear();
             owed.ForEach(one => one.NoteTold());
             return new MaybeLine(string.Join(' ', said), photo) { GoneAt = _goneAt };
+        }
+    }
+
+    /// <summary>
+    /// The person read what a look showed. Once all who were there are gone, whoever may have been one of them in that
+    /// photo or an older one is no news any more, and one beyond as many as they were still is.
+    /// </summary>
+    /// <param name="people">How many people that look had.</param>
+    /// <param name="allGoneAt">When its photo was taken, if they read that all are gone; none else.</param>
+    public void NoteRead(int people, DateTimeOffset? allGoneAt)
+    {
+        lock (_gate)
+        {
+            // A look that was slower than a newer set was never taken in here, though the person reads of it.
+            _mostSure = Math.Max(_mostSure, people);
+            // Two lines may tell it of one photo, and the first has the count.
+            if (allGoneAt is null || _allGone.At == allGoneAt) return;
+
+            (_allGone, _mostSure) = ((allGoneAt, _mostSure), 0);
+            _gone.RemoveAll(gone => WentWithAll(gone.One));
         }
     }
 
@@ -255,13 +282,17 @@ internal sealed class MaybePeople(MaybeLimits limits, TimeProvider clock)
     {
         _all.Remove(one);
         // Those it was counted with are told of as gone too, and that says it of all of them.
-        if (one is { WasTold: true, IsOneMoreOfSome: true } && look.SeesNobody) return;
+        if ((one is { WasTold: true, IsOneMoreOfSome: true } && look.SeesNobody) || WentWithAll(one)) return;
 
         _goneAt = look.Photo.TakenAt;
-        _gone.Add(one.WasTold
+        _gone.Add((one, one.WasTold
             ? MessageText.Format(RoomMessage.MaybeGone)
-            : one.Tell(RoomMessage.MaybeWasThere, RoomMessage.MaybeElseWasThere));
+            : one.Tell(RoomMessage.MaybeWasThere, RoomMessage.MaybeElseWasThere)));
     }
+
+    private bool WentWithAll(MaybePerson one) => one.WentWith(_allGone.At, _allGone.People);
+
+    private bool IsOwed(MaybePerson one) => one.IsOwed && !WentWithAll(one);
 
     private static string TellOpen(MaybePerson one) =>
         one.TellHowMany() ?? one.Tell(RoomMessage.MaybeAPerson, RoomMessage.MaybeSomebodyElse);

@@ -50,6 +50,8 @@ public sealed class LatePeopleTests
         rig.Show(1);
         if (isOver) rig.Judge.BeginVisit();
         await rig.AnswerAsync(finds);
+        // Whoever waited for the look raises the set a moment after it, beside this test.
+        if (!isOver) await rig.Rig.Follow.Rig.UntilAsync(() => rig.Rig.Logged.Count == 2, "The raised verdict");
 
         await rig.LookInTheRowAsync(photo, 1);
 

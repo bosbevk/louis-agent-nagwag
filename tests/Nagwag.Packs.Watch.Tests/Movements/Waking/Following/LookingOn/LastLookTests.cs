@@ -60,9 +60,11 @@ public sealed class LastLookTests
     public async Task APhotoThatCannotTell_IsTriedThreeTimes()
     {
         await using var visit = await SeeSomebodyAsync();
+        // The look that showed somebody has such a line too.
+        var ends = visit.CountEnds("nothing new");
         visit.Show(FollowRig.TooDark);
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
-        await visit.UntilEndedAsync("nothing new", 3);
+        await visit.UntilEndedAsync("nothing new", ends + 3);
         visit.Rig.Clock.Advance(visit.Rig.Limits.QuietAgainAfter);
 
         Assert.That(visit.Rig.Signs, Is.Empty);

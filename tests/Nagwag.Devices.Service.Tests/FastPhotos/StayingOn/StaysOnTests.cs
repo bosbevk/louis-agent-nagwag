@@ -61,7 +61,11 @@ public sealed class StaysOnTests
             await _scenario.Client.CallToolAsync(DeviceTool.CameraWatch.Wire());
             await _scenario.PassTimeAsync(TimeSpan.FromSeconds(0.5));
             kept = _scenario.KeptPhotos.ReadAfter(null, 1);
-        } while (kept.Pictures.Count == 0 && ++looks < 200);
+        } while (kept is { Pictures.Count: 0, FirstHeld: null } && ++looks < 200);
+
+        // Its strip is drawn in real time, so the clock stands still meanwhile, or the time for it would run out.
+        await ControllerRig.UntilAsync(
+            () => (kept = _scenario.KeptPhotos.ReadAfter(null, 1)).Pictures.Count > 0, "the kept photo");
 
         // A photo that was taken in and lost again would be told as a gap.
         Assert.That(KeptScene.PlacesIn(keptBefore), Is.Empty);
