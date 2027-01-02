@@ -13,8 +13,12 @@ public static class ScriptedFeed
     /// <summary>How many more pictures it writes after it was asked, far more than a pipe holds.</summary>
     public const int PicturesAfterTheAsking = 3;
 
-    /// <summary>How many pictures it takes until its light has settled.</summary>
-    public const int PicturesUntilSettled = 3;
+    /// <summary>
+    /// How long after its start its light settles at the soonest. At least one picture from after that still says it
+    /// hasn't, so whoever lets so much time pass before a picture counts gets such a one first, however fast or slow
+    /// the machine is.
+    /// </summary>
+    public static readonly TimeSpan ShortestSettling = TimeSpan.FromMilliseconds(200);
 
     /// <summary>How far apart its pictures are.</summary>
     private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(50);
@@ -36,10 +40,14 @@ public static class ScriptedFeed
     /// </summary>
     public static async Task SendUntilAsync(Task asked, Stream output, Stream errors)
     {
-        int sent = 0;
+        var began = Stopwatch.GetTimestamp();
+        bool hasSettled = false;
         while (!asked.IsCompleted)
         {
-            await SendAsync(output, errors, hasSettled: ++sent >= PicturesUntilSettled);
+            // Asked before the picture is taken, so that one is later still.
+            bool settlesNext = Stopwatch.GetElapsedTime(began) >= ShortestSettling;
+            await SendAsync(output, errors, hasSettled);
+            hasSettled |= settlesNext;
             await Task.Delay(Pace);
         }
 

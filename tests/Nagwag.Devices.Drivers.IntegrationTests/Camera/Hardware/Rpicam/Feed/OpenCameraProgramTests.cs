@@ -28,6 +28,8 @@ public sealed class OpenCameraProgramTests
     [Test]
     public async Task APictureAfterPicture_ComesWhole_AndNewerEachTime()
     {
+        // The stand-in starts after the call, so a picture in unsettled light is the first that counts for it.
+        Assert.That(ScriptedFeed.ShortestSettling, Is.GreaterThan(FeedLimits.Provisional.LongestExposure));
         using var standIn = new StandInStill(RpicamScenario.Feed);
         using var port = MakePort();
         var camera = MakeCamera(port);

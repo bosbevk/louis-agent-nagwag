@@ -48,6 +48,33 @@ public sealed class UnsettledOpeningTests
     }
 
     /// <summary>
+    /// A camera that starts very fast sends its first picture within an exposure of the call, and that one counts for
+    /// nobody. The opening is given the next one, which is marked by what the camera said of that very picture.
+    /// </summary>
+    [Test]
+    public async Task APictureTooSoonAfterTheCall_IsPassedOver_AndTheNextIsMarkedByItsOwnLight([Values] bool settles)
+    {
+        var bench = new FeedBench();
+        long called = bench.Clock.GetTimestamp();
+        var opening = bench.Hardware.OpenAsync(CancellationToken.None);
+        var feed = await bench.FeedAsync(1);
+        feed.GoQuiet();
+        bench.Clock.Advance(FeedBench.Pace);
+        long counts = bench.After(called, FeedLimits.Provisional.LongestExposure);
+
+        feed.SetLight(hasSettled: false, brightness: 0.1);
+        feed.SendTakenAt(counts - 1);
+        await FeedBench.AssertBecomesAsync(() => bench.Port.HasDealtWith(1), "the reader stopped reading");
+        bool isPassedOver = await CameraBench.IsStillWaitingAsync(opening);
+        feed.SetLight(settles, brightness: 0.1);
+        feed.SendTakenAt(counts);
+        var still = await FeedBench.StillOfAsync(opening);
+
+        Assert.That(isPassedOver, Is.True, "the opening was given a picture from too soon after its call");
+        Assert.That(still.IsLightUnsettled, Is.EqualTo(!settles));
+    }
+
+    /// <summary>
     /// A place so dark that every picture stays black gives the opening its picture 2 s after the first, marked, and
     /// nobody loses the camera over it.
     /// </summary>
