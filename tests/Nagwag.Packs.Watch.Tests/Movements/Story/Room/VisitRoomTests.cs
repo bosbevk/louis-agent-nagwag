@@ -42,7 +42,7 @@ public sealed class VisitRoomTests
             visit.See(cat),
             visit.See(cat),
             visit.See(Who("man overall green beanie shoes else", "standing"), cat),
-            visit.See(Who("man overall green beanie shoes else", "standing"), cat)
+            visit.See(Who("man overall green beanie shoes 3", "standing"), cat)
         ];
 
         Assert.That(told, Is.EqualTo(new[]
@@ -61,8 +61,9 @@ public sealed class VisitRoomTests
             "Man 2 has left.",
             "",
             "Man 1 is no longer seen, and wasn't seen leaving.",
-            "A man is there: in the middle, standing. I can't tell yet if it's man 1 or man 2.",
-            "The man I couldn't place is new: man 3."
+            // In another garment of another colour he is neither of the two who left.
+            "Man 3 is there: in the middle, standing.",
+            ""
         }));
     }
 
@@ -209,7 +210,7 @@ public sealed class VisitRoomTests
         }));
     }
 
-    /// <summary>What stands open is told once, and again when it is otherwise.</summary>
+    /// <summary>That a gate is open is no news until it was shut, and then each turn is told once.</summary>
     [Test]
     public void WhatStandsOpen_IsToldWhenItChanges()
     {
@@ -220,7 +221,7 @@ public sealed class VisitRoomTests
 
         Assert.That(told, Is.EqualTo(new[]
         {
-            "The gate is open.", "", "", "The gate is closed.", "The gate is open."
+            "", "", "", "The gate is closed.", "The gate is open."
         }));
     }
 

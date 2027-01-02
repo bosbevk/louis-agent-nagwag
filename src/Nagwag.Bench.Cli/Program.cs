@@ -1,4 +1,3 @@
-using LouisAgent.Abstractions.Logging;
 using LouisAgent.Abstractions.Messages;
 using LouisAgent.Cli;
 using LouisAgent.Cli.Lines;
@@ -10,16 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli;
+using Nagwag.Bench.Cli.Bar;
 using Nagwag.Bench.Cli.Launching;
+using Nagwag.Bench.Cli.Launching.Alone;
 using Nagwag.Bench.Cli.Listening;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Eye;
-using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Opening;
 using Nagwag.Bench.Cli.Messages.Holes.Reaching;
 using Nagwag.Bench.Cli.Messages.Holes.Recording;
 using Nagwag.Bench.Cli.Messages.LinesLog;
-using Nagwag.Bench.Cli.Messages.LinesLog.Holes;
 using Nagwag.Bench.Cli.Opening;
 using Nagwag.Bench.Cli.Photos;
 using Nagwag.Bench.Cli.Photos.Keeping;
@@ -39,6 +38,7 @@ using Nagwag.Bench.Cli.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Bench.Cli.Versioning;
 using Nagwag.Bench.Cli.Warming;
+using Nagwag.Bench.Cli.Warming.Waiting;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Photos;
@@ -57,7 +57,8 @@ if (args.Length > 1) return Stop(MessageText.Format(BenchUserText.QuestionNotQuo
 
 // From here on a failure nobody else catches is said in one sentence, and logged whole where the logs are by then.
 var logFolder = Path.Combine(AppContext.BaseDirectory, "logs");
-LastCatch.Listen(() => logFolder);
+ChatTerminal? open = null;
+LastCatch.Listen(() => logFolder, () => open?.HideLastRow());
 
 // Opened before anything is looked for, so a start that stops for a missing key still clears the photos left behind.
 // The variable is read here, since .NET's own call asks Windows first, and a test couldn't point it elsewhere. A single
@@ -99,6 +100,13 @@ if (laid is not null) ConsoleWindow.Name(AgentModels.NameWindow(builder.Configur
 // agent may have. It is read before the agent is made, so only at an address that is safe to ask. The agent never
 // sees the health, but is told in our own words when the Eye can't turn.
 var eye = BenchComposition.FindAddressToAsk(builder.Configuration);
+
+// Two windows would each have the Eye take its photos and a model read them, and tell everything twice. A single
+// question watches nothing, so it may be asked beside one.
+using var only = eye is null || SingleQuestion.IsIn(args)
+    ? null
+    : OnlyWindow.Take(Environment.GetEnvironmentVariable("LOCALAPPDATA"), eye);
+if (only is { IsSecond: true }) return Stop(MessageText.Format(BenchUserText.OpenInAnotherWindow));
 
 // With nothing answering there, the program opens the line to the Eye itself, and ends it as it ends. Somebody at the
 // keyboard with no question typed yet waits for an Eye that isn't on, and stops waiting with Ctrl+C.
@@ -145,9 +153,7 @@ try
     // Read as the framework will read it, for a line that says whose cost can't be counted. A single question shows no
     // such line, so for one no price is looked for.
     var core = CoreSettingsBinding.From(builder.Configuration);
-    var prices = SingleQuestion.IsIn(args)
-        ? null
-        : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
+    var prices = SingleQuestion.IsIn(args) ? null : await ChosenModel.FindPricesAsync(core.Agent, core.Limits.Host);
     var models = AgentModels.From(builder.Configuration, prices);
     var stamp = BuildStampReader.ReadOwn();
     await using var test = WatchTestRecording.Start(testFolder, stamp, models.Looking.Name);
@@ -165,12 +171,15 @@ try
     await using var kept = new KeptPhotos(KeptPhotosOptions.ReadFrom(builder.Configuration),
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         (models.Looking.Name, models.Manager.Name), TimeProvider.System);
+    await using var finder = PersonFinder.For(builder);
 
+    // Whether every question so far got an answer, which a script that asks a single one goes by.
+    var isAnswered = true;
     // The console's error stream is looked up at each note, since the chat may have put its own in place by then.
     var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => Console.Error,
-        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes,
+        picturesGoToTheAi, limits, hasNoMotors: opening.HasNoMotors, wakes: wakes, spotter: finder.Fitted,
         canNotice: WorkingSensors.Of(opening, parts).CanNotice, recordTestRead: test is null ? null : test.Record,
-        keeper: kept);
+        keeper: kept, whenUnreached: () => isAnswered = false);
 
     // Where a line of the program's own goes while the chat is open, above what the person is typing.
     var host = builder.Build();
@@ -181,26 +190,30 @@ try
     VersionLine.WriteTo(logs.CreateLogger(typeof(VersionLine)), stamp, TimeProvider.System);
     line.Report(logs.CreateLogger<EyeLine>());
     pack.Report(logs.CreateLogger<EyePhotographer>());
+    // Before the chat opens and the sensors are heard, so the first visitor is looked for too.
+    var started = await FinderWait.AtConsoleAsync(finder, pack, logs.CreateLogger<PersonFinder>());
+    if (started is FinderStart.Left) return 0;
+    using var terminal = SingleQuestion.IsIn(args) ? null : ChatTerminal.Open();
+    open = terminal;
     var shown = host.Services.GetRequiredService<ChatLines>();
-    ShowLine show = text => shown.TryShow(text, out var line) ? line.TryReplace : null;
+    ShowLine show = terminal?.ShowIn(shown) ?? (_ => null);
 
     // The chat reads what a person types from the console, so each line passes here first. The first one it waits for
     // also starts the listening to the Eye's sensors, which ends with the chat. Ours is put over the reader the agent
     // brought with it, which keeps a half-typed line whole when one of the program's comes.
-    var pause = new ChatPause();
     await using var listening =
         new ChatListening(pack, opening, eventPhotos.IsOn, limits, parts.Sensors, show, args)
-        {
-            Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null,
-            Pause = pause
-        };
+        { Awake = wakes ? BenchComposition.MakeAwakeAgent(host.Services, pack, limits) : null };
     // A single question is over before a model loaded ahead of it would be of any use, so it asks for none.
     await using var warming = new ChosenModelWarming(host.Services,
         SingleQuestion.IsIn(args) ? [] : AgentModels.FindProfiles(builder.Configuration));
+    // What the chat cost so far and how its photos fared, on the window's last row. It only tells, and stops nothing.
+    await using var bar = BottomBar.For(host.Services, text => terminal?.TrySetLastRow(text) ?? false,
+        new WatchPhotoCount(() => pack.PhotoCount));
     using var lines =
         new TypedLines(Console.In, opening, () => EyeHealthReader.ReadAsync(eye, limits.Health), listening)
         {
-            Pause = pause,
+            Answers = terminal?.Answers,
             // The chat is open by now, and so is its log file.
             WhenFirstAsked = () =>
             {
@@ -209,7 +222,10 @@ try
                 OpeningDetail.Write(opening, rest, AgentLogging.For<ChatListening>());
                 yes?.WriteTo(AgentLogging.For<AcceptedEyes>(), EyeTools.HashSettingFor(opening.HasNoMotors));
                 listening.Start();
+                finder.SayIn(listening.SayBeside);
                 kept.Say = listening.SayBeside;
+                // Before the warming, whose requests count too.
+                bar.Start();
                 warming.Start();
                 line.Keep();
             }
@@ -217,13 +233,16 @@ try
     Console.SetIn(lines);
     var said = ChatOpening.Describe(opening, picturesGoToTheAi, eventPhotos, parts, models, wakes,
         ConsoleWindow.IsPlain(), AwakeOptions.FindOldLimits(builder.Configuration));
-    if (!SingleQuestion.IsIn(args)) said = $"{said}\n{kept.Describe()}";
-    var look = ChatLook.Of(opening, models, picturesGoToTheAi) with
+    if (!SingleQuestion.IsIn(args)) said = ChatTerminal.Fit($"{said}\n{kept.Describe()}");
+    var look = ChatLook.Of(opening, models, picturesGoToTheAi,
+        started is FinderStart.NotNeeded ? null : started is FinderStart.Works) with
     {
         Version = VersionLine.Of(stamp, TimeProvider.System)
     };
     await host.RunCliAsync(args, BenchComposition.Toolsets, said, look);
-    if (!lines.HasEnded) return 0;
+    // Gone before any last words, which the screen gets past the chat.
+    await bar.DisposeAsync();
+    if (!lines.HasEnded) return isAnswered || !SingleQuestion.IsIn(args) ? 0 : 1;
 
     // An Eye that could be read at the opening had its last line in the chat already.
     return Stop(opening.Health is null
@@ -233,15 +252,7 @@ try
 // The Eye doesn't answer, or its tools aren't the ones a person accepted. Any other failure is the last catch's.
 catch (ToolsetException refused)
 {
-    if (yes is { By: YesGiver.Neither, Hash: { } unknown })
-    {
-        log?.Log(LogLevel.Information, LinesLogMessage.UnknownEye, new UnknownEyeHoles(unknown, refused.Message));
-        return Stop(MessageText.Format(BenchUserText.UnknownEye));
-    }
-
-    var notReady = EyeNotReadyHoles.Of(refused, EyeTools.MovingHashSetting,
-        EyeTools.HashSettingFor(opening.HasNoMotors));
-    return Stop(MessageText.Format(BenchUserText.EyeNotReady, notReady));
+    return Stop(RefusedEye.Describe(refused, yes, opening.HasNoMotors, log));
 }
 
 // Tells the person why the program ends, a line apart from the log, and gives the exit code of a run that failed.

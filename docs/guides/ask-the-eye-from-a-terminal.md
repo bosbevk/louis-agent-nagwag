@@ -55,7 +55,11 @@ Publishing also leaves `libSkiaSharp.pdb` there, 101 MB that only programmers us
 Remove-Item bin/chat/libSkiaSharp.pdb
 ```
 
-Then double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
+Your photos stay on this computer as the program comes, so it opens only with a Looking agent that runs here. Start it
+with [the settings file of such a pair](the-settings.md#one-program-a-settings-file-for-each-pair), such as
+`haiku-gemma.json`. A plain start stops and says why, until you choose such a model yourself.
+
+You can also double-click the program. When it ends with a message in a window of its own, it waits for a key, so you can read
 it. From source, `dotnet run` in `src/Nagwag.Bench.Cli` does the same.
 
 ## The line to the Eye
@@ -100,14 +104,14 @@ really arrived. Ctrl+C stops it.
 ## The first lines
 
 The program knows the Eyes it ships with, so you copy no hash. It opens with a card named louis-agent Eye, a row about
-the camera, such as `Camera   ok   pretend`, a row for each agent with its model and effort, and a few lines:
+the camera, such as `Camera   ok   pretend`, one about RF-DETR, which finds people on the photos, a row for each agent
+with its model and effort, and a few lines:
 
 - `I'm watching. Your Eye is on.`, or why it isn't watching.
 - What is wrong, what is in fault and what is pretend, such as `This is a pretend Eye.`, only when there is something
   to say.
-- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos stay on this PC.` with
-  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on. After it comes
-  `This model can't point at things on a photo.` when that model gives no places.
+- `Photos go to …`, with the model and where it runs, while a photo may go to the AI, or `Photos are kept local.` with
+  [`Pictures:StayHere`](the-settings.md#where-your-photos-go) on.
 
 The rest, such as the Eye's state, which parts are pretend and the parts it hasn't got, is in the log. Before you order
 anything, ask `how is the Eye?`, which names the pretend parts.
@@ -233,13 +237,53 @@ protected".
 
 ## Let the AI say what the camera sees
 
-Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose.
+Both photo switches are on as the program comes. With `Pictures:GoToTheAi`, a photo goes to the AI model you chose. That
+has to be one on this computer, or the chat doesn't start, until you set
+[`Pictures:StayHere`](the-settings.md#where-your-photos-go) to `false`.
 With `Pictures:LookByThemselves`, a watchman wakes when the sensors notice something. It looks at the first movement,
 says what it sees in one or two sentences and offers the photo:
 
 ```text
-14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?
+14:02:09  Man 1 sits at the desk, hands behind his head. Want to see it?
 ```
+
+With the person finder on, you also see who says what. RF-DETR, on your own computer, and the Looking agent each look at
+the photo, and the line under them is the answer:
+
+```text
+● 20:49:35  The motion sensor noticed something
+  ├ RF-DETR         1 person, 88% sure
+  └ Looking agent   2 people · a red tractor, parked
+  I see 1 person, maybe 2. One is crossing the yard, in the middle, and one is
+  walking along the path, on the right. Want to see it?
+```
+
+The program tells it like a story. Somebody comes, and from then on it says "they": "They are gone. I didn't see which
+way they went." With more people it tells them apart by what they wear or where they stand, as in "The one in the black
+jacket is gone." It uses a number only when nothing else tells them apart. A parked car is told of once, and again when
+it drives off. Photos that show the same person again say nothing, and when the sensors go quiet you read once "They are
+still there, standing in the middle."
+
+When you type something, the answer stands right under your line and begins with "Orbi:", so you can tell your talk from
+what the watchman tells by itself. An event that comes while Orbi answers waits for the end of the answer. Somebody who
+is there, or may be, waits five or six seconds at most, and then comes between two sentences of a long answer, which goes
+on below it. A sentence that was half written moves down with it. Only while Orbi waits for your yes or no does
+everything wait, so answer that first.
+
+When both see nobody, the sensor's line ends "nobody, both agree". You read that once in ten minutes, unless
+somebody came in between. A sensor that says yes right at the start is looked at too, and you read nothing of it when
+nobody is there. When nobody came for five minutes after somebody left, you read once "It is quiet
+again. Nobody came back." White words are sure, and yellow ones aren't, or say that something is wrong. When only one of
+them sees somebody you read "Maybe a person", never that nobody is there, so look yourself. "I see 1 person, maybe 2."
+means that one is sure.
+
+On a busy computer a photo may be looked at a while after it was taken. When somebody turns out to be on one, and you
+weren't told of them, you read "I found somebody on an earlier photo, from 18:36:11: a person, on the right. Want to see
+it?" The time is the photo's, so they may be gone by now.
+
+With more than three people you read one number for them all, such as "I see about 11 people, most of them in the
+middle." You read it again once there are at least three more. Only somebody you have to be warned of, such as one with a
+weapon, still gets a line.
 
 The watchman calls people by a word and a number, such as "man 1" or "woman 2", so you can tell who came back from who
 is new. When it has nothing of its own to say, you may read "I see somebody who looks like man 1." When it sounds too
@@ -279,24 +323,34 @@ without them. A second window with the boxes follows after some seconds, with "H
 come when you type `quiet` or open another photo first.
 
 The boxes go on a copy, named like the photo with `-marked` before `.jpg`. The photo as the Eye took it is kept beside it
-under its own name, and no AI ever gets the copy. Only a model whose settings say it gives places (`Places` at `pixels`
-or `thousandths`, in [the settings](the-settings.md#whether-the-ai-marks-your-photos)) does this. With any other, the
-plain photo opens, and the chat's start says "This model can't point at things on a photo." Of the models that come with
-the program only `anthropic` does this; `sonnet` ships without.
+under its own name, and no AI ever gets the copy.
+
+All of that is with a model whose settings say it gives places (`Places` at `pixels` or `thousandths`, in [the
+settings](the-settings.md#whether-the-ai-marks-your-photos)). Of the models that come with the program only `anthropic`
+does. With any other, such as Gemma, the boxes come from RF-DETR, the program on your PC that finds people. Then there
+is a box round each person it is sure of, and round each animal and vehicle it found. Beside the box stands a short name
+instead of a number or a letter: what somebody wears, such as "blue shirt", or "person" when nobody knows that or can't
+say which of several people it is, and "dog" or "vehicle" for the rest. Somebody who only may be there has no box.
+Nothing is said of a gate or a bottle without one, since RF-DETR doesn't look for those. When it found nothing, is off
+or was too late, the plain photo opens.
+
+It keeps looking while you wait for an answer or for your own yes to a question, so you can hear of somebody right after
+it. What it tells you never answers that question for you.
 
 While somebody stays and the sensors keep noticing, it looks again as soon as it's done with the last photo. When
 three photos in a row that it took by itself show nobody and nothing new, it waits a little before the next, at most
 `Awake:LongestPause`, which is ten seconds as it comes. Whatever moves is looked at at once all the same. When
 nothing is new, it says no more than a short line now and then that it's still looking. How often the Eye takes a photo
 meanwhile is [a setting](the-settings.md), `Awake:PhotoEvery`. When you read "A moment earlier:", the watchman speaks
-of an older photo than the one you were just told of. When its photo shows nobody and it has nothing else to tell you,
+of an older photo than the newest one, and the line has that photo's time. Once you know of something newer it does so
+only for a warning, or for somebody you never heard of. When its photo shows nobody and it has nothing else to tell you,
 you get the sensors' own line with its time, so you can see that they've gone. The next movement after that is looked at
 right away.
 
 With a model on your own computer, most of these looks go by a smaller photo, which is read sooner. Somebody small or half
 hidden who joins while the number of people stays the same can then be missed for up to a minute.
 
-It holds the sensors' lines back while it looks, never for more than five minutes. When it can't look, you get those
+It holds the sensors' lines back while it looks, for about ten seconds at most. When it can't look, you get those
 lines and one that says why. It looks only in a chat, and each look costs a little. The program counts that
 cost and sets no limit to it. What it may cost you set with your AI's provider, as
 [the settings page](the-settings.md#what-looking-may-cost) says. Once the provider says no, you hear that he can't
@@ -311,7 +365,8 @@ keep their number from the watchman's photos, so "man 1" there looks like the "m
 the program can't place yet. For that, a few words about people seen earlier go along. Each message you type gets one
 reading at most. When the model can't tell whether anybody is there, the program prints `Couldn't tell whether anybody is in
 this photo.` **No such line is never proof that nobody is there.** The model can be wrong, or be fooled by writing in
-the picture. It is told never to say who somebody is, and the watchman's numbers don't say it either.
+the picture. It is told never to say a name, though it may say that it could be the same person as before, and why. The
+watchman's numbers are no names either.
 
 A photo of your yard shows whoever stands in it. To switch off either one, stop the chat, then from
 `src/Nagwag.Bench.Cli`:
@@ -354,31 +409,80 @@ cut the picture off, so ask again. Photos open only on Windows.
 
 ### Look back at what the watchman saw
 
-Every photo the watchman's AI is given while it watches is also kept on your PC, as it was taken, and stays after the
-chat ends. So is every photo you ask for. The chat says where as it starts:
+Every photo the Eye takes for the watchman is also kept on your PC, as it was taken, and stays after the chat ends. It is
+written the moment it comes in, before any AI looks at it. So is every photo you ask for. The chat says where as it
+starts:
 
 ```text
 Photos I look at while I watch, and photos you ask for, are kept in C:\Users\you\Documents\louis-agent Eye\events, for 7 days and up to 20 GB.
 ```
 
-Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`, with `photo-1.jpg` and on,
-and `what-it-saw.json`, which says when each was taken, which sensors noticed something, what was read on it and by which
-model. Its times are in UTC. Only your Windows account can open an event, beside Windows itself and the computer's
-administrators.
+Each event has a folder of its own by your local day and time, such as `2026-12-31\20-15-03`. Only your Windows account
+can open it, beside Windows itself and the computer's administrators. Start with `story.txt`. It says what happened, in
+the words you saw in the chat, with the times. When the chat said nothing, it says which sensor noticed something. The
+photos as they were taken are in `photos`, `photo-1.jpg` and on. In `with-boxes` are only those with somebody or something
+on them, under the same name, with the boxes and words you see when you ask for such a photo. They come a moment after
+the photo. In `strips` are the film strips the watchman's AI looked at, a few photos on one picture. With less than 1 GB
+free on your disk no copy with boxes and no strip is kept, so the photos have that room. When all events together get too
+large, the oldest lose those two first, so an older event may have only its photos.
+
+The files for the program itself are in `agents`, out of your way. `what-it-saw.json` says when each photo was taken,
+which sensors noticed something, all that was read on it and by which model, and what the chat told you. Its times are in
+UTC. `scene.json` has what the watchman was told in place of the photo, for each look, with its time, its photo and
+whether somebody in it is only a maybe. `scene-for-model.svg` is the newest look as a drawing with all its words, the one
+an AI may read. An event from before this has all its files together, and everything works with it as ever.
+
+`scene.svg`, beside the story, is a picture for you, which you can open in a browser. It shows everybody who was there during the event
+where they were last seen, each with a short plate, such as "blue shirt" and "11:44 to 11:45" under it. Whoever is gone
+is paler, and a dashed line means maybe a person. It is on your own drawing of the place if you
+[gave one](the-settings.md#in-which-form-the-watchman-gets-a-scene), and else on a plain ground.
 
 A photo you ask for goes with the event that goes on, and `what-it-saw.json` then says `askedFor` beside it. When nothing
 goes on, it gets a folder of its own. It is kept once, also when you open it again or ask more about it.
 
+You can ask the chat about those events, also about one from before you started it, such as "who was at the gate on
+Tuesday evening?" It looks them up and reads the words that were kept. It gets no photo that way, and no path on your PC.
+Those words do go to the model you chat with, as everything in the chat does. An older event says less, since less was
+kept then.
+
+Ask to see them too, such as "show me all photos of the one with the blue shirt", or name a time, such as "show me the
+person at 23:00:36". Then you get the photos of that minute, the nearest first. One photo opens in your picture
+viewer. Several open together in your browser, each under its day and time, twelve at most, and the chat says how many
+more there are. Each has the same boxes as a photo of now, such as "blue shirt", and the kept photo itself stays as it
+was. A photo of an older event may have none. They are found by what was read of the clothes and the rest, never by a
+face, so they may be different people. A photo that was never read in full can't be found this way, and the chat says
+how many of those there are. Ask about one of them, such as "what does the man hold?", and that photo goes to the model
+that reads your photos, as with any other question about a picture.
+
+When you [keep only people, cars and animals](the-settings.md#the-photos-kept-on-your-pc), the photos with nothing on
+them are moved to the folder `empty-photos` once their event is over, and deleted a day later. Until then you can look
+through them there. Asking for all photos shows only those that stayed, under the numbers they always had.
+
 The oldest events go by themselves once they are too old or take too much room, always a whole event at a time. That
 only happens while the program runs, so what is there stays while it is closed. Copy an event out of there to keep it.
-Whatever else you put in that folder is left alone, unless you call it `photo-1.jpg` or the like inside an event. When an
-event's `what-it-saw.json` is damaged, its photos still go once they are too old, and that file stays. How long, how much
-and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
+Whatever else you put in that folder is left alone, unless you give it the name of one of our files inside an event, such
+as `photo-1.jpg`. When an event's `what-it-saw.json` is damaged, the rest of it still goes once it is too old, and that
+file stays. How long,
+how much and where are [settings of yours](the-settings.md#the-photos-kept-on-your-pc).
 
 The watchman looks at nothing while `Pictures:GoToTheAi` or `Pictures:LookByThemselves` is off, or while you have the chat
 `quiet`, so then only the photos you ask for are kept. With `Pictures:GoToTheAi` off you can still ask to be shown a
 photo, which no AI gets, and that one is kept too. When a photo can't be written, on a full disk for example, the chat
 says so once and goes on.
+
+Photos of the watch can also get lost on their way, when the network is away for long for example. Once the movement is
+over the chat says how many and why, one line for each reason:
+
+```text
+3 photos were lost: the network was away for 12 seconds.
+```
+
+The line on the window's last row counts them for the whole chat, beside what it cost: `Spent: R0,42 · Photos
+lost: 3 of 10, 70% success (network)`.
+
+When the Eye itself was started again nobody can count them, so it says `Photos may be missing: the Eye started again at
+18:40.` The event's `what-it-saw.json` has the same under `lost`. What the Eye took after you asked for `quiet` isn't
+fetched and doesn't count as lost.
 
 ### Let a photo open by itself
 
@@ -424,6 +528,7 @@ can write to, and start again.
 | `Pictures:GoToClaude is called Pictures:GoToTheAi now` | Set your no under the new name and remove the old one, as it shows |
 | `There is no appsettings.json in …` | Publish the program again |
 | `No model is chosen`, `There is no key for the model …`, `This program can't talk to …`, `a model that speaks OpenAI's way needs its address`, `has to start with https://` or `holds a user name or a password` | Do what it shows; see [Pick another model](#pick-another-model) |
+| `Your Eye is already open in another window` | One window watches an Eye at a time. Use the open one, or close it first. A question on the command line still works beside it |
 | `Your Eye isn't on. Switch it on and start me again.` | Said for a question, or input from elsewhere. Check the Eye's power and your Wi-Fi, and see [the line](#the-line-to-the-eye) |
 | `Your Eye answered with something I don't understand` | Update the Eye or the program: they may be from different commits |
 | `Something went wrong, and I had to stop` | The folder it names holds the whole failure in a `crash-….log` |
@@ -447,12 +552,14 @@ dotnet run --no-build --project tests/Nagwag.Bench.Checks -- judge trial
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- replay move-9-degrees-left
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- typed
 dotnet run --no-build --project tests/Nagwag.Bench.Checks -- looks C:\some\photos
+dotnet run --no-build --project tests/Nagwag.Bench.Checks -- scenes
 ```
 
 `looks` needs no Eye: it has your chosen model look at each photo of a folder twice, and draws the boxes of both looks.
-Keep that folder outside the repository. `evals` alone plays and pays nothing: it lists the commands, what each may spend
-and every id. `typed` types lines into the real program and opens a window on your screen. What each one marks and what
-its answers mean is in
+Keep that folder outside the repository. `scenes` shows what would be asked about twelve made-up scenes and what that
+would cost, `scenes ask` asks Haiku, and `scenes ask gemma` asks your own Gemma for nothing. `evals` alone plays and
+pays nothing: it lists the commands, what each may spend and every id. `typed` types lines into the real program and
+opens a window on your screen. What each one marks and what its answers mean is in
 [the eval](../projects/Nagwag.Bench.Cli.md#the-eval-that-asks-the-real-model) and the parts after it.
 
 ---

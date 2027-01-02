@@ -4,7 +4,6 @@ using Nagwag.Bench.Cli.Messages.Holes;
 using Nagwag.Bench.Cli.Messages.Holes.Agents;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
-using Nagwag.Bench.Cli.Messages.Holes.Servers;
 
 namespace Nagwag.Bench.Cli.Messages;
 
@@ -151,33 +150,6 @@ public enum SettingUserText
     [Holes(typeof(LookingElsewhereHoles))]
     LookingAgentElsewhere,
 
-    [Description("""
-        The model {Model} isn't running: nothing answers at {Address} on this computer.
-
-        Start it in a window of its own, wait until it is loaded, and then start me again:
-          {Command}
-        """)]
-    [Holes(typeof(ModelServerSilentHoles))]
-    ModelServerSilent,
-
-    [Description("""
-        The server at {Address} runs {Running}, and these settings ask for {Model}.
-
-        Stop that server, start the right one in a window of its own, wait until it is loaded, and then start me again:
-          {Command}
-        """)]
-    [Holes(typeof(ModelServerRunsAnotherHoles))]
-    ModelServerRunsAnother,
-
-    [Description("""
-        Something answers at {Address}, but it doesn't say that it runs {Model}. It may still be loading.
-
-        Try again in a minute. If it stays so, stop what runs there and start this in a window of its own:
-          {Command}
-        """)]
-    [Holes(typeof(ModelServerSilentHoles))]
-    ModelServerUnread,
-
     [Description("{Key} is missing or blank: a model that speaks OpenAI's way needs its address.")]
     [Holes(typeof(SettingKeyHoles))]
     NoModelAddress,
@@ -213,6 +185,32 @@ public enum SettingUserText
     PlacesUnread,
 
     [Description("""
+        {Key} can't be read. It is collage, separate or film-strip. Mend it, or take it away, wherever you set it.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    PacketWayUnread,
+
+    [Description("""
+        {Key} can't be read. It is a list of one to three of text, json and svg, each once. Mend it, or take it away.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SceneFormsUnread,
+
+    [Description("""
+        {Key} is a list in two places, and the one that counts is shorter, so the end of the longer one would stay in
+        it. Make them the same length, or take one of them away.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SceneFormsLeftOver,
+
+    [Description("""
+        The file {Key} names can't be used: it isn't there, is too large or isn't a plain SVG drawing. Mend it, or leave
+        the setting blank.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    BackgroundNotUsed,
+
+    [Description("""
         {Key} can't be read. A model that gives places in pixels needs a whole number above 0 there. Mend it, or set
         Places beside it to none.
         """)]
@@ -224,5 +222,11 @@ public enum SettingUserText
         Mend it, or take it away, wherever you set it. Left blank, the program opens no line to the Eye.
         """)]
     [Holes(typeof(SettingKeyHoles))]
-    SettingNotAName
+    SettingNotAName,
+
+    [Description("""
+        {Key} isn't a full path. Write the folder from its drive on, or leave it blank for the program's own.
+        """)]
+    [Holes(typeof(SettingKeyHoles))]
+    SettingNotAFullPath
 }

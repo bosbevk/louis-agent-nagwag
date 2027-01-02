@@ -27,9 +27,11 @@ using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
 
 namespace Nagwag.Bench.Cli;
 
@@ -45,12 +47,12 @@ public static class BenchComposition
 
     /// <summary>
     /// The toolsets the agent is given, by name: the Eye's, the one that shows the person a photo, the one that says
-    /// what the camera sees, the one that says how the Eye is and the one that opens the photo of something the
-    /// watchman told. A program that names none gives its agent every toolset the framework has, one that runs scripts
-    /// among them.
+    /// what the camera sees, the one that says how the Eye is, the one that opens the photo of something the watchman
+    /// told and the one that looks things up in the kept events. A program that names none gives its agent every
+    /// toolset the framework has, one that runs scripts among them.
     /// </summary>
     public static IReadOnlyList<string> Toolsets { get; } =
-        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Health, WatchPack.Told];
+        [Eye, WatchPack.Photos, WatchPack.View, WatchPack.Health, WatchPack.Told, WatchPack.Events];
 
     /// <summary>Whether the settings choose a model. With none there is no profile to take a key from.</summary>
     public static bool HasModel(IConfiguration settings) => CoreSettingsBinding.From(settings).Llm.Profile.Length > 0;
@@ -168,7 +170,12 @@ public static class BenchComposition
     /// Whether the Eye has a sensor that can notice anybody, so the AI never says it watches where none can.
     /// </param>
     /// <param name="recordTestRead">Where to record reads for the test a person started, if they started one.</param>
+    /// <param name="spotter">What finds people before a model looks; none, and the model looks alone.</param>
     /// <param name="keeper">What keeps the watch's photos and those a person asks for; none keeps none.</param>
+    /// <param name="isMeasured">
+    /// Whether a program measures the chat, so a model that can't be reached ends it. Left out, a person reads so.
+    /// </param>
+    /// <param name="whenUnreached">Hears each time a person reads that; left out, nobody does.</param>
     /// <returns>
     /// The agent's tools for its Eye. A photo that opens by itself is taken through the same ones, since the Eye takes
     /// one at a time.
@@ -176,7 +183,8 @@ public static class BenchComposition
     public static WatchPack AddTo(IHostApplicationBuilder builder, PhotoFolder photos, IPhotoViewer viewer,
         Func<TextWriter> notes, bool picturesGoToTheAi, ChatLimits limits,
         Action<LouisAgentBuilder>? besides = null, bool hasNoMotors = false, bool wakes = false,
-        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, IPhotoKeeper? keeper = null)
+        bool canNotice = true, Action<WatchPhotoRead>? recordTestRead = null, FittedSpotter? spotter = null,
+        IPhotoKeeper? keeper = null, bool isMeasured = false, Action? whenUnreached = null)
     {
         EyeTools.LayOver(builder.Configuration, hasNoMotors);
 
@@ -198,11 +206,13 @@ public static class BenchComposition
             PersonsMessage.FindNow, ModelRefusals.Of)
         {
             RecordTestRead = recordTestRead,
+            Spotter = spotter,
             PhotoKeeper = keeper
         };
         builder.AddLouisAgent(agent =>
         {
-            Compose(agent, pack, limits.ManagerEffort);
+            Compose(agent, pack, limits.ManagerEffort, isMeasured, whenUnreached ?? (() => { }),
+                ModelServers.FindManagerPlaces(builder.Configuration, agents, looks));
             // After the bench's own, since the first one named is whom the person talks to.
             if (wakes) agent.AddIdentity<AwakeIdentity>();
             besides?.Invoke(agent);
@@ -249,7 +259,7 @@ public static class BenchComposition
     /// <summary>The AI that is woken, for a host the agent was added to with that on.</summary>
     internal static AwakeAgent MakeAwakeAgent(IServiceProvider services, WatchPack pack, ChatLimits limits) =>
         new(() => services.GetRequiredService<AgentHostContext>().Engines, pack.AwakeToolsets, limits.Waking,
-            limits.ManagerEffort);
+            limits.WokenEffort);
 
     /// <summary>Whether this address is this computer's own.</summary>
     // The framework takes this computer's name with its closing dot too, which .NET doesn't call loopback.
@@ -260,19 +270,29 @@ public static class BenchComposition
     /// <c>agent.Anthropic()</c>, <c>Ollama()</c> and <c>OpenAi()</c> name, since the framework finds a provider by its
     /// name and takes one a name.
     /// </summary>
-    private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort)
+    private static void Compose(LouisAgentBuilder agent, WatchPack pack, ReasoningEffort? managerEffort,
+        bool isMeasured, Action whenUnreached, int managerAtOnce)
     {
         foreach (var provider in ChatProvider.All)
             agent.Provider(new UnshownThinkingProvider(provider.Provider)
             {
                 ManagerEffort = managerEffort,
-                HasOwnServer = provider.NeedsAddress
+                TellLastSeen = pack.Notes.TellLastSeen,
+                TellShownLately = pack.Notes.TellShownLately,
+                TellSeen = pack.Notes.TellSeen,
+                NameByClothes = words => AwakeWords.NameByClothes(words, pack.People),
+                IsOfKeptAlone = () => pack.Notes.IsOfKeptAlone,
+                IsWatching = () => pack.Watching is WatchCondition.On,
+                WhenUnreached = whenUnreached,
+                IsMeasured = isMeasured,
+                HasOwnServer = provider.NeedsAddress,
+                ManagerAtOnce = managerAtOnce
             });
         agent
             .Console()
             .ChatLines()
             .AddMcpServers()
-            .Approvals(new AskBeforeActing(Eye))
+            .Approvals(new AskBeforeActing(Eye, () => pack.Notes.IsOfKeptAlone))
             .AddIdentity<BenchIdentity>()
             .AddPack(pack);
     }

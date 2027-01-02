@@ -1,11 +1,12 @@
 # Nagwag.Pictures
 
-> **Explanation.** How to get a closer look at one place in a photo, how to mark places on a copy of it, and how to make
-> one picture of several photos.
+> **Explanation.** How to get a closer look at one place in a photo, how to mark places on a copy of it, how to make
+> one picture of several photos, and how to press places into the squares of numbers a model takes.
 
-Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG, draws boxes with labels on a copy of one, and
-lays a few photos side by side in one picture. [The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks
-with it and reads a photo's size with it. Only its tests call the cutter and the collage so far.
+Nagwag.Pictures is a library that cuts a rectangle from a full-size JPEG, draws boxes with labels on a copy of one,
+lays a few photos side by side in one picture, and presses places of one into small squares of numbers.
+[The watch pack](Nagwag.Packs.Watch.md#marks-on-a-photo) draws its marks with it and reads a photo's size with it, and
+[the spotter](Nagwag.Spotter.RfDetr.md) presses photos with it. The watch pack cuts its close-ups with it.
 
 ## Purpose
 
@@ -65,8 +66,9 @@ everybody, from head to feet. A box may also have fewer words, for where the who
 fewer words first, and only then the whole line where there is still room, so one person's long line never takes another's
 short one. Where there is no place for either the label stands alone.
 
-Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. On a computer with no
-typeface the plate is still drawn, sized by the number of letters, and nothing can be read on it.
+Line and letters grow with the photo: at 2304 pixels wide the line is 3 and the letters are 32. A photo shown small
+among others can have both larger, by `times`. On a computer with no typeface the plate is still drawn, sized by the
+number of letters, and nothing can be read on it.
 
 ### 5. Put photos side by side
 
@@ -93,17 +95,51 @@ fewer than two left there is no collage.
 The words in the bars come from the caller, as the marks' do. On a computer with no typeface the bars stay blank, so
 whoever sends a collage to a model says the numbers and times in words too.
 
+### 6. Or lay them on a film strip
+
+A collage cuts round the person. `FilmStripMaker.Make` shows the photos whole instead, as a strip of film in
+louis-agent's own colours: night blue, with purple holes above and below each row and the round mark before the first
+photo. It takes the same photos as the collage, without using where anybody is on them, and gives back the same kind of
+result. Over each photo stands its number in green and then its time in white, in the words the caller gave.
+
+Six photos are two rows of three, the oldest first, and each is at most 640 pixels wide. A photo keeps its own shape,
+so the rows grow higher for photos that are less wide than the Eye's, up to 640. Nothing is cropped or stretched.
+
+With fewer photos the strip is shorter. Four stand two by two, and with five the second row's film ends after its last
+photo. A photo that can't be read is left out and named, the others move up with their own numbers and times, and one
+readable photo is enough for a strip.
+
+Opening the photos is most of the work, so they are opened side by side. Six photos of 1536 by 864 took about a tenth of
+a second on the desktop on 1 January 2027, while it was busy with other work.
+
+### 7. Press it into squares
+
+A model that looks at a photo takes a small square of numbers, not a JPEG. `PicturePresser.Press` takes the JPEG, the
+height of the strip, how many pixels the square has each way and the places you want, in the contract's `ViewArea`. It
+opens the photo once and gives one square for each place, in the order you asked: red, green and blue of each pixel, row
+by row, from 0 to 255 and not rounded. It refuses a photo as the cutter does.
+
+A place is pressed to a square whatever its shape, so people in it look narrower or wider than they are. Each new pixel
+takes the two old ones nearest its middle each way, and weighs them by how near they are. It never smooths the pixels it
+passes over, and it reads none outside the place, so one place is pressed as if nothing lay beside it. The arithmetic is
+our own and not the drawing library's, so it comes out the same to the number.
+
+`BlankPicture.Make` gives an even grey JPEG, for whoever wants to try that whole way before there is a photo.
+
 ## Structure
 
 | File | What to look for |
 |---|---|
+| `Pressing/PicturePresser.cs` | `Press(jpeg, stripHeight, side, places)`, a square of numbers for each place |
+| `Pressing/Bilinear.cs` | The pressing of one box of pixels |
+| `Pressing/BlankPicture.cs` | `Make(width, height)`, a grey JPEG with nothing on it |
 | `Opening/PictureSize.cs` | Width and height in pixels, and `TryRead(jpeg)`, which finds them without decoding a pixel, or none |
 | `Opening/OpeningLimits.cs` | Size limits and JPEG quality |
 | `Opening/OpenedPicture.cs` | Reading the JPEG, with its strip or without |
 | `Opening/PictureFault.cs` | Reasons for refusing a photo or a box |
 | `Opening/PictureRefusedException.cs` | The fault without words from the JPEG |
 | `Cutting/PictureBox.cs` | The four edges, the box of a place and whether a box fits |
-| `Cutting/CutOrder.cs` | The cut, its longest side and the optional box for the light |
+| `Cutting/CutOrder.cs` | The cut, its longest side, the optional box for the light and whether a small place is drawn larger, `Enlarges` |
 | `Cutting/PictureCutter.cs` | Cutting, sizing and writing the JPEG |
 | `Cutting/Brightener.cs` | Measuring the light and lifting the tones |
 | `Cutting/PictureCut.cs` | The result |
@@ -115,6 +151,10 @@ whoever sends a collage to a model says the numbers and times in words too.
 | `Collages/CollageMaker.cs` | One picture of several photos |
 | `Collages/CollagePhoto.cs`, `CollageWords.cs` | A photo as it goes in, and the words for the bars |
 | `Collages/Collage.cs` | The result |
+| `Collages/FilmStripMaker.cs` | The photos whole, on one film strip |
+| `Collages/Drawing/OpenedPhotos.cs` | The photos of one picture, opened side by side and let go together |
+| `Collages/Film/FilmGrid.cs`, `FilmSizes.cs` | Where the rows and photos of a strip stand, and every size |
+| `Collages/Film/FilmPen.cs`, `RoundMark.cs` | Drawing the film, its holes, a photo and its stamp, and the mark's letter |
 | `Collages/Drawing/CollageWindow.cs` | The one square that every cell shows |
 | `Collages/Drawing/CollageGrid.cs` | Where the cells stand |
 | `Collages/Drawing/CellPen.cs`, `CollageSizes.cs` | Drawing a photo and its bar, and every size |
@@ -132,13 +172,15 @@ projects it takes the devices' contract alone, for `ViewArea`.
 ## Tests
 
 `Nagwag.Pictures.Tests` draws its own photos and opens the cuts and marked copies to check their pixels. Of the marks it
-looks at lines and plates, never at the shapes of letters. It also draws the baked letters of the Eye's strip, since
+looks at lines and plates, never at the shapes of letters. The pressing is held to numbers worked out by hand, on raw
+pixels, since a JPEG changes them. It also draws the baked letters of the Eye's strip, since
 only it may draw: `BakedLettersTests` compares the sheets in the device service with what the two fonts beside it draw,
 on Windows. `DrawingLibraryTests` in `Nagwag.Rules.Tests` checks which project takes SkiaSharp.
 
 The tests in `Collages/` use photos of plain colours. `CollageWindowTests` holds the square, `CollageLayoutTests` the
 order, the size and that no photo is drawn on, `CollageCellTests` what a cell shows, and `CollageLeftOutTests` a broken
-photo, too few, too many, and that twenty collages keep no picture in memory.
+photo, too few, too many, and that twenty collages keep no picture in memory. `FilmStripTests` holds the strip's sizes,
+that a photo on it is whole and in its own shape, its holes, its mark and its stamps, and that it is drawn quickly.
 
 ## Limits and plans
 

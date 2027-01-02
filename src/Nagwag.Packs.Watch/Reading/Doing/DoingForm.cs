@@ -1,8 +1,13 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Reading.Doing.Choices;
 using Nagwag.Packs.Watch.Reading.Doing.Parsing;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.Story;
+using Nagwag.Packs.Watch.Reading.Story.Parsing;
 
 namespace Nagwag.Packs.Watch.Reading.Doing;
 
@@ -10,9 +15,18 @@ namespace Nagwag.Packs.Watch.Reading.Doing;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class DoingForm
 {
-    /// <summary>The form as a model is asked for it.</summary>
-    public static ChatResponseFormat Format { get; } =
-        ChatResponseFormat.ForJsonSchema<Answer>(FormWire.Options, nameof(DoingReading));
+    /// <summary>The whole form, of which some fields are asked with close-ups and some without.</summary>
+    private static readonly JsonElement Whole =
+        ((ChatResponseFormatJson)ChatResponseFormat.ForJsonSchema<Answer>(FormWire.Options)).Schema!.Value;
+
+    /// <summary>The form as a model is asked for it, with this many close-ups and room for this many steps.</summary>
+    public static ChatResponseFormat FormatFor(int closeUps, int steps)
+    {
+        var form = JsonObject.Create(Whole)!;
+        OpinionFields.Fit(form, closeUps);
+        form["properties"]![StoryForm.NameOf(nameof(Answer.Steps))]!["maxItems"] = steps;
+        return ChatResponseFormat.ForJsonSchema(JsonSerializer.SerializeToElement(form), nameof(DoingReading));
+    }
 
     /// <summary>
     /// What this answer says. What is wrong costs itself alone, and only an answer with no form or nothing in it is a
@@ -25,7 +39,8 @@ internal static class DoingForm
         new DoingParser(photos, limits).Read(answer);
 
     /// <summary>The form's parts, in the order they are answered.</summary>
-    internal sealed record Answer(IReadOnlyList<Step> Steps, string Now, DoingSeen Seen);
+    internal sealed record Answer(IReadOnlyList<CloseUpSeen> Closeups, string What, IReadOnlyList<Step> Steps,
+        string Now, DoingSeen Seen, SomebodySeen Somebody, int? People);
 
     /// <summary>One thing that happened.</summary>
     internal sealed record Step(DoingWho Who, DoingKind Kind, int From, int To, string What);

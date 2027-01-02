@@ -34,6 +34,15 @@ public sealed record ReadingLimits(TimeSpan OnePicture, TimeSpan SeveralPictures
     public int? LookSide { get; init; }
 
     /// <summary>
+    /// The longest side, in pixels, of each photo of a packet but the newest, where they go one by one; none has them
+    /// as large as <see cref="LookSide"/>. They only show how somebody moved, so they may be read sooner.
+    /// </summary>
+    public int? EarlierSide { get; init; }
+
+    /// <summary>The bounds of <see cref="EarlierSide"/> when there is one.</summary>
+    public static AllowedRange<int> EarlierSideRange { get; } = new(512, 2576);
+
+    /// <summary>
     /// Whether that size holds for every reading, a person's own question too, so no photo goes out at full size. It
     /// is for a model on the person's own computer, which is slow over a large photo.
     /// </summary>

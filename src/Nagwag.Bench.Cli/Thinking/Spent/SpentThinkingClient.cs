@@ -7,8 +7,8 @@ using Nagwag.Bench.Cli.Messages;
 namespace Nagwag.Bench.Cli.Thinking.Spent;
 
 /// <summary>
-/// The client of a model on a server the person starts. When an answer is empty because the model spent it on
-/// thinking, the log says how to start the server, and never a word of the model's.
+/// The client of a model on a server the person starts. An answer that came whole as a thought is given as the answer;
+/// when it was spent on thinking, the log says how to start the server, and never a word of the model's.
 /// </summary>
 /// <remarks>Decorator (Gang of Four), as <see cref="DelegatingChatClient"/> is made for.</remarks>
 /// <param name="inner">The client that talks to the model.</param>
@@ -22,6 +22,9 @@ internal sealed class SpentThinkingClient(IChatClient inner, Func<ILogger> findL
         var response = await base.GetResponseAsync(messages, options, cancellationToken);
         var seen = new SeenAnswer();
         foreach (var message in response.Messages) seen.Add(message.Contents, response.FinishReason);
+        if (seen.WasSpentOnThinking && response.FinishReason != ChatFinishReason.Length)
+            seen.Add(TakeFromThoughts(response, options), response.FinishReason);
+
         Tell(seen);
         return response;
     }
@@ -39,6 +42,18 @@ internal sealed class SpentThinkingClient(IChatClient inner, Func<ILogger> findL
         }
 
         Tell(seen);
+    }
+
+    /// <summary>Puts the form in the answer's place when it came whole as a thought, and gives it.</summary>
+    private static IList<AIContent> TakeFromThoughts(ChatResponse response, ChatOptions? options)
+    {
+        foreach (var message in response.Messages)
+        {
+            if (ThoughtForm.Find(message.Contents, options?.ResponseFormat) is { } form)
+                return message.Contents = [new TextContent(form)];
+        }
+
+        return [];
     }
 
     private void Tell(SeenAnswer seen)

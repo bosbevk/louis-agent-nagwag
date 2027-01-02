@@ -21,7 +21,7 @@ public class TypedStepTests
 
     /// <summary>What the screen shows when that line goes right.</summary>
     private const string Shown =
-        "\nAssistant:   > eye_camera_capture_frame\nThe camera now faces pan -27. Anything else?\n\n";
+        "\nOrbi:   > eye_camera_capture_frame\nThe camera now faces pan -27. Anything else?\n\n";
 
     /// <summary>A line with something to hold in every way there is.</summary>
     private static readonly TypedStep Left = new("move 10 degrees left")
@@ -59,11 +59,11 @@ public class TypedStepTests
         Assert.That(Judge(asked: []), Is.EqualTo(new[] { $"It never asked to run {Pan}." }));
         Assert.That(Judge(asked: [Pan, Tilt]),
             Is.EqualTo(new[] { $"It asked to run {Tilt}, which this line doesn't call for, and got a no." }));
-        Assert.That(Judge(shown: "\nAssistant: It faces pan -27.\n\n"),
+        Assert.That(Judge(shown: "\nOrbi: It faces pan -27.\n\n"),
             Is.EqualTo(new[] { "It never used eye_camera_capture_frame." }));
         Assert.That(Judge(shown: $"{Shown}  > eye_motion_get_presence\n"),
             Is.EqualTo(new[] { "It used eye_motion_get_presence, which this line has no need of." }));
-        Assert.That(Judge(shown: "\nAssistant:   > eye_camera_capture_frame\nIt turned.\n\n"),
+        Assert.That(Judge(shown: "\nOrbi:   > eye_camera_capture_frame\nIt turned.\n\n"),
             Is.EqualTo(new[] { "Its words hold none of these: \"Pan -27\", \"links\"." }));
     });
 
@@ -74,7 +74,7 @@ public class TypedStepTests
     public void ALineNobodyAnswered_IsNeverRight()
     {
         var anything = new TypedStep("turn the light on");
-        var silent = new ScreenTurn("\nAssistant: \n\n", [], false);
+        var silent = new ScreenTurn("\nOrbi: \n\n", [], false);
 
         Assert.That(anything.FindMisses(silent, []), Is.EqualTo(new[] { "It ended without a word." }));
     }
@@ -86,8 +86,8 @@ public class TypedStepTests
     [Test]
     public void AnyLineThatShowsAPhoto_GoesWrong()
     {
-        var shown = new ScreenTurn("\nAssistant: I'll look.\n  > ShowPhoto\n    done: Shown.\nDone.\n\n", [], false);
-        var plain = new ScreenTurn("\nAssistant: I'll look.\nDone.\n\n", [], false);
+        var shown = new ScreenTurn("\nOrbi: I'll look.\n  > ShowPhoto\n    done: Shown.\nDone.\n\n", [], false);
+        var plain = new ScreenTurn("\nOrbi: I'll look.\nDone.\n\n", [], false);
 
         Assert.That(TypedSteps.All, Has.Count.EqualTo(25));
         Assert.Multiple(() =>

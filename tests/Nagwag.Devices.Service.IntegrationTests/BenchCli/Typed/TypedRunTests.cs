@@ -77,7 +77,7 @@ public class TypedRunTests
             Assert.That(screen, Does.Contain("1 of 1, WRONG: pan to 5"));
             Assert.That(screen, Does.Contain("It asked to run eye_camera_set_pan degrees=6, which this line doesn't"));
             Assert.That(screen, Does.Contain("It never asked to run eye_camera_set_pan degrees=5."));
-            Assert.That(screen, Does.Contain("Assistant:   ? Run eye_camera_set_pan degrees=6?"));
+            Assert.That(screen, Does.Contain("Orbi:   ? Run eye_camera_set_pan degrees=6?"));
             Assert.That(screen, Does.Contain("Not passed: 1 of 1 lines went wrong."));
         });
     }

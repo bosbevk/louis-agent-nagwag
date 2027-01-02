@@ -14,6 +14,7 @@ public sealed class CaptureFailedExceptionTests
     /// <summary>Each cause gives its own reason.</summary>
     [TestCase(CameraCause.StartFailed, PartReason.HardwareFault)]
     [TestCase(CameraCause.ExitFailed, PartReason.HardwareFault)]
+    [TestCase(CameraCause.NoCameraMemory, PartReason.HardwareFault)]
     [TestCase(CameraCause.HeldElsewhere, PartReason.InUse)]
     [TestCase(CameraCause.JpegInvalid, PartReason.BadReadings)]
     [TestCase(CameraCause.JpegOversized, PartReason.BadReadings)]

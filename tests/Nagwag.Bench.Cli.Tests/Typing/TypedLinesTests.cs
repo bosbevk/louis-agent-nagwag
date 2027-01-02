@@ -1,5 +1,7 @@
+using LouisAgent.Core.Usage.Records;
 using Nagwag.Bench.Cli.Tests.Opening;
 using Nagwag.Bench.Cli.Typing;
+using Nagwag.Bench.Cli.Typing.Answering;
 using Nagwag.Devices.Contract.Health;
 using Nagwag.Devices.Contract.Health.Reporting;
 using Nagwag.Devices.Contract.Health.Reporting.Switches;
@@ -118,6 +120,50 @@ public sealed class TypedLinesTests
         });
     }
 
+    /// <summary>
+    /// With the Eye away a question about what is kept on this computer goes on, held to the kept events. Anything else
+    /// does not, and neither does such a question where nobody holds the tools.
+    /// </summary>
+    [TestCase("what happened yesterday", true, true)]
+    [TestCase("show me all photos with a car", true, true)]
+    [TestCase("what was the man in the blue shirt holding yesterday?", true, true)]
+    [TestCase("show me all photos", true, true)]
+    [TestCase("what happened yesterday", false, false)]
+    [TestCase("anybody there now?", true, false)]
+    [TestCase("look closer at their hands", true, false)]
+    [TestCase("take a photo like the one of yesterday", true, false)]
+    [TestCase("turn left as you did earlier", true, false)]
+    [TestCase("is the camera hotter than yesterday?", true, false)]
+    [TestCase("did anybody touch the camera yesterday?", true, true)]
+    [TestCase("could you turn to where he was earlier", true, false)]
+    [TestCase("show me the gate", true, false)]
+    [TestCase("/usage today", true, false)]
+    public void WithTheEyeAway_OnlyAQuestionOfWhatIsKept_GoesOn(string typed, bool holds, bool goesOn)
+    {
+        var answers = new KeptAnswers { HoldsTheTools = holds };
+        using var lines = new TypedLines(new StringReader(typed), Pretend, () => Task.FromResult(Unread), answers);
+
+        Assert.That(lines.ReadLine(), Is.EqualTo(goesOn ? typed : ""));
+        Assert.That(answers.IsOfKeptAlone ?? false, Is.EqualTo(goesOn));
+        Assert.That(answers.Given, Is.EqualTo(goesOn ? [] : (string[])["SayEyeIsAway"]));
+    }
+
+    /// <summary>A yes at a question is never such a question, and the Eye's return gives every tool back.</summary>
+    [Test]
+    public void OnceTheEyeIsBack_EveryToolIsToo()
+    {
+        var health = new Queue<HealthRead>([Unread, Unread, Pretend]);
+        using var lines = Lines(string.Join('\n', Enumerable.Repeat("what happened today", 3)), Pretend,
+            health.Dequeue);
+
+        lines.ReadLine();
+        Assert.That(_answers.IsOfKeptAlone, Is.True);
+        using (UsageScope.Begin(session: "chat", turn: 1)) Assert.That(lines.ReadLine(), Is.Empty);
+
+        lines.ReadLine();
+        Assert.That(_answers.IsOfKeptAlone, Is.False);
+    }
+
     /// <summary>The words work with the Eye away too, as nobody looks at it for them. None reaches the AI.</summary>
     [TestCase("quiet", "Quiet")]
     [TestCase(" Quiet ", "Quiet")]
@@ -225,6 +271,31 @@ public sealed class TypedLinesTests
         AssertEnds(lines);
     }
 
+    /// <summary>
+    /// The place of the AI's answers hears of a line before the Eye is asked, and again if the line goes no further. A
+    /// command of the chat's own is nothing to it, and what is typed at a question only ends that question.
+    /// </summary>
+    [TestCase("who?", false, false, "Begin, health")]
+    [TestCase("who?", true, false, "Begin, health, Leave")]
+    [TestCase("/usage", false, false, "health")]
+    [TestCase("y", false, true, "EndQuestion, health")]
+    public void TheAnswersPlace_HearsOfALine(string typed, bool isAway, bool isAtAQuestion, string expected)
+    {
+        var place = new KeptPlace();
+        using var lines = new TypedLines(new StringReader(typed), Pretend, () =>
+        {
+            place.Heard.Add("health");
+            return Task.FromResult(isAway ? Unread : Pretend);
+        }, _answers)
+        {
+            Answers = place
+        };
+
+        using (isAtAQuestion ? UsageScope.Begin(session: "chat", turn: 1) : null) lines.ReadLine();
+
+        Assert.That(string.Join(", ", place.Heard), Is.EqualTo(expected));
+    }
+
     /// <summary>What waits for the chat to open happens once, before the first line is typed.</summary>
     [Test]
     public void WhatWaitsForTheChat_HappensOnce_BeforeTheFirstLine()
@@ -268,6 +339,15 @@ public sealed class TypedLinesTests
     /// <summary>These typed lines, before a chat that opened with this Eye, where this one answers now.</summary>
     private TypedLines Lines(string typed, HealthRead opening, Func<HealthRead> now) =>
         new(new StringReader(typed), opening, () => Task.FromResult(now()), _answers);
+
+    /// <summary>A place for answers that keeps what it hears.</summary>
+    private sealed class KeptPlace : IAnswerPlace
+    {
+        public List<string> Heard { get; } = [];
+        public void BeginAnswer() => Heard.Add("Begin");
+        public void LeaveAnswer() => Heard.Add("Leave");
+        public void EndQuestion() => Heard.Add("EndQuestion");
+    }
 
     /// <summary>The health of an Eye in this state with these parts pretend.</summary>
     private static HealthRead Eye(OperatingState state, params DevicePart[] pretend) =>

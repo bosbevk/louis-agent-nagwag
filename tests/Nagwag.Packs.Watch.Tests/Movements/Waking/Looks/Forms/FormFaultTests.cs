@@ -50,8 +50,9 @@ public sealed class FormFaultTests
         await visit.Rig.UntilToldAsync(1);
 
         var lines = visit.Rig.Log.Lines.Select(line => line.Text).ToList();
-        Assert.That(lines, Has.One.EndsWith("could be used (nothing_in_it: people null, writing_to_you false, " +
-            "persons array 0, others array 0, changed string 0, cannot_see missing, other 1)."));
+        Assert.That(lines, Has.One.EndsWith("could be used (nothing_in_it: closeups missing, what missing, " +
+            "people null, writing_to_you false, persons array 0, others array 0, changed string 0, " +
+            "cannot_see missing, somebody missing, other 1)."));
         Assert.That(lines, Has.None.Contains("seven"));
     }
 }

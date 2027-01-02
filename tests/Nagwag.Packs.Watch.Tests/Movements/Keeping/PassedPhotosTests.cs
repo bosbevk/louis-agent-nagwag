@@ -1,18 +1,23 @@
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Tests.Movements.Story.Room.Telling.Scenes;
 using Nagwag.Packs.Watch.Tests.Movements.Waking;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets;
+using Nagwag.Packs.Watch.Tests.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
 namespace Nagwag.Packs.Watch.Tests.Movements.Keeping;
@@ -25,13 +30,53 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Keeping;
 public sealed class PassedPhotosTests : IPhotoKeeper
 {
     private readonly List<(PhotoEvent During, EyePhoto Photo)> _kept = [];
+    private readonly List<PhotoScene> _scenes = [];
 
     /// <inheritdoc />
-    void IPhotoKeeper.Keep(PhotoEvent during, EyePhoto photo) => _kept.Add((during, photo));
+    Task<LossCause?> IPhotoKeeper.KeepAsync(PhotoEvent during, EyePhoto photo)
+    {
+        _kept.Add((during, photo));
+        return Task.FromResult<LossCause?>(null);
+    }
 
     /// <inheritdoc />
     void IPhotoKeeper.NoteRead(WatchPhotoRead read)
     {
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
+    {
+    }
+
+    /// <inheritdoc />
+    void IPhotoKeeper.KeepScene(PhotoScene scene) => _scenes.Add(scene);
+
+    /// <summary>
+    /// Each look's scene is kept with its photo in every form, though the AI gets text alone, and only the person's
+    /// drawing has the background.
+    /// </summary>
+    [Test]
+    public async Task EachLooksScene_IsKeptInEveryForm()
+    {
+        await using var visit = new FollowRig(most: WakeLimits.Default with
+        {
+            Scene = new SceneSetup([SceneForm.Text]) { Background = Yard.Background }
+        });
+        visit.Rig.Passed.Keeper = this;
+        await visit.LookAsync();
+        visit.Show(FollowRig.AMan());
+        await visit.LookAsync();
+
+        var scene = _scenes[^1];
+        Assert.That(_scenes.Select(one => one.CaptureSequence),
+            Is.EqualTo(_kept.Select(one => one.Photo.CaptureSequence)));
+        Assert.That(scene.IsMaybe, Is.False);
+        Assert.That(scene.Json, Does.StartWith("{\"place\":").And.Contain("P1"));
+        Assert.That(scene.Text, Does.Contain("PEOPLE\nP1: sure"));
+        Assert.That(scene.ForPerson,
+            Does.Contain("water-tank").And.Not.Contain("P1").And.Not.Contain("first seen"));
+        Assert.That(scene.ForModel, Does.Contain("P1").And.Not.Contain("water-tank").And.Not.Contain("background"));
     }
 
     /// <summary>
@@ -123,8 +168,80 @@ public sealed class PassedPhotosTests : IPhotoKeeper
             stopsMayHear.Set();
         }
 
-        Assert.That((_kept.Count, visit.Reader.Asks.Count), Is.EqualTo((allowed, allowed)));
+        // Every still is kept as it comes in, but for the one that landed after quiet.
+        Assert.That((_kept.Count, visit.Reader.Asks.Count), Is.EqualTo((visit.Camera.Asks - 1, allowed)));
         if (allowed == 2) Assert.That(visit.Camera.Asks, Is.EqualTo(9), "the next look took a photo of its own");
+    }
+
+    /// <summary>
+    /// A photo that quiet came over while it was read leaves no scene, also when quiet is lifted again by the time its
+    /// reading is there.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task APhotoThatQuietCameOver_LeavesNoScene(bool isLifted)
+    {
+        var (read, taken) = (new TaskCompletionSource(), new TaskCompletionSource());
+        await using var visit = new FollowRig(recordTestRead: _ => taken.TrySetResult());
+        visit.Rig.Passed.Keeper = this;
+        visit.ShowAfter(read.Task, FollowRig.AMan());
+        visit.Rig.Move();
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 1, "The reading on its way");
+        // Whoever hears of quiet last is told first, so this one keeps every stop waiting.
+        using var stopsMayHear = new ManualResetEventSlim();
+        using var first = visit.Rig.Passed.Quiet.Hushed.Register(stopsMayHear.Wait);
+        try
+        {
+            visit.Rig.Watch.SetQuiet(true);
+            if (isLifted) visit.Rig.Watch.SetQuiet(false);
+            read.SetResult();
+            // This is told of right after the scene is drawn.
+            await taken.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            stopsMayHear.Set();
+        }
+
+        Assert.That(_scenes.Select(one => one.CaptureSequence),
+            Has.None.EqualTo(_kept[0].Photo.CaptureSequence));
+    }
+
+    /// <summary>
+    /// The same holds for the photos of the Eye's own queue: the packet that is full right after quiet was asked for
+    /// goes to no model, also when quiet is lifted again by then.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AStreamedPacketThatIsFullBeforeTheStopHearsOfQuiet_GoesNowhere(bool isLifted)
+    {
+        await using var stream = new StreamRig();
+        var visit = stream.Follow;
+        visit.Rig.Passed.Keeper = this;
+        await stream.MoveAsync();
+        await stream.TakeAsync(6);
+        var looks = isLifted ? 2 : 1;
+        // Whoever hears of quiet last is told first, so this one keeps every stop waiting.
+        using var stopsMayHear = new ManualResetEventSlim();
+        using var first = visit.Rig.Passed.Quiet.Hushed.Register(stopsMayHear.Wait);
+        try
+        {
+            visit.Rig.Watch.SetQuiet(true);
+            if (isLifted) visit.Rig.Watch.SetQuiet(false);
+            // Once quiet is lifted the sensors still notice something, so a look of its own follows.
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == looks, "The next look");
+            stream.Queue.Take();
+            visit.Rig.Clock.Advance(TimeSpan.FromMilliseconds(500));
+            await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count > looks ||
+                stream.Ends.Any(end => end.Contains("quiet was asked for", StringComparison.Ordinal)), "Its end");
+        }
+        finally
+        {
+            stopsMayHear.Set();
+        }
+
+        Assert.That((_kept.Count, visit.Reader.Asks.Count, visit.Camera.Asks), Is.EqualTo((looks + 6, looks, looks)),
+            "the six before quiet are kept, and the seventh never");
     }
 
     /// <summary>One photo is kept once however often it is passed, and one that a stop came before never is.</summary>

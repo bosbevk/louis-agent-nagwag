@@ -5,7 +5,7 @@
 > in `.claude/rules/tests.md` and `.claude/rules/prompts.md`; what every test holds, in
 > [the tests' README](../../tests/README.md).
 
-![Regenerate a golden file at a glance: fifteen golden files, the tools' texts, the device's two listings, two voices, the accepted Eyes and what a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
+![Regenerate a golden file at a glance: sixteen golden files, the tools' texts, the device's three listings, two voices, the accepted Eyes and what a model is sent, are written again with LOUIS_UPDATE_GOLDEN=1 and their diff is read; on CI nothing is ever written, and a failed match names the first line that differs](diagrams/regenerate-a-golden-file.svg)
 
 A golden file is a copy of some text, committed in the repository, that a test makes again on every run and compares
 with the copy. Nagwag keeps what the model reads this way. The model acts on a tool's words, its hints, its schema
@@ -13,9 +13,9 @@ and the answers it gives, and on what its voice tells it, so none of them should
 change, the test goes red. When you meant the change, you write the file again. The diff of that file then shows
 you, and whoever reviews the step, what will now be different.
 
-## The fifteen golden files
+## The sixteen golden files
 
-Three live in the device service's tests, three belong to its integration tests, two to the bench's command line's and
+Four live in the device service's tests, three belong to its integration tests, two to the bench's command line's and
 seven to the tests of the agent's own tools. Each is held by one test.
 
 | Golden | Test | What it pins |
@@ -23,6 +23,7 @@ seven to the tests of the agent's own tools. Each is held by one test.
 | `tests/Nagwag.Devices.Service.Tests/Messages/ToolMessageSnapshot.json` | `ToolMessageSnapshotTests` | Every `*ToolMessage` enum's template, the words the tools answer the model with |
 | `tests/Nagwag.Devices.Service.Tests/Hosting/DeviceListingSnapshot.json` | `DeviceListingSnapshotTests` | Everything a complete pretend camera with its lights fitted lists: its tools, its resources and its resource templates |
 | `tests/Nagwag.Devices.Service.Tests/Hosting/WithoutMotors/FixedEyeListingSnapshot.json` | `DeviceListingSnapshotTests` | The same for an Eye without motors, which lists no turning tool |
+| `tests/Nagwag.Devices.Service.Tests/Hosting/Fitting/Opening/FastPhotosListingSnapshot.json` | `DeviceListingSnapshotTests` | The same with fast photos switched on, which lists the watch's tool and its photos too |
 | `tests/Nagwag.Bench.Cli.Tests/Identity/BenchVoiceSnapshot.md` | `BenchVoiceSnapshotTests` | The bench agent's voice, `agents/bench/voice.md`, without its header |
 | `tests/Nagwag.Bench.Cli.Tests/Awake/AwakeVoiceSnapshot.md` | `AwakeVoiceSnapshotTests` | The watchman's voice, without its header |
 | `src/Nagwag.Bench.Cli/accepted-eyes.json` | `ShippedEyesTests` | The hashes of this repository's own Eye's tools, which the chat ships with |
@@ -70,7 +71,7 @@ to what one of the Eye's six tools the bench's agent has says of itself moves th
 Eye with motors. When an Eye without motors has that tool too, it moves all four. A change to the guide moves the first
 request of the Eye without motors alone.
 
-The service's three files and `accepted-eyes.json` are indented JSON, and the other eleven are Markdown. All fifteen are
+The service's four files and `accepted-eyes.json` are indented JSON, and the other eleven are Markdown. All sixteen are
 written with `\n` line ends, one at the very end, and UTF-8 with no byte order mark. A `\n` inside a pinned tool text is
 the raw string's own line break, and the model is sent it just as it's written. A test finds its golden by climbing from where the tests run to
 the folder that holds `Nagwag.slnx`, so the path in the table is the path it reads.
@@ -149,8 +150,8 @@ write:
 git grep -l "Golden.Match" -- '*.cs'
 ```
 
-Today it names ten test files, which hold the fifteen goldens above: the listing's test, the first request's, the reading
-request's, the people's and the places' hold two each.
+Today it names ten test files, which hold the sixteen goldens above: the listing's test holds three, and the first
+request's, the reading request's, the people's and the places' two each.
 
 ---
 [Docs index](../README.md) · Related: [Guides](README.md) · [The tests](../../tests/README.md) ·

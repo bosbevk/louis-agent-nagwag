@@ -44,13 +44,14 @@ public sealed class UnsureNumberTests
     }
 
     /// <summary>
-    /// Every two of the near garments are no difference. The colours here differ for sure, so only that keeps it.
+    /// Near garments are no difference. The colours here differ, but not so plainly that they alone make another man,
+    /// so only the garment keeps it. A shirt is another top than a jacket or a coat then.
     /// </summary>
     [TestCase("hoodie", "shirt", "man 1 unsure")]
     [TestCase("hoodie", "jacket", "man 1 unsure")]
     [TestCase("hoodie", "coat", "man 1 unsure")]
-    [TestCase("shirt", "jacket", "man 1 unsure")]
-    [TestCase("shirt", "coat", "man 1 unsure")]
+    [TestCase("shirt", "jacket", "man 2")]
+    [TestCase("shirt", "coat", "man 2")]
     [TestCase("jacket", "coat", "man 1 unsure")]
     [TestCase("coat", "dress", "man 2")]
     [TestCase("shirt", "overall", "man 2")]
@@ -58,7 +59,7 @@ public sealed class UnsureNumberTests
     {
         var people = Remember(PersonWord.Man, Wear($"{before} red cannot_tell boots cannot_tell"));
 
-        Assert.That(See(people, PersonWord.Man, Wear($"{now} white cannot_tell boots cannot_tell")),
+        Assert.That(See(people, PersonWord.Man, Wear($"{now} pink cannot_tell boots cannot_tell")),
             Is.EqualTo(named));
     }
 

@@ -13,7 +13,8 @@ internal static class LastCatch
 {
     /// <summary>Has each such failure from here on end the program in this way, as a run that failed.</summary>
     /// <param name="logFolder">Where the logs are by the time it happens.</param>
-    public static void Listen(Func<string> logFolder) =>
+    /// <param name="clear">Takes off the screen what would stand in the way of the sentence.</param>
+    public static void Listen(Func<string> logFolder, Action clear) =>
         AppDomain.CurrentDomain.UnhandledException += (_, crashed) =>
         {
             if (crashed.ExceptionObject is not Exception failure || failure is OperationCanceledException) return;
@@ -21,6 +22,7 @@ internal static class LastCatch
             var whole = failure.ToString();
             var folder = Write("crash", whole, logFolder()) ?? Write("crash", whole, Path.GetTempPath());
             var where = new CrashLogHoles(folder ?? "");
+            clear();
             Console.Error.WriteLine();
             Console.Error.WriteLine(MessageText.Format(BenchUserText.Crashed, where));
             ConsoleWindow.HoldForItsLastWords();

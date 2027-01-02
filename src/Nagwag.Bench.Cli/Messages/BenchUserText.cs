@@ -64,7 +64,7 @@ public enum BenchUserText
     [Holes(typeof(WakingHoles))]
     PhotosGoTo,
 
-    [Description("Photos stay on this PC.")]
+    [Description("Photos are kept local.")]
     PhotosStay,
 
     [Description("""
@@ -93,6 +93,10 @@ public enum BenchUserText
 
     [Description("Your Eye isn't on yet. I'll keep trying.")]
     EyeNotOnYet,
+
+    [Description("Your Eye is already open in another window, and that one keeps watch. " +
+                 "Use that window, or close it and start me again.")]
+    OpenInAnotherWindow,
 
     [Description("Your Eye isn't on. Switch it on and start me again.")]
     EyeNotOn,

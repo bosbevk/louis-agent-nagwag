@@ -6,7 +6,9 @@ using Nagwag.Bench.Checks.Evals;
 using Nagwag.Bench.Checks.Typed;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
+using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Tools;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Evals;
@@ -43,11 +45,7 @@ public class EyePartsChatTests
         {
             await chat.CallAsync(EyeCall.Presence);
 
-            var offered = new[]
-            {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence"
-            };
-            Assert.That(chat.Offered, Is.EquivalentTo(offered));
+            Assert.That(chat.Offered, Is.EquivalentTo(OfferedTools.OfAFixedEye));
         });
     }
 
@@ -157,7 +155,7 @@ public class EyePartsChatTests
             (EyeParts.SettingOf(EyePart.Speaker), "false"), (EyeParts.SettingOf(EyePart.HeatCamera), "false"));
 
         // The framework refuses such a list. The person reads one sentence, and the log has the refusal whole.
-        using var running = Process.Start(start)!;
+        using var running = BenchProgram.Start(start);
         running.StandardInput.Close();
         var errors = running.StandardError.ReadToEndAsync();
         var shown = running.StandardOutput.ReadToEndAsync();

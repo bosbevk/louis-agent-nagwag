@@ -29,12 +29,16 @@ internal sealed class ChatProgram : IDisposable
     /// <summary>What the chat writes each time it waits for a question.</summary>
     public const string Prompt = "You: ";
 
-    /// <summary>The settings a machine may hold for a real run, by how their variables start.</summary>
+    /// <summary>
+    /// The settings a machine may hold for a real run, by how their variables start. Those of kept photos are not
+    /// here: the start already has them point at the test's folder, and without that they go to the person's own.
+    /// </summary>
     private static readonly string[] SettingPrefixes =
     [
         "Agent__", "Llm__", "McpServers__", "Pictures__", "EyePhotos__", "EyeHealth__", "EventPhotos__",
         "ChatLines__", "Awake__", "PictureReading__", "EyeWithMotors__", "EyeWithoutMotors__", "EyeParts__",
-        "EyeLine__", "ModelPictures__", "ModelWarmth__", "ModelServers__", "Agents__", "KeptPhotos__"
+        "EyeLine__", "ModelPictures__", "ModelWarmth__", "ModelServers__", "Agents__", "ModelScenes__", "Scenes__",
+        "WarnAtOnce__"
     ];
 
     /// <summary>How long the program may take to start, find what is missing and end.</summary>
@@ -48,7 +52,22 @@ internal sealed class ChatProgram : IDisposable
         new ConfigurationBuilder().AddJsonFile(BenchProgram.PathOf("appsettings.json")).Build();
 
     /// <summary>The folder goes, with any logs in it.</summary>
-    public void Dispose() => Directory.Delete(Folder, recursive: true);
+    public void Dispose()
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                Directory.Delete(Folder, recursive: true);
+                return;
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException && tries < 20)
+            {
+                // Windows may hold a copied program's files for a moment after that program has ended.
+                Thread.Sleep(TimeSpan.FromMilliseconds(250));
+            }
+        }
+    }
 
     /// <summary>All that is in the program's log by now, which it may still have open.</summary>
     public string ReadLog()
@@ -76,16 +95,7 @@ internal sealed class ChatProgram : IDisposable
     /// </summary>
     public ProcessStartInfo Prepare()
     {
-        var start = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = BenchProgram.Folder
-        };
-        start.ArgumentList.Add(BenchProgram.Assembly);
-
+        var start = BenchProgram.PrepareStart(Folder);
         var inherited = start.Environment.Keys
             .Where(key => SettingPrefixes.Any(prefix => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             .ToList();
@@ -94,12 +104,8 @@ internal sealed class ChatProgram : IDisposable
 
         var nowhere = $"http://127.0.0.1:{FreePort()}/mcp";
         start.Environment["DOTNET_ENVIRONMENT"] = "Production";
-        // The photos go to the test's own folder too, never to the person's.
-        start.Environment["LOCALAPPDATA"] = Path.Combine(Folder, "data");
         // The person's user secrets are read in every environment, so the program looks for them there too.
         start.Environment["APPDATA"] = Path.Combine(Folder, "roaming");
-        // Nor is anything of the person's own kept events ever cleared away by a test.
-        start.Environment["KeptPhotos__Folder"] = Path.Combine(Folder, "events");
         start.Environment["Agent__LogDirectory"] = Path.Combine(Folder, "logs");
         // The exchange rates' address and the model's are the closed one too, so the program asks nothing of the
         // network, not even when a line gets through that shouldn't.
@@ -174,7 +180,7 @@ internal sealed class ChatProgram : IDisposable
     public static async Task<string> RunToItsEndAsync(ProcessStartInfo start, int exitCode,
         Func<TextWriter, Task>? onceItAsks = null)
     {
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         var errors = program.StandardError.ReadToEndAsync();
         var output = "";
 

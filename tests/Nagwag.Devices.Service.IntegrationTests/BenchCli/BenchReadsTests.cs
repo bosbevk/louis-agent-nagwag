@@ -2,6 +2,7 @@ using LouisAgent.Core.Mcp;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
+using Nagwag.Bench.Testing.Chat.Offering;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Aim;
 using Nagwag.Devices.Contract.Tools;
@@ -21,10 +22,10 @@ public class BenchReadsTests
 {
     /// <summary>
     /// The model is offered the Eye's three reads, its three acts, the photo for the person, what the camera sees, how
-    /// warm the Eye is and the framework's clock, and nothing else.
+    /// warm the Eye is, the look-up in the kept events and the framework's clock, and nothing else.
     /// </summary>
     [Test]
-    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_TheView_TheWarmth_AndTheClock()
+    public async Task TheModel_IsOffered_SixOfTheEyesTools_ThePhoto_TheView_TheWarmth_TheEvents_AndTheClock()
     {
         await using var eye = await PretendEye.StartAsync();
 
@@ -32,13 +33,7 @@ public class BenchReadsTests
         {
             await chat.CallAsync(EyeCall.Presence);
 
-            var offered = new[]
-            {
-                "GetToday", "ShowPhoto", "DescribeView", "ReadEyeHealth", "eye_motion_get_presence",
-                "eye_thermal_get_hotspots", "eye_camera_capture_frame", "eye_camera_set_pan", "eye_camera_set_tilt",
-                "eye_audio_speak"
-            };
-            Assert.That(chat.Offered, Is.EquivalentTo(offered));
+            Assert.That(chat.Offered, Is.EquivalentTo(OfferedTools.All));
         });
     }
 

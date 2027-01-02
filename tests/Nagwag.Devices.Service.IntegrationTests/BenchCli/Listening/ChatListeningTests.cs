@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using LouisAgent.Choices;
 using Nagwag.Bench.Cli.Starting;
+using Nagwag.Bench.Testing;
 using Nagwag.Bench.Testing.Chat;
 using Nagwag.Bench.Testing.Eye;
 using Nagwag.Devices.Contract.Presence;
@@ -68,7 +69,7 @@ public class ChatListeningTests
             Assert.That(ReadLog(), Does.Match(
                 @"\[INFO\] The Eye noticed something at \d{4}-\d\d-\d\dT[\d:]{8}\.\d{3}Z, by the motion sensor\."));
             Assert.That(written.Split('\n').Where(line => line.Contains("noticed")),
-                Has.One.Items.And.All.Match(@"\d\d:\d\d:\d\d The motion sensor noticed something\.\r?$"));
+                Has.One.Items.And.All.Match(@"^\* \d\d:\d\d:\d\d  The motion sensor noticed something\r?$"));
             Assert.That(model.Requests, Is.Zero);
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });
@@ -103,7 +104,7 @@ public class ChatListeningTests
         Assert.Multiple(() =>
         {
             Assert.That(written, Does.Contain("I can't look until you turn on Pictures:GoToTheAi. Your Eye is on."));
-            Assert.That(written, Does.Contain("The motion sensor and the radar noticed something."));
+            Assert.That(written, Does.Contain("The motion sensor and the radar noticed something"));
             Assert.That(ended, Is.LessThan(TimeSpan.FromSeconds(3)));
         });
     }
@@ -122,7 +123,7 @@ public class ChatListeningTests
         // Nobody reads its screen here, and it is ended before it says anything.
         start.RedirectStandardOutput = start.RedirectStandardError = false;
 
-        using var program = Process.Start(start)!;
+        using var program = BenchProgram.Start(start);
         try
         {
             await model.Asked.WaitAsync(Patience);

@@ -30,7 +30,7 @@ public sealed class EventListeningTests
     {
         await using var rig = new EventPhotosRig();
         rig.Health = () => Task.FromResult(EventPhotosRig.HealthWith([DevicePart.CameraModule]));
-        var (asks, closed) = (0, 0);
+        var (asks, closed, over) = (0, 0, 0);
         var listening = new EventListening(LoggedListening.Start(_ =>
         {
             Interlocked.Increment(ref asks);
@@ -39,14 +39,16 @@ public sealed class EventListeningTests
         {
             Interlocked.Increment(ref closed);
             return ValueTask.CompletedTask;
-        }, new KeptLog<LoggedListening>(), Short, rig.Photos.Hear), rig.Photos, () => { });
+        }, new KeptLog<LoggedListening>(), Short, rig.Photos.Hear), rig.Photos, () => { }, whenOver: () => over++);
 
         await rig.UntilAsync(() => Volatile.Read(ref closed) == 1, "The end of the listening");
         var asked = Volatile.Read(ref asks);
         await Task.Delay(TimeSpan.FromMilliseconds(200));
 
         Assert.That(Volatile.Read(ref asks), Is.EqualTo(asked), "nobody asks any more");
+        Assert.That(over, Is.Zero, "the chat goes on");
         Assert.That(async () => await listening.DisposeAsync(), Throws.Nothing);
+        Assert.That(over, Is.EqualTo(1), "what is left was written down");
         Assert.That(Volatile.Read(ref closed), Is.EqualTo(1));
     }
 

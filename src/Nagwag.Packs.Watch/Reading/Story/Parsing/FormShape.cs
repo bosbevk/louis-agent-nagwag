@@ -13,8 +13,9 @@ internal static class FormShape
     [
         .. new[]
         {
-            nameof(Answer.People), nameof(Answer.WritingToYou), nameof(Answer.Persons), nameof(Answer.Others),
-            nameof(Answer.Changed), nameof(Answer.CannotSee)
+            nameof(Answer.Closeups), nameof(Answer.What), nameof(Answer.People), nameof(Answer.WritingToYou),
+            nameof(Answer.Persons), nameof(Answer.Others), nameof(Answer.Changed), nameof(Answer.CannotSee),
+            nameof(Answer.Somebody)
         }.Select(NameOf)
     ];
 

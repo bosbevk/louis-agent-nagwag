@@ -1,16 +1,25 @@
+using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks.Placing;
 using Nagwag.Packs.Watch.Movements.Waking.Lines;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
+using Nagwag.Packs.Watch.Spotting.Tracks;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
@@ -33,6 +42,15 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     /// <summary>The local packet input, when the desktop host can supply one for the pretend camera.</summary>
     public DesktopPacketInput? PacketInput { get; init; }
 
+    /// <summary>What weighs the person finder against the model; none where the program has no finder.</summary>
+    public PhotoJudge? Judge { get; init; }
+
+    /// <summary>Where the Eye's photos of every half second come from; none where nothing may look.</summary>
+    public StreamSource? Stream { get; init; }
+
+    /// <summary>Whose packet of the stream is read next; left out, the watch has a line of its own.</summary>
+    public ReadingTurns? PacketTurns { get; init; }
+
     /// <summary>What the watch's photos go through on their way to the reader.</summary>
     public PassedPhotos Passed { get; init; } = new();
 
@@ -42,19 +60,51 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     {
         if (reader is null) return this;
 
+        // A person may ask for a photo that the model still reads, and the finder has looked at it by then.
+        if (Judge is { } judge && !reader.GivesPlaces)
+            passed.FindMarks = photo => JudgedMarks.OfThings(judge.FindDone(photo));
+
+        passed.Finder = Judge?.Photos;
         return this with
         {
             Passed = passed,
-            First = new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
-            {
-                RecordTestRead = record,
-                Passed = passed
-            },
+            Stream = photographer.Stream,
+            // With a finder, the visit's first look asks who is there by itself, so a word before it would only be a
+            // second opinion on the same photo.
+            First = Judge is not null
+                ? null
+                : new FirstLook(photographer, reader, limits.Photo, limits.Thinking)
+                {
+                    RecordTestRead = record,
+                    Passed = passed
+                },
             Story = new StoryLook(Turn, photographer, reader, limits, People, TimeProvider.System, Offered.Has)
             {
                 RecordTestRead = record,
+                Judge = Judge,
+                Found = finding => Host.TellFinding(finding),
                 Passed = passed
             }
+        };
+    }
+
+    /// <summary>
+    /// Fits what finds people before a model looks, where the program has it, and with it what a burst of stills goes
+    /// by unless this input is given.
+    /// </summary>
+    public AwakeParts WithSpotter(FittedSpotter? fitted, DesktopPacketInput? input, WakeLimits limits)
+    {
+        if (fitted is null) return this with { PacketInput = input };
+
+        var tracker = new LocalTracker(fitted.Limits.Tracks, TimeProvider.System);
+        var book = new StillBook(fitted.Spotter, tracker)
+        { FixedAnimals = new FixedAnimals(fitted.Limits.FixedAnimals) };
+        var judge = new PhotoJudge(book, fitted.Limits, Log, TimeProvider.System);
+        var checkpoints = (int)(limits.TurnTime / SpotLimits.FreshFor);
+        return this with
+        {
+            Judge = judge,
+            PacketInput = input ?? new DesktopPacketInput(checkpoints, SpotLimits.FreshFor, judge.ObserveAsync)
         };
     }
 
@@ -74,17 +124,9 @@ internal sealed record AwakeParts(IAwakeHost Host, AwakeTurn Turn, PhotoLock Hol
     {
         Lines.BeginTurn();
         Passed.BeginTurn(isNewVisit, now);
-        if (isNewVisit) People.BeginVisit();
-    }
+        if (!isNewVisit) return;
 
-    /// <summary>
-    /// Waits for room in the chat. The sensors' line doesn't wait: a person who is busy has it at once.
-    /// </summary>
-    public async Task<bool> WaitForRoomAsync(TimeSpan longest, CancellationToken stop)
-    {
-        if (await Host.WaitForPersonAsync(TimeSpan.Zero, stop)) return true;
-
-        Lines.GiveUp();
-        return await Host.WaitForPersonAsync(longest, stop);
+        People.BeginVisit();
+        Log.FirstLine.BeginVisit(now.At);
     }
 }

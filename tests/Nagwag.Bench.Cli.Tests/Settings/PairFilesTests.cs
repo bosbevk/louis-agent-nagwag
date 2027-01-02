@@ -1,3 +1,4 @@
+using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
@@ -41,8 +42,8 @@ public sealed class PairFilesTests
     }
 
     /// <summary>
-    /// Each holds the two profiles, and the switch that keeps photos here where the Looking agent runs here. It holds
-    /// nothing else, so no key is ever in one.
+    /// Each holds the two profiles, the switch that keeps photos here where the Looking agent runs here, and how hard
+    /// a woken Haiku thinks. It holds nothing else, so no key is ever in one.
     /// </summary>
     [TestCase("haiku-sonnet", false)]
     [TestCase("haiku-haiku", false)]
@@ -52,11 +53,72 @@ public sealed class PairFilesTests
     public void EachFile_HoldsTheTwoProfiles_AndWhetherPhotosStay(string file, bool stays)
     {
         var held = new ConfigurationBuilder().AddJsonFile(PathOf(file)).Build();
-        string[] both = ["Agents:ManagerAgent:Profile", "Agents:LookingAgent:Profile"];
+        List<string> known = ["Agents:ManagerAgent:Profile", "Agents:LookingAgent:Profile"];
+        if (stays) known.Add(PictureConsent.StayHere);
+        // Haiku thinks a little when it is woken, and Gemma not at all.
+        if (file.StartsWith("haiku", StringComparison.Ordinal)) known.Add("Awake:ManagerThinking");
 
         Assert.That(held.AsEnumerable().Where(setting => setting.Value is not null).Select(setting => setting.Key),
-            Is.EquivalentTo(stays ? [.. both, PictureConsent.StayHere] : both));
-        Assert.That(PictureConsent.StaysHere(held), Is.EqualTo(stays));
+            Is.EquivalentTo(known));
+        Assert.That(held[PictureConsent.StayHere], Is.EqualTo(stays ? "True" : null));
+    }
+
+    /// <summary>
+    /// With every settings file that ships, and with none, a photo can go only to a model on this computer. Where the
+    /// Looking agent runs elsewhere the start stops, with both keys there.
+    /// </summary>
+    [TestCase(null, "anthropic")]
+    [TestCase("haiku-sonnet", "sonnet")]
+    [TestCase("haiku-haiku", "anthropic")]
+    [TestCase("haiku-gemma", null)]
+    [TestCase("gemma-haiku", "anthropic")]
+    [TestCase("gemma-gemma", null)]
+    public void EachFile_LetsAPhotoGoOnlyToAModelHere(string? file, string? elsewhere)
+    {
+        var keys = new Dictionary<string, string?>
+        {
+            ["Llm:Profiles:anthropic:ApiKey"] = "made-up",
+            ["Llm:Profiles:sonnet:ApiKey"] = "made-up"
+        };
+        var builder = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings"));
+        if (file is not null) builder.AddJsonFile(PathOf(file));
+        var settings = builder.AddInMemoryCollection(keys).Build();
+
+        var why = BenchComposition.FindWhyNoModel(settings);
+
+        var stop = $"Pictures:StayHere keeps your photos on this PC, but the Looking agent runs on {elsewhere},";
+        Assert.That(why, elsewhere is null ? Is.Null : Does.StartWith(stop));
+        Assert.That(ChosenModel.IsHere(CoreSettingsBinding.From(settings).Llm,
+            AgentsOptions.ReadFrom(settings).Looking.Profile), Is.EqualTo(elsewhere is null));
+    }
+
+    /// <summary>A pair's file that is added is held to the same, since each one that ships is named above.</summary>
+    [Test]
+    public void EveryPairsFile_IsHeldToThat()
+    {
+        var pairs = Directory.GetFiles(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli"), "*-*.json")
+            .Select(path => Path.GetFileNameWithoutExtension(path)).Where(name => name != "accepted-eyes");
+
+        Assert.That(pairs, Is.EquivalentTo(new[]
+        {
+            "haiku-sonnet", "haiku-haiku", "haiku-gemma", "gemma-haiku", "gemma-gemma"
+        }));
+    }
+
+    /// <summary>
+    /// Every pair goes on looking while the Manager agent answers, with the photos of every half second, and no
+    /// other pace asks the same camera.
+    /// </summary>
+    [Test]
+    public void EachPair_LooksOnWhileTheManagerAnswers(
+        [Values("haiku-sonnet", "haiku-haiku", "haiku-gemma", "gemma-haiku", "gemma-gemma")] string file)
+    {
+        var settings = new ConfigurationBuilder().AddJsonFile(PathOf("appsettings"))
+            .AddJsonFile(PathOf(file)).Build();
+
+        var waking = ChatLimits.ReadFrom(settings).Waking;
+
+        Assert.That((waking.PhotoEvery, waking.FastPhotos), Is.EqualTo((TimeSpan.Zero, true)));
     }
 
     /// <summary>
@@ -105,8 +167,10 @@ public sealed class PairFilesTests
             Assert.That(looking.Where, Is.EqualTo("on this computer"));
             Assert.That(looking.HasPrice, Is.True);
             Assert.That(limits.Reading.LookSide, Is.EqualTo(800));
+            Assert.That(limits.Reading.EarlierSide, Is.EqualTo(576));
             Assert.That(limits.Waking.PacketPhotos, Is.EqualTo(6));
-            Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(120));
+            Assert.That(limits.Waking.PacketAnswerTokens, Is.EqualTo(300));
+            Assert.That(settings["ModelServers:gemma:AnswersAtOnce"], Is.EqualTo("2"), "as --parallel has it");
             // Two questions at once, and the helper model's two flags last, so they are easy to leave off.
             Assert.That(settings["ModelServers:gemma:StartWith"], Does.Contain(" --ctx-size 32768 ")
                 .And.Contain(" --parallel 2 ").And.Contain(" --reasoning off ")

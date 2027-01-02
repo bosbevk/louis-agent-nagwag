@@ -42,6 +42,19 @@ public sealed class LookAgainTests
         });
     }
 
+    /// <summary>The answer is kept with its question, so a warning in it bears out the AI's own words.</summary>
+    [Test]
+    public async Task AnAnswer_IsKeptForTheEndOfTheTurn()
+    {
+        using var rig = new LookRig(looks: 4);
+        rig.Say(LookRig.Reading);
+        rig.Say(LookRig.Answer);
+        await rig.LookAsync();
+        await rig.LookAsync(Question);
+
+        Assert.That(rig.Turn.End().Answers, Has.One.Contains("It looks like a crowbar."));
+    }
+
     /// <summary>A photo with a strip goes to the reader with our note, to be read and to be asked about.</summary>
     [Test]
     public async Task APhotoWithAStrip_GoesToTheReaderWithOurNote()

@@ -6,5 +6,8 @@
     "LookingAgent": {
       "Profile": "sonnet"
     }
+  },
+  "Awake": {
+    "ManagerThinking": "low"
   }
 }

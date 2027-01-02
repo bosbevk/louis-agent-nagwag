@@ -12,4 +12,14 @@ public sealed record FeedPicture(byte[] Jpeg, long SensorTimestamp)
     /// didn't say.
     /// </summary>
     public double? SensorCelsius { get; init; }
+
+    /// <summary>
+    /// Whether the camera said with this picture that it had settled on the light. One that didn't say hasn't.
+    /// </summary>
+    public bool HasLightSettled { get; init; }
+
+    /// <summary>
+    /// About how bright the picture is on the whole, as a share of white, or none when the camera didn't say.
+    /// </summary>
+    public double? Brightness { get; init; }
 }

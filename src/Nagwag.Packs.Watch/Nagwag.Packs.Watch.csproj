@@ -10,7 +10,8 @@
        pretend devices. It takes the framework only as released packages from its feed
        (decision record 0015). The guide that tells an agent its Eye can't turn is built into it. The listening
        for a movement is here too, which the bench's chat starts and which gives it the news to show, and the photo
-       that may open by itself for one. -->
+       that may open by itself for one. What a spotter is, which draws boxes round people and animals on a photo, its
+       limits and a pretend one are here too, with nothing but the spotter's own library using them yet. -->
   <PropertyGroup>
     <RootNamespace>Nagwag.Packs.Watch</RootNamespace>
     <!-- Keeps the embedded guide's folder path, or the framework never finds it. -->
@@ -34,8 +35,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Nagwag.Bench.Checks" />
+    <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
     <InternalsVisibleTo Include="Nagwag.Devices.Service.IntegrationTests" />
     <InternalsVisibleTo Include="Nagwag.Packs.Watch.Tests" />
+    <!-- Kept photos, played through a visit again. -->
+    <InternalsVisibleTo Include="Nagwag.Bench.Checks" />
+    <!-- An evening's facts, played through the watch into the chat. -->
+    <InternalsVisibleTo Include="Nagwag.Bench.Cli.Tests" />
   </ItemGroup>
 
 </Project>

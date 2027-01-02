@@ -225,6 +225,25 @@ If either chip was read too hot, the camera comes back only when that picture re
 minutes more. It has to see the camera switched off, so where it can't read the power file, a stopped camera stays
 stopped.
 
+### See how warm it gets
+
+From the PC you can have the warmth of a running Eye written down every ten seconds, for half an hour. Stay beside the
+Eye all the while. From the repository's folder:
+
+```powershell
+dotnet run --project tests/Nagwag.Bench.Checks -- warming 30 eye-logs/eye.log
+```
+
+`30` is the minutes. `eye-logs/eye.log` is the Eye's log, in the folder of the account the chat logs in with, and only
+the last 256 KiB of it are read each time, so a long log doesn't warm the Pi. Each line has both
+temperatures, how busy the processor is, the free memory with the camera's own part after it, whether the Pi slowed
+itself, and the movements counted since the test began. Each new movement is written as the Eye's log has it. An Eye with
+no such line in its log shows a 0, and one with no log a question mark.
+
+The camera's own temperature is there only while the camera is open. The test only reads, and it opens no camera. It stops
+by itself when the camera reaches 48 °C, or when a temperature is missing three times in a row. It can't close the
+camera: the Eye does that itself at 48 °C. This hasn't been tried on the real Eye yet.
+
 ### When only you can mend it
 
 No code can mend these three today, only a person at the Eye. In all three the health says that `camera_module` is

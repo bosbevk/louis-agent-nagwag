@@ -11,7 +11,8 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Taking;
 /// </summary>
 /// <remarks>
 /// One photo is asked for at a time, and the next only once that is there or lost. As soon as one doesn't come this
-/// stops, and the next look has that same failure in place of an ask of its own, so nothing goes round the Eye's no.
+/// stops and rests, and a look that comes before that is over has the same failure in place of an ask of its own, so
+/// nothing goes round the Eye's no.
 /// </remarks>
 /// <param name="photographer">What takes the photos.</param>
 /// <param name="photos">Where they are kept.</param>
@@ -34,6 +35,9 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
 
     /// <summary>Whether the camera gave a photo when last asked, so photos may come by themselves again.</summary>
     private bool _camera;
+
+    /// <summary>When the photos last stopped coming by themselves.</summary>
+    private long _stoppedAt;
 
     private volatile bool _rests;
 
@@ -137,15 +141,37 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
 
         if (!IsOn || !_camera || !_running.IsCompleted || _terms is not { } terms) return;
 
-        (_camera, _failed) = (false, null);
-        _running = Task.Run(() => RunAsync(terms), CancellationToken.None);
+        Run(terms);
+    }
+
+    /// <summary>
+    /// Has photos come again in the same turn once they stopped: as soon as its terms allow it, but after one that
+    /// didn't come only when the camera had its rest. Whether they come.
+    /// </summary>
+    public bool TryGoOn()
+    {
+        if (!_running.IsCompleted) return true;
+        if (!IsOn || _rests || _terms is not { } terms || !terms.GoesOn()) return false;
+        if (!_camera && clock.GetElapsedTime(Volatile.Read(ref _stoppedAt)) < WakeLimits.AfterAFailure) return false;
+
+        Run(terms);
+        return true;
     }
 
     /// <summary>No photo is wanted until a turn begins, since nothing may read one. A running burst ends.</summary>
     public void Rest()
     {
-        _rests = true;
+        Pause();
         Burst?.Stop(PacketEnd.NoMoney);
+    }
+
+    /// <summary>No photo comes by itself until a turn begins, since the looks pause too.</summary>
+    public void Pause() => _rests = true;
+
+    private void Run(Terms terms)
+    {
+        (_camera, _failed) = (false, null);
+        _running = Task.Run(() => RunAsync(terms), CancellationToken.None);
     }
 
     private async Task RunAsync(Terms terms)
@@ -169,6 +195,10 @@ internal sealed class PhotoPace(EyePhotographer photographer, VisitPhotos photos
         catch (Exception)
         {
             // It was ended, or something else broke. The next look asks for a photo itself.
+        }
+        finally
+        {
+            Volatile.Write(ref _stoppedAt, clock.GetTimestamp());
         }
     }
 

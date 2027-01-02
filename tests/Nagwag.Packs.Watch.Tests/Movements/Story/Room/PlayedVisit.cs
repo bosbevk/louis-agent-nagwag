@@ -1,8 +1,14 @@
 using System.Globalization;
 using LouisAgent.Choices;
 using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Telling;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Forms;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Grounds;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Moves.Ways;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
+using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
@@ -21,6 +27,7 @@ internal sealed class PlayedVisit
     private readonly PeopleInThisChat _people = new(PeopleLimits.Default);
     private readonly VisitRoom _room;
     private int _looks;
+    private TimeSpan _waited;
 
     /// <summary>A visit that just began.</summary>
     public PlayedVisit(RoomLimits? limits = null) => _room = new VisitRoom(_people, limits ?? RoomLimits.Default);
@@ -28,17 +35,51 @@ internal sealed class PlayedVisit
     /// <summary>The last look.</summary>
     public RoomLook Last { get; private set; } = null!;
 
+    /// <summary>What the chat says of the last look, all that has to be told; empty for nothing.</summary>
+    public string InTheChat { get; private set; } = "";
+
+    /// <summary>What the chat says once of whoever is still there now; empty when that was said.</summary>
+    public string TakeStillThere() => _room.TakeStillThere();
+
+    /// <summary>What the chat says after a look at these people and others.</summary>
+    public string Tell(params object[] seen)
+    {
+        See(seen);
+        return InTheChat;
+    }
+
     /// <summary>The story as it goes to an AI, its times as the clock of the visit has them.</summary>
     public string Story => _room.TellStory(TimeOf);
+
+    /// <summary>Who was last seen and when, by the same clock.</summary>
+    public string LastSeen => _room.TellLastSeen(TimeOf);
+
+    /// <summary>Who the last look showed, by the same clock.</summary>
+    public string Shown => _room.TellLastSeen(TimeOf, Last.At);
+
+    /// <summary>The scene of the visit as text, with all that the last look left untold as new.</summary>
+    public string Scene => new SceneSetup([SceneForm.Text]).Write(TakeScene().Scene, TimeOf);
+
+    /// <summary>The scene of the visit at the last look, and its names.</summary>
+    public TakenScene TakeScene() => _room.TakeScene(Last.Untold, Last.At, SceneBackground.Blank);
 
     /// <summary>Whether every sensor is quiet while the next looks are read; not, until a test says so.</summary>
     public bool IsQuiet { get; set; }
 
+    /// <summary>Whether a person finder looks at each photo, so who has no box is only guessed to be there.</summary>
+    public bool HasAFinder { get; init; }
+
     /// <summary>Whether somebody who was there wasn't in the last look, and isn't told of as gone yet.</summary>
     public bool MissesSomebody => _room.MissesSomebody;
 
+    /// <summary>Nobody looks for this long.</summary>
+    public void Wait(TimeSpan time) => _waited += time;
+
     /// <summary>How many animals and things go along with the next look.</summary>
     public int CountListed() => _room.ListOthers().Count;
+
+    /// <summary>How many people go along with the next look, each with their clothes.</summary>
+    public int CountPeopleListed() => _people.List().Count;
 
     /// <summary>What the person reads after a look at these people and others.</summary>
     public string See(params object[] seen) => See(new StoryReading(seen.OfType<StoryPerson>().Count(), false,
@@ -49,10 +90,29 @@ internal sealed class PlayedVisit
     /// <param name="isTold">Whether the telling works.</param>
     public string See(StoryReading reading, bool isTold = true)
     {
-        var at = Start.AddSeconds(3 * _looks++);
-        Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet);
+        var at = Start.AddSeconds(3 * _looks++) + _waited;
+        Last = _room.Take(reading, at, _people.List(), _room.ListOthers(), IsQuiet,
+            HasAFinder ? new CountedPeople(reading.Persons.Count, reading.Persons.Count, []) : null);
         var said = StepWords.Tell(Last.Untold);
+        InTheChat = _room.TellPlainly([.. Last.Untold.Where(step => step.MustBeTold)]);
         if (isTold && said.Length > 0) _room.NoteTold(Last, said, at);
+        return said;
+    }
+
+    /// <summary>When the last look was.</summary>
+    public DateTimeOffset Now => Last.At;
+
+    /// <summary>The boxes gave these ways, and nothing is told of them before the next look.</summary>
+    public void NoteWays(params SeenWay[] ways) => _room.Ways.Take(ways, Last.At);
+
+    /// <summary>What the chat says once the person finder's boxes gave these ways; empty for nothing.</summary>
+    public string TellWays(DateTimeOffset from, params SeenWay[] ways)
+    {
+        if (_room.Ways.Take(ways, from) is not { } untold) return "";
+
+        Last = Last with { Untold = untold };
+        var said = _room.TellPlainly([.. untold.Where(step => step.MustBeTold)]);
+        _room.NoteTold(Last, said, Last.At);
         return said;
     }
 

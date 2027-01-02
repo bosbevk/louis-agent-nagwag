@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Failures;
@@ -157,6 +158,29 @@ public sealed class VisitActionTests
         });
     }
 
+    /// <summary>
+    /// A packet's photos go to the reader, and the AI that is woken hears its words with no picture, link or file
+    /// name. The same search finds each picture in what the reader got.
+    /// </summary>
+    [Test]
+    public async Task APacketsPhotos_NeverReachTheNarrator()
+    {
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true });
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(Answer));
+        await visit.LookAsync();
+
+        // Every JPEG begins with these letters as base64, the collage of a packet too.
+        string[] signs = ["/9j/", "data:image", "nagwag://", ".jpg"];
+        var pictures = visit.Reader.Asks[^1].Messages.SelectMany(message => message.Contents).OfType<DataContent>();
+        var heard = string.Join('\n', visit.Rig.Calls.Select(call => $"{call} {call.Looked}"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Does.Contain(Action), "the packet's words are among what is searched");
+            Assert.That(signs.Where(heard.Contains), Is.Empty);
+            Assert.That(pictures.Select(picture => signs.Count(picture.Uri.Contains)), Is.EqualTo(new[] { 2, 2 }));
+        });
+    }
+
     /// <summary>The ordinary reading is kept if the action read is disabled.</summary>
     [Test]
     public async Task Disabled_UsesOnlyTheOrdinaryReads()
@@ -169,6 +193,32 @@ public sealed class VisitActionTests
         {
             Assert.That(visit.Reader.Asks, Has.Count.EqualTo(2));
             Assert.That(visit.Rig.Calls.Last().Looked, Does.Not.Contain(Action));
+        });
+    }
+
+    /// <summary>
+    /// The record gets each step and the Looking agent's whole answer, while the Manager still hears one thing alone.
+    /// </summary>
+    [Test]
+    public async Task TheRecord_GetsAllOfTheAnswers()
+    {
+        const string both = """
+            {"steps":[{"who":"only","kind":"puts_down","from":4,"to":5,"what":"a crate (A)"}],
+             "now":"raises the orange handle","seen":"clear"}
+            """;
+        var exported = new List<WatchPhotoRead>();
+        await using var visit = await VisitAsync(WakeLimits.Default with { ReadVisitActions = true },
+            record: exported.Add);
+        visit.ShowInTurn(() => Task.FromResult(FollowRig.TwoPeople(man: 1)), () => Task.FromResult(both));
+        await visit.LookAsync();
+
+        var story = exported.Last(read => read.Stage is WatchPhotoStage.Story);
+        Assert.Multiple(() =>
+        {
+            Assert.That(exported.Single(read => read.Action is not null).Action!.Answer!.Steps.Single().What,
+                Does.StartWith("a crate").And.Not.Contain("(A)"));
+            Assert.That(visit.Rig.Calls.Last().Looked, Does.Contain(Action).And.Not.Contain("crate"));
+            Assert.That((story.Story!.Persons.Count, story.Names.Count), Is.EqualTo((2, 2)));
         });
     }
 
@@ -254,7 +304,7 @@ public sealed class VisitActionTests
     {
         await using var visit = new FollowRig(effort: effort);
         var limits = WakeLimits.Default with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
-        var action = new VisitAction(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+        var action = new VisitAction(visit.Rig.Parts, limits, DoingLimits.Watch, visit.Rig.Clock);
 
         Assert.That(action.LongestReadBy(visit.Story), Is.EqualTo(TimeSpan.FromSeconds(seconds)));
     }
@@ -331,10 +381,24 @@ public sealed class VisitActionTests
         public int Kept => Volatile.Read(ref _kept);
 
         /// <inheritdoc />
-        public void Keep(PhotoEvent during, EyePhoto photo) => Interlocked.Increment(ref _kept);
+        public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
+        {
+            Interlocked.Increment(ref _kept);
+            return Task.FromResult<LossCause?>(null);
+        }
 
         /// <inheritdoc />
         public void NoteRead(WatchPhotoRead read)
+        {
+        }
+
+        /// <inheritdoc />
+        public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
+        {
+        }
+
+        /// <inheritdoc />
+        public void KeepScene(PhotoScene scene)
         {
         }
     }

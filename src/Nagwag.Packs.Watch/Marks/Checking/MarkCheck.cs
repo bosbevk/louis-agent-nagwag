@@ -91,6 +91,8 @@ public static class MarkCheck
     {
         var name = said.Name?.Trim() ?? "";
         if (name.Length == 0 || OutsideWords.CountLetters(name) > LongestName) return null;
+        // A label that says "unknown" tells nobody what it is on.
+        if (name.Contains("unknown", StringComparison.OrdinalIgnoreCase)) return null;
 
         return IsPlain(name) ? name : MessageText.Format(MarkMessage.AThing);
     }

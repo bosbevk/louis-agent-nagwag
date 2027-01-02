@@ -30,6 +30,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Failures;
 using Nagwag.Devices.Service.Health.TimedOut;
 using Nagwag.Devices.Service.Settings;
+using Nagwag.Devices.Service.Settings.Feed;
 using Nagwag.Devices.Service.Settings.Retries;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Cooling;
@@ -186,8 +187,10 @@ internal sealed class TrialRig : IDisposable
     /// <summary>Starts the runner on this camera's trials, or on none, and opens the start's signal.</summary>
     public async Task StartAsync(IProvesAgain? camera)
     {
-        Runner = new CameraTrials(camera, Work, _states, _calls, Register, Options.Create(DefaultSettings),
-            Options.Create(Retries), Clock, _signal, Logger);
+        var deadline = new TrialDeadline(canStayOpen: false, Options.Create(DefaultSettings),
+            Options.Create(new CameraFeedOptions()));
+        Runner = new CameraTrials(camera, Work, _states, _calls, Register, deadline, Options.Create(Retries), Clock,
+            _signal, Logger);
         await Runner.StartAsync(CancellationToken.None);
         _signal.Open();
 

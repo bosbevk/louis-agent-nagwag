@@ -3,11 +3,13 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.Marks;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.People.Telling;
+using Nagwag.Packs.Watch.Photos.Describing.Checking;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Packs.Watch.Photos.Describing;
 
@@ -21,6 +23,9 @@ namespace Nagwag.Packs.Watch.Photos.Describing;
 /// <seealso href="https://github.com/bosbevk/louis-agent-nagwag/blob/main/docs/adr/0016-camera-captures-are-returned-by-reference.md">decision record 0016: camera captures are returned by reference</seealso>
 internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, PeopleInThisChat people)
 {
+    /// <summary>What holds the people a model tells of against the person finder; none without a finder.</summary>
+    public IPeopleCheck? Check { get; init; }
+
     /// <summary>
     /// What the AI hears of this photo, or why it wasn't read, once the marks it got are on the person's screen.
     /// </summary>
@@ -33,12 +38,14 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
     {
         try
         {
-            if (reader.GivesPlaces) return await ReadPlacesAsync(photo, opener, words, cancellationToken);
+            // A model that gives no places lists the people all the same, for the boxes the finder has round them.
+            if (reader.GivesPlaces || Check is not null)
+                return await ReadPlacesAsync(photo, opener, words, cancellationToken);
 
-            // Nothing can be marked with such a model, so it isn't asked for more than the reading.
-            var reading = await reader.ReadAsync([photo.Photo.ToPictureToRead()], cancellationToken);
-            TellPeopleUnknown(reading);
-            return ReadingWords.Tell(reading, words);
+            // Nothing can be marked with such a model alone, so it isn't asked for more than the reading.
+            var read = await reader.ReadAsync([photo.Photo.ToPictureToRead()], cancellationToken);
+            TellPeopleUnknown(read);
+            return ReadingWords.Tell(read, words);
         }
         catch (ReadingFailedException failure)
         {
@@ -46,13 +53,15 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
         }
     }
 
-    /// <summary>The same from a model that also says where everybody and everything is.</summary>
+    /// <summary>The same with places, from a model that says them or from the person finder.</summary>
     private async Task<string> ReadPlacesAsync(OfferedPhoto photo, PhotoOpener opener, PhotoWords words,
         CancellationToken stop)
     {
         // As for the watch's own photo, only our words about the people of this chat go along, and no photo of them.
         var listed = people.List();
-        var look = await reader.ReadLookAsync(photo.Photo.ToPictureToRead(), listed, stop);
+        var picture = photo.Photo.ToPictureToRead();
+        var (look, whoSaidWhat) = await CheckAsync(photo.Photo, picture,
+            () => reader.ReadLookAsync(picture, listed, stop), stop);
         var reading = look.Reading with { People = look.MostPeople };
         TellPeopleUnknown(reading);
 
@@ -71,7 +80,17 @@ internal sealed class MarkedReading(PictureReader reader, IPhotoScreen screen, P
             ? [MessageText.Format(MarkMessage.HowToPoint)]
             : [];
         var told = ReadingWords.Tell(reading, words, marks?.TellThings(byLetter: isMarked) ?? []);
-        return string.Join('\n', [told, .. pointing, .. PeopleWords.Tell(names, wasAskedFor: true)]);
+        return string.Join('\n', [told, .. whoSaidWhat, .. pointing, .. PeopleWords.Tell(names, wasAskedFor: true)]);
+    }
+
+    /// <summary>The description, held against the finder where there is one, and who said what of people.</summary>
+    private async Task<(LookReading Look, IReadOnlyList<string> WhoSaidWhat)> CheckAsync(EyePhoto photo,
+        PictureToRead picture, Func<Task<LookReading>> describe, CancellationToken stop)
+    {
+        if (Check is null) return (await describe(), []);
+
+        var held = await Check.ReadAsync(photo, picture, describe, stop);
+        return (held.Look, [held.WhoSaidWhat]);
     }
 
     /// <summary>Lets the marked copy follow, tells the person how that went, and says whether it opened.</summary>

@@ -68,7 +68,8 @@ public sealed class VisitTests
     [Test]
     public async Task WithTheCreditUsedUp_ItSaysSoOnce_AndWhenItCanLookAgain()
     {
-        await using var rig = new AwakeRig();
+        // A turn may take longer than the rest of a used-up credit, so their waits can be told apart.
+        await using var rig = new AwakeRig(WakeLimits.Default with { TurnTime = TimeSpan.FromSeconds(90) });
         var hasCredit = false;
         rig.Model = async (_, _) =>
         {
@@ -78,22 +79,23 @@ public sealed class VisitTests
         };
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
-        await TurnsAsync(2);
+        await rig.UntilWokenAsync(1);
+        await RestAsync();
+        await rig.UntilWokenAsync(2);
         Volatile.Write(ref hasCredit, true);
-        await TurnsAsync(3);
+        await RestAsync();
         await rig.UntilAsync(() => rig.Told.Any(news => news.Said is not null), "What was seen");
 
         Assert.That(rig.Told.Take(3).Select(news => news.Why),
             Is.EqualTo(new NoLook?[] { NoLook.NoCredit, NoLook.CreditBack, null }));
         return;
 
-        // The time goes by in small steps until the next try has come, however the threads fall.
-        Task TurnsAsync(int turns) => rig.UntilAsync(() =>
+        // The time goes by only once the next try is waited for, so it never runs out on a turn that is still at work.
+        async Task RestAsync()
         {
-            if (rig.Calls.Count >= turns) return true;
-            rig.Clock.Advance(TimeSpan.FromSeconds(5));
-            return false;
-        }, $"Turn {turns}");
+            await rig.UntilAsync(() => rig.Clock.Runs(WakeLimits.AfterNoCredit), "The wait for the next try");
+            rig.Clock.Advance(WakeLimits.AfterNoCredit);
+        }
     }
 
     /// <summary>
@@ -118,16 +120,14 @@ public sealed class VisitTests
     }
 
     /// <summary>
-    /// Looks back to back never run into an answer the person waits for: none begins while they are busy, and one
-    /// does as soon as they are free. A look that finds nothing new tells nothing and keeps no photo, so the photo
-    /// they were offered stays the newest.
+    /// Of looks back to back, one that finds nothing new tells nothing and keeps no photo, so the photo the person was
+    /// offered stays the newest.
     /// </summary>
     [Test]
-    public async Task LooksBackToBack_LeaveThePersonTheirTurn_AndTheirPhoto()
+    public async Task LooksBackToBack_LeaveThePersonTheirPhoto()
     {
         await using var rig = new AwakeRig();
         var room = new SemaphoreSlim(0);
-        var free = new TaskCompletionSource<bool>();
         rig.Model = async (call, stop) =>
         {
             await room.WaitAsync(stop);
@@ -137,18 +137,12 @@ public sealed class VisitTests
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
         await rig.UntilAsync(() => rig.Calls.Count == 1, "The first turn");
-        rig.Person = _ => free.Task;
         room.Release();
-        await rig.UntilAsync(() => rig.Log.Lines.Count == 1, "The first turn's end");
-        await Task.Delay(TimeSpan.FromMilliseconds(100));
-        var whileBusy = rig.Calls.Count;
-        rig.Person = _ => Task.FromResult(true);
-        free.SetResult(true);
-        await rig.UntilAsync(() => rig.Calls.Count == 2, "A look once they are free");
+        await rig.UntilAsync(() => rig.Calls.Count == 2, "The next look");
         room.Release();
         await rig.UntilAsync(() => rig.Calls.Count == 3, "The one after");
 
-        Assert.That((whileBusy, rig.Told.Count, rig.Offered.Count, rig.Shown.Count), Is.EqualTo((1, 1, 1, 0)));
+        Assert.That((rig.Told.Count, rig.Offered.Count, rig.Shown.Count), Is.EqualTo((1, 1, 0)));
     }
 
     /// <summary>What moves while a turn runs waits, and the next turn is told of all of it.</summary>

@@ -20,7 +20,12 @@ public sealed class SignOfLifeTests
 {
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(14);
 
-    private static readonly WakeLimits Limits = WakeLimits.Default with { NextLookAfter = Between };
+    /// <summary>Each answer here is a whole look, so no hands are asked about.</summary>
+    private static readonly WakeLimits Limits = WakeLimits.Default with
+    {
+        NextLookAfter = Between,
+        HandsEvery = TimeSpan.Zero
+    };
 
     /// <summary>Looks with nothing new give at most one line in 15 seconds, so one at every other of them.</summary>
     [Test]
@@ -150,9 +155,11 @@ public sealed class SignOfLifeTests
         visit.Show(FollowRig.AMan(does: does, like: 1));
         await NextLookAsync(visit.Rig, 2);
 
+        visit.Rig.Clock.Advance(TimeSpan.FromSeconds(1));
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
+        await visit.Rig.UntilAsync(() => visit.Rig.Signs.Count > 0, "The line");
 
-        var seen = visit.Rig.Signs.Single(sign => sign.Kind is SignKind.SensorsQuiet).Who.Single();
+        var seen = visit.Rig.Signs.Single(sign => sign.Kind is SignKind.StillThere).Who.Single();
         Assert.That((seen.Place, seen.Landmark), Is.EqualTo((FirstPlace.Left, landmark)));
     }
 

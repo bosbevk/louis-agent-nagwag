@@ -42,15 +42,15 @@ internal sealed class FormFields
             return null;
         }
 
-        var word = text.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
-        foreach (var choice in Enum.GetValues<T>())
-        {
-            if (choice.Wire() == word) return choice;
-        }
+        if (ChoiceOf<T>(text) is { } choice) return choice;
 
         Note(FormFault.WordNotOnTheList);
         return null;
     }
+
+    /// <summary>The choice this one word of a list names, or this one when it is no word of the form's.</summary>
+    public static T ChoiceIn<T>(JsonElement word, T otherwise)
+        where T : struct, Enum => ChoiceOf<T>(TextFrom(word) ?? "") ?? otherwise;
 
     /// <summary>The whole number by this name, also when it is written as a text; none for anything else.</summary>
     public static int? FindNumber(JsonElement entry, string name) =>
@@ -68,19 +68,36 @@ internal sealed class FormFields
             string.Equals(TextFrom(said)?.Trim(), "true", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The words by this name, cleaned for a screen and cut to so many letters. They are empty for nothing, and none
-    /// when the model can't tell or gave none.
+    /// The words by this name, cleaned for a screen, with nothing of origin and cut to so many letters. They are
+    /// empty for nothing, and none when the model can't tell or gave none.
     /// </summary>
     public string? FindWords(JsonElement entry, string name, int letters)
     {
         if (FindText(entry, name) is not { } text) return null;
 
         if (OutsideWords.CountLetters(text) > letters) Note(FormFault.LineTooLong);
-        var words = OutsideWords.Clean(text, letters).Trim().TrimEnd('.');
+        // Before the cut, which could leave half of such a word.
+        var free = OriginWords.TakeOut(OutsideWords.Clean(text, int.MaxValue));
+        var words = OutsideWords.Clean(free, letters).Trim().TrimEnd('.');
         var plain = words.Replace(' ', '_').ToLowerInvariant();
         if (plain is CannotTell or "can't_tell") return null;
 
         return Nothing.Contains(plain) ? "" : words;
+    }
+
+    /// <summary>The choice this word names, whatever its capitals and spaces; none when it names none.</summary>
+    private static T? ChoiceOf<T>(string text)
+        where T : struct, Enum
+    {
+        var word = Flatten(text);
+        foreach (var choice in Enum.GetValues<T>())
+        {
+            if (Flatten(choice.Wire()) == word) return choice;
+        }
+
+        return null;
+
+        static string Flatten(string said) => said.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
     }
 
     /// <summary>A text by this name, or a number as one.</summary>

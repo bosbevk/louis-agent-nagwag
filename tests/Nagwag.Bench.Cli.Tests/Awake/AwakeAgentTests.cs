@@ -1,14 +1,23 @@
 using LouisAgent.Core.Agent.Turns.Ending;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Logging;
 using LouisAgent.Core.Usage.Records;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nagwag.Bench.Cli.Awake;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Bench.Testing.Pictures.Leaks;
+using Nagwag.Packs.Watch;
+using Nagwag.Packs.Watch.Health;
+using Nagwag.Packs.Watch.Movements.Holding;
+using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Telling.Sources;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
@@ -65,6 +74,73 @@ public sealed class AwakeAgentTests
             Is.EqualTo(Enumerable.Repeat(((long?)1000, (UsageCost?)null), AsksOfOneThatNeverEnds)));
     }
 
+    /// <summary>
+    /// Every wake begins a new conversation, also after one that ended well: it holds that wake's message alone, and
+    /// nothing that was said or answered in an earlier one.
+    /// </summary>
+    [Test]
+    public async Task EachWake_BeginsANewConversation()
+    {
+        var model = new ScriptedModel { Usage = Tokens };
+        await AskAsync(model, name: null, async (agent, pack) =>
+        {
+            var watch = PartsOf(pack);
+            foreach (var moved in (string[])["A first movement.", "A second movement."])
+            {
+                // No Eye is there, so an end that needs no photo is the one that ends the turn well.
+                watch.Turn.Begin(new PhotoAttempt(watch.Hold, () => false), new AskingRoom(0, CancellationToken.None));
+                model.AddReply(new FunctionCallContent("", "Conclude",
+                    new Dictionary<string, object?> { ["finding"] = "CannotTell", ["answer"] = "Words of a wake." }));
+                await agent.TakeTurnAsync(moved, CancellationToken.None);
+            }
+        });
+
+        var first = MessagesOf(model.Requests.All[0]);
+        var second = model.Requests.All.Select(MessagesOf).First(sent => sent.Contains("A second movement."));
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Does.Contain("A first movement."));
+            Assert.That(second, Does.Not.Contain("A first movement."));
+            Assert.That(second, Does.Not.Contain("Words of a wake."));
+        });
+    }
+
+    /// <summary>
+    /// The watchman's own instructions, settings and tools, as the program hands them to a model, hold nothing that
+    /// the search for a photo would find.
+    /// </summary>
+    [Test]
+    public async Task WhatAWakeSends_HoldsNothingOfAPhoto()
+    {
+        var model = new ScriptedModel { Usage = Tokens };
+        await AskAsync(model, name: null, async (agent, _) =>
+        {
+            try
+            {
+                await agent.TakeTurnAsync("Somebody moved.", CancellationToken.None);
+            }
+            catch (OwedToolMissingException)
+            {
+                // It said nothing to end with, and what it was sent is asked after.
+            }
+        });
+
+        var search = new LeakSearch([0xFF, 0xD8, 0xFF], "pretend-photos-");
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Requests.All[0].Parts.Keys, Does.Contain("tool LookNow"));
+            Assert.That(model.Requests.All.SelectMany(search.FindIn), Is.Empty);
+        });
+    }
+
+    /// <summary>What the watch works with in this pack, for the turn that the AI's own tools write in.</summary>
+    private static AwakeParts PartsOf(WatchPack pack) => pack.MakeParts(HealthRead.Unread(new TimeoutException()),
+        NullLogger.Instance, host: null!, new MovementLines(_ => { }, TimeProvider.System));
+
+    /// <summary>All the messages of a request, without its system prompt and its tools.</summary>
+    private static string MessagesOf(KeptRequest request) => string.Join('\n',
+        request.Parts.Where(part => part.Key.StartsWith("message ")).Select(part => part.Value));
+
     /// <summary>Has it take one turn on this script, and gives the requests that were counted for it.</summary>
     /// <param name="script">
     /// What the model replies. Left out it never ends its turn, so the framework asks it twice more and gives up.
@@ -74,14 +150,11 @@ public sealed class AwakeAgentTests
     private static async Task<IReadOnlyList<UsageRecord>> TakeTurnAsync(Action<ScriptedModel>? script = null,
         string? name = null, params IReadOnlyList<decimal?> beside)
     {
-        using var photos = new PretendPhotos();
-        var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(Path.Combine(folder, "work"));
-        try
+        var model = new ScriptedModel { Usage = Tokens };
+        script?.Invoke(model);
+        IReadOnlyList<UsageRecord> counted = [];
+        await AskAsync(model, name, async (agent, _) =>
         {
-            var model = new ScriptedModel { Usage = Tokens };
-            script?.Invoke(model);
-            using var host = Compose(model, name, photos, folder, out var agent);
             agent.BeginTurn();
             var turn = UsageScope.Current!;
             foreach (var cost in beside) Spend(turn, cost);
@@ -94,7 +167,22 @@ public sealed class AwakeAgentTests
                 // Each of these ends a turn here, and what was counted is asked after.
             }
 
-            return [.. turn.Records];
+            counted = [.. turn.Records];
+        });
+        return counted;
+    }
+
+    /// <summary>Does this with the AI the program would wake, on this model and in a folder that goes after.</summary>
+    private static async Task AskAsync(ScriptedModel model, string? name,
+        Func<AwakeAgent, WatchPack, Task> ask)
+    {
+        using var photos = new PretendPhotos();
+        var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        Directory.CreateDirectory(Path.Combine(folder, "work"));
+        try
+        {
+            using var host = Compose(model, name, photos, folder, out var agent, out var pack);
+            await ask(agent, pack);
         }
         finally
         {
@@ -115,7 +203,7 @@ public sealed class AwakeAgentTests
 
     /// <summary>The program's own composition with this model in it, and the AI it would wake.</summary>
     private static IHost Compose(ScriptedModel model, string? name, PretendPhotos photos, string folder,
-        out AwakeAgent agent)
+        out AwakeAgent agent, out WatchPack pack)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -130,14 +218,18 @@ public sealed class AwakeAgentTests
                 ["Agent:PricesFile"] = RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/prices.json"),
                 // Blank, so no exchange rates are fetched from the network.
                 ["Agent:RatesUrl"] = "",
-                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName
+                ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
+                // The scripted model is in this process, whatever address its profile holds.
+                [PictureConsent.StayHere] = "false"
             });
         if (name is not null) builder.Configuration["Llm:Profiles:anthropic:Model"] = name;
 
         var limits = ChatLimits.ReadFrom(builder.Configuration);
-        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => TextWriter.Null,
+        pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => TextWriter.Null,
             picturesGoToTheAi: true, limits, with => with.Provider(new ScriptedProvider(model)), wakes: true);
         var host = builder.Build();
+        // Makes the models, which the pack's own parts ask for.
+        host.Services.GetRequiredService<AgentHostContext>();
         agent = BenchComposition.MakeAwakeAgent(host.Services, pack, limits);
         return host;
     }

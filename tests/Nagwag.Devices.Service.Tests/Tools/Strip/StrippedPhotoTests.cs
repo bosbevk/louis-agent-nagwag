@@ -19,6 +19,7 @@ using Nagwag.Devices.Service.Messages.Gate;
 using Nagwag.Devices.Service.Settings;
 using Nagwag.Devices.Service.State;
 using Nagwag.Devices.Service.Tests.Camera.Pace;
+using Nagwag.Devices.Service.Tests.Control;
 using Nagwag.Devices.Service.Tests.Frames.Strip;
 using Nagwag.Devices.Service.Tests.Health.Fakes;
 using Nagwag.Devices.Service.Tests.Tools.Fakes;
@@ -139,8 +140,8 @@ public sealed class StrippedPhotoTests : IDisposable
     }
 
     /// <summary>
-    /// While a strip is drawn the camera is free: the next caller gets a photo at once, without a strip, since the
-    /// painter has one photo at a time.
+    /// While a strip is drawn the camera is free: the next caller's photo is taken at once, and only its strip waits
+    /// for the painter, which has one photo at a time.
     /// </summary>
     [Test]
     public async Task WhileAStripIsDrawn_TheCameraIsFree()
@@ -155,12 +156,12 @@ public sealed class StrippedPhotoTests : IDisposable
         var first = CallAsync(mcp, Ordinary);
         await rig.Painter.WaitUntilBegunAsync();
 
-        var second = await CallAsync(mcp, Ordinary);
+        var second = CallAsync(mcp, Ordinary);
+        await ControllerRig.UntilAsync(() => _camera.Requests.Count == 2, "the second photo beside the drawing");
         letGo.Set();
 
-        Assert.That(OutcomeOf(second), Is.EqualTo(StripOutcome.NotPutOn));
         Assert.That(OutcomeOf(await first), Is.EqualTo(StripOutcome.PutOn));
-        Assert.That(_camera.Requests, Has.Count.EqualTo(2));
+        Assert.That(OutcomeOf(await second), Is.EqualTo(StripOutcome.PutOn));
     }
 
     /// <summary>

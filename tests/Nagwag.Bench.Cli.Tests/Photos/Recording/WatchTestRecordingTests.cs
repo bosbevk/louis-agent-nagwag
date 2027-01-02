@@ -11,7 +11,9 @@ using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Spotting.Verdicts;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Photos.Recording;
@@ -231,6 +233,25 @@ public sealed class WatchTestRecordingTests
         Assert.That(frames[0].GetProperty("readings").GetArrayLength(), Is.EqualTo(1));
         Assert.That(Directory.GetFiles(test.Folder, "*.jpg"), Has.Length.EqualTo(1));
         Assert.That(test.Status, Is.EqualTo(WatchTestStatus.Full));
+    }
+
+    /// <summary>Who the program says is there is kept with what the finder and the model said, word for word.</summary>
+    [Test]
+    [Platform("Win")]
+    public async Task TheVerdict_IsKeptWithWhatEachSaid()
+    {
+        var opinion = new SecondOpinion([CloseUpSeen.Animal], Somebody: null, "a cat on the wall");
+        var verdict = new WatchVerdict(SpotterSaid.PersonOrAnimal, ModelSaid.Nobody, PersonVerdict.Maybe, 0,
+            opinion, 1);
+        var test = WatchTestRecording.Start(_parent, Build, "test model")!;
+        test.Record(new WatchPhotoRead(Frame(1, [1]), WatchPhotoStage.Story, null, null) { Verdict = verdict });
+        await test.DisposeAsync();
+
+        using var index = ReadIndex(test.Folder);
+        var kept = index.RootElement.GetProperty("frames")[0].GetProperty("readings")[0].GetProperty("verdict");
+        Assert.That(new[] { "finder", "model", "verdict", "what" }.Select(name => kept.GetProperty(name).GetString()),
+            Is.EqualTo(new[] { "person_or_animal", "nobody", "maybe", "a cat on the wall" }));
+        Assert.That(kept.GetProperty("closeUpsSeen")[0].GetString(), Is.EqualTo("animal"));
     }
 
     /// <summary>An incomplete command or missing destination leaves no photos.</summary>

@@ -1,0 +1,89 @@
+{
+  "kind": "cards",
+  "title": "Nagwag.Spotter.RfDetr at a glance",
+  "caption": "A library that finds people and animals on a photo with the model RF-DETR, after making sure its files are the ones the code names. The chat has it look at the watch's photos.",
+  "cards": {
+    "rows": [
+      {
+        "cards": [
+          {
+            "id": "top",
+            "icon": "box",
+            "title": "Nagwag.Spotter.RfDetr",
+            "look": "highlight",
+            "text": "A library, the spotter with the model RF-DETR."
+          }
+        ]
+      },
+      {
+        "cards": [
+          {
+            "id": "pins",
+            "icon": "file",
+            "title": "PinnedFiles",
+            "text": "Each file's name, length and SHA-256, in code: the model and the files that run it."
+          },
+          {
+            "id": "read",
+            "icon": "checks",
+            "title": "PinnedFileReader",
+            "text": "Reads the model once and hands out those bytes only when they match."
+          },
+          {
+            "id": "hold",
+            "icon": "checks",
+            "title": "HeldFiles",
+            "text": "Checks a folder of files and holds them open, with nothing else beside them."
+          },
+          {
+            "id": "load",
+            "icon": "box",
+            "title": "RuntimeLibraries",
+            "text": "Loads a runtime's checked files by their full paths, in their order."
+          },
+          {
+            "id": "card",
+            "icon": "box",
+            "title": "CardEngine",
+            "text": "Looks on the graphics card while that works. Else the processor looks at the same photo."
+          },
+          {
+            "id": "run",
+            "icon": "box",
+            "title": "LoadedModel",
+            "text": "Runs the model on numbers, through nineteen calls to Intel's library and no other."
+          },
+          {
+            "id": "boxes",
+            "icon": "checks",
+            "title": "FoundSplit",
+            "text": "Joins what the runs found into boxes, and says whether something faint is worth a look."
+          },
+          {
+            "id": "spotter",
+            "icon": "box",
+            "title": "RfDetrSpotter",
+            "text": "One look: presses the places out of a photo, runs each and answers with all of them or nothing."
+          },
+          {
+            "id": "refuse",
+            "icon": "shield",
+            "title": "PinnedFileException",
+            "text": "Missing, unreadable or another file, without the folder."
+          }
+        ]
+      }
+    ],
+    "links": [
+      { "from": "top", "to": "pins" },
+      { "from": "top", "to": "read" },
+      { "from": "top", "to": "hold" },
+      { "from": "top", "to": "load" },
+      { "from": "top", "to": "card" },
+      { "from": "top", "to": "run" },
+      { "from": "top", "to": "boxes" },
+      { "from": "top", "to": "spotter" },
+      { "from": "top", "to": "refuse" }
+    ]
+  }
+}

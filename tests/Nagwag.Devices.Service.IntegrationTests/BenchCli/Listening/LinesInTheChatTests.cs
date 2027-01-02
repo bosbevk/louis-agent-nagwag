@@ -17,8 +17,8 @@ namespace Nagwag.Devices.Service.IntegrationTests.BenchCli.Listening;
 [NonParallelizable]
 public class LinesInTheChatTests
 {
-    private const string RadarLine = "The radar noticed something.";
-    private const string BothLine = "The motion sensor and the radar noticed something.";
+    private const string RadarLine = "The radar noticed something";
+    private const string BothLine = "The motion sensor and the radar noticed something";
 
     /// <summary>Longer than a line needs from the log, which has it last but one, to the screen.</summary>
     private static readonly TimeSpan OnItsWay = TimeSpan.FromSeconds(1);
@@ -100,7 +100,7 @@ public class LinesInTheChatTests
         {
             Assert.That(written, Does.Match(
                 @"I can't hear the Eye since \d\d:\d\d:\d\d, so I may miss something\.(?s:.*)" +
-                $@"I hear the Eye again\.(?s:.*)\d\d:\d\d:\d\d {BothLine.Replace(".", @"\.")}"));
+                $@"I hear the Eye again\.(?s:.*)\d\d:\d\d:\d\d  {BothLine}"));
             Assert.That(written.Split("I can't hear the Eye"), Has.Length.EqualTo(2), written);
             Assert.That(_model.Requests, Is.Zero);
         });
@@ -164,7 +164,7 @@ public class LinesInTheChatTests
             await input.WriteLineAsync("exit");
         });
 
-        Assert.That(written.Split("The radar notices it too."), Has.Length.EqualTo(2), written);
+        Assert.That(written.Split("The radar notices it too"), Has.Length.EqualTo(2), written);
     }
 
     /// <summary>The program for the Eye that runs, with its tools accepted and the stand-in for its AI.</summary>

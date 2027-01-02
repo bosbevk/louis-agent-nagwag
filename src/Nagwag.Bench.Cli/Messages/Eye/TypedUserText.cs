@@ -50,6 +50,14 @@ Quiet now: until you type listen, no lines and no photos by themselves. I'll sti
     [Description("I couldn't open that photo here.")]
     PhotoNotShown,
 
+    [Description("The photos are on your screen, each under its day and time.")]
+    PhotosOnScreen,
+
+    [Description("I couldn't open those photos here.")]
+    PhotosNotShown,
+
+    [Description("Photos from the Eye")] PageTitle,
+
     [Description("Try it again in a moment.")]
     TryAgain,
 

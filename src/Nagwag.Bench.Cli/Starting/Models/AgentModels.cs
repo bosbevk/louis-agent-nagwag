@@ -1,11 +1,15 @@
 using LouisAgent.Abstractions.Messages;
+using LouisAgent.Core.Config.Choices;
 using LouisAgent.Core.Config.Settings;
 using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Messages;
 using Nagwag.Bench.Cli.Messages.Holes.Agents;
 using Nagwag.Bench.Cli.Messages.Holes.Sections;
+using Nagwag.Bench.Cli.Starting.Sections;
 using Nagwag.Bench.Cli.Starting.Sections.Agents;
+using Nagwag.Bench.Cli.Starting.Sections.Waking;
+using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Packs.Watch.Reading;
 
 namespace Nagwag.Bench.Cli.Starting.Models;
@@ -27,10 +31,32 @@ public sealed record AgentModels(ChosenModel Looking, ChosenModel Manager)
     {
         var agents = AgentsOptions.ReadFrom(settings);
         return new AgentModels(ChosenModel.From(settings, agents.Looking, prices),
-            ChosenModel.From(settings, agents.Manager, prices))
+            WithItsEfforts(ChosenModel.From(settings, agents.Manager, prices), settings, agents.Manager))
         {
             KeepsPhotosHere = PictureConsent.StaysHere(settings),
             IsStayOverruled = PictureConsent.IsStayOverruled(settings)
+        };
+    }
+
+    /// <summary>
+    /// The Manager agent's model with the efforts its requests really have, in the chat and when it is woken. Where
+    /// nobody set one and the model doesn't think by itself, it has none.
+    /// </summary>
+    private static ChosenModel WithItsEfforts(ChosenModel manager, IConfiguration settings, AgentChoice choice)
+    {
+        var profile = ChosenModel.OptionsOf(CoreSettingsBinding.From(settings).Llm, choice.Profile);
+        var onePicture = PictureReadingOptions.ReadFrom(settings).ToLimits().OnePicture;
+        var awake = AwakeOptions.ReadFrom(settings, onePicture);
+        var chat = choice.Effort ?? profile.ResolveEffort();
+        var isSet = (choice.Effort ?? profile.Thinking ?? awake.ManagerThinking) is not null;
+        if (!isSet && chat is ThinkingEffort.Off) return manager;
+
+        return manager with
+        {
+            Effort = chat,
+            WokenEffort = LookSwitch.IsOn(settings)
+                ? awake.ManagerThinking ?? choice.Effort ?? awake.Thinking
+                : null
         };
     }
 

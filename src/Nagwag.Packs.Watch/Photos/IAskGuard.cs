@@ -14,6 +14,9 @@ internal interface IAskGuard
     /// <summary>The camera is asked at this very moment, whatever comes of it.</summary>
     void NoteAsked();
 
+    /// <summary>That ask is on its way, so whatever is asked from here on comes to the camera after it.</summary>
+    void NoteUnderWay() { }
+
     /// <summary>
     /// The Eye said no to that ask before its camera took anything, since it was too soon or the camera was busy.
     /// </summary>

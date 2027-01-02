@@ -126,6 +126,10 @@ public sealed class CannotSeeTests
     }
 
     /// <summary>Waits until this many looks have ended and set the wait for the next one.</summary>
-    private static Task UntilSetAsync(AwakeRig rig, TimeSpan wait, int looks) =>
-        rig.UntilAsync(() => rig.Clock.CountSet(wait) >= looks, $"The wait after look {looks}");
+    private static Task UntilSetAsync(AwakeRig rig, TimeSpan wait, int looks)
+    {
+        // The line of the one movement is held as long as some of those waits are.
+        var others = wait == WakeLimits.MostHeld ? 1 : 0;
+        return rig.UntilAsync(() => rig.Clock.CountSet(wait) - others >= looks, $"The wait after look {looks}");
+    }
 }

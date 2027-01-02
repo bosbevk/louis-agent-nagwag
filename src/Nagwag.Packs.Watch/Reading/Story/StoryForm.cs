@@ -2,9 +2,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Marks.Scales;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
@@ -14,7 +16,7 @@ namespace Nagwag.Packs.Watch.Reading.Story;
 
 /// <summary>
 /// The short form a watching model answers in: who and what is there, what they do and hold, and no line more. The
-/// count stands first, so it is there however soon an answer breaks off.
+/// count stands right behind what the close-ups show, so it is there however soon an answer breaks off.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0041-json-through-records-by-hand-only-for-bytes.md">the framework's ADR 0041: JSON through records</seealso>
 internal static class StoryForm
@@ -27,9 +29,11 @@ internal static class StoryForm
     /// <param name="hasPeople">Whether a list of people goes along to hold those in the picture against.</param>
     /// <param name="hasOthers">Whether one of animals and things does.</param>
     /// <param name="hasPlaces">Whether the model is asked for places.</param>
-    public static ChatResponseFormat FormatFor(bool hasPeople, bool hasOthers, bool hasPlaces)
+    /// <param name="closeUps">How many close-ups go along to be judged one by one.</param>
+    public static ChatResponseFormat FormatFor(bool hasPeople, bool hasOthers, bool hasPlaces, int closeUps)
     {
         var form = JsonObject.Create(Whole)!;
+        OpinionFields.Fit(form, closeUps);
         string[] match = [NameOf(nameof(Person.Match)), NameOf(nameof(Person.Like))];
         string[] box = [NameOf(nameof(Person.Box))];
         LeaveOut(form, nameof(Answer.Persons), [.. hasPeople ? [] : match, .. hasPlaces ? [] : box]);
@@ -51,25 +55,29 @@ internal static class StoryForm
     public static string NameOf(string property) => JsonNamingPolicy.SnakeCaseLower.ConvertName(property);
 
     /// <summary>Takes these fields out of the entries of a list.</summary>
-    private static void LeaveOut(JsonObject form, string list, string[] fields)
+    private static void LeaveOut(JsonObject form, string list, string[] fields) =>
+        TakeOut(form["properties"]![NameOf(list)]!["items"]!.AsObject(), fields);
+
+    /// <summary>Takes these fields, by their names on the wire, out of a form or an entry of one.</summary>
+    public static void TakeOut(JsonObject form, params IReadOnlyList<string> fields)
     {
-        var entry = form["properties"]![NameOf(list)]!["items"]!.AsObject();
-        var required = entry["required"]!.AsArray();
+        var required = form["required"]!.AsArray();
         foreach (var field in fields)
         {
-            entry["properties"]!.AsObject().Remove(field);
+            form["properties"]!.AsObject().Remove(field);
             required.Remove(required.Single(name => name!.GetValue<string>() == field));
         }
     }
 
     /// <summary>The form's parts, in the order they are answered.</summary>
-    internal sealed record Answer(int? People, bool WritingToYou, IReadOnlyList<Person> Persons,
-        IReadOnlyList<Other> Others, string Changed, string CannotSee);
+    internal sealed record Answer(IReadOnlyList<CloseUpSeen> Closeups, string What, int? People, bool WritingToYou,
+        IReadOnlyList<Person> Persons, IReadOnlyList<Other> Others, string Changed, string CannotSee,
+        SomebodySeen Somebody);
 
     /// <summary>One person of the newest picture.</summary>
     internal sealed record Person(PersonWord Kind, ListMatch Match, int? Like, StorySpot Spot,
         IReadOnlyList<int> Box, PersonPosture Posture, string Does, string Holds, ClothingKind Clothing,
-        ClothingColour Colour, HatKind Hat, ShoeKind Shoes);
+        ClothingColour Colour, HatKind Hat, ShoeKind Shoes, HairKind Hair, FaceKind Face, AgeKind Age);
 
     /// <summary>One animal or thing of it.</summary>
     internal sealed record Other(OtherKind Kind, string Name, ListMatch Match, int? Like, StorySpot Spot,

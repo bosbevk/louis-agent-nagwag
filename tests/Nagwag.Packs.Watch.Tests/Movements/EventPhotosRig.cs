@@ -58,8 +58,11 @@ internal sealed class EventPhotosRig : IAsyncDisposable
             onUse?.Invoke();
             tell?.Invoke(use);
             written.Write(use);
-        }, written, Limits, Clock, Newest);
+        }, written, Limits, Clock, Newest, Came.Enqueue);
     }
+
+    /// <summary>Each photo that was handed on for the person finder.</summary>
+    public ConcurrentQueue<EyePhoto> Came { get; } = new();
 
     /// <summary>The newest photo of the chat, which "show it" opens.</summary>
     public NewestPhoto Newest { get; } = new();

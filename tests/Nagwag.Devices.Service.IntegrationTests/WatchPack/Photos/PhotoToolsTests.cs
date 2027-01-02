@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Guardrails.Frames;
 using Microsoft.AspNetCore.Http;
 using ModelContextProtocol.Protocol;
+using Nagwag.Devices.Contract.Camera.Pictures;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Devices.Service.IntegrationTests.BenchCli.Line;
@@ -12,8 +13,12 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Boxes;
+using Nagwag.Packs.Watch.Spotting.Pretend;
 
 namespace Nagwag.Devices.Service.IntegrationTests.WatchPack.Photos;
 
@@ -268,17 +273,64 @@ public class PhotoToolsTests
         Assert.That(keeper.Kept.Select(photo => photo.Jpeg.ToArray()), Is.EqualTo(new[] { Picture }));
     }
 
+    /// <summary>
+    /// What the person finder found on a photo the person asks for is handed over to be kept too, and no reading with
+    /// it. A model that then gives no answer takes nothing from that.
+    /// </summary>
+    [Test]
+    public async Task AnAskedForPhoto_IsKeptWithWhatTheFinderFound([Values] bool isRead)
+    {
+        const string nobody =
+            """{"seen":[],"cannot_tell":[],"people":"none","writing_to_you":false}""";
+        await using var eye = await StagedEye.StartAsync(Picture);
+        var keeper = new NotedKeeper();
+        var model = new ScriptedModel();
+        for (var answer = 0; answer < 4; answer++) model.AddWords(isRead ? nobody : "no form at all");
+        var finder = new PretendSpotter(TimeProvider.System)
+        {
+            Vehicles = [new SpottedBox(SpottedKind.Vehicle, new ViewArea(0.4, 0.3, 0.2, 0.2), 0.8) { Name = "car" }]
+        };
+        var pack = new Packs.Watch.WatchPack(eye.Address, Short, new NotedScreen(), () => model,
+            ReadingLimits.Default, EyeHealthLimits.Default, () => true, hasNoMotors: false, WakeLimits.Default)
+        {
+            PhotoKeeper = keeper,
+            Spotter = new FittedSpotter(finder, SpotLimits.Default)
+        };
+        var tools = pack.Toolsets.Single(set => set.Name == Packs.Watch.WatchPack.Photos).CreateTools(null!);
+
+        await tools.OfType<PhotoTools>().Single().ShowPhoto(CancellationToken.None);
+
+        var read = keeper.Read.Single();
+        Assert.That((read.Photo, read.HasNoReading), Is.EqualTo((keeper.Kept.Single(), true)));
+        Assert.That(read.Found!.Vehicles!.Single().Kind, Is.EqualTo("car"));
+    }
+
     /// <summary>Notes the photos it is given to keep.</summary>
     private sealed class NotedKeeper : IPhotoKeeper
     {
         /// <summary>Each of them, in order.</summary>
         public List<EyePhoto> Kept { get; } = [];
 
-        /// <inheritdoc />
-        public void Keep(PhotoEvent during, EyePhoto photo) => Kept.Add(photo);
+        /// <summary>All that it heard was read or found.</summary>
+        public List<WatchPhotoRead> Read { get; } = [];
 
         /// <inheritdoc />
-        public void NoteRead(WatchPhotoRead read)
+        public Task<LossCause?> KeepAsync(PhotoEvent during, EyePhoto photo)
+        {
+            Kept.Add(photo);
+            return Task.FromResult<LossCause?>(null);
+        }
+
+        /// <inheritdoc />
+        public void NoteRead(WatchPhotoRead read) => Read.Add(read);
+
+        /// <inheritdoc />
+        public void NoteLost(PhotoEvent during, IReadOnlyList<PhotoLoss> losses)
+        {
+        }
+
+        /// <inheritdoc />
+        public void KeepScene(PhotoScene scene)
         {
         }
     }

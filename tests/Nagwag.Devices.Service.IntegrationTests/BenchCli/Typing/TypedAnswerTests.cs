@@ -75,6 +75,38 @@ public class TypedAnswerTests
     }
 
     /// <summary>
+    /// A warning that offers a photo comes while the question stands there. It waits for his answer, which counts for
+    /// the question alone, and stands whole under it.
+    /// </summary>
+    [TestCase("yes", 1)]
+    [TestCase("no", 0)]
+    public async Task AWarningAtTheQuestion_WaitsForHisAnswer_AndTakesNone(string typed, int turns)
+    {
+        const string warning = "17:58  Man 1 is at the gate. Want to see it?";
+        await using var eye = await PretendEye.StartAsync();
+        await eye.NoticeSomeoneAsync();
+        var model = new ScriptedModel();
+        model.AddReply(EyeCall.Pan(10).Written());
+
+        var shown = await BenchChat.TypeBesideOffersAsync(model, (line, offer) =>
+        {
+            if (line != typed) return;
+            offer(warning);
+            // It is said by a thread of its own, which has far longer here than it needs.
+            Thread.Sleep(TimeSpan.FromSeconds(1));
+        }, "Go on.", typed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(eye.Camera.Orders, Is.EqualTo(Enumerable.Repeat(new AimAngles(10, 0), turns)));
+            Assert.That(shown.Split(Question), Has.Length.EqualTo(2), "It asks once.");
+            Assert.That(shown.Split('\n').Count(row => row.TrimEnd() == $"* {warning}"), Is.EqualTo(1), shown);
+            Assert.That(shown.IndexOf(warning, StringComparison.Ordinal),
+                Is.GreaterThan(shown.IndexOf(Question, StringComparison.Ordinal)));
+        });
+    }
+
+    /// <summary>
     /// The model makes the very same turn twice, and he is asked twice, whatever he typed the first time. Only a yes
     /// turns the head, and only for the call he typed it at.
     /// </summary>

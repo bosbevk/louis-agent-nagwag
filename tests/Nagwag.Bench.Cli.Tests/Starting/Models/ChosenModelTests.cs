@@ -5,9 +5,11 @@ using LouisAgent.Core.Pricing.Prices;
 using Microsoft.Extensions.Configuration;
 using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Models;
+using Nagwag.Bench.Cli.Starting.Sections.Agents;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Models;
@@ -126,20 +128,22 @@ public sealed class ChosenModelTests
             ("Llm:Profiles:yours:Endpoint", "http://127.0.0.1:11434"));
         ModelPictures.RequireReadable(settings);
 
-        var reading = ChatLimits.ReadFrom(settings).Reading;
+        var limits = ChatLimits.ReadFrom(settings);
 
-        Assert.That((reading.LookSide, reading.KeepsToLookSide), Is.EqualTo((side, keeps)));
+        Assert.That((limits.Reading.LookSide, limits.Reading.KeepsToLookSide), Is.EqualTo((side, keeps)));
+        Assert.That(limits.Waking.ReadsEveryPacket, Is.EqualTo(keeps), "reading every packet is free only here");
     }
 
     /// <summary>
-    /// How many photos of a packet a model reads, and how long it may answer, are its profile's own too. The paid ones
-    /// keep to the collage and the usual room.
+    /// How many photos of a packet a model reads, how long it may answer and how many packets it reads at once are its
+    /// profile's own too. The paid ones keep to the collage and the usual room, and read two at once.
     /// </summary>
-    [TestCase("anthropic", null, null)]
-    [TestCase("sonnet", null, null)]
-    [TestCase("ollama", null, null)]
-    [TestCase("yours", 1, 1000)]
-    public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens)
+    [TestCase("anthropic", null, null, 2)]
+    [TestCase("sonnet", null, null, 2)]
+    [TestCase("gemma", 6, 300, 1)]
+    [TestCase("ollama", null, null, 1)]
+    [TestCase("yours", 1, 1000, 1)]
+    public void WhatIsReadOfAPacket_IsTheProfilesOwn(string profile, int? photos, int? tokens, int atOnce)
     {
         var settings = Settings(("Agents:LookingAgent:Profile", profile), ("ModelPictures:ollama:CanSee", "yes"),
             ("ModelPictures:yours:PacketPhotos", "1"), ("ModelPictures:yours:PacketAnswerTokens", "1000"),
@@ -147,20 +151,62 @@ public sealed class ChosenModelTests
 
         var limits = ChatLimits.ReadFrom(settings).Waking;
 
-        Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens), Is.EqualTo((photos, tokens)));
+        Assert.That((limits.PacketPhotos, limits.PacketAnswerTokens, limits.PacketsAtOnce),
+            Is.EqualTo((photos, tokens, atOnce)));
+    }
+
+    /// <summary>
+    /// The model on this computer gets a packet as a film strip, and the others keep what they have. A word that is no
+    /// way stops the start.
+    /// </summary>
+    [Test]
+    public void TheWayAPacketGoes_IsTheProfilesOwn()
+    {
+        var ways = new[] { "anthropic", "sonnet", "ollama", "gemma" }
+            .Select(profile => ModelPictures.PacketWayOf(Settings(), profile));
+        Assert.That(ways, Is.EqualTo(new DoingWay?[] { null, null, null, DoingWay.FilmStrip }));
+        Assert.That(ChatLimits.ReadFrom(Settings(("Agents:LookingAgent:Profile", "gemma"))).Waking.PacketWay,
+            Is.EqualTo(DoingWay.FilmStrip));
+
+        var refused = Assert.Throws<DamagedSettingsException>(() =>
+            ModelPictures.RequireReadable(Settings(("ModelPictures:gemma:PacketWay", "movie"))));
+        Assert.That(refused!.Message, Does.StartWith("ModelPictures:gemma:PacketWay can't be read. It is collage,"));
+    }
+
+    /// <summary>
+    /// How large the earlier photos of a packet are is the profile's own. Only the model on this computer has a size
+    /// there, and a blank leaves them as large as a look's.
+    /// </summary>
+    [TestCase("anthropic", null)]
+    [TestCase("sonnet", null)]
+    [TestCase("gemma", 576)]
+    [TestCase("ollama", null)]
+    [TestCase("yours", 640)]
+    [TestCase("blank", null)]
+    public void TheSizeOfAPacketsEarlierPhotos_IsTheProfilesOwn(string profile, int? side)
+    {
+        var settings = Settings(("Agents:LookingAgent:Profile", profile), ("ModelPictures:ollama:CanSee", "yes"),
+            ("ModelPictures:yours:PacketEarlierSide", "640"), ("Llm:Profiles:yours:Alias", "yours"),
+            ("ModelPictures:blank:PacketEarlierSide", " "), ("Llm:Profiles:blank:Alias", "blank"));
+        ModelPictures.RequireReadable(settings);
+
+        Assert.That(ChatLimits.ReadFrom(settings).Reading.EarlierSide, Is.EqualTo(side));
     }
 
     /// <summary>
     /// A size so small that hardly anybody would be seen in it stops the start, and so does one that is no number. The
-    /// two numbers for a packet are held to their own ranges.
+    /// numbers for a packet are held to their own ranges.
     /// </summary>
     [TestCase("LookSide", "511", "is outside its range", "from 512 to 2576")]
     [TestCase("LookSide", "2577", "is outside its range", "from 512 to 2576")]
     [TestCase("LookSide", "small", "can't be read", "from 512 to 2576")]
     [TestCase("PacketPhotos", "0", "is outside its range", "from 1 to 6")]
     [TestCase("PacketPhotos", "7", "is outside its range", "from 1 to 6")]
+    [TestCase("PacketEarlierSide", "511", "is outside its range", "from 512 to 2576")]
+    [TestCase("PacketEarlierSide", "small", "can't be read", "from 512 to 2576")]
     [TestCase("PacketAnswerTokens", "79", "is outside its range", "from 80 to 1000")]
     [TestCase("PacketAnswerTokens", "short", "can't be read", "from 80 to 1000")]
+    [TestCase("PacketsAtOnce", "0", "is outside its range", "from 1 to 4")]
     public void ANumberThatIsNone_StopsTheStart(string setting, string value, string why, string range)
     {
         var refused = Assert.Throws<DamagedSettingsException>(() =>
@@ -168,6 +214,34 @@ public sealed class ChosenModelTests
 
         Assert.That(refused!.Message, Does.StartWith($"ModelPictures:ollama:{setting} {why}").And.Contain(range));
     }
+
+    /// <summary>
+    /// The Manager agent has every place of its model's server, but one where the same model reads photos too, and
+    /// never fewer than one.
+    /// </summary>
+    [TestCase("gemma", "anthropic", "2", true, 2)]
+    [TestCase("gemma", "gemma", "2", true, 1)]
+    [TestCase("gemma", "gemma", "2", false, 2)]
+    [TestCase("gemma", "gemma", "1", true, 1)]
+    [TestCase("gemma", "gemma", "3", true, 2)]
+    [TestCase("ollama", "gemma", "2", true, 1)]
+    public void TheManagersPlaces_LeaveOneForTheLooking(string manager, string looking, string places, bool looks,
+        int expected)
+    {
+        var settings = Settings(("Agents:ManagerAgent:Profile", manager), ("Agents:LookingAgent:Profile", looking),
+            ("ModelServers:gemma:AnswersAtOnce", places));
+
+        Assert.That(ModelServers.FindManagerPlaces(settings, AgentsOptions.ReadFrom(settings), looks),
+            Is.EqualTo(expected));
+    }
+
+    /// <summary>A server that answers nothing, or more at once than anybody means, stops the start.</summary>
+    [TestCase("0")]
+    [TestCase("9")]
+    [TestCase("two")]
+    public void APlaceCountThatIsNone_StopsTheStart(string places) => Assert.That(
+        () => ModelServers.RequireReadable(Settings(("ModelServers:gemma:AnswersAtOnce", places))),
+        Throws.TypeOf<DamagedSettingsException>().With.Message.Contains("ModelServers:gemma:AnswersAtOnce"));
 
     /// <summary>A misspelt setting for a local server would never be shown, so it stops the start.</summary>
     [Test]

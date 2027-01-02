@@ -14,7 +14,7 @@ using Nagwag.Devices.Service.Messages.Qualification.Holes.LeftOut;
 namespace Nagwag.Devices.Service.Hosting.Qualification;
 
 /// <summary>
-/// Has every driver that must prove itself do so at the start, side by side, each within the deadline on the device's
+/// Has every driver that must prove itself do so at the start, side by side, each within its deadline on the device's
 /// clock. The start goes on without a driver that misses it or breaks: the camera and the presence sensors come back
 /// once they work, and any other driver's parts are held until the program stops, lights held dark too.
 /// </summary>
@@ -72,7 +72,7 @@ internal sealed class StartupQualification(
         var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var qualifying = Task.Run(() => calls.RunAsync(driver.Parts, driver.Driver.QualifyAsync, attempt.Token),
             CancellationToken.None);
-        var deadline = options.Value.Deadline;
+        var deadline = driver.OwnDeadline ?? options.Value.Deadline;
         try
         {
             await qualifying.WaitAsync(deadline, time, cancellationToken);

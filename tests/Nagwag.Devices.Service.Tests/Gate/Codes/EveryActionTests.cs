@@ -26,7 +26,9 @@ public class EveryActionTests
     public async Task EveryActionInEveryState_GetsTheSameYesOrNo([Values] OperatingState state,
         [Values] bool isSwitchOn)
     {
-        await using var scenario = new CameraScenario(new PretendCamera(), $"--Bench:PicturesInWatching={isSwitchOn}");
+        // The watch's tool is served only with fast photos on.
+        await using var scenario = new CameraScenario(new PretendCamera(), $"--Bench:PicturesInWatching={isSwitchOn}",
+            "--CameraFeed:KeepOpen=True", "--CameraFeed:FastPhotos=True");
         await scenario.StartWatchingAsync();
         var permissions = isSwitchOn ? CallPermissions.Camera.WithPicturesInWatching() : CallPermissions.Camera;
 
@@ -83,6 +85,7 @@ public class EveryActionTests
             DeviceAction.CameraSetTilt => (DeviceTool.CameraSetTilt, Given("degrees", 0)),
             DeviceAction.CameraCaptureFrame => (DeviceTool.CameraCaptureFrame, []),
             DeviceAction.CameraCaptureAdjusted => (DeviceTool.CameraCaptureAdjusted, []),
+            DeviceAction.CameraWatch => (DeviceTool.CameraWatch, []),
             DeviceAction.MotionGetPresence => (DeviceTool.MotionGetPresence, []),
             DeviceAction.ThermalGetHotspots => (DeviceTool.ThermalGetHotspots, []),
             DeviceAction.AudioSpeak => (DeviceTool.AudioSpeak, Given("text", "Hello, this is Nagwag.")),

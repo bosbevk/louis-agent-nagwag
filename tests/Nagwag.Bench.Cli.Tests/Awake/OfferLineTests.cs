@@ -1,9 +1,12 @@
+using Microsoft.Extensions.Time.Testing;
 using Nagwag.Bench.Cli.Awake;
+using Nagwag.Bench.Cli.Telling.Drawing;
 using Nagwag.Bench.Cli.Tests.Telling;
 using Nagwag.Bench.Cli.Typing;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing;
+using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Telling.Kinds;
 
 namespace Nagwag.Bench.Cli.Tests.Awake;
@@ -83,8 +86,7 @@ public sealed class OfferLineTests
     public async Task AfterTenLines_TheQuestionStoodOnce_AndAYesMeansTheTenthsPhoto()
     {
         await using var rig = new ToldLinesRig();
-        var host = new AwakeHost(null!, new ChatPause(), rig.Told.Say, _ => { }, _ => { }, rig.Clock,
-            new WatchNotes(rig.Clock));
+        var host = new AwakeHost(null!, rig.Told.Say, _ => { }, _ => { }, rig.Clock, new WatchNotes(rig.Clock));
         var photos = Enumerable.Range(1, 10).Select(_ => Guid.NewGuid()).ToList();
 
         foreach (var (at, photo) in photos.Index())
@@ -105,6 +107,22 @@ public sealed class OfferLineTests
             Assert.That(rig.Screen.Texts.Count(text => text.Contains("Want to see it?")), Is.EqualTo(1));
             Assert.That(rig.Told.IsOfferStanding, Is.True);
         });
+    }
+
+    /// <summary>A line that somebody is there waits for no long answer, also with no helper's rows before it.</summary>
+    [TestCase(PeopleSeen.One, true)]
+    [TestCase(PeopleSeen.None, false)]
+    public void ALineOfSomebody_IsAWarning(PeopleSeen sees, bool isWarning)
+    {
+        ChatText? said = null;
+        var clock = new FakeTimeProvider(ToldLinesRig.Began);
+        var host = new AwakeHost(null!, (text, _, _, _) => said = text, _ => { }, _ => { }, clock,
+            new WatchNotes(clock));
+
+        var news = new AwakeNews(ToldLinesRig.Began, "A man waves.", Why: null) { Sees = sees };
+        host.Tell(news, new NewsOrigin(NoticingSensors.Radar, Photo: null));
+
+        Assert.That(said?.IsWarning, Is.EqualTo(isWarning));
     }
 
     /// <summary>
@@ -128,12 +146,16 @@ public sealed class OfferLineTests
     /// <summary>
     /// A line of the watchman's is written in the log once the screen has taken it, by its kind and times alone.
     /// </summary>
-    [Test]
-    public async Task ALineThatReachesTheScreen_IsLoggedThen_WithoutItsWords()
+    [TestCase(false, "")]
+    [TestCase(true, ", the newest of a set of photos")]
+    public async Task ALineThatReachesTheScreen_IsLoggedThen_WithoutItsWords(bool isOfASet, string set)
     {
         await using var rig = new ToldLinesRig();
         var news = new AwakeNews(ToldLinesRig.Began, "A man sits at the desk.", Why: null,
-            PhotoAt: ToldLinesRig.Began.AddSeconds(150));
+            PhotoAt: ToldLinesRig.Began.AddSeconds(150))
+        {
+            IsOfASet = isOfASet
+        };
         rig.Screen.Block();
 
         rig.Told.Say(Offer, Offered, news);
@@ -144,6 +166,6 @@ public sealed class OfferLineTests
 
         Assert.That(rig.Log.Single(), Is.EqualTo(
             "Information: A line of the watchman's reached the screen: what the AI said, of the movement of " +
-            "2027-01-10T18:00:00.000Z. Its photo: 2027-01-10T18:02:30.000Z."));
+            $"2027-01-10T18:00:00.000Z. Its photo: 2027-01-10T18:02:30.000Z{set}."));
     }
 }

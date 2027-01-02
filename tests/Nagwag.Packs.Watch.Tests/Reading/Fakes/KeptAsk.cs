@@ -8,6 +8,10 @@ internal sealed record KeptAsk(IReadOnlyList<ChatMessage> Messages, ChatOptions?
     /// <summary>All its words, ours and nothing else, with a space between two texts.</summary>
     public string Words() => string.Join(' ', Contents().OfType<TextContent>().Select(text => text.Text));
 
+    /// <summary>Whether it asks only who is in one photo.</summary>
+    public bool IsACount => Words().EndsWith("people is how many people are in the whole photo.",
+        StringComparison.Ordinal);
+
     /// <summary>What the person's message holds, in order, a picture as its type and its bytes.</summary>
     public IReadOnlyList<string> Shown() =>
     [

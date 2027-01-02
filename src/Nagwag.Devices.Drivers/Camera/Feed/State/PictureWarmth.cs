@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Health.Reporting.Temperatures;
+using Nagwag.Devices.Drivers.Camera.Hardware;
 using Nagwag.Devices.Drivers.Camera.Heat;
 
 namespace Nagwag.Devices.Drivers.Camera.Feed.State;
@@ -30,6 +31,17 @@ internal sealed class PictureWarmth(CameraHeat heat, TimeProvider clock)
         // A number no camera can have is worth no more than none, so it doesn't begin the time anew.
         _knownSince ??= now;
         return JudgeNow();
+    }
+
+    /// <summary>
+    /// Takes what the camera had said of its warmth as a picture or its opening failed. A failure without a number a
+    /// camera can have says nothing of its heat.
+    /// </summary>
+    public void JudgeFailure(CaptureFailedException failure)
+    {
+        // Only a photo that came alone counts as fallen silent, so a failure with no number never reaches the heat.
+        if (failure.SensorCelsius is { } given && ThermometerRange.Includes(Thermometer.CameraChip, given))
+            heat.JudgeFailedPhoto(given, failure.HadTheCamera);
     }
 
     /// <summary>What the camera may do now, between two pictures or before the first.</summary>

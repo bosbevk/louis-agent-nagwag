@@ -1,4 +1,5 @@
 using LouisAgent.Core.Agent.Turns.Ending;
+using LouisAgent.Core.Hosting;
 using LouisAgent.Core.Logging;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -9,6 +10,7 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Thinking;
 using Nagwag.Bench.Testing.Model;
 using Nagwag.Bench.Testing.Photos;
+using Nagwag.Packs.Watch;
 using Nagwag.Packs.Watch.Reading.Efforts;
 using Nagwag.Testing;
 using System.Net;
@@ -26,12 +28,43 @@ public sealed class TurnThinkingTests
     /// <summary>The effort a person wrote for the Manager agent; none when they wrote none.</summary>
     private string? _managersEffort;
 
+    /// <summary>The shipped file of a pair, whose settings then count as they are; none for a test's own.</summary>
+    private string? _pair;
+
     /// <summary>Forgets what another test's model was asked, and how its agent was set.</summary>
     [SetUp]
     public void Forget()
     {
         _asked.Clear();
-        _managersEffort = null;
+        (_managersEffort, _pair) = (null, null);
+    }
+
+    /// <summary>
+    /// By the shipped files a woken Haiku is asked with low and the person's chat beside it with medium, each time.
+    /// </summary>
+    [TestCase("haiku-gemma")]
+    [TestCase("haiku-haiku")]
+    [TestCase("haiku-sonnet")]
+    public async Task AShippedHaiku_ThinksLowWhenWoken_AndMediumInTheChat(string pair)
+    {
+        _pair = pair;
+        List<ReasoningEffort?> woken = [], chat = [];
+
+        await WithHostAsync(setting: null, takesNone: true, async (host, pack, agent) =>
+        {
+            await TakeOneAsync(agent);
+            woken = TakeEfforts();
+            await ChatAsync(host, pack);
+            chat = TakeEfforts();
+            await TakeOneAsync(agent);
+            woken.AddRange(TakeEfforts());
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(woken, Has.Count.GreaterThan(1).And.All.EqualTo(ReasoningEffort.Low));
+            Assert.That(chat, Is.Not.Empty.And.All.EqualTo(ReasoningEffort.Medium));
+        });
     }
 
     /// <summary>An effort written for the Manager agent wins over the woken AI's own setting.</summary>
@@ -124,15 +157,22 @@ public sealed class TurnThinkingTests
     };
 
     /// <summary>Has the woken AI take turns that it never ends, which the framework then ends for it.</summary>
-    private async Task TakeTurnsAsync(string? setting, int turns, bool takesNone = true)
+    private Task TakeTurnsAsync(string? setting, int turns, bool takesNone = true) =>
+        WithHostAsync(setting, takesNone, async (_, _, agent) =>
+        {
+            for (var turn = 0; turn < turns; turn++) await TakeOneAsync(agent);
+        });
+
+    /// <summary>Does this with the program's own composition, and clears up after it.</summary>
+    private async Task WithHostAsync(string? setting, bool takesNone, Func<IHost, WatchPack, AwakeAgent, Task> act)
     {
         using var photos = new PretendPhotos();
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(Path.Combine(folder, "work"));
         try
         {
-            using var host = Compose(Model(takesNone), setting, photos, folder, out var agent);
-            for (var turn = 0; turn < turns; turn++) await TakeOneAsync(agent);
+            using var host = Compose(Model(takesNone), setting, photos, folder, out var pack, out var agent);
+            await act(host, pack, agent);
         }
         finally
         {
@@ -154,9 +194,33 @@ public sealed class TurnThinkingTests
         }
     }
 
+    /// <summary>The person asks something in the chat: the same engine, with no turn of a woken AI.</summary>
+    private static async Task ChatAsync(IHost host, WatchPack pack)
+    {
+        var engine = host.Services.GetRequiredService<AgentHostContext>().Engines
+            .GetOrCreate(pack.AwakeToolsets, new AwakeIdentity().DefaultVoice);
+        try
+        {
+            await engine.StreamPromptAsync(engine.StartConversation(), "Who is there?", CancellationToken.None)
+                .ToListAsync();
+        }
+        catch (OwedToolMissingException)
+        {
+            // Here too nothing ends the turn, and what was asked before that is what counts.
+        }
+    }
+
+    /// <summary>The efforts asked for since the last time, without the requests that force a tool.</summary>
+    private List<ReasoningEffort?> TakeEfforts()
+    {
+        var efforts = _asked.Where(ask => !ask.MustCall).Select(ask => ask.Effort).ToList();
+        _asked.Clear();
+        return efforts;
+    }
+
     /// <summary>The program's own composition with this model in it, and the AI it would wake.</summary>
     private IHost Compose(ScriptedModel model, string? thinking, PretendPhotos photos, string folder,
-        out AwakeAgent agent)
+        out WatchPack pack, out AwakeAgent agent)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -172,13 +236,18 @@ public sealed class TurnThinkingTests
                 // Blank, so no exchange rates are fetched from the network.
                 ["Agent:RatesUrl"] = "",
                 ["Llm:Profiles:anthropic:Provider"] = ScriptedProvider.ProviderName,
-                ["Llm:Profiles:anthropic:Thinking"] = "medium"
+                // The scripted model is in this process, whatever address its profile holds.
+                [PictureConsent.StayHere] = "false"
             });
+        if (_pair is null) builder.Configuration["Llm:Profiles:anthropic:Thinking"] = "medium";
+        else builder.Configuration.AddJsonFile(RepositoryFolder.PathOf($"src/Nagwag.Bench.Cli/{_pair}.json"));
+        // The looks' own model is asked nothing here, but is made, and made scripted it needs no key.
+        builder.Configuration["Llm:Profiles:sonnet:Provider"] = ScriptedProvider.ProviderName;
         if (thinking is not null) builder.Configuration["Awake:Thinking"] = thinking;
         if (_managersEffort is not null) builder.Configuration["Agents:ManagerAgent:Effort"] = _managersEffort;
 
         var limits = ChatLimits.ReadFrom(builder.Configuration);
-        var pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => TextWriter.Null,
+        pack = BenchComposition.AddTo(builder, photos.Folder, photos.Viewer, () => TextWriter.Null,
             picturesGoToTheAi: true, limits,
             with => with.Provider(new UnshownThinkingProvider(new ScriptedProvider(model))
             {

@@ -5,6 +5,7 @@ using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
 using Nagwag.Packs.Watch.Movements.Waking.Taking;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Doing;
 using Nagwag.Packs.Watch.Reading.Doing.Asking;
 using Nagwag.Packs.Watch.Tests.Reading.Fakes;
@@ -105,6 +106,63 @@ public sealed class OneByOneTests
         Assert.That(visit.Reader.Asks.Single().Options!.MaxOutputTokens, Is.EqualTo(300));
     }
 
+    /// <summary>
+    /// The earlier photos may be smaller still, since they only show how somebody moved. The newest keeps the size of a
+    /// look, and with no size for the earlier ones all are as large as it.
+    /// </summary>
+    [TestCase(800, 576, new[] { 576, 576, 800 })]
+    [TestCase(800, null, new[] { 800, 800, 800 })]
+    [TestCase(null, 576, new[] { 576, 576, 1280 })]
+    [TestCase(null, null, new[] { 1280, 1280, 1280 })]
+    public async Task TheEarlierPhotos_HaveASizeOfTheirOwn(int? look, int? earlier, int[] sides)
+    {
+        await using var visit = new FollowRig();
+        var question = Ask(visit, most: 3, Packet())!;
+
+        var small = ReaderWith(look, earlier).MakeSmaller(question);
+
+        Assert.That(small.Small.Select(LongestOf), Is.EqualTo(sides));
+        Assert.That(small.Photos, Is.EqualTo(question.Photos));
+    }
+
+    /// <summary>A collage is no earlier photo, so that size leaves it and the newest photo beside it alone.</summary>
+    [Test]
+    public async Task TheCollage_TakesNothingOfTheEarlierPhotosSize()
+    {
+        await using var visit = new FollowRig();
+        var question = ActionOf(visit, Limits).MakeQuestion(Packet())!;
+
+        var small = ReaderWith(look: 800, earlier: 576).MakeSmaller(question);
+
+        Assert.That((question.Way, LongestOf(small.Small.Single()), LongestOf(small.Newest!)),
+            Is.EqualTo((DoingWay.Collage, 800, 800)));
+    }
+
+    /// <summary>A packet that first waits for a model on this computer has twice the time.</summary>
+    [TestCase(false, 15)]
+    [TestCase(true, 30)]
+    public async Task APacketThatWaitsItsTurn_HasMoreTime(bool readsAll, int seconds)
+    {
+        await using var visit = new FollowRig();
+
+        var longest = ActionOf(visit, Limits with { ReadsEveryPacket = readsAll }).LongestReadBy(visit.Story);
+
+        Assert.That(longest, Is.EqualTo(TimeSpan.FromSeconds(seconds)));
+    }
+
+    /// <summary>A reader with these two sizes. Its model is asked nothing here.</summary>
+    private static PictureReader ReaderWith(int? look, int? earlier)
+    {
+        var limits = ReadingLimits.Default with { LookSide = look, EarlierSide = earlier };
+        return new PictureReader(PretendModel.Silent(), limits, TimeProvider.System);
+    }
+
+    private static int LongestOf(PictureToRead picture)
+    {
+        var size = PictureSize.TryRead(picture.Jpeg.Span)!;
+        return Math.Max(size.Width, size.Height);
+    }
+
     /// <summary>What is asked about this packet when so many photos may go.</summary>
     private static DoingQuestion? Ask(FollowRig visit, int most, VisitPacket packet) =>
         ActionOf(visit, Limits with { PacketPhotos = most }).MakeQuestion(packet);
@@ -118,7 +176,7 @@ public sealed class OneByOneTests
 
     /// <summary>The reading of actions within these limits. It asks nothing of the other parts here.</summary>
     private static VisitAction ActionOf(FollowRig visit, WakeLimits limits) =>
-        new(null!, limits, DoingLimits.Watch, visit.Rig.Clock);
+        new(visit.Rig.Parts, limits, DoingLimits.Watch, visit.Rig.Clock);
 
     /// <summary>A packet with these of its six earlier stills, all of them when none is named.</summary>
     private static VisitPacket Packet(params int[] there)

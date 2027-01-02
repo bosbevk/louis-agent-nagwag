@@ -21,6 +21,9 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Lines;
 /// </summary>
 public sealed class FailedLookTests
 {
+    /// <summary>A turn has longer than any rest here, so the two can be told apart.</summary>
+    private static readonly WakeLimits Limits = WakeLimits.Default with { TurnTime = TimeSpan.FromSeconds(90) };
+
     /// <summary>Each way a reading fails has its own reason, which the log keeps and the line goes by.</summary>
     [TestCase(ReadingFailure.NotTheForm, NoLook.AnswerNotTheForm)]
     [TestCase(ReadingFailure.CutShort, NoLook.AnswerCutShort)]
@@ -41,7 +44,7 @@ public sealed class FailedLookTests
     [TestCase(NoLook.NoPhoto)]
     public async Task WhileSomebodyStays_AFailedLookIsToldOnce_AndAnotherFollows(NoLook why)
     {
-        await using var rig = new AwakeRig();
+        await using var rig = new AwakeRig(Limits);
         Fail(rig, why);
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
@@ -96,7 +99,7 @@ public sealed class FailedLookTests
     [Test]
     public async Task TheSameReasonIsSaidAgainAfterAWhile_AndAnotherOneAtOnce()
     {
-        await using var rig = new AwakeRig();
+        await using var rig = new AwakeRig(Limits);
         Fail(rig, NoLook.AnswerNotTheForm);
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
@@ -113,7 +116,7 @@ public sealed class FailedLookTests
         await rig.UntilAsync(() =>
         {
             if (rig.Told.Count >= 3) return true;
-            rig.Clock.Advance(TimeSpan.FromSeconds(10));
+            rig.PassBetweenTurns(TimeSpan.FromSeconds(10));
             return false;
         }, "The reason once more");
 
@@ -133,7 +136,7 @@ public sealed class FailedLookTests
     [Test]
     public async Task ALookThatWorksAgain_IsSaidOnce()
     {
-        await using var rig = new AwakeRig();
+        await using var rig = new AwakeRig(Limits);
         Fail(rig, NoLook.NotRead);
         rig.Watch.Hear(SensorsNow.Notices);
         rig.Move();
@@ -180,13 +183,63 @@ public sealed class FailedLookTests
             var said = new List<NoLook>();
             foreach (var look in row)
             {
-                if (look is { } why && book.TryTell(why)) said.Add(why);
+                if (look is { } why && book.FindTold(why) is { } told) said.Add(told);
                 if (look is null && book.NoteLooked(saw: true)) said.Add(NoLook.SeesAgain);
                 clock.Advance(TimeSpan.FromSeconds(20));
             }
 
             return said;
         }
+    }
+
+    /// <summary>
+    /// One photo that didn't come says nothing of the camera. Only a second miss in a row does, in whichever visit it
+    /// is, and any photo that came between them begins the count again.
+    /// </summary>
+    [Test]
+    public void OnlyASecondMissInARow_SaysToCheckTheCamera()
+    {
+        var book = new TroubleBook(TimeSpan.FromMinutes(10), new FakeTimeProvider());
+
+        var isFirst = book.IsFirstMiss(NoLook.NoPhoto);
+        var first = book.FindTold(NoLook.NoPhoto);
+        var seesAgain = book.NoteLooked(saw: true);
+        var afterAPhoto = book.FindTold(NoLook.NoPhoto);
+        book.NotePhoto();
+        var afterOneBeside = book.FindTold(NoLook.NoPhoto);
+        book.FindTold(NoLook.ReaderTooSlow);
+        var afterOneNobodyRead = book.FindTold(NoLook.NoPhoto);
+        book.Forget();
+        var isSecondFirst = book.IsFirstMiss(NoLook.NoPhoto);
+        var nextVisit = book.FindTold(NoLook.NoPhoto);
+
+        Assert.That((isFirst, isSecondFirst), Is.EqualTo((true, false)));
+        Assert.That((first, seesAgain, afterAPhoto, afterOneBeside, afterOneNobodyRead, nextVisit),
+            Is.EqualTo(((NoLook?)null, false, (NoLook?)null, (NoLook?)null, (NoLook?)null, (NoLook?)NoLook.NoPhoto)));
+    }
+
+    /// <summary>
+    /// A photo the camera refuses and one that doesn't come count together, whichever is first. A camera that others
+    /// had is no miss, and after a photo the count begins again.
+    /// </summary>
+    [TestCase(NoLook.Refused, NoLook.Refused, NoLook.Refused)]
+    [TestCase(NoLook.Refused, NoLook.NoPhoto, NoLook.Refused)]
+    [TestCase(NoLook.NoPhoto, NoLook.Refused, null)]
+    public void ARefusedPhotoAndOneThatNeverCame_CountTogether(NoLook first, NoLook second, NoLook? toldFirst)
+    {
+        var clock = new FakeTimeProvider();
+        var book = new TroubleBook(TimeSpan.FromMinutes(10), clock);
+
+        NoLook?[] told =
+        [
+            book.FindTold(first), book.FindTold(NoLook.CameraBusy), book.FindTold(second), book.FindTold(first),
+            book.FindTold(second)
+        ];
+        book.NotePhoto();
+        clock.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.That(told, Is.EqualTo((NoLook?[])[toldFirst, NoLook.CameraBusy, NoLook.NoPhoto, null, null]));
+        Assert.That(book.FindTold(first), Is.EqualTo(toldFirst), "one miss after a photo says little again");
     }
 
     /// <summary>
@@ -233,7 +286,7 @@ public sealed class FailedLookTests
     private static Task TurnsAsync(AwakeRig rig, int turns) => rig.UntilAsync(() =>
     {
         if (rig.Calls.Count >= turns && rig.Log.Lines.Count >= turns) return true;
-        rig.Clock.Advance(TimeSpan.FromSeconds(1));
+        rig.PassBetweenTurns(TimeSpan.FromSeconds(1));
         return false;
     }, $"Turn {turns}");
 }

@@ -6,9 +6,9 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 /// </summary>
 internal sealed class PacketBurst : IDisposable
 {
-    private readonly CancellationToken _quiet;
     private readonly CancellationToken _ending;
     private readonly CancellationTokenSource _time;
+    private readonly CancellationTokenSource _cut;
     private readonly CancellationTokenSource _all;
     private readonly CancellationTokenSource _stills;
     private int _why = -1;
@@ -23,12 +23,28 @@ internal sealed class PacketBurst : IDisposable
     public PacketBurst(TimeSpan longest, TimeSpan readsWithin, TimeProvider clock, CancellationToken quiet,
         CancellationToken ending, BurstStills stills)
     {
-        (_quiet, _ending, ReadsWithin, Stills) = (quiet, ending, readsWithin, stills);
+        (Quiet, _ending, ReadsWithin, Stills) = (quiet, ending, readsWithin, stills);
         _time = new CancellationTokenSource(longest, clock);
-        _all = CancellationTokenSource.CreateLinkedTokenSource(quiet, ending, stills.Stopped);
+        _cut = CancellationTokenSource.CreateLinkedTokenSource(quiet, ending);
+        _all = CancellationTokenSource.CreateLinkedTokenSource(_cut.Token, stills.Stopped);
         _stills = CancellationTokenSource.CreateLinkedTokenSource(_all.Token, _time.Token);
-        (Stop, StillsEnd) = (_all.Token, _stills.Token);
+        (Cut, Stop, StillsEnd) = (_cut.Token, _all.Token, _stills.Token);
     }
+
+    /// <summary>
+    /// How often quiet was asked for or lifted as its movement began, so nothing of it goes on after a quiet that is
+    /// over again; none where only the token says so.
+    /// </summary>
+    public int? QuietChanges { get; init; }
+
+    /// <summary>
+    /// The person asks for quiet, or the chat or its listening ends. Only that keeps a photo the Eye has taken from
+    /// being stored.
+    /// </summary>
+    public CancellationToken Cut { get; }
+
+    /// <summary>The person asked for quiet, which <see cref="Stop"/> hears of a moment later.</summary>
+    public CancellationToken Quiet { get; }
 
     /// <summary>Ends the stills and the reads.</summary>
     public CancellationToken Stop { get; }
@@ -43,7 +59,7 @@ internal sealed class PacketBurst : IDisposable
     public BurstStills Stills { get; }
 
     /// <summary>What it came to so far.</summary>
-    public PacketTally Tally { get; } = new();
+    public PacketTally Tally { get; init; } = new();
 
     /// <summary>Whether it got as far as taking stills.</summary>
     public bool HasBegun { get; private set; }
@@ -54,7 +70,7 @@ internal sealed class PacketBurst : IDisposable
     /// <summary>Why it ended. Quiet and the end of the chat stand above any reason of its own.</summary>
     public PacketEnd Why => (Volatile.Read(ref _why), HasBegun) switch
     {
-        _ when _quiet.IsCancellationRequested => PacketEnd.Quiet,
+        _ when Quiet.IsCancellationRequested => PacketEnd.Quiet,
         _ when _ending.IsCancellationRequested => PacketEnd.ListeningOver,
         _ when Stills.StoppedFor is { } stopped => stopped,
         ( >= 0 and var why, _) => (PacketEnd)why,
@@ -87,12 +103,22 @@ internal sealed class PacketBurst : IDisposable
         return _all.CancelAsync();
     }
 
+    /// <summary>
+    /// Ends all of it and takes nothing more in, for whoever finds that quiet came before the token says so.
+    /// </summary>
+    public Task CutOffAsync()
+    {
+        NoteEnd(PacketEnd.Quiet);
+        return _cut.CancelAsync();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
         Stills.End();
         _stills.Dispose();
         _all.Dispose();
+        _cut.Dispose();
         _time.Dispose();
     }
 }

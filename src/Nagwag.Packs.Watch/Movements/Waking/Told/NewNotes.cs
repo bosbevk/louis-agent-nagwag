@@ -16,6 +16,15 @@ public sealed record NewNotes(IReadOnlyList<ToldNote> Notes, int LeftOut, ToldNo
     /// </summary>
     public string LookedAt { get; init; } = "";
 
-    /// <summary>The time now, written the same way, and empty with it.</summary>
+    /// <summary>
+    /// Who the newest look showed, when and where, in the program's own words, while that is so short ago that it
+    /// answers who is there now; empty else.
+    /// </summary>
+    public string SeenNow { get; init; } = "";
+
+    /// <summary>Whether the Eye can't be heard, so that only the kept events can be looked in.</summary>
+    public bool IsEyeAway { get; init; }
+
+    /// <summary>The time now, written the same way as the newest look's, and empty with it.</summary>
     public string Now { get; init; } = "";
 }

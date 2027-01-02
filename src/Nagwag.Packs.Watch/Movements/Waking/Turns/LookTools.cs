@@ -13,6 +13,7 @@ using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.People.Telling;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Describing.Checking;
 using Nagwag.Packs.Watch.Photos.Failures;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading;
@@ -45,6 +46,9 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
     /// <summary>What the turn's photo goes through on its way to the reader.</summary>
     internal PassedPhotos Passed { get; init; } = new();
+
+    /// <summary>What holds the people it tells of against the person finder; none where there is no finder.</summary>
+    internal IPeopleCheck? Check { get; init; }
 
     // Every public method here becomes a tool of the AI's, a property's own too, so the one above isn't public.
     // The method's name is the tool's, and the AI knows it by that, so it has no Async at its end.
@@ -86,7 +90,11 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
 
             // Read without the question, so nothing in that can bend what the program goes by.
             var listed = people.List();
-            var read = await reader.ReadLookAsync(Passed.Pass(photo, stop), listed, stop);
+            var picture = Passed.Pass(photo, stop);
+            var held = Check is null
+                ? new CheckedLook(await reader.ReadLookAsync(picture, listed, stop), "")
+                : await Check.ReadAsync(photo, picture, () => reader.ReadLookAsync(picture, listed, stop), stop);
+            var read = held.Look;
             var names = people.Name(read, listed);
             turn.NoteNames(names, stop);
             var marks = read.Marks is { } places
@@ -105,8 +113,12 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
                 : await LookAgainAsync(turn.TakeLook(asks: true, stop), asked, stop);
             string[] pointing = marks is { HasLetters: true } ? [MessageText.Format(MarkMessage.HowToPoint)] : [];
             string[] known = turn.WasFirstTold ? [MessageText.Format(AwakeToolMessage.AlreadyTold)] : [];
+            string[] whoSaidWhat = Check is null ? [] : [held.WhoSaidWhat];
             return string.Join('\n',
-                [reading, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks), .. known, after]);
+            [
+                reading, .. whoSaidWhat, .. pointing, .. PeopleWords.Tell(names), .. CloserWords.TellPlaces(marks),
+                .. known, after
+            ]);
         }
         catch (PhotoFailedException failure)
         {
@@ -142,9 +154,14 @@ internal sealed class LookTools(AwakeTurn turn, EyePhotographer photographer, Pi
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, asking.Over);
         try
         {
-            var answer = await reader.AskAsync(photo.ToPictureToRead(), question, either.Token);
-            turn.NoteMorePeople(answer.People, stop);
-            var told = AnswerWords.Tell(answer, Words);
+            var answer = await turn.Readings.ReadAsync(AwakeTurn.ForAQuestion,
+                () => reader.AskAsync(photo.ToPictureToRead(), question, either.Token), either.Token);
+            // With a finder, one answer of the model's alone makes nobody sure whom the check left in doubt.
+            if (Check is null) turn.NoteMorePeople(answer.People, stop);
+            turn.NoteAnswer(question.TellWith(answer.Answer), stop);
+            var told = Check is null
+                ? AnswerWords.Tell(answer, Words)
+                : AnswerWords.TellUnchecked(answer, Words);
             recordTestRead?.Invoke(new WatchPhotoRead(photo, WatchPhotoStage.Question, null, told));
             return told;
         }

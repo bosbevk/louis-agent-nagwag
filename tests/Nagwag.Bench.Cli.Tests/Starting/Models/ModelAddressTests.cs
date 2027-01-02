@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting;
 using Nagwag.Testing;
 
 namespace Nagwag.Bench.Cli.Tests.Starting.Models;
@@ -58,6 +59,8 @@ public sealed class ModelAddressTests
             .AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"))
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
+                // A model elsewhere would stop the start for the photos, before its address is looked at.
+                [PictureConsent.StayHere] = "false",
                 ["Llm:Profiles:anthropic:Provider"] = provider,
                 [Endpoint] = address,
                 ["Llm:Profiles:anthropic:ApiKey"] = key

@@ -83,7 +83,7 @@ public sealed class NextLookTests
         DateTimeOffset crossed = default;
         rig.Model = async (_, _) =>
         {
-            crossed = rig.MoveAfterSeconds(10);
+            crossed = rig.MoveAfterSeconds(9);
             rig.FindNothingNew(PeopleSeen.None);
             await rig.SayAsync("A man sits at the desk.");
         };
@@ -93,9 +93,9 @@ public sealed class NextLookTests
         Assert.That(string.Join(",", rig.Shown.Select(news => news.When)), Is.EqualTo($"{crossed}"));
     }
 
-    /// <summary>Whatever keeps a look waiting, a line is held for five minutes at most, and shown once.</summary>
+    /// <summary>Whatever keeps a look waiting, a line is held for ten seconds at most, and shown once.</summary>
     [Test]
-    public async Task ALine_IsHeldForFiveMinutesAtMost()
+    public async Task ALine_IsHeldForTenSecondsAtMost()
     {
         await using var rig = new AwakeRig();
         var held = rig.Clock.GetUtcNow();
@@ -107,7 +107,7 @@ public sealed class NextLookTests
         Assert.That((before, string.Join(",", rig.Shown.Select(news => news.When))), Is.EqualTo((0, $"{held}")));
     }
 
-    /// <summary>In quiet what was held is gone, and its five minutes bring nothing back.</summary>
+    /// <summary>In quiet what was held is gone, and the end of its time brings nothing back.</summary>
     [Test]
     public async Task ALineThatQuietDropped_IsNotShownWhenItsTimeIsOver()
     {

@@ -4,8 +4,9 @@ namespace Nagwag.Devices.Drivers.Camera.Hardware;
 
 /// <summary>
 /// Why a capture failed, as a code the driver turns into the module's health and the program logs in its own words:
-/// the child couldn't start, failed, met a camera another process holds, gave a JPEG too big, not whole or with a time
-/// that can't be right, ran past its time, couldn't be read, or couldn't be reaped.
+/// the child couldn't start, failed, met a camera another process holds, found no memory for its pictures,
+/// gave a JPEG too big, not whole or with a time that can't be right, ran past its time, couldn't be read, or couldn't
+/// be reaped.
 /// </summary>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum CameraCause
@@ -18,6 +19,9 @@ public enum CameraCause
 
     /// <summary>The program failed because another process holds the camera.</summary>
     [WireName("held_elsewhere")] HeldElsewhere,
+
+    /// <summary>The board had no room left of the memory the camera's pictures need, so the program ended.</summary>
+    [WireName("no_camera_memory")] NoCameraMemory,
 
     /// <summary>What the program gave is no whole JPEG: empty, too small, or without its start or end marker.</summary>
     [WireName("jpeg_invalid")] JpegInvalid,

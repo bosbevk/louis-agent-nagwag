@@ -20,10 +20,15 @@ public class CloserLookTests
     private const string Question = "What is in his right hand?";
     private const string Said = "Man 1 stands there with a crowbar.";
 
+    /// <summary>The same as the person reads it: by what he wears, with no number.</summary>
+    private const string SaidToThem = "The man in the black coat stands there with a crowbar.";
+
     /// <summary>What the reader says of the photo: one man, in his place.</summary>
     private static readonly string Reading = OneMan(box: "320,240,640,720");
 
-    /// <summary>The AI looks closer at a man by his label, and reads what the other model made of the cut.</summary>
+    /// <summary>
+    /// The AI looks closer at a man by his label, and reads what the other model made of the cut, with his id in it.
+    /// </summary>
     [Test]
     public async Task ACloserLook_Runs_AndItsCutIsKeptNowhere()
     {
@@ -69,8 +74,8 @@ public class CloserLookTests
                 Assert.That(cut, Is.Not.EqualTo(night).And.Not.Empty);
                 Assert.That(toTheReader, Does.Contain(Question));
                 Assert.That(requests[2].Parts["tools"], Is.Empty, "the reader has no tools");
-                Assert.That(back, Does.Contain("This is a closer look at man 1").And.Contain("A crowbar."));
-                Assert.That(lines, Does.Contain(Said));
+                Assert.That(back, Does.Contain("This is a closer look at P1").And.Contain("A crowbar."));
+                Assert.That(lines, Does.Contain(SaidToThem));
             });
             AssertKeptNowhere(cut, [written.FullName], photos.Kept, itsOwn + lines);
         }
@@ -109,7 +114,7 @@ public class CloserLookTests
             await MoveAsync(eye);
             await UntilLinesAsync(woken, 1, "What it says");
 
-            Assert.That(woken.Lines[0], Does.Contain(Said));
+            Assert.That(woken.Lines[0], Does.Contain(SaidToThem));
             Assert.That(model.Requests.All, Has.Count.EqualTo(10), "six of its own and four of the reader");
         });
     }

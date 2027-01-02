@@ -178,9 +178,12 @@ public class ModelProvidersTests
         });
     }
 
-    /// <summary>What a model's server says of the key is told with the key hidden, on screen and in the log.</summary>
+    /// <summary>
+    /// A model's server that refuses the key and repeats it leaves the person the plain sentence and a run that failed.
+    /// Neither its words nor the key is on the screen, in the error stream or in the log.
+    /// </summary>
     [Test]
-    public async Task AServersWordsOnTheKey_AreShownWithoutIt()
+    public async Task AServersWordsOnTheKey_ShowItNowhere()
     {
         await using var eye = await PretendEye.StartAsync();
         using var model = new ModelStandIn { Refusal = "marker-key is no key here" };
@@ -193,7 +196,10 @@ public class ModelProvidersTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Keys, Is.Not.Empty.And.All.EqualTo("Bearer marker-key"));
-            Assert.That(written, Does.Contain("*** is no key here"));
+            Assert.That(written, Does.Contain("I couldn't reach my AI, so I can't answer now."));
+            Assert.That(written, Does.Not.Contain("is no key here"));
+            // Only a failure that held the key is made into one of this kind alone, so the words did come in.
+            Assert.That(_chat.ReadLog(), Does.Contain("no answer from the AI (HttpRequestException)"));
             Assert.That($"{written}{_chat.ReadLog()}".Contains("marker-key"), Is.False);
         });
     }
@@ -249,6 +255,8 @@ public class ModelProvidersTests
         var start = await OnAsync("anthropic", "anthropic", "http://127.0.0.1:9/marker-path");
         start.Environment[KeyVariable] = "marker-key";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // With photos kept here the start names no address at all.
+        start.Environment["Pictures__StayHere"] = "false";
 
         var written = await RunToItsEndAsync(start, exitCode: 0);
 

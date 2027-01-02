@@ -37,6 +37,25 @@ internal sealed class StillMetadata
     /// <summary>The start of the line that names how many times the sensor raised its signal.</summary>
     private const string GainKey = "AnalogueGain=";
 
+    /// <summary>The start of the line that names how much light the camera worked out that there is, in lux.</summary>
+    private const string LuxKey = "Lux=";
+
+    /// <summary>
+    /// The mean of a picture, as a share of white, for each microsecond, gain and lux that made it. It is worked out
+    /// from the reference picture in the tuning file of this camera (imx708.json, rpi.lux): a mean of 8627 out of 65536
+    /// at 10672 µs, a gain of 1.12 and 977 lux.
+    /// </summary>
+    private const double BrightnessForEach = 8627.0 / 65536 / (10672 * 1.12 * 977);
+
+    /// <summary>The start of the line that names the sensor's time, in nanoseconds since the board started.</summary>
+    private const string SensorTimeKey = "SensorTimestamp=";
+
+    /// <summary>The start of the line that names what the camera was doing about the light.</summary>
+    private const string LightStateKey = "AeState=";
+
+    /// <summary>The state of a camera that has settled on the light. It names others for one still looking.</summary>
+    private const string LightSettled = "2";
+
     /// <summary>The focus state of a lens that wasn't searching.</summary>
     private const string Idle = "0";
 
@@ -75,6 +94,25 @@ internal sealed class StillMetadata
         ReadNumber(TemperatureKey) is { } celsius && ThermometerRange.Includes(Thermometer.CameraChip, celsius)
             ? celsius
             : null;
+
+    /// <summary>
+    /// When the sensor's first row was exposed, in nanoseconds since the board started, or none when the text doesn't
+    /// say. That count never jumps when the clock is corrected.
+    /// </summary>
+    public long? SensorNanoseconds =>
+        long.TryParse(ValueOf(SensorTimeKey), NumberStyles.None, CultureInfo.InvariantCulture, out long since)
+            ? since
+            : null;
+
+    /// <summary>Whether the camera says that it has settled on the light. One that doesn't say hasn't.</summary>
+    public bool HasLightSettled => ValueOf(LightStateKey) is LightSettled;
+
+    /// <summary>
+    /// About how bright the picture is on the whole, as a share of white, or none when one of its numbers is missing.
+    /// The camera worked its lux out from that very brightness, the exposure and the gain, so this turns that round.
+    /// </summary>
+    public double? Brightness =>
+        ReadWholeNumber(ExposureKey) * ReadNumber(GainKey) * ReadNumber(LuxKey) * BrightnessForEach;
 
     /// <summary>
     /// What the camera says of its lens, read beside the focus this picture was asked for with, and of the part it

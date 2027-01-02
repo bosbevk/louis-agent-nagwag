@@ -10,23 +10,36 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Lines;
 /// <param name="clock">The time, by its steady clock.</param>
 internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
 {
+    /// <summary>How many photos in a row are refused or don't come before the camera is said to need a look.</summary>
+    private const int MissesThatCount = 2;
+
     private readonly Dictionary<NoLook, long> _toldAt = [];
+    private int _missedInARow;
 
     private long? _saidAgainAt;
 
     /// <summary>Whether they were told that it couldn't see, and not yet that it can again.</summary>
     private bool _couldNotSee;
 
-    /// <summary>Whether the person is told this reason now.</summary>
-    public bool TryTell(NoLook why)
+    /// <summary>
+    /// The reason the person is told now; none when they aren't told. At the second photo in a row that the camera
+    /// refused or that didn't come, it is that no photo came, since the camera may have missed just one.
+    /// </summary>
+    public NoLook? FindTold(NoLook why)
     {
+        if (why is NoLook.NoPhoto or NoLook.Refused)
+        {
+            if (++_missedInARow >= MissesThatCount) why = NoLook.NoPhoto;
+            else if (why is NoLook.NoPhoto) return null;
+        }
+        else if (HadAPhoto(why)) NotePhoto();
+
         var reads = SameWordsAs(why);
-        if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return false;
+        if (_toldAt.TryGetValue(reads, out var at) && IsLately(at)) return null;
 
         _toldAt[reads] = clock.GetTimestamp();
-        // A person who was busy in the chat heard of no fault of its own.
-        _couldNotSee |= why is not NoLook.PersonBusy;
-        return true;
+        _couldNotSee = true;
+        return why;
     }
 
     /// <summary>
@@ -35,6 +48,7 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
     /// </summary>
     public bool NoteLooked(bool saw)
     {
+        if (saw) NotePhoto();
         if (!saw || !_couldNotSee) return false;
 
         _couldNotSee = false;
@@ -44,12 +58,21 @@ internal sealed class TroubleBook(TimeSpan toldAgainAfter, TimeProvider clock)
         return true;
     }
 
+    /// <summary>Whether this is the first photo in a row that didn't come, asked before it is told.</summary>
+    public bool IsFirstMiss(NoLook why) => why is NoLook.NoPhoto && _missedInARow == 0;
+
+    /// <summary>A photo came, so the camera works, whatever became of the photo.</summary>
+    public void NotePhoto() => _missedInARow = 0;
+
     /// <summary>The visit is over, so the next one hears its reason afresh.</summary>
     public void Forget()
     {
         _toldAt.Clear();
         _saidAgainAt = null;
     }
+
+    private static bool HadAPhoto(NoLook why) => why is NoLook.NotRead or NoLook.AnswerNotTheForm
+        or NoLook.AnswerCutShort or NoLook.AnswerRefused or NoLook.ReaderTooSlow;
 
     private bool IsLately(long at) => clock.GetElapsedTime(at) < toldAgainAfter;
 

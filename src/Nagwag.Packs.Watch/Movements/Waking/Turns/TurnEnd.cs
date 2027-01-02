@@ -31,8 +31,14 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     /// </summary>
     public LabelledMarks? Marks { get; init; }
 
+    /// <summary>Whether its photo is the newest of a set that was read together.</summary>
+    public bool IsOfASet { get; init; }
+
     /// <summary>Room landmarks from this photo, in the same order as the people it lists.</summary>
     public IReadOnlyList<string?> Landmarks { get; init; } = [];
+
+    /// <summary>What the reader answered to the AI's own questions about its photo, in the reader's words.</summary>
+    public IReadOnlyList<string> Answers { get; init; } = [];
 
     /// <summary>
     /// Whether its photo shows somebody with an unsure number, or who came while others were known. Of both the person
@@ -46,21 +52,29 @@ internal sealed record TurnEnd(Finding? Finding = null, string Answer = "", NoLo
     public bool IsFollowed { get; init; }
 
     /// <summary>
-    /// Whether the person was told of a newer photo while the AI answered, so its words are about a moment before that.
+    /// Whether something moved or a newer photo had news while the AI answered, so its words are about before that.
     /// </summary>
     public bool IsOlder { get; init; }
+
+    /// <summary>
+    /// Whether the person knows of that already, so its words are kept with the event and not shown. A warning is shown
+    /// all the same, and so is the first word about somebody.
+    /// </summary>
+    public bool IsPast { get; init; }
 
     /// <summary>Whether somebody who counts as there wasn't in its photo, so that doesn't show everybody.</summary>
     public bool MissesSomebody { get; init; }
 
+    /// <summary>Whether the person finder looked at its photo and saw nobody, and nothing faint either.</summary>
+    public bool IsEmptyToTheFinder { get; init; }
+
     /// <summary>
     /// Whether the person hears something of its photo by this end alone: the AI's own word, or that the photo shows
-    /// somebody.
+    /// somebody. Words that only point at something tell nothing, and the person then hears that it failed.
     /// </summary>
     public bool TellsOfItsPhoto =>
         this is { Trouble: null, Reading: not null } &&
         (Finding is Turns.Finding.SomethingNew or Turns.Finding.CannotTell
-            // Words that only point at something tell nothing, and the person then hears that it failed.
             ? (Marks ?? new LabelledMarks([])).TakeOutAll(Answer).EnumerateRunes().Any(Rune.IsLetterOrDigit)
             : MostPeople is PeopleSeen.One or PeopleSeen.MoreThanOne);
 

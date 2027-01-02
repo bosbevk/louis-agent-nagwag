@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam;
+using Nagwag.Devices.Drivers.Camera.Hardware.Rpicam.Feed;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Measurements;
 using Nagwag.Devices.Drivers.IntegrationTests.Bench.Vitals;
@@ -64,15 +65,19 @@ public sealed class BenchRunTests
         Assert.That(run.Start, Throws.Exception.SameAs(refusal));
     }
 
-    /// <summary>A still's own process is watched too, by the name the camera's driver starts it under.</summary>
+    /// <summary>
+    /// Both of the camera's programs are watched too, a still's and an open camera's, by the names its driver starts
+    /// them under.
+    /// </summary>
     [Test]
-    public void TheWatchedPrograms_HoldTheStillUtility()
+    public void TheWatchedPrograms_HoldBothOfTheCamerasPrograms()
     {
         string runner = Path.GetFileName(Environment.ProcessPath)!;
-        string stillUtility = Path.GetFileName(RpicamCameraHardware.Executable);
+        string stills = Path.GetFileName(RpicamCameraHardware.Executable);
+        string open = Path.GetFileName(RpicamFeedPort.Executable);
 
         Assert.That(BenchRun.WatchedPrograms,
-            Is.EquivalentTo(new[] { runner, BenchRun.ServiceProgram, stillUtility }));
+            Is.EquivalentTo(new[] { runner, BenchRun.ServiceProgram, stills, open }));
     }
 
     /// <summary>Without the run's word, or on another board, no sampler is made and nothing is written.</summary>

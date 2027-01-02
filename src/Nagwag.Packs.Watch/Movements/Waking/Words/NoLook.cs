@@ -8,9 +8,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Words;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0024-choices-are-enums.md">the framework's ADR 0024: choices are enums</seealso>
 public enum NoLook
 {
-    /// <summary>The person was busy in the chat for as long as a turn may wait.</summary>
-    [WireName("person_busy")] PersonBusy,
-
     /// <summary>The Eye couldn't be reached, or its health couldn't be read.</summary>
     [WireName("eye_away")] EyeAway,
 

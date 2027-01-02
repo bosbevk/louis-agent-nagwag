@@ -2,6 +2,7 @@ using LouisAgent.Abstractions.Messages;
 using LouisAgent.Choices;
 using LouisAgent.Cli.Looks;
 using Nagwag.Bench.Cli.Messages;
+using Nagwag.Bench.Cli.Messages.Finding;
 using Nagwag.Bench.Cli.Messages.Holes.Models;
 using Nagwag.Bench.Cli.Starting.Models;
 using Nagwag.Devices.Contract.Health;
@@ -13,7 +14,7 @@ namespace Nagwag.Bench.Cli.Opening;
 
 /// <summary>
 /// What the chat opens with: a card that says whose chat it is, a row for the Eye's camera when its health is known,
-/// and one for each of the two agents.
+/// one for the person finder where the watch looks, and one for each of the two agents.
 /// </summary>
 public static class ChatLook
 {
@@ -21,7 +22,8 @@ public static class ChatLook
     /// <param name="opening">The read of the Eye's health.</param>
     /// <param name="models">The two agents' models.</param>
     /// <param name="picturesGoToTheAi">Whether a photo may go to a model at all.</param>
-    public static CliLook Of(HealthRead opening, AgentModels models, bool picturesGoToTheAi)
+    /// <param name="finderWorks">Whether the person finder started; none where nobody needs it.</param>
+    public static CliLook Of(HealthRead opening, AgentModels models, bool picturesGoToTheAi, bool? finderWorks = null)
     {
         var camera = opening.Health is { } health ? DescribeCamera(health) : null;
         var looks = picturesGoToTheAi && models.Looking.Sight != PictureSight.No;
@@ -32,6 +34,7 @@ public static class ChatLook
             Status =
             [
                 .. camera is null ? (CliStatus[])[] : [camera],
+                .. finderWorks is { } works ? [DescribeFinder(works)] : (CliStatus[])[],
                 DescribeAgent(ModelUserText.LookingAgent, models.Looking,
                     looks ? DescribeEffort(models.Looking) : MessageText.Format(ModelUserText.GetsNoPhoto)),
                 DescribeAgent(ModelUserText.ManagerAgent, models.Manager, DescribeEffort(models.Manager))
@@ -39,14 +42,31 @@ public static class ChatLook
         };
     }
 
+    /// <summary>Whether RF-DETR can look, in the colours of the camera's row.</summary>
+    private static CliStatus DescribeFinder(bool works) =>
+        new(MessageText.Format(FinderUserText.Row),
+            MessageText.Format(works ? FinderUserText.Ok : FinderUserText.NotOk))
+        {
+            Level = works ? CliStatusLevel.Good : CliStatusLevel.Bad
+        };
+
     /// <summary>One agent, by the name its setting has, and the model it is on.</summary>
-    private static CliStatus DescribeAgent(ModelUserText agent, ChosenModel model, string note) =>
+    private static CliStatus DescribeAgent(ModelUserText agent, ChosenModel model, string? note) =>
         new(MessageText.Format(agent), model.Name) { Note = note };
 
-    /// <summary>How hard this agent thinks, or that nobody set it.</summary>
-    private static string DescribeEffort(ChosenModel model)
+    /// <summary>
+    /// How hard this agent thinks, when it is woken first and then in the chat where that is another; nothing when
+    /// nobody set it.
+    /// </summary>
+    private static string? DescribeEffort(ChosenModel model)
     {
-        if (model.Effort is not { } effort) return MessageText.Format(ModelUserText.NoEffort);
+        if (model.Effort is not { } effort) return null;
+
+        if (model.WokenEffort is { } woken && woken != effort)
+        {
+            var two = new TwoEffortsHoles(woken.Wire(), effort.Wire());
+            return MessageText.Format(ModelUserText.TwoEfforts, two);
+        }
 
         var written = new AgentEffortHoles(effort.Wire());
         return MessageText.Format(ModelUserText.AgentEffort, written);

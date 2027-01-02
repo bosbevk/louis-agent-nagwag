@@ -33,10 +33,43 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     private static readonly string[][] Near =
     [
         [ClothingKind.Hoodie.Wire(), ClothingKind.Shirt.Wire(), ClothingKind.Jacket.Wire(), ClothingKind.Coat.Wire()],
-        [
-            ClothingColour.Black.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Blue.Wire(),
-            ClothingColour.Brown.Wire()
-        ]
+        Dark
+    ];
+
+    private static string[] Dark =>
+    [
+        ClothingColour.Black.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Blue.Wire(),
+        ClothingColour.Brown.Wire()
+    ];
+
+    /// <summary>
+    /// Garments that are one top. A shirt is none with a jacket or a coat, and a hoodie is read as any of them.
+    /// </summary>
+    private static readonly string[][] OneTop =
+    [
+        [ClothingKind.Hoodie.Wire(), ClothingKind.Jacket.Wire(), ClothingKind.Coat.Wire()],
+        [ClothingKind.Hoodie.Wire(), ClothingKind.Shirt.Wire()]
+    ];
+
+    /// <summary>Colours one thing is read as from photo to photo: dark ones, and red, which turns orange.</summary>
+    private static readonly string[][] OneColour =
+    [
+        Dark,
+        [ClothingColour.Red.Wire(), ClothingColour.Orange.Wire(), ClothingColour.Brown.Wire()]
+    ];
+
+    /// <summary>
+    /// Colours that light, shade or a poor picture may turn into each other, every two in one row. In the same garment
+    /// these leave it open whether it is somebody else, and red after blue doesn't.
+    /// </summary>
+    private static readonly string[][] NearColours =
+    [
+        [.. Dark, ClothingColour.Purple.Wire(), ClothingColour.Green.Wire()],
+        [.. OneColour[1], ClothingColour.Pink.Wire(), ClothingColour.Purple.Wire()],
+        [ClothingColour.Red.Wire(), ClothingColour.Black.Wire()],
+        [ClothingColour.Yellow.Wire(), ClothingColour.Orange.Wire(), ClothingColour.White.Wire()],
+        [ClothingColour.Yellow.Wire(), ClothingColour.Green.Wire()],
+        [ClothingColour.White.Wire(), ClothingColour.Grey.Wire(), ClothingColour.Pink.Wire()]
     ];
 
     /// <summary>Every choice with the form's part it is for, always in the same order.</summary>
@@ -71,6 +104,40 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
         return different > same;
     }
 
+    /// <summary>
+    /// Whether their top is plainly another than that of before: another garment in another colour, or a colour that no
+    /// light makes of the other one. What the picture doesn't show tells nothing either way.
+    /// </summary>
+    public bool WearsAnotherTop(PersonLooks before)
+    {
+        if (NameGarment().Length == 0 || before.NameGarment().Length == 0 ||
+            NameColour().Length == 0 || before.NameColour().Length == 0) return false;
+
+        var (now, then) = (Colour.Wire(), before.Colour.Wire());
+        return !AreOne(NearColours, now, then) ||
+               (!AreOne(OneTop, Clothing.Wire(), before.Clothing.Wire()) && !AreOne(OneColour, now, then));
+    }
+
+    /// <summary>
+    /// Whether their top may well be the one of before: the same garment, in that colour or one that light makes of it.
+    /// What the picture doesn't show is never the same.
+    /// </summary>
+    public bool WearsTheSameTop(PersonLooks before) =>
+        NameGarment().Length > 0 && Clothing == before.Clothing &&
+        NameColour().Length > 0 && before.NameColour().Length > 0 && !WearsAnotherTop(before);
+
+    /// <summary>
+    /// Whether their top has the very colour of the one before. A reading wavers between a shirt and a dress from
+    /// photo to photo, so with the same colour the garment says nothing of who it is.
+    /// </summary>
+    public bool WearsItsColour(PersonLooks before) =>
+        NameGarment().Length > 0 && before.NameGarment().Length > 0 &&
+        NameColour().Length > 0 && Colour == before.Colour;
+
+    /// <summary>Whether two choices are the same, or stand in one of these rows.</summary>
+    private static bool AreOne(string[][] rows, string now, string then) =>
+        now == then || rows.Any(row => row.Contains(now) && row.Contains(then));
+
     /// <summary>These looks, with what they don't say as it was before.</summary>
     public PersonLooks FillFrom(PersonLooks before) => new(
         Clothing is ClothingKind.CannotTell or ClothingKind.Other ? before.Clothing : Clothing,
@@ -86,7 +153,7 @@ public sealed record PersonLooks(ClothingKind Clothing, ClothingColour Colour, H
     public string TellOtherwise(PersonLooks before)
     {
         List<(string Now, string Then)> otherwise = [];
-        if (IsOtherwise(Clothing.Wire(), before.Clothing.Wire()) ||
+        if ((IsOtherwise(Clothing.Wire(), before.Clothing.Wire()) && !WearsItsColour(before)) ||
             IsOtherwise(Colour.Wire(), before.Colour.Wire()))
             otherwise.Add((TellClothes(), before.TellClothes()));
         if (IsOtherwise(Hat.Wire(), before.Hat.Wire())) otherwise.Add((TellHat(), before.TellHat()));

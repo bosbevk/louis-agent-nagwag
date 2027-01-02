@@ -44,6 +44,7 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         // After so long nobody knows what happened in between, so nothing from before counts.
         if (without >= limits.Silence) (_saysYes, _lastYes) = (false, null);
         var isNew = saysYes && !_saysYes && !IsTooSoon(now);
+        var isFromTheStart = isNew && !_wasRead;
 
         _read = _heard = now;
         _saysYes = saysYes;
@@ -51,7 +52,10 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
         _toldSilence = false;
         _isArmed = true;
         _wasRead = true;
-        return new Reading(gap, heardAgain, isNew ? sensor : NoticingSensors.None);
+        return new Reading(gap, heardAgain, isNew ? sensor : NoticingSensors.None)
+        {
+            FromTheStartBy = isFromTheStart ? sensor : NoticingSensors.None
+        };
     }
 
     /// <summary>The next reading must say the sensor is heard again, however late it comes.</summary>
@@ -94,5 +98,9 @@ internal sealed class SensorWatch(NoticingSensors sensor, ListeningLimits limits
     }
 
     /// <summary>What one reading of one sensor is worth. With no reading there is nothing in it.</summary>
-    internal readonly record struct Reading(Notice? Gap, Notice? HeardAgain, NoticingSensors NewYesBy);
+    internal readonly record struct Reading(Notice? Gap, Notice? HeardAgain, NoticingSensors NewYesBy)
+    {
+        /// <summary>The sensor whose new yes is its very first reading.</summary>
+        public NoticingSensors FromTheStartBy { get; init; }
+    }
 }

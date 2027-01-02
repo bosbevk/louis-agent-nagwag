@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Notes;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Notes.Openings;
 using Nagwag.Devices.Service.Messages.Camera.Holes.Programs;
+using Nagwag.Devices.Service.Messages.Camera.Holes.Watching;
 
 namespace Nagwag.Devices.Service.Messages.Camera;
 
@@ -20,6 +22,9 @@ public enum CameraMessage
 
     [Description("A still failed: the program that takes it ended with a failure.")]
     StillExitFailed,
+
+    [Description("A still failed: the board had too little memory free for the camera's pictures.")]
+    StillNoMemory,
 
     [Description("A still failed: another process on the board holds the camera.")]
     CameraHeldElsewhere,
@@ -82,6 +87,24 @@ public enum CameraMessage
     SensorTimeOutsideCall,
 
     [Description("""
+        The camera began to open at {BeganAtUtc}. Its first picture came after {FirstPicture} s, and its light had
+        settled after {LightSettled} s.
+        """)]
+    [Holes(typeof(CameraOpenedHoles))]
+    CameraOpened,
+
+    [Description("""
+        The camera began to open at {BeganAtUtc}. Its first picture came after {FirstPicture} s, and it closed before
+        its light had settled.
+        """)]
+    [Holes(typeof(CameraOpenedUnsettledHoles))]
+    CameraOpenedUnsettled,
+
+    [Description("The camera began to open at {BeganAtUtc}. It closed before its first picture came.")]
+    [Holes(typeof(CameraOpenedInVainHoles))]
+    CameraOpenedInVain,
+
+    [Description("""
         The open camera is lost: {Cause}. Every picture is refused until the camera has proved itself again.
         """)]
     [Holes(typeof(CameraLostHoles))]
@@ -126,5 +149,26 @@ public enum CameraMessage
         looked at again every {Period}. This is said once, until a look has ended well.
         """)]
     [Holes(typeof(LookBrokeHoles))]
-    LookBroke
+    LookBroke,
+
+    [Description("""
+        A look at whether a watch may have the camera open broke: {Error}. The camera is let go, and the next look comes
+        all the same. This is said once, until a look has ended well.
+        """)]
+    [Holes(typeof(WatchLookBrokeHoles))]
+    WatchLookBroke,
+
+    [Description("""
+        Opening, holding or closing the camera for a watch broke with no part at fault: {Error}. It is tried again
+        after a rest. This is said once, until the camera was held open and closed again without that.
+        """)]
+    [Holes(typeof(WatchHoldBrokeHoles))]
+    WatchHoldBroke,
+
+    [Description("""
+        A watch wants the camera open, but it has only just closed, and its rest ends in {Seconds} s. There are
+        no half-second photos until then. This is said once for each rest.
+        """)]
+    [Holes(typeof(WatchWaitsForRestHoles))]
+    WatchWaitsForRest
 }

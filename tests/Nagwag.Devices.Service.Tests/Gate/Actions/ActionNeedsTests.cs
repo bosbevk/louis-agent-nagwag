@@ -21,18 +21,20 @@ public class ActionNeedsTests
         [DeviceAction.ThermalGetHotspots] = [[DevicePart.ThermalSensor]],
         [DeviceAction.AudioSpeak] = [[DevicePart.Speaker]],
         [DeviceAction.InfraredLightsOn] = [[DevicePart.InfraredLights]],
-        [DeviceAction.InfraredLightsOff] = []
+        [DeviceAction.InfraredLightsOff] = [],
+        [DeviceAction.CameraWatch] = []
     };
 
     /// <summary>
-    /// Every action but the lights' off has its needs, so none the state may refuse reaches the gate with nothing to
-    /// check.
+    /// Every action has its needs but two, the lights' off, which can only darken, and asking for a watch, which asks
+    /// no part and says itself what stands in the way.
     /// </summary>
     [Test]
-    public void EveryActionButTheLightsOff_HasItsNeeds()
+    public void EveryActionButTwo_HasItsNeeds()
     {
-        foreach (var action in Enum.GetValues<DeviceAction>().Where(action => action != DeviceAction.InfraredLightsOff))
-            Assert.That(ActionNeeds.For(action), Is.Not.Empty, action.ToString());
+        var without = Enum.GetValues<DeviceAction>().Where(action => ActionNeeds.For(action).Count == 0);
+
+        Assert.That(without, Is.EquivalentTo(new[] { DeviceAction.InfraredLightsOff, DeviceAction.CameraWatch }));
     }
 
     /// <summary>

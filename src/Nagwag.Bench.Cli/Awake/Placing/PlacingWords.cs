@@ -4,13 +4,12 @@ using Nagwag.Bench.Cli.Messages.Awake;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
-using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Bench.Cli.Awake.Placing;
 
 /// <summary>
 /// The program's own sentences of whoever has no number yet, since the watchman can't tell if they are one of before,
-/// and of whoever got a new one after that.
+/// and of whoever turned out to be somebody new. The person reads no number, so neither sentence has one.
 /// </summary>
 internal static class PlacingWords
 {
@@ -26,21 +25,15 @@ internal static class PlacingWords
     {
         if (person.MayBeAnimal) return TellMayBeAnimal(person.Where);
 
-        if (person.HasWaited)
-        {
-            var nobody = TellThem(person.IsNot, PlacingText.ItIsNotThem, PlacingText.NotSeenBefore);
-            var known = new NowKnownHoles(nobody, person.TellName());
-            return MessageText.Format(NewFor(person.Word), known);
-        }
+        if (person.HasWaited) return MessageText.Format(PlacingText.NotSeenBefore);
 
-        var doubt = TellThem(person.MayBe, PlacingText.ItIsThem, PlacingText.SeenBefore);
         if (person.Where is not { } where)
         {
-            var somebody = new NotPlacedHoles(person.Word.Wire(), doubt);
+            var somebody = new NotPlacedHoles(person.Word.Wire());
             return MessageText.Format(PlacingText.NotPlaced, somebody);
         }
 
-        var there = new NotPlacedThereHoles(person.Word.Wire(), WhereIs(where), doubt);
+        var there = new NotPlacedThereHoles(person.Word.Wire(), WhereIs(where));
         return MessageText.Format(PlacingText.NotPlacedThere, there);
     }
 
@@ -53,15 +46,6 @@ internal static class PlacingWords
         return MessageText.Format(PlacingText.MayBeAnimalThere, there);
     }
 
-    /// <summary>The words about those of before: with their names, or without when there are none to tell.</summary>
-    private static string TellThem(string? names, PlacingText named, PlacingText nameless)
-    {
-        if (names is null) return MessageText.Format(nameless);
-
-        var them = new TheirNamesHoles(names);
-        return MessageText.Format(named, them);
-    }
-
     /// <summary>A place in the photo in words.</summary>
     public static string WhereIs(FirstPlace place) => MessageText.Format(place switch
     {
@@ -69,12 +53,4 @@ internal static class PlacingWords
         FirstPlace.Right => FirstSightText.Right,
         _ => FirstSightText.Middle
     });
-
-    /// <summary>Which sentence gives somebody who is called this their number.</summary>
-    private static PlacingText NewFor(PersonWord word) => word switch
-    {
-        PersonWord.Man => PlacingText.HeIsNew,
-        PersonWord.Woman => PlacingText.SheIsNew,
-        _ => PlacingText.TheyAreNew
-    };
 }

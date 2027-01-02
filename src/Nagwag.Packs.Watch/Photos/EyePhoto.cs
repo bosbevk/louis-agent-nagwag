@@ -16,6 +16,12 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
     /// <summary>When the ask went out on the desktop's steady clock, to judge an observation's age.</summary>
     internal long? AskedAt { get; init; }
 
+    /// <summary>When it was here whole, on that same clock.</summary>
+    internal long? CameAt { get; init; }
+
+    /// <summary>The same object in every copy of this photo, such as one with marks, and in no other photo.</summary>
+    public object Identity { get; } = new();
+
     /// <summary>
     /// What the Eye told of the strip under it, or none when it told nothing that can be read or that fits the picture.
     /// </summary>
@@ -23,6 +29,17 @@ public sealed record EyePhoto(ReadOnlyMemory<byte> Jpeg, string Said)
 
     /// <summary>When the Eye says it took it, in UTC; none when it didn't say in a way that can be read.</summary>
     public DateTimeOffset? TakenAt { get; init; }
+
+    /// <summary>
+    /// Whether the camera had just opened and not settled on the light yet, so the colours may be wrong. Nobody is
+    /// doubted by such a photo.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
+    /// <summary>
+    /// Whether it comes from the photos kept on this computer. An older one may have a strip nobody noted.
+    /// </summary>
+    public bool IsKept { get; init; }
 
     /// <summary>The photo as a model reads it.</summary>
     public PictureToRead ToPictureToRead() => new(Jpeg, Strip);

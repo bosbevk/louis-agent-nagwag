@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
 
 namespace Nagwag.Packs.Watch.Tests.Movements;
 
@@ -44,6 +45,13 @@ internal sealed class KeptScreen : IPhotoScreen
         if (TakesMarks) _marked.Enqueue((photo, marked));
         return Task.FromResult(TakesMarks);
     }
+
+    /// <summary>Whether it shows several photos together; it can't until a test says so.</summary>
+    public bool TakesSeveral { get; set; }
+
+    /// <inheritdoc />
+    public Task<bool> TryShowSeveralAsync(IReadOnlyList<PagePhoto> several, CancellationToken cancellationToken) =>
+        Task.FromResult(TakesSeveral);
 
     /// <summary>What the person was told of the marks of a photo they asked for and had open.</summary>
     public IReadOnlyList<OpenedPhoto> Followed => [.. _followed];

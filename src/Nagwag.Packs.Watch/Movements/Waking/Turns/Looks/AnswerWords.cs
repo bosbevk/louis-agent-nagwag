@@ -1,6 +1,7 @@
 using LouisAgent.Abstractions.Messages;
 using Nagwag.Packs.Watch.Messages.AwakeTool;
 using Nagwag.Packs.Watch.Messages.AwakeTool.Holes;
+using Nagwag.Packs.Watch.Messages.Finding;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Reading.Asking;
 using Nagwag.Packs.Watch.Reading.Form;
@@ -20,6 +21,16 @@ internal static class AnswerWords
     {
         var answered = new AnsweredHoles(TellJudgedAndSeen(answer), words.Frame(answer.Answer));
         return MessageText.Format(AwakeToolMessage.Answered, answered);
+    }
+
+    /// <summary>
+    /// The same where a person finder checks who is there. The reader's own count is left out, and its words come with
+    /// that nobody checked them.
+    /// </summary>
+    public static string TellUnchecked(PictureAnswer answer, PhotoWords words)
+    {
+        var uncounted = answer with { People = PeopleSeen.CannotTell };
+        return $"{Tell(uncounted, words)}\n{MessageText.Format(FindingMessage.AnswerUnchecked)}";
     }
 
     /// <summary>How sure the reader says it is, in our words.</summary>

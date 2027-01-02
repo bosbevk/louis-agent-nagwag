@@ -23,7 +23,7 @@ internal static class ComparedWords
     public static bool SayMore(string words, string before) => StemsOf(words).Except(StemsOf(before)).Any();
 
     /// <summary>The words that say something, each without its ending.</summary>
-    private static IEnumerable<string> StemsOf(string words) =>
+    public static IEnumerable<string> StemsOf(string words) =>
         new string([.. words.Select(letter => char.IsLetterOrDigit(letter) ? char.ToLowerInvariant(letter) : ' ')])
             .Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(word => !Small.Contains(word)).Select(StemOf);
 

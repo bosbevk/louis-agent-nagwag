@@ -6,10 +6,12 @@ using Nagwag.Bench.Cli.Messages.Awake.Holes.First;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Naming;
 using Nagwag.Bench.Cli.Messages.Awake.Holes.Placing;
 using Nagwag.Bench.Cli.Telling;
+using Nagwag.Bench.Cli.Telling.Names;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.First;
 using Nagwag.Packs.Watch.Reading.Form;
+using Nagwag.Packs.Watch.Reading.People;
 
 namespace Nagwag.Bench.Cli.Awake;
 
@@ -30,7 +32,30 @@ internal sealed class AwakeWords(TimeProvider clock)
     /// </summary>
     public (string Sentence, string? InFull, string Line) Read(AwakeNews news)
     {
-        var at = _times.Minute(news.At, clock.GetLocalNow());
+        var (sentence, inFull, line) = ReadWithNames(news);
+        SeenPerson[] people =
+        [
+            .. news.People, .. news.Names ?? [], .. news.Doubts?.OnlyLooksLike ?? [], .. news.Doubts?.AlsoSees ?? [],
+            .. news.Doubts?.WithOwnSentence ?? []
+        ];
+        return (WithoutNumbers(sentence), inFull is null ? null : WithoutNumbers(inFull), WithoutNumbers(line));
+
+        string WithoutNumbers(string words) => SomebodyWords.Tell(WornNames.Tell(words, people));
+    }
+
+    /// <summary>These words of the chat with nobody called by a number, as the watch's own lines have it.</summary>
+    /// <param name="words">What the AI wrote.</param>
+    /// <param name="known">Those the chat knows by their looks.</param>
+    public static string NameByClothes(string words, IReadOnlyList<ListedPerson> known)
+    {
+        List<SeenPerson> people =
+            [.. known.Select(one => new SeenPerson(one.Number, one.Word, one.Looks, IsAgain: false))];
+        return SomebodyWords.Tell(WornNames.Tell(words, people));
+    }
+
+    private (string Sentence, string? InFull, string Line) ReadWithNames(AwakeNews news)
+    {
+        var at = _times.Time(news.At, clock.GetLocalNow());
         if ((TellSaid(news) ?? TellOf(news)) is { } said)
         {
             var offer = news is { HasPhoto: true, Asks: true } ? AwakeUserText.ToldWithPhoto : AwakeUserText.Told;
@@ -38,8 +63,10 @@ internal sealed class AwakeWords(TimeProvider clock)
             return (said, inFull, MessageText.Format(offer, new ToldHoles(at, said)));
         }
 
-        var reason = ReasonFor(news);
-        return (reason, null, MessageText.Format(AwakeUserText.CantTell, new NoLookHoles(at, reason)));
+        // It is about the looking and not about a photo, so it has the time of now, to the second.
+        var (now, reason) = (clock.GetUtcNow(), ReasonFor(news));
+        var why = new NoLookHoles(_times.Time(now, clock.GetLocalNow()), reason);
+        return (reason, null, MessageText.Format(AwakeUserText.CantTell, why));
     }
 
     /// <summary>
@@ -177,7 +204,6 @@ internal sealed class AwakeWords(TimeProvider clock)
     {
         NoLook.NoCredit => AwakeUserText.NoCredit,
         NoLook.CreditBack => AwakeUserText.CreditBack,
-        NoLook.PersonBusy => AwakeUserText.PersonBusy,
         NoLook.EyeAway => AwakeUserText.EyeAway,
         NoLook.CameraBusy => AwakeUserText.CameraBusy,
         NoLook.Refused => AwakeUserText.Refused,

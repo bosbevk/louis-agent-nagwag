@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
+using Nagwag.Packs.Watch.Noticing.State;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
 
@@ -97,13 +98,13 @@ public sealed class PacketRunnerTests
     /// <summary>One beside this watch, whose bursts do this.</summary>
     private static PacketRunner Make(FollowRig follow, CancellationToken ending,
         Func<PacketOffer, CancellationToken, Task<bool>> run) =>
-        new(run, follow.Story.Pace, new AwakeLog(follow.Rig.Log), ending);
+        new((offer, stop) => BurstRun.Whole(run(offer, stop)), follow.Story.Pace, new AwakeLog(follow.Rig.Log), ending);
 
     /// <summary>The still with this number, of a look a moment ago.</summary>
     private static PacketOffer Offer(long sequence)
     {
         var first = new EyePhoto(StagedCamera.Picture, "") { CaptureSequence = sequence };
         return new PacketOffer(first, new BurstStills(first, TimeProvider.System), EventPhotosRig.Began, EventAt: 0,
-            () => false, CancellationToken.None);
+            () => false, () => SensorsNow.Notices, CancellationToken.None, QuietChanges: 0);
     }
 }

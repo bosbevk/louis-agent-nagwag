@@ -20,7 +20,7 @@ public class ScreenReaderTests
     /// <summary>A whole turn, from after the typed line to the next prompt, with one question in it.</summary>
     private const string OneQuestion = $"""
 
-        Assistant: I need to see where it faces first. {Prompt}is not a prompt here.
+        Orbi: I need to see where it faces first. {Prompt}is not a prompt here.
 
           > eye_camera_capture_frame
             done: <outside-text kind="tool-result" name="eye_camera_capture_frame" boundary="0f">
@@ -35,7 +35,7 @@ public class ScreenReaderTests
     /// <summary>Two questions, the second right after the answer to the first, as two orders in one line do.</summary>
     private const string TwoQuestions = $"""
 
-        Assistant:   ? Run eye_camera_set_pan degrees=0{Answers}  ? Run eye_camera_set_tilt degrees=0{Answers}{Ran}
+        Orbi:   ? Run eye_camera_set_pan degrees=0{Answers}  ? Run eye_camera_set_tilt degrees=0{Answers}{Ran}
           > eye_camera_set_tilt degrees=0
         Both done.
 
@@ -98,7 +98,7 @@ public class ScreenReaderTests
         const string reading = "  ? Run eye_motion_get_presence ? [y] yes, [a] yes for this chat, [n] no: ";
         List<string> answered = [];
 
-        await ReadAsync($"\nAssistant: {reading}  ? Run speak a=1{Answers}", answered);
+        await ReadAsync($"\nOrbi: {reading}  ? Run speak a=1{Answers}", answered);
 
         Assert.That(answered, Is.EqualTo(new[] { "eye_motion_get_presence", "speak a=1" }));
     }
@@ -108,7 +108,7 @@ public class ScreenReaderTests
     public async Task ColourCodes_AreNotRead()
     {
         const string coloured =
-            $"\nAssistant: \e[90mHm\e[0mm.\n  ? Run \e[1;33mspeak a=1\e[0m{Answers}\e[90m  > speak a=1\n\nYou\e[0m: ";
+            $"\nOrbi: \e[90mHm\e[0mm.\n  ? Run \e[1;33mspeak a=1\e[0m{Answers}\e[90m  > speak a=1\n\nYou\e[0m: ";
         List<string> answered = [];
 
         var turn = await ReadAsync(coloured, answered);
@@ -152,7 +152,7 @@ public class ScreenReaderTests
     [TestCase("    may have run, eye_camera_set_pan degrees=10: it stopped before its answer came.")]
     public async Task AResult_IsNeverTheModelsWords(string result)
     {
-        var turn = await ReadAsync($"\nAssistant: Both asked.\n{result}\nIt is done.\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: Both asked.\n{result}\nIt is done.\n\n{Prompt}");
 
         Assert.That(turn.Words, Is.EqualTo("Both asked.\nIt is done."));
     }
@@ -162,7 +162,7 @@ public class ScreenReaderTests
     [TestCase("    done with that, so here it is: it faces 10.")]
     public async Task TheModelsOwnLine_StaysItsOwn(string line)
     {
-        var turn = await ReadAsync($"\nAssistant: Look.\n{line}\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: Look.\n{line}\n\n{Prompt}");
 
         Assert.That(turn.Words, Does.Contain("it faces 10."));
     }
@@ -171,20 +171,56 @@ public class ScreenReaderTests
     [Test]
     public async Task AClosedScreen_HasEnded()
     {
-        var turn = await ReadAsync("\nAssistant: Good");
+        var turn = await ReadAsync("\nOrbi: Good");
 
         Assert.Multiple(() =>
         {
             Assert.That(turn.HasEnded, Is.True);
-            Assert.That(turn.Text, Is.EqualTo("\nAssistant: Good"));
+            Assert.That(turn.Text, Is.EqualTo("\nOrbi: Good"));
         });
     }
 
-    /// <summary>A turn the chat broke off is told from one in which the model only writes about an error.</summary>
-    [TestCase($"\nAssistant: \nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
-    [TestCase($"\nAssistant: Error: that is what it said.\n\n{Prompt}", false)]
+    /// <summary>
+    /// A turn the chat broke off, with an error or in its own plain sentence, is told from one in which the model only
+    /// writes about that.
+    /// </summary>
+    [TestCase($"\nOrbi: \nError: Status Code: Unauthorized\n\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: Error: that is what it said.\n\n{Prompt}", false)]
+    [TestCase($"\nOrbi: I couldn't reach my AI, so I can't answer now.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: I couldn't reach my AI, so I can't answer now. The watch goes on.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: Let me look.\n\nI couldn't reach my AI, so I can't answer now.\n\n{Prompt}", true)]
+    [TestCase($"\nOrbi: I couldn't reach my AI earlier, but it is fine now.\n\n{Prompt}", false)]
     public async Task ATurnThatBrokeOff_IsKnown(string screen, bool failed) =>
         Assert.That((await ReadAsync(screen)).HasFailed, Is.EqualTo(failed));
+
+    /// <summary>
+    /// The watch may say what a sensor noticed before the reply to a typed line, or in the middle of it. It is a reply
+    /// all the same, and the time in that line is no angle the model said.
+    /// </summary>
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5",
+        "\n* 13:41:18  The radar noticed something\n* 13:41:19  The heat sensor did too\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "\nOrbi: I turned.\n* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("/usage", "* 13:41:18  The radar noticed something\n\nI turned.\n\n")]
+    public async Task ASensorsLine_IsNoPartOfTheReply(string typed, string screen)
+    {
+        var turn = await ReadAsync($"{screen}{Prompt}");
+
+        Assert.That(turn.IsReplyTo(typed), Is.True);
+        Assert.That(turn.Words, Is.EqualTo("I turned."));
+    }
+
+    /// <summary>
+    /// The rest of an earlier turn is no reply, and neither is a sensor's line alone or a list the model wrote.
+    /// </summary>
+    [TestCase("pan to 5", "is not a prompt here.\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\nis not a prompt here.\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("/usage", "* 13:41:18  The radar noticed something\n\n")]
+    [TestCase("pan to 5", "* 13 things\n\nOrbi: I turned.\n\n")]
+    [TestCase("pan to 5", "* 13:41 is when I turned\n\nOrbi: I turned.\n\n")]
+    public async Task WhatIsLeftOfAnotherTurn_IsNoReply(string typed, string screen) =>
+        Assert.That((await ReadAsync($"{screen}{Prompt}")).IsReplyTo(typed), Is.False);
 
     /// <summary>
     /// The program starts its question at the start of a line, or right after the word that announces the reply. One in
@@ -193,7 +229,7 @@ public class ScreenReaderTests
     [Test]
     public async Task AQuestionInsideASentence_IsNone()
     {
-        var turn = await ReadAsync($"\nAssistant: It would ask   ? Run speak a=1{Answers}and wait.\n\n{Prompt}");
+        var turn = await ReadAsync($"\nOrbi: It would ask   ? Run speak a=1{Answers}and wait.\n\n{Prompt}");
 
         Assert.That(turn.Asked, Is.Empty);
     }
@@ -202,7 +238,7 @@ public class ScreenReaderTests
     /// After a typed line comes a reply, or the program's own answer to a command. What is left of an earlier reply is
     /// neither.
     /// </summary>
-    [TestCase("pan to 5", "\nAssistant: Done.\n\n", true)]
+    [TestCase("pan to 5", "\nOrbi: Done.\n\n", true)]
     [TestCase("/usage", "\nSession usage: 2 requests\n\n", true)]
     [TestCase("pan to 5", " and then you wait.\n\n", false)]
     [TestCase("pan to 5", "\n\n", false)]

@@ -1,4 +1,8 @@
 using Microsoft.Extensions.AI;
+using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Marks;
+using Nagwag.Pictures.Opening;
+using Nagwag.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Movements.Waking;
@@ -160,6 +164,58 @@ public sealed class AskToldPhotoToolsTests
         });
     }
 
+    /// <summary>Of the one person with a box a question is asked with them alone, cut larger.</summary>
+    [TestCase("What is in their hands?", 1, true)]
+    [TestCase("What does the man hold?", 1, true)]
+    [TestCase("What time does the clock show?", 1, false)]
+    [TestCase("What is in their hands?", 2, false)]
+    [TestCase("What is in their hands?", 0, false)]
+    public async Task OnePersonWithABox_IsCutLarger(string question, int boxes, bool isCut)
+    {
+        var whole = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        Tell("18:17", "I see man 1.", new OfferedPhoto(new EyePhoto(whole, ""), Boxes(boxes)));
+
+        await Tools(() => true).AskToldPhoto(question);
+
+        var sent = PictureSize.TryRead(Sent())!;
+        Assert.That(sent.Height > sent.Width, Is.EqualTo(isCut));
+        Assert.That(_model.Asks.Single().Words().Contains("one part of what the camera sees"), Is.EqualTo(isCut));
+    }
+
+    /// <summary>A photo that can't be cut is read whole.</summary>
+    [Test]
+    public async Task APhotoThatCantBeCut_IsReadWhole()
+    {
+        Tell("18:17", "I see man 1.", new OfferedPhoto(_first, Boxes(1)));
+
+        await Tools(() => true).AskToldPhoto("What is in their hands?");
+
+        Assert.That(Sent(), Is.EqualTo(new byte[] { 1 }));
+    }
+
+    /// <summary>
+    /// With nothing opened the Eye's newest photo is the one, when it shows somebody, also if nobody was told of it.
+    /// </summary>
+    [TestCase(1, 3)]
+    [TestCase(0, 1)]
+    public async Task TheNewestPhotoWithSomebody_IsTakenBeforeAnOlderOffer(int boxes, int read)
+    {
+        Tell("18:17", "I see man 1.", new OfferedPhoto(_first));
+        _opener.Newest.Note(new OfferedPhoto(_third with { CaptureSequence = 9, TakenAt = _clock.GetUtcNow() },
+            Boxes(boxes)));
+
+        await Ask();
+
+        Assert.That(Sent(), Is.EqualTo(new[] { (byte)read }));
+    }
+
+    private static LabelledMarks Boxes(int count) => new(
+    [
+        .. Enumerable.Range(0, count).Select(at => new LabelledMark(
+            new PhotoMark(new ViewArea(0.1 + at * 0.4, 0.2, 0.1, 0.6), MarkKind.Man, "", "", at), $"man {at + 1}"))
+    ]);
+
     /// <summary>The number of a name they give picks its photo, and only the question goes with it.</summary>
     [Test]
     public async Task TheNumbersOwnPhoto_IsReadWithTheQuestion_AndOfNothingTold()
@@ -256,9 +312,10 @@ public sealed class AskToldPhotoToolsTests
     }
 
     private AskToldPhotoTools Tools(Func<bool> tryTake) => new(_notes,
-        new PictureReader(_model, ReadingLimits.Default, TimeProvider.System), tryTake) { Opener = _opener };
+        new PictureReader(_model, ReadingLimits.Default, TimeProvider.System), tryTake)
+    { Opener = _opener };
 
-    private Task<string> Ask(int number = 0) => Tools(() => MayRead).AskToldPhoto(Question, number);
+    private Task<string> Ask(int number = 0) => Tools(() => MayRead).AskToldPhoto(Question, $"{number}");
 
     /// <summary>The bytes of the one picture that went to the model.</summary>
     private byte[] Sent() => _model.Asks.Single().Messages.SelectMany(message => message.Contents)

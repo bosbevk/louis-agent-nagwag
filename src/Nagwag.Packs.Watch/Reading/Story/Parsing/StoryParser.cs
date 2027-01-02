@@ -10,6 +10,8 @@ using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story.Choices;
+using Nagwag.Packs.Watch.Reading.Story.Going;
+using Nagwag.Packs.Watch.Reading.Story.Others;
 using static Nagwag.Packs.Watch.Reading.Story.StoryForm;
 
 namespace Nagwag.Packs.Watch.Reading.Story.Parsing;
@@ -47,6 +49,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             var changed = _fields.FindWords(root, NameOf(nameof(Answer.Changed)), limits.LineLetters) ?? "";
             var cannotSee = _fields.FindWords(root, NameOf(nameof(Answer.CannotSee)), limits.LineLetters) ?? "";
 
+            var opinion = OpinionFields.Read(root, _fields);
             var isWriting = FormFields.IsSaid(root, NameOf(nameof(Answer.WritingToYou)));
             if (count is null && _persons.Count + _others.Count == 0 && !isWriting && changed + cannotSee == "")
             {
@@ -61,6 +64,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             return new StoryReading(count, isWriting, _persons, _others, changed, cannotSee)
             {
                 Marks = scale is null ? null : MarkCheck.Check([.. _personMarks, .. _otherMarks], scale),
+                Opinion = opinion,
                 Faults = _fields.Faults,
                 MayBeMore = _mayBeMore
             };
@@ -117,7 +121,8 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     private void ReadPerson(JsonElement entry, bool isInItsList)
     {
         var word = _fields.ReadChoice(entry, NameOf(nameof(Person.Kind)), PersonWord.Person);
-        var holds = _fields.FindWords(entry, NameOf(nameof(Person.Holds)), limits.FewLetters);
+        var held = _fields.FindWords(entry, NameOf(nameof(Person.Holds)), limits.FewLetters);
+        var holds = held is not null && UnknownNames.IsOne(held) ? null : held;
         var looks = new PersonLooks(
             _fields.ReadChoice(entry, NameOf(nameof(Person.Clothing)), ClothingKind.CannotTell),
             _fields.ReadChoice(entry, NameOf(nameof(Person.Colour)), ClothingColour.CannotTell),
@@ -132,13 +137,19 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
             IsSomebodyElse = isElse,
             Posture = _fields.ReadChoice(entry, NameOf(nameof(Person.Posture)), PersonPosture.CannotTell)
         };
-        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, ReadDoes(entry), holds));
+        var does = ReadDoes(entry);
+        var details = DetailFields.Read(entry, _fields);
+        var isTurnedAway = person.Posture is PersonPosture.Leaving || WayWords.GoesAway(does);
+        _persons.Add(new StoryPerson(person, ReadSpot(entry), area, does, holds)
+        {
+            Details = isTurnedAway ? details.WithoutACover() : details
+        });
     }
 
     private void ReadOther(JsonElement entry, bool isInItsList)
     {
-        var kind = _fields.ReadChoice(entry, NameOf(nameof(Other.Kind)), OtherKind.Thing);
         var name = _fields.FindWords(entry, NameOf(nameof(Other.Name)), limits.FewLetters) ?? "";
+        var kind = FixedThings.KindOf(_fields.ReadChoice(entry, NameOf(nameof(Other.Kind)), OtherKind.Thing), name);
         var (like, isElse) = ReadMatch(entry, isInItsList);
         var (place, area) = ReadPlace(entry);
         var other = new StoryOther(kind, name,
@@ -173,7 +184,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
         _fields.ReadChoice(entry, NameOf(nameof(Person.Spot)), StorySpot.CannotTell);
 
     private string ReadDoes(JsonElement entry) =>
-        _fields.FindWords(entry, NameOf(nameof(Person.Does)), limits.FewLetters) ?? "";
+        WayWords.LeaveOut(_fields.FindWords(entry, NameOf(nameof(Person.Does)), limits.FewLetters) ?? "");
 
     /// <summary>The box as it was said, and the place on the photo; none when it can't be used.</summary>
     private (SaidPlace Said, ViewArea? Area) ReadPlace(JsonElement entry)
@@ -189,7 +200,7 @@ internal sealed class StoryParser(StoryLimits limits, PlaceScale? scale)
     /// The form's own choice for what somebody carries, by which they may be known again. What it has no word for is
     /// something else.
     /// </summary>
-    private static CarriedThing CarriedOf(string? holds)
+    public static CarriedThing CarriedOf(string? holds)
     {
         if (holds is null) return CarriedThing.CannotTell;
         if (holds.Length == 0) return CarriedThing.Nothing;

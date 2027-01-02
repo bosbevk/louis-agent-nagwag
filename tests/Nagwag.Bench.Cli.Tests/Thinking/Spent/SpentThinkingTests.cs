@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Text;
+using System.Text.Json;
 using LouisAgent.Core.Anthropic;
 using LouisAgent.Core.Config;
 using LouisAgent.Core.Llm.Providers;
@@ -8,6 +9,8 @@ using LouisAgent.Core.OpenAi;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Nagwag.Bench.Cli.Thinking;
+using Nagwag.Bench.Cli.Thinking.Forms;
+using Nagwag.Bench.Cli.Thinking.Queueing;
 using Nagwag.Bench.Cli.Thinking.Spent;
 using OpenAI;
 
@@ -31,13 +34,7 @@ public sealed class SpentThinkingTests : ILogger
         [Values("", "a secret")] string thought, [Values("stop", "length")] string end, [Values] bool streams)
     {
         using var http = new HttpClient(new OneReply(content, thought, end, streams));
-        var options = new OpenAIClientOptions
-        {
-            Endpoint = new Uri("http://127.0.0.1:1/v1"),
-            Transport = new HttpClientPipelineTransport(http)
-        };
-        using var client = new SpentThinkingClient(
-            new OpenAIClient(new ApiKeyCredential("test"), options).GetChatClient("any").AsIChatClient(), () => this);
+        using var client = Connect(http);
 
         if (streams) await client.GetStreamingResponseAsync("What is there?").ToListAsync();
         else await client.GetResponseAsync("What is there?");
@@ -46,6 +43,26 @@ public sealed class SpentThinkingTests : ILogger
             ? ["the model spent its answer on thinking; start it with --reasoning off"]
             : [];
         Assert.That(_lines, Is.EqualTo(told));
+    }
+
+    /// <summary>
+    /// A server may send the whole form as a thought, with no answer beside it. Then that is the answer, and anything
+    /// less than the whole form isn't.
+    /// </summary>
+    [TestCase("""{"now":"walks","seen":"clear"}""", "stop", true)]
+    [TestCase("""{"now":"walks","seen":"clear"}""", "length", false)]
+    [TestCase("""{"now":"walks"}""", "stop", false)]
+    [TestCase("They walk.", "stop", false)]
+    public async Task TheWholeFormInAThought_IsTheAnswer(string thought, string end, bool isAnswer)
+    {
+        var form = JsonDocument.Parse("""{"type":"object","required":["now","seen"]}""").RootElement;
+        var options = new ChatOptions { ResponseFormat = ChatResponseFormat.ForJsonSchema(form, "form") };
+        using var http = new HttpClient(new OneReply("", thought.Replace("\"", "\\\""), end, streams: false));
+        using var client = Connect(http);
+
+        var response = await client.GetResponseAsync("What do they do?", options);
+
+        Assert.That((response.Text, _lines.Count), Is.EqualTo(isAnswer ? (thought, 0) : ("", 1)));
     }
 
     /// <summary>Only a model on this computer, on a server a person starts, gets that advice.</summary>
@@ -65,6 +82,8 @@ public sealed class SpentThinkingTests : ILogger
         using var client = new UnshownThinkingProvider(provider) { HasOwnServer = hasOwnServer }.Create(model);
 
         Assert.That(client.GetService<SpentThinkingClient>(), isWatched ? Is.Not.Null : Is.Null);
+        Assert.That(client.GetService<WholeFormClient>(), isWatched ? Is.Not.Null : Is.Null);
+        Assert.That(client.GetService<OneAtATimeClient>(), isWatched ? Is.Not.Null : Is.Null);
     }
 
     /// <inheritdoc />
@@ -76,6 +95,18 @@ public sealed class SpentThinkingTests : ILogger
     /// <inheritdoc />
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter) => _lines.Add($"{formatter(state, exception)}{exception}");
+
+    /// <summary>What is tested, in front of llama's server as <paramref name="http"/> plays it.</summary>
+    private SpentThinkingClient Connect(HttpClient http)
+    {
+        var options = new OpenAIClientOptions
+        {
+            Endpoint = new Uri("http://127.0.0.1:1/v1"),
+            Transport = new HttpClientPipelineTransport(http)
+        };
+        return new SpentThinkingClient(
+            new OpenAIClient(new ApiKeyCredential("test"), options).GetChatClient("any").AsIChatClient(), () => this);
+    }
 
     /// <summary>Answers every request with this one reply, and reaches no network.</summary>
     private sealed class OneReply(string content, string thought, string end, bool streams) : HttpMessageHandler

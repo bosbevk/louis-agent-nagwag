@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using LouisAgent.Core.Mcp;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nagwag.Bench.Checks.Typed.Screen;
 using Nagwag.Bench.Cli;
@@ -10,6 +9,7 @@ using Nagwag.Bench.Cli.Starting;
 using Nagwag.Bench.Cli.Starting.Parts;
 using Nagwag.Bench.Cli.Starting.Switches;
 using Nagwag.Bench.Testing;
+using static Nagwag.Bench.Testing.BenchProgram;
 
 namespace Nagwag.Bench.Checks.Typed;
 
@@ -44,6 +44,7 @@ public sealed class TypedProgram : IAsyncDisposable
         _program = new Process { StartInfo = Prepare(eye, _data) };
         // Read as it comes, or the program would wait for ever once this pipe is full.
         _program.ErrorDataReceived += (_, written) => Keep(written.Data);
+        RefuseStrayPhotos(_program.StartInfo);
         _program.Start();
         _program.BeginErrorReadLine();
         Screen = new ScreenReader(_program.StandardOutput);
@@ -69,22 +70,11 @@ public sealed class TypedProgram : IAsyncDisposable
     /// </summary>
     public static ProcessStartInfo Prepare(Uri eye, string personsData)
     {
-        var start = new ProcessStartInfo("dotnet", [BenchProgram.Assembly])
-        {
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            WorkingDirectory = BenchProgram.Folder
-        };
-
+        var start = BenchProgram.PrepareStart(personsData);
         var address = McpServersOptions.KeyOf(BenchComposition.Eye, nameof(McpServerOptions.Address));
         Force(start, address, eye.ToString());
         // The person's key is among their user secrets, which .NET reads only in Development.
         Force(start, "DOTNET_ENVIRONMENT", Environments.Development);
-        Force(start, "LOCALAPPDATA", personsData);
-        // Each start clears away kept events that are too old, so it never looks at the person's own.
-        Force(start, "KeptPhotos:Folder", Path.Combine(personsData, "events"));
         // A photo that opened by itself would be a window on the person's screen, and a call at the Eye no line typed.
         Force(start, EventPhotoSwitch.Setting, "false");
         // No line of its own to the person's Eye: the lines typed go to the address above and nowhere else.
@@ -160,22 +150,6 @@ public sealed class TypedProgram : IAsyncDisposable
         {
             // A program that lives on, or a viewer it opened, has one. It stands among the temporary files.
         }
-    }
-
-    /// <summary>
-    /// Sets this for the started program alone, in place of every variable that .NET would read as the same setting:
-    /// with a colon or with two underscores between its parts, in any case.
-    /// </summary>
-    private static void Force(ProcessStartInfo start, string setting, string value)
-    {
-        List<string> held =
-        [
-            .. start.Environment.Keys.Where(name => name.Replace("__", ConfigurationPath.KeyDelimiter)
-                .Equals(setting, StringComparison.OrdinalIgnoreCase))
-        ];
-        foreach (var name in held)
-            start.Environment.Remove(name);
-        start.Environment[setting.Replace(ConfigurationPath.KeyDelimiter, "__")] = value;
     }
 
     /// <summary>Waits a moment for the program to be gone, and leaves it at that when it isn't.</summary>

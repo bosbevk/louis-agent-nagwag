@@ -70,9 +70,6 @@ public enum AwakeUserText
     [Description("I can look again: the AI takes my photos again.")]
     CreditBack,
 
-    [Description("We were busy here, so I didn't look. Have a look yourself.")]
-    PersonBusy,
-
     [Description("I can't reach the Eye. Check that it's on.")]
     EyeAway,
 

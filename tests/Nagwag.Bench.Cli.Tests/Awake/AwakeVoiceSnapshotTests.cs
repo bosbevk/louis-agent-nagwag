@@ -25,6 +25,8 @@ public sealed class AwakeVoiceSnapshotTests
         Assert.That(file.Exists, Is.True, $"The program holds no voice at {path}.");
         using var reader = new StreamReader(file.CreateReadStream());
 
-        Golden.Match(GoldenFile, PromptHeaders.Split(path, reader.ReadToEnd()).Body);
+        var voice = PromptHeaders.Split(path, reader.ReadToEnd()).Body;
+        Assert.That(voice, Does.Contain("Say nothing of origin."));
+        Golden.Match(GoldenFile, voice);
     }
 }

@@ -13,32 +13,46 @@ namespace Nagwag.Packs.Watch.Tests.Movements.Waking.Following.LookingOn;
 public sealed class MissedOnceTests
 {
     /// <summary>
-    /// The short line after a look says what it saw. When it missed the only one there, that is that it can't tell and
-    /// never nobody, and when it missed one of two it names no one, or the other would seem to be gone.
+    /// The short line after a look that missed the only one there says that it can't tell, and never that nobody is.
     /// </summary>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task TheLineAfterALook_NeverTakesThemForGone(bool wereTwo)
+    [Test]
+    public async Task TheLineAfterALook_NeverTakesThemForGone()
     {
         await using var visit = new FollowRig(most: Often);
         visit.Rig.Watch.Hear(SensorsNow.Notices);
-        var missed = wereTwo ? FollowRig.AMan(like: 1) : FollowRig.Nobody;
-        visit.ShowInTurn(Say(wereTwo ? FollowRig.TwoPeople() : FollowRig.AMan()), Say(missed));
+        visit.ShowInTurn(Say(FollowRig.AMan()), Say(FollowRig.Nobody));
 
         visit.Rig.Move();
         await visit.Rig.UntilAsync(() => visit.Rig.Signs.Count > 0, "The line after the look");
 
         var sign = visit.Rig.Signs.Single();
         Assert.That((sign.Kind, sign.People, sign.Who.Count),
-            Is.EqualTo((SignKind.StillLooking, wereTwo ? PeopleSeen.One : PeopleSeen.CannotTell, 0)));
+            Is.EqualTo((SignKind.StillLooking, PeopleSeen.CannotTell, 0)));
     }
 
     /// <summary>
-    /// The sensors go quiet right after it. The person reads who was there in the photo before, and not that nobody
-    /// was in the last one.
+    /// When it missed one of two, no line says that the other is still there, or this one would seem to be gone.
     /// </summary>
     [Test]
-    public async Task QuietSensorsAfterIt_SayWhoWasThereBefore()
+    public async Task ALookThatMissedOneOfTwo_SaysNothingOfTheOther()
+    {
+        await using var visit = new FollowRig(most: Often);
+        visit.Rig.Watch.Hear(SensorsNow.Notices);
+        visit.ShowInTurn(Say(FollowRig.TwoPeople()), Say(FollowRig.AMan(like: 1)));
+
+        visit.Rig.Move();
+        // The third look begins once the second has said all it had to say.
+        await visit.Rig.UntilAsync(() => visit.Reader.Asks.Count == 3, "The look after it");
+
+        Assert.That(visit.Rig.Signs, Is.Empty);
+    }
+
+    /// <summary>
+    /// The sensors go quiet right after it, and the last photo can't tell. Nothing says that they are there, and
+    /// nothing that it is quiet.
+    /// </summary>
+    [Test]
+    public async Task QuietSensorsAfterIt_SayNothingOfThem()
     {
         await using var visit = new FollowRig();
         visit.Rig.Watch.Hear(SensorsNow.PartlyOut);
@@ -49,10 +63,9 @@ public sealed class MissedOnceTests
         await visit.UntilEndedAsync("nothing new", 3);
 
         visit.Rig.Watch.Hear(SensorsNow.Nothing);
+        visit.Rig.Clock.Advance(visit.Rig.Limits.QuietAgainAfter);
 
-        var sign = visit.Rig.Signs.Single();
-        Assert.That((sign.Kind, sign.People, sign.Who.Count),
-            Is.EqualTo((SignKind.SensorsQuiet, PeopleSeen.One, 1)));
+        Assert.That(visit.Rig.Signs, Is.Empty);
     }
 
     /// <summary>Nobody reads that it couldn't look, and the look after it doesn't rest as after a failure.</summary>

@@ -19,7 +19,7 @@ public class PretendPresenceSensorTests
         Assert.That(reading, Is.EqualTo(new PresenceReading(new RadarReading(false, 0), new HeatReading(false))));
     }
 
-    /// <summary>A reading a test set is the reading read.</summary>
+    /// <summary>A reading a test set is the reading read, with the one movement it made of the heat sensor.</summary>
     [Test]
     public async Task AReadingSensed_IsTheReadingRead()
     {
@@ -29,7 +29,7 @@ public class PretendPresenceSensorTests
         sensor.Sense(someone);
         var reading = await sensor.ReadAsync(CancellationToken.None);
 
-        Assert.That(reading, Is.EqualTo(someone));
+        Assert.That(reading, Is.EqualTo(someone with { HeatMovements = 1 }));
     }
 
     /// <summary>A reading further than the radar's reach is still kept as data, never refused.</summary>

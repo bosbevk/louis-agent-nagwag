@@ -23,6 +23,14 @@ public sealed record StoryOther(OtherKind Kind, string Name, ClothingColour Colo
     /// <summary>Whether it is an animal.</summary>
     public bool IsAnimal => Kind is OtherKind.Cat or OtherKind.Dog or OtherKind.OtherAnimal;
 
+    /// <summary>What bears out that it is a vehicle; it says nothing of anything else.</summary>
+    public VehicleProof Proof { get; init; }
+
+    /// <summary>
+    /// Whether it is a vehicle that came: something that looks for them is sure of it, and found none at all before.
+    /// </summary>
+    public bool HasCome { get; init; }
+
     /// <summary>That it is something, for a log say, and nothing of it.</summary>
     public override string ToString() => nameof(StoryOther);
 }

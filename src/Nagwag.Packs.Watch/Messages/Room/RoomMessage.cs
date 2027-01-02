@@ -114,8 +114,62 @@ public enum RoomMessage
     [Holes(typeof(WordsHoles))]
     ICount,
 
+    [Description("I see about {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeesACrowd,
+
+    [Description("{Before}, most of them {Words}")]
+    [Holes(typeof(WithHoles))]
+    MostOfThem,
+
+    [Description("They are all gone. I didn't see which way they went")]
+    AllGone,
+
+    [Description("maybe a person: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    MaybeSomebody,
+
+    [Description("I couldn't tell how many people there are")]
+    CouldNotCount,
+
     [Description("Some writing in the picture seems meant for me. I don't go by it")]
     Writing,
+
+    [Description("has what looks like a weapon or a break-in tool: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    LooksLikeAWeapon,
+
+    [Description("seems to try a gate, door or car: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeemsToTry,
+
+    [Description("seems to climb a wall or fence: {Words}")]
+    [Holes(typeof(WordsHoles))]
+    SeemsToClimb,
+
+    [Description("has what looks like a weapon or a break-in tool")]
+    JustLooksLikeAWeapon,
+
+    [Description("seems to try a gate, door or car")]
+    JustSeemsToTry,
+
+    [Description("seems to climb a wall or fence")]
+    JustSeemsToClimb,
+
+    [Description("seems to have a covered face")]
+    SeemsToHideTheirFace,
+
+    [Description("has been here for more than {Words}")]
+    [Holes(typeof(WordsHoles))]
+    IsHereLongerThan,
+
+    [Description("{Words} minute")]
+    [Holes(typeof(WordsHoles))]
+    OneMinute,
+
+    [Description("{Words} minutes")]
+    [Holes(typeof(WordsHoles))]
+    SomeMinutes,
 
     [Description("nobody")] Nobody,
     [Description("1 person")] OnePerson,
@@ -141,6 +195,10 @@ public enum RoomMessage
     [Description("gone, wasn't seen leaving, first seen")]
     GoneFirstSeen,
 
+    [Description("gone, {Words}, first seen")]
+    [Holes(typeof(WordsHoles))]
+    GoneThatWayFirstSeen,
+
     [Description("- {Time} {Words}")]
     [Holes(typeof(AtHoles))]
     Noted,
@@ -156,5 +214,50 @@ public enum RoomMessage
     [Description("Others came and went before. There is no room for them here.")]
     LeftOut,
 
-    [Description("The person was told:")] Told
+    [Description("The person was told:")] Told,
+
+    [Description("Maybe a person{Words}. I'm still looking.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeAPerson,
+
+    [Description("Maybe somebody else{Words}. I'm still looking.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeSomebodyElse,
+
+    [Description("I see {Sure}, maybe {Most}.")]
+    [Holes(typeof(MaybeMoreHoles))]
+    MaybeMore,
+
+    [Description("It is a person.")] IsAPerson,
+
+    [Description("I see a person{Words}.")]
+    [Holes(typeof(WordsHoles))]
+    SeesAPerson,
+
+    [Description("I see somebody else{Words}.")]
+    [Holes(typeof(WordsHoles))]
+    SeesSomebodyElse,
+
+    [Description("I no longer see what may have been a person.")]
+    MaybeGone,
+
+    [Description("Maybe a person was there{Words}. I no longer see it.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeWasThere,
+
+    [Description("Maybe somebody else was there{Words}. I no longer see them.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeElseWasThere,
+
+    [Description("Maybe a person{Words}, not sure.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeInStory,
+
+    [Description("Maybe somebody else{Words}, not sure.")]
+    [Holes(typeof(WordsHoles))]
+    MaybeElseInStory,
+
+    [Description("I found somebody on an earlier photo, from {Time}: a person, {Words}.")]
+    [Holes(typeof(AtHoles))]
+    FoundLate
 }

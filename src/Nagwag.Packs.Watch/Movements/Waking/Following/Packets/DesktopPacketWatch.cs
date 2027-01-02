@@ -4,7 +4,6 @@ using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Failures;
-using Nagwag.Packs.Watch.Reading.Failures;
 
 namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 
@@ -15,9 +14,6 @@ namespace Nagwag.Packs.Watch.Movements.Waking.Following.Packets;
 internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, DesktopPacketInput input,
     VisitAction action, WakeLimits limits, TimeProvider clock)
 {
-    /// <summary>The packet at the reader and the one that waits, both still read once the stills are over.</summary>
-    private const int MostTakenIn = 2;
-
     /// <summary>Kept from burst to burst, so a detector that hangs in one gets no more work in the next.</summary>
     private readonly StillObserver _observer = new(input, clock);
 
@@ -29,20 +25,24 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
     /// <param name="ending">The chat or its listening ends.</param>
     public async Task<bool> RunAsync(PacketOffer offer, CancellationToken ending)
     {
-        var (first, _, _, eventAt, sensorsQuiet, quiet) = offer;
+        var (first, _, _, eventAt, sensorsQuiet, _, quiet, quietChanges) = offer;
         if (!action.CanRead(story) || sensorsQuiet()) return false;
 
         var at = first.TakenAt ?? clock.GetUtcNow();
-        using var burst = new PacketBurst(limits.TurnTime, action.LongestReadBy(story) * MostTakenIn, clock, quiet,
-            ending, offer.Stills);
-        var ranOutOfCredit = false;
+        using var burst = new PacketBurst(limits.TurnTime, PacketReading.LongestFor(action, story), clock, quiet,
+            ending, offer.Stills)
+        {
+            QuietChanges = quietChanges,
+            Tally = new PacketTally { WhenUnread = parts.Passed.Unread.Add }
+        };
+        var reading = new PacketReading(parts, story, action, burst) { Visit = offer.Visit };
         var watch = new SensorPacketWatch(clock, input.FreshFor);
         var guard = new PhotoAttempt(parts.Hold, () => quiet.IsCancellationRequested, pretendOnly: true);
 
         try
         {
             await watch.RunAfterTriggerAsync(input.Checkpoints, token => ObserveAsync(first, token), CaptureAsync,
-                ObserveAsync, InterpretAsync, sensorsQuiet, burst, eventAt).ConfigureAwait(false);
+                ObserveAsync, reading.ReadAsync, sensorsQuiet, burst, eventAt).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (burst.StillsEnd.IsCancellationRequested)
         {
@@ -54,8 +54,8 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
             parts.Log.WriteFault(at, fault);
         }
 
-        if (burst.IsWorthALine) parts.Log.WriteBurst(at, burst.Why, burst.Tally);
-        return ranOutOfCredit;
+        if (burst.IsWorthALine) parts.Log.Bursts.WriteBurst(at, burst.Why, burst.Tally);
+        return reading.RanOutOfCredit;
 
         /// <summary>What the detector says of one still.</summary>
         Task<VisitSighting> ObserveAsync(EyePhoto photo, CancellationToken token) =>
@@ -86,38 +86,6 @@ internal sealed class DesktopPacketWatch(AwakeParts parts, StoryLook story, Desk
             {
                 // The ordinary look was already told. The camera's own refusal stands for the whole burst.
                 return null;
-            }
-        }
-
-        /// <summary>Has the packet read, and ends the burst when the provider says no.</summary>
-        async Task InterpretAsync(VisitPacket packet, CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            // Quiet itself too: the token hears of it later, and a newer look may have begun after it by then.
-            quiet.ThrowIfCancellationRequested();
-            // Nothing is booked for a packet no model can be asked about.
-            if (!action.CanRead(story) || action.MakeQuestion(packet) is not { } question)
-            {
-                burst.Tally.NoteDropped();
-                return;
-            }
-
-            parts.Host.BeginTurn();
-            try
-            {
-                await action.ReadPacketAsync(story, packet, question, token).ConfigureAwait(false);
-                burst.Tally.NoteRead();
-            }
-            catch (Exception failure)
-            {
-                burst.Tally.NoteFailed();
-                if (failure is not ReadingFailedException { Why: var why }) throw;
-
-                if (why is ReadingFailure.NoCredit) ranOutOfCredit = true;
-                if (why is ReadingFailure.NoCredit or ReadingFailure.BudgetReached)
-                    await burst.EndAllAsync(PacketEnd.NoMoney).ConfigureAwait(false);
-                if (why is ReadingFailure.BadRequest)
-                    await burst.EndStillsAsync(PacketEnd.NotReadable).ConfigureAwait(false);
             }
         }
     }

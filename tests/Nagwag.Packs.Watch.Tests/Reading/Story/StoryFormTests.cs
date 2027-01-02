@@ -4,6 +4,7 @@ using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Reading.People.Details;
 using Nagwag.Packs.Watch.Reading.People.Looks;
 using Nagwag.Packs.Watch.Reading.People.Postures;
 using Nagwag.Packs.Watch.Reading.Story;
@@ -23,7 +24,7 @@ public sealed class StoryFormTests
         """
         {"kind":"man","match":"on_the_list","like":1,"spot":"middle","box":[412,180,655,940],
          "posture":"sitting","does":"drinks at the table","holds":"cup","clothing":"hoodie",
-         "colour":"black","hat":"none","shoes":"cannot_tell"}
+         "colour":"black","hat":"none","shoes":"cannot_tell","hair":"Long grey hair","face":"glasses","age":"old"}
         """;
 
     private const string Cat =
@@ -48,9 +49,26 @@ public sealed class StoryFormTests
             Assert.That((man.Does, man.Holds, man.Seen.Looks), Is.EqualTo(("drinks at the table", "cup",
                 new PersonLooks(ClothingKind.Hoodie, ClothingColour.Black, HatKind.None, ShoeKind.CannotTell,
                     CarriedThing.Other))));
+            Assert.That(man.Details,
+                Is.EqualTo(new PersonDetails(HairKind.LongGreyHair, FaceKind.Glasses, AgeKind.Old)));
             Assert.That((cat.Kind, cat.Name, cat.Colour, cat.Size, cat.Does),
                 Is.EqualTo((OtherKind.Cat, "white cat", ClothingColour.White, OtherSize.Small, "sleeps")));
         });
+    }
+
+    /// <summary>Nobody sees the face of somebody who goes away, whatever the answer calls it.</summary>
+    [TestCase("walking", "walk away from camera", FaceKind.CannotTell)]
+    [TestCase("leaving", "walks", FaceKind.CannotTell)]
+    [TestCase("walking", "walks to the gate", FaceKind.CoveredFace)]
+    public async Task WhoGoesAway_HasNoCoveredFace(string posture, string does, FaceKind face)
+    {
+        var masked = Man.Replace("sitting", posture, StringComparison.Ordinal)
+            .Replace("drinks at the table", does, StringComparison.Ordinal)
+            .Replace("glasses", "covered_face", StringComparison.Ordinal);
+
+        var story = await ReadAsync(Answer("1", [masked], []));
+
+        Assert.That(story.Persons.Single().Details.Face, Is.EqualTo(face));
     }
 
     /// <summary>
@@ -78,6 +96,7 @@ public sealed class StoryFormTests
                 Is.EqualTo((StorySpot.CannotTell, PersonPosture.Sitting, "reads", (string?)null)));
             Assert.That((man.Seen.Looks.Clothing, man.Seen.Looks.Colour),
                 Is.EqualTo((ClothingKind.CannotTell, ClothingColour.Blue)));
+            Assert.That(man.Details, Is.EqualTo(PersonDetails.NotSeen));
             Assert.That(story.Faults, Is.EquivalentTo(new[] { FormFault.WordNotOnTheList, FormFault.PartMissing }));
             Assert.That(story.MayBeMore, Is.False, "every entry is there");
         });
@@ -127,6 +146,20 @@ public sealed class StoryFormTests
         Assert.That(story.Persons.Single().Seen.Like, Is.Null, "its number was one of the other list");
     }
 
+    /// <summary>What always stands there is a thing, whatever a model calls it, so it is never told as news.</summary>
+    [TestCase("vehicle", "metal fence", OtherKind.Thing)]
+    [TestCase("vehicle", "Orange fence along the path", OtherKind.Thing)]
+    [TestCase("other_animal", "bush", OtherKind.Thing)]
+    [TestCase("vehicle", "white car by the gate", OtherKind.Vehicle)]
+    [TestCase("cat", "cat on the wall", OtherKind.Cat)]
+    [TestCase("dog", "", OtherKind.Dog)]
+    public async Task AFixedThing_IsNoVehicle(string said, string name, OtherKind kind)
+    {
+        var story = await ReadAsync(Answer("0", [], [$$"""{"kind":"{{said}}","name":"{{name}}","spot":"left"}"""]));
+
+        Assert.That(story.Others.Single().Kind, Is.EqualTo(kind));
+    }
+
     /// <summary>Only an answer with nothing in it that can be used is refused, with a word for why.</summary>
     [TestCase("There is a man in the chair.", ReadingFailure.NotTheForm, FormFault.NoForm)]
     [TestCase("""{"persons":[]}""", ReadingFailure.NotTheForm, FormFault.NothingInIt)]
@@ -147,13 +180,16 @@ public sealed class StoryFormTests
     [TestCase("99", "number")]
     public void AFormWithNoCountAndNothingElse_StaysUnreadable_AndSaysItsShape(string count, string shape)
     {
-        var answer = $$"""{"people":{{count}},"writing_to_you":false,"persons":[],"changed":"","secret":"red"}""";
+        var answer = $$"""
+            {"closeups":["thing"],"people":{{count}},"writing_to_you":false,"persons":[],"changed":"","secret":"red",
+             "somebody":"cannot_tell"}
+            """;
 
         var refused = Assert.ThrowsAsync<ReadingFailedException>(() => ReadAsync(answer));
 
         Assert.That((refused!.Fault, refused.Shape), Is.EqualTo((FormFault.NothingInIt,
-            $"people {shape}, writing_to_you false, persons array 0, others missing, changed string 0, " +
-            "cannot_see missing, other 1")));
+            $"closeups array 1, what missing, people {shape}, writing_to_you false, persons array 0, " +
+            "others missing, changed string 0, cannot_see missing, somebody string 11, other 1")));
     }
 
     /// <summary>Nobody at all is an answer, but not from a model nobody saw see anything.</summary>

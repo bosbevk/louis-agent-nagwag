@@ -78,7 +78,10 @@ internal sealed class StoryTeller(Func<DateTimeOffset, string> tellTime, int mos
             Presence.SeenLeaving => RoomMessage.LeftFirstSeen,
             _ => RoomMessage.GoneFirstSeen
         };
-        var line = new MemberHoles(member.Name.Tell(), MessageText.Format(presence), tellTime(member.Since),
+        var how = member.WayOut is { Length: > 0 } way
+            ? MessageText.Format(RoomMessage.GoneThatWayFirstSeen, new WordsHoles(way))
+            : MessageText.Format(presence);
+        var line = new MemberHoles(member.Name.Tell(), how, tellTime(member.Since),
             tellTime(member.LastSeenAt));
         string[] known =
         [

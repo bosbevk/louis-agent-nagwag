@@ -32,9 +32,17 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     private const int MostNamed = 3;
 
     /// <summary>
+    /// Everybody in the photo the AI's words are about, so a name in them can be told by what somebody wears.
+    /// </summary>
+    public IReadOnlyList<SeenPerson> People { get; init; } = [];
+
+    /// <summary>
     /// The program's own sentences for what happened in the visit, when the AI had no word for it; none otherwise.
     /// </summary>
     public string? Steps { get; init; }
+
+    /// <summary>Whether those sentences only say what may be so: who may be there, or what is warned of.</summary>
+    public bool IsUnsure { get; init; }
 
     /// <summary>
     /// Whether another look follows by itself after this one, so the line about a failed one may say so.
@@ -56,6 +64,9 @@ public sealed record AwakeNews(DateTimeOffset MovementAt, string? Said, NoLook? 
     /// When what stops the looking began, for a line that says once more that it still does; none for any other line.
     /// </summary>
     public DateTimeOffset? Since { get; init; }
+
+    /// <summary>Whether it was seen in a set of photos that were read together, and not in a single one.</summary>
+    public bool IsOfASet { get; init; }
 
     /// <summary>The time the person reads with it: its photo's, and without one the movement's.</summary>
     public DateTimeOffset At => PhotoAt ?? MovementAt;

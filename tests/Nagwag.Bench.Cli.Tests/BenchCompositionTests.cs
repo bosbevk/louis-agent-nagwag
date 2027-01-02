@@ -12,6 +12,8 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Pretend;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Testing;
 
@@ -185,9 +187,28 @@ public sealed class BenchCompositionTests
             () => TextWriter.Null, picturesGoToTheAi: true, Untouched));
     }
 
+    /// <summary>What finds people on a photo reaches the watch, which looks alone without it.</summary>
+    [Test]
+    public async Task TheFinder_ReachesTheWatch()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
+        using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);
+        var looks = new PretendSpotter(TimeProvider.System);
+        var finder = new FittedSpotter(looks, SpotLimits.Default);
+
+        var pack = BenchComposition.AddTo(builder, photos, new WindowsPhotoViewer(), () => TextWriter.Null,
+            picturesGoToTheAi: true, Untouched, wakes: true, spotter: finder);
+
+        // The pack has everybody take turns with it, so it is known by the look that reaches it.
+        var photo = new PhotoToSpot(7, new PictureToRead(new byte[] { 1 }, null), null);
+        await pack.Spotter!.Spotter.LookAsync(photo, CancellationToken.None);
+        Assert.That(looks.Asked, Is.EqualTo(new[] { 7L }));
+    }
+
     /// <summary>
-    /// With photos kept here, no client is made for a Looking agent elsewhere, whoever starts the chat and whatever was
-    /// checked before.
+    /// As committed photos are kept here, so no client is made for a Looking agent elsewhere, whoever starts the chat
+    /// and whatever was checked before.
     /// </summary>
     [Test]
     public void PhotosThatStay_AreHeldWhereTheClientIsMade()
@@ -196,7 +217,6 @@ public sealed class BenchCompositionTests
         builder.Configuration.AddJsonFile(RepositoryFolder.PathOf("src/Nagwag.Bench.Cli/appsettings.json"));
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            [PictureConsent.StayHere] = "true",
             ["Llm:Profiles:anthropic:ApiKey"] = "made-up"
         });
         using var photos = PhotoFolder.Open(null, leavesItsPhotos: false, TimeProvider.System);

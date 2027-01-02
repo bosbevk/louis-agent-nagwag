@@ -25,6 +25,11 @@ public sealed record AwakeOptions
     /// </summary>
     private static IReadOnlyList<string> HeldByTheProvider { get; } = ["DayDollars", "DayLooks", "TurnDollars"];
 
+    /// <summary>
+    /// Every name a person's own file may still hold that sets nothing. The watch waits for nobody in the chat.
+    /// </summary>
+    private static IReadOnlyList<string> SetNothing { get; } = [.. HeldByTheProvider, "WaitForPerson"];
+
     /// <summary>How long after a look the next may begin, while the sensors notice something.</summary>
     public TimeSpan NextLookAfter { get; init; } = WakeLimits.Default.NextLookAfter;
 
@@ -43,9 +48,6 @@ public sealed record AwakeOptions
     /// <summary>How long nothing is noticed before whoever comes next is a new visit.</summary>
     public TimeSpan VisitOverAfter { get; init; } = WakeLimits.Default.VisitOverAfter;
 
-    /// <summary>The longest a turn waits for a person who is busy in the chat.</summary>
-    public TimeSpan WaitForPerson { get; init; } = WakeLimits.Default.WaitForPerson;
-
     /// <summary>The longest one turn may take.</summary>
     public TimeSpan TurnTime { get; init; } = WakeLimits.Default.TurnTime;
 
@@ -58,6 +60,9 @@ public sealed record AwakeOptions
     /// <summary>How long after a step the same one of the same person wakes the AI again.</summary>
     public TimeSpan SameStepAgainAfter { get; init; } = WakeLimits.Default.SameStepAgainAfter;
 
+    /// <summary>How long after a question about one person's hands the next may be asked; none for no such.</summary>
+    public TimeSpan HandsEvery { get; init; } = WakeLimits.Default.HandsEvery;
+
     /// <summary>How often the Eye takes a photo while the sensors notice something; none for one at a time.</summary>
     public TimeSpan PhotoEvery { get; init; } = WakeLimits.Default.PhotoEvery;
 
@@ -65,10 +70,22 @@ public sealed record AwakeOptions
     public bool ReadVisitActions { get; init; } = WakeLimits.Default.ReadVisitActions;
 
     /// <summary>
+    /// Whether the Eye takes a photo every half second while somebody moves, which the AI looks at three seconds at a
+    /// time. <see cref="PhotoEvery"/> does nothing then.
+    /// </summary>
+    public bool FastPhotos { get; init; } = WakeLimits.Default.FastPhotos;
+
+    /// <summary>
     /// How hard a model thinks for its looks and for the AI's turn, whatever its profile says. An agent's own effort
     /// goes before it.
     /// </summary>
     public ThinkingEffort Thinking { get; init; } = ThinkingEffort.Off;
+
+    /// <summary>
+    /// How hard the Manager agent thinks when it is woken, over every other setting; none leaves it to those. The
+    /// Looking agent and the chat never go by it.
+    /// </summary>
+    public ThinkingEffort? ManagerThinking { get; init; }
 
     /// <summary>The most tools one turn may call.</summary>
     public int ToolCalls { get; init; } = WakeLimits.Default.ToolCalls;
@@ -102,8 +119,6 @@ public sealed record AwakeOptions
             WakeLimits.StillTryingEveryRange),
         SettingRule<AwakeOptions>.For(nameof(VisitOverAfter), options => options.VisitOverAfter,
             WakeLimits.VisitOverAfterRange),
-        SettingRule<AwakeOptions>.For(nameof(WaitForPerson), options => options.WaitForPerson,
-            WakeLimits.WaitForPersonRange),
         SettingRule<AwakeOptions>.For(nameof(TurnTime), options => options.TurnTime, WakeLimits.TurnTimeRange),
         SettingRule<AwakeOptions>.For(nameof(WordsWithin), options => options.WordsWithin,
             WakeLimits.WordsWithinRange),
@@ -111,9 +126,12 @@ public sealed record AwakeOptions
             WakeLimits.FullLookEveryRange),
         SettingRule<AwakeOptions>.For(nameof(SameStepAgainAfter), options => options.SameStepAgainAfter,
             WakeLimits.SameStepAgainAfterRange),
+        SettingRule<AwakeOptions>.For(nameof(HandsEvery), options => options.HandsEvery, WakeLimits.HandsEveryRange),
         SettingRule<AwakeOptions>.For(nameof(PhotoEvery), options => options.PhotoEvery, WakeLimits.PhotoEveryRange),
         SettingRule<AwakeOptions>.ForSwitch(nameof(ReadVisitActions)),
+        SettingRule<AwakeOptions>.ForSwitch(nameof(FastPhotos)),
         SettingRule<AwakeOptions>.ForChoice<ThinkingEffort>(nameof(Thinking)),
+        SettingRule<AwakeOptions>.ForOptionalChoice<ThinkingEffort>(nameof(ManagerThinking)),
         SettingRule<AwakeOptions>.For(nameof(ToolCalls), options => options.ToolCalls, WakeLimits.ToolCallsRange),
         SettingRule<AwakeOptions>.ForOptional(nameof(Looks), options => options.Looks, WakeLimits.LooksInATurnRange),
         SettingRule<AwakeOptions>.For(nameof(AnswerLetters), options => options.AnswerLetters,
@@ -132,7 +150,7 @@ public sealed record AwakeOptions
     /// <exception cref="DamagedSettingsException">Something written there isn't taken.</exception>
     public static AwakeOptions ReadFrom(IConfiguration settings, TimeSpan onePicture)
     {
-        var options = SettingsSection.Read(settings, Section, Rules, HeldByTheProvider);
+        var options = SettingsSection.Read(settings, Section, Rules, SetNothing);
         RequireRoom(nameof(VisitOverAfter), options.VisitOverAfter, WakeLimits.LeastVisitFor(options.NextLookAfter),
             $"{Section}:{nameof(NextLookAfter)}");
         // In a turn shorter than this a slow reading would never come to its end, and nothing would be told of it.
@@ -171,10 +189,12 @@ public sealed record AwakeOptions
         StillTryingEvery = StillTryingEvery,
         FullLookEvery = FullLookEvery,
         SameStepAgainAfter = SameStepAgainAfter,
-        PhotoEvery = PhotoEvery,
+        HandsEvery = HandsEvery,
+        // The two would ask one camera at two paces.
+        PhotoEvery = FastPhotos ? TimeSpan.Zero : PhotoEvery,
         ReadVisitActions = ReadVisitActions,
+        FastPhotos = FastPhotos,
         VisitOverAfter = VisitOverAfter,
-        WaitForPerson = WaitForPerson,
         TurnTime = TurnTime,
         WordsWithin = WordsWithin,
         Thinking = AgentChoice.ReasoningOf(Thinking),

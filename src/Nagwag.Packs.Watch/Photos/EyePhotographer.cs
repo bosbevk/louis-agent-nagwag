@@ -7,6 +7,9 @@ using Nagwag.Packs.Watch.Messages.PhotoLog;
 using Nagwag.Packs.Watch.Messages.PhotoLog.Holes;
 using Nagwag.Packs.Watch.Photos.Asking;
 using Nagwag.Packs.Watch.Photos.Failures;
+using Nagwag.Packs.Watch.Photos.Losing;
+using Nagwag.Packs.Watch.Photos.Streaming;
+using Nagwag.Packs.Watch.Photos.Streaming.Reading;
 
 namespace Nagwag.Packs.Watch.Photos;
 
@@ -25,9 +28,9 @@ public sealed class EyePhotographer
 
     /// <summary>One for the Eye at this address, or for none.</summary>
     public EyePhotographer(Uri? address, PhotoLimits limits)
-        : this(ending => EyePhotoLine.OpenAsync(address, limits, ending), limits, TimeProvider.System)
-    {
-    }
+        : this(ending => EyePhotoLine.OpenAsync(address, limits, ending), limits, TimeProvider.System) =>
+        Stream = new StreamSource(
+            ending => EyeWatchLine.OpenAsync(address, limits, new WatchLog(Log), ending), NumberNext);
 
     /// <summary>One that reaches its Eye in this way, on this clock.</summary>
     internal EyePhotographer(Func<CancellationToken, Task<IPhotoLine>> open, PhotoLimits limits, TimeProvider clock)
@@ -38,11 +41,22 @@ public sealed class EyePhotographer
         _turn = new CameraTurn(limits, clock);
     }
 
-    /// <summary>Where the Eye's words of a refused photo go.</summary>
+    /// <summary>Where the Eye's words of a refused photo go, and why it holds no camera open for a watch.</summary>
     internal ILogger Log { get; set; } = NullLogger.Instance;
+
+    /// <summary>
+    /// Where the same Eye's photos of every half second come from; none where a test reaches its Eye another way.
+    /// </summary>
+    internal StreamSource? Stream { get; }
+
+    /// <summary>The place of the next photo of this Eye among all that are asked for or read here.</summary>
+    internal long NumberNext() => Interlocked.Increment(ref _captureSequence);
 
     /// <summary>Gets each photo a person asked for, as soon as it is here. It must be quick and never throw.</summary>
     internal Action<EyePhoto>? WhenAskedFor { get; set; }
+
+    /// <summary>Asked as each photo of the watch begins, for what takes that one in.</summary>
+    internal Func<IPhotoStore>? FindStore { get; set; }
 
     /// <summary>
     /// The photo of what the camera faces now. When there is none, a <see cref="PhotoFailedException"/> says why, but
@@ -74,10 +88,25 @@ public sealed class EyePhotographer
     /// <param name="guard">Asked right before each ask, while nobody else has the camera.</param>
     /// <param name="cancellationToken">Whoever stops it gets their own cancellation back.</param>
     /// <param name="mayRetry">Whether a refusal that may pass is asked again after a little.</param>
-    internal Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
-        CancellationToken cancellationToken, bool mayRetry = true) =>
-        TakeAsync(new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry),
-            guard, cancellationToken);
+    /// <param name="isOfTheWatch">Whether it is a watch's, which stores its photos.</param>
+    internal async Task<EyePhoto?> TakeByItselfAsync(TimeSpan untilAsked, TimeSpan attempt, IAskGuard guard,
+        CancellationToken cancellationToken, bool mayRetry = true, bool isOfTheWatch = true)
+    {
+        var times = new PhotoTimes(untilAsked, attempt, BeginsWithTheTurn: false, MayRetry: mayRetry);
+        var store = isOfTheWatch ? FindStore?.Invoke() : null;
+        var asks = new CountedAsks(guard);
+        try
+        {
+            var photo = await TakeAsync(times, asks, cancellationToken);
+            if (photo is not null && store is not null) await store.StoreAsync(photo, cancellationToken);
+            return photo;
+        }
+        catch (PhotoFailedException failure)
+        {
+            if (asks.FindLoss(failure.Why) is { } why) store?.NoteLost(why);
+            throw;
+        }
+    }
 
     /// <summary>Asks until there is a photo or an answer that stands. While it waits, others have the turn.</summary>
     private async Task<EyePhoto?> TakeAsync(PhotoTimes times, IAskGuard? guard, CancellationToken stop)
@@ -138,9 +167,15 @@ public sealed class EyePhotographer
             ending.Token.ThrowIfCancellationRequested();
             guard?.NoteAsked();
             // The next ask can start before this JPEG is fetched or read.
-            var sequence = ++_captureSequence;
+            var sequence = NumberNext();
             var askedAt = _clock.GetTimestamp();
-            asking = turn.AskAsync(line.AskAsync);
+            asking = turn.AskAsync(during =>
+            {
+                // Only once it has gone out, so what the guard asks for then comes behind it.
+                var sent = line.AskAsync(during);
+                guard?.NoteUnderWay();
+                return sent;
+            });
             var answer = await asking.WaitAsync(ending.Token);
 
             if (AskingAgain.TookNoStill(answer)) guard?.NoteNoStill();
@@ -148,7 +183,13 @@ public sealed class EyePhotographer
 
             var taken = TakenPicture.Of(answer, _limits);
             var photo = taken.ReadPhoto(await line.FetchAsync(taken.Address, ending.Token));
-            return new Asked(photo with { CaptureSequence = sequence, AskedAt = askedAt }, answer, Wait: null);
+            var whole = photo with
+            {
+                CaptureSequence = sequence,
+                AskedAt = askedAt,
+                CameAt = _clock.GetTimestamp()
+            };
+            return new Asked(whole, answer, Wait: null);
         }
         finally
         {

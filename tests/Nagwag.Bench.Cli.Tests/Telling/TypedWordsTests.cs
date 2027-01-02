@@ -137,6 +137,19 @@ public sealed class TypedWordsTests
                                  "question counts as no. Try it again in a moment.");
     }
 
+    /// <summary>The chat asks for a new line as soon as this returns, so the answer has to stand there.</summary>
+    [Test]
+    public async Task AnAnswerToATypedWord_StandsThereAsTheCallReturns()
+    {
+        const string answer = "There is no photo yet.";
+        await using var rig = new ToldLinesRig();
+        rig.Screen.OnShow = _ => Thread.Sleep(50);
+        rig.Told.SayBeside(answer);
+        rig.Told.WaitUntilSaid();
+
+        Assert.That(rig.Screen.Texts, Is.EqualTo([answer]));
+    }
+
     /// <summary>Waits until this is the last text on the screen.</summary>
     private static Task WaitForAsync(ToldLinesRig rig, string last) =>
         rig.UntilSaidAsync([.. rig.Screen.Texts.SkipLast(1), last]);

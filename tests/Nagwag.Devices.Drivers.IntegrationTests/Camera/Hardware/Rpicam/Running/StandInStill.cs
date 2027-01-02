@@ -73,6 +73,9 @@ internal sealed class StandInStill : IDisposable
         return Ids()[0];
     }
 
+    /// <summary>Whether one of them wrote down, as its last act, that it finished.</summary>
+    public bool HasFinished() => Lines().Contains(StillScript.FinishedMark);
+
     /// <summary>
     /// The stand-in of this test with this number while it still runs, or none when the number was never written down,
     /// or the program that has it now doesn't fit by its name or its start.
@@ -103,7 +106,11 @@ internal sealed class StandInStill : IDisposable
         OperatingSystem.IsWindows() ? $"{name}.exe" : name);
 
     /// <summary>The numbers written down so far, each on a line of its own.</summary>
-    private List<int> Ids()
+    private List<int> Ids() => [.. Lines().Where(line => line != StillScript.FinishedMark)
+        .Select(line => int.Parse(line, CultureInfo.InvariantCulture))];
+
+    /// <summary>Every whole line written down so far.</summary>
+    private string[] Lines()
     {
         if (!File.Exists(_idFile)) return [];
 
@@ -113,6 +120,6 @@ internal sealed class StandInStill : IDisposable
         var lines = reader.ReadToEnd().Split('\n');
 
         // What stands after the last line's end isn't whole yet, or is empty.
-        return [.. lines[..^1].Select(line => int.Parse(line, CultureInfo.InvariantCulture))];
+        return lines[..^1];
     }
 }

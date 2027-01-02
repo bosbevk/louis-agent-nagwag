@@ -31,6 +31,13 @@ internal sealed record CameraStanding(
         if (!allowed.MayProveItself) throw allowed.Refusal();
     }
 
+    /// <summary>Refuses to open this camera while it can't be closed or its heat keeps it closed.</summary>
+    public void ThrowIfItMayNotStayOpen()
+    {
+        var allowed = WontClose ? HeatAllowance.NothingWhileItWontClose : Allowed;
+        if (!allowed.MayStayOpen) throw allowed.Refusal();
+    }
+
     /// <summary>
     /// Whether the camera can't be closed now. The end of a program that wouldn't go is not enough: the camera must be
     /// seen off after it.

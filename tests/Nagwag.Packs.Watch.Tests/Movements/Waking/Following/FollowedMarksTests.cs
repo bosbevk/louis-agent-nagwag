@@ -31,7 +31,8 @@ public sealed class FollowedMarksTests
         await using var visit = new FollowRig(wordsWithin: 6, givesPlaces: true);
         var before = await SeeAsync(visit, FollowRig.AMan());
 
-        var now = await SeeAsync(visit, FollowRig.AMan("opens a drawer", "cannot_tell", like: 1));
+        var now = await SeeAsync(visit, FollowRig.AMan("opens a drawer", "cannot_tell", like: 1),
+            "Man 1 opens a drawer.");
 
         Assert.That((before.Single().Words, now.Single()),
             Is.EqualTo(("black hoodie, sitting", ("man 1", "black hoodie"))));
@@ -51,10 +52,11 @@ public sealed class FollowedMarksTests
     }
 
     /// <summary>What stands on the photo offered after a look with this reading.</summary>
-    private static async Task<IReadOnlyList<(string Title, string Words)>> SeeAsync(FollowRig visit, string reading)
+    private static async Task<IReadOnlyList<(string Title, string Words)>> SeeAsync(FollowRig visit, string reading,
+        string says = "Man 1 is there.")
     {
         visit.Show(reading);
-        visit.End(Finding.SomethingNew, "Man 1 is there.");
+        visit.End(Finding.SomethingNew, says);
         await visit.LookAsync("it told the person");
         return [.. visit.Rig.Offered.LastOffer!.Marks!.All.Select(mark => (mark.Title, mark.Words))];
     }

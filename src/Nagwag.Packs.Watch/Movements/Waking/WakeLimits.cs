@@ -1,21 +1,24 @@
 using Microsoft.Extensions.AI;
 using Nagwag.Devices.Contract.Ranges;
+using Nagwag.Packs.Watch.Movements.Story.Room;
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
+using Nagwag.Packs.Watch.Movements.Story.Room.Telling.Scenes.Taking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Reading.Doing.Asking;
 
 namespace Nagwag.Packs.Watch.Movements.Waking;
 
 /// <summary>When the AI is woken for what the sensors notice, and what one of its turns may use.</summary>
 /// <param name="VisitOverAfter">How long nothing is noticed before whoever comes next is a new visit.</param>
-/// <param name="WaitForPerson">The longest a turn waits for a person who is busy in the chat.</param>
 /// <param name="TurnTime">The longest one turn may take in all.</param>
 /// <param name="ToolCalls">The most tools one turn may call.</param>
 /// <param name="AnswerLetters">The most letters of its answer that are shown.</param>
 /// <param name="PhotosKept">How many offered photos stay in memory while the chat runs, the newest ones.</param>
 /// <param name="PhotoBytes">How large those may be together.</param>
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0040-records-for-values-classes-for-things.md">the framework's ADR 0040: records for values, classes for things</seealso>
-public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson, TimeSpan TurnTime, int ToolCalls,
-    int AnswerLetters, int PhotosKept, int PhotoBytes)
+public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan TurnTime, int ToolCalls, int AnswerLetters,
+    int PhotosKept, int PhotoBytes)
 {
     /// <summary>
     /// How long it waits before it looks again after a look that came to nothing, so a fault is not tried without a
@@ -35,6 +38,9 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// <summary>How many people of its earlier photos are remembered.</summary>
     public PeopleLimits People { get; init; } = PeopleLimits.Default;
 
+    /// <summary>How the AI gets the scene of a visit.</summary>
+    public SceneSetup Scene { get; init; } = SceneSetup.Default;
+
     /// <summary>
     /// The last stretch of a turn, in which no question about its photo runs any more, so one that hangs can't keep the
     /// AI from ending with what it has. It is no setting, since it only protects that end.
@@ -45,7 +51,7 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// The longest a movement's line may be held while somebody is to look after it. It is no setting: whatever the
     /// others are, the person hears of a movement within this.
     /// </summary>
-    public static TimeSpan MostHeld { get; } = TimeSpan.FromMinutes(5);
+    public static TimeSpan MostHeld { get; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// How long it waits before it tries again while the provider has no credit for it or its spending limit is
@@ -103,6 +109,9 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> StillLookingEveryRange { get; } =
         new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
+    /// <summary>How long nobody has to come back before the person hears that it is quiet again.</summary>
+    public TimeSpan QuietAgainAfter { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>
     /// How long the AI's words may take before the program tells by itself what has to be told. None: it tells that at
     /// once, and the AI is asked for no more than what it can add.
@@ -132,10 +141,27 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public bool ReadVisitActions { get; init; }
 
     /// <summary>
-    /// How many photos go to the model to say what somebody does, each on its own, spread evenly and with the newest
-    /// among them. None: the earlier ones go as one collage, and the newest whole after it.
+    /// Whether the Eye takes a photo every half second while its sensors notice something, read three seconds at a time
+    /// beside the ordinary looks. An Eye that doesn't allow it is looked at with single photos.
+    /// </summary>
+    public bool FastPhotos { get; init; }
+
+    /// <summary>
+    /// How many photos go to the model whole to say what somebody does, spread evenly and with the newest among them.
     /// </summary>
     public int? PacketPhotos { get; init; }
+
+    /// <summary>
+    /// How they go, every time. With a film strip each set is one strip, whatever the person finder makes of it; none
+    /// leaves it to <see cref="PacketPhotos"/>.
+    /// </summary>
+    public DoingWay? PacketWay { get; init; }
+
+    /// <summary>
+    /// The way a packet's photos go: the one a person set, else one by one where they set a number of photos, and else
+    /// as a collage.
+    /// </summary>
+    internal DoingWay WayOfAPacket => PacketWay ?? (PacketPhotos is null ? DoingWay.Collage : DoingWay.Separate);
 
     /// <summary>What that may be set to.</summary>
     public static AllowedRange<int> PacketPhotosRange { get; } = new(1, 6);
@@ -145,6 +171,18 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
 
     /// <summary>What that may be set to. With less, what somebody does wouldn't fit in the form.</summary>
     public static AllowedRange<int> PacketAnswerTokensRange { get; } = new(80, 1000);
+
+    /// <summary>
+    /// Whether the packets that waited are still read once a movement's photos are over, the newest first. It is for a
+    /// model on the person's own computer, which costs nothing and falls behind; else only the newest is.
+    /// </summary>
+    public bool ReadsEveryPacket { get; init; }
+
+    /// <summary>How many packets of the fast photos the model reads at once, the newest first.</summary>
+    public int PacketsAtOnce { get; init; } = 1;
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<int> PacketsAtOnceRange { get; } = new(1, 4);
 
     /// <summary>What that may be set to. How often its camera may take one, the Eye itself decides.</summary>
     public static AllowedRange<TimeSpan> PhotoEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(1));
@@ -159,6 +197,27 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     public static AllowedRange<TimeSpan> SameStepAgainAfterRange { get; } =
         new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
 
+    /// <summary>What the program warns the person of at once.</summary>
+    public AtOnceList AtOnce { get; init; } = AtOnceList.Default;
+
+    /// <summary>
+    /// How much of a visit is remembered, with what a person set for a step made again and for the warnings.
+    /// </summary>
+    internal RoomLimits ForARoom(TimeProvider clock) => RoomLimits.Default with
+    {
+        SameStepAgainAfter = SameStepAgainAfter,
+        AtOnce = AtOnce with { Zone = clock.LocalTimeZone }
+    };
+
+    /// <summary>
+    /// How long after a question about one person's hands the next may be asked, while somebody is there. None: hands
+    /// are never asked about by themselves. It needs a place for the person, from the person finder or the reader.
+    /// </summary>
+    public TimeSpan HandsEvery { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>What that may be set to.</summary>
+    public static AllowedRange<TimeSpan> HandsEveryRange { get; } = new(TimeSpan.Zero, TimeSpan.FromMinutes(10));
+
     /// <summary>
     /// How hard a model thinks for a look the program begins and for the turn of the AI it wakes. Nobody waits for the
     /// thinking of a watchman, so that is not at all unless a person sets it.
@@ -171,7 +230,6 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static WakeLimits Default { get; } = new(
         VisitOverAfter: TimeSpan.FromMinutes(10),
-        WaitForPerson: TimeSpan.FromMinutes(5),
         TurnTime: TimeSpan.FromMinutes(1),
         ToolCalls: 10,
         AnswerLetters: 600,
@@ -188,10 +246,6 @@ public sealed record WakeLimits(TimeSpan VisitOverAfter, TimeSpan WaitForPerson,
     /// </summary>
     public static TimeSpan LeastVisitFor(TimeSpan nextLookAfter) =>
         nextLookAfter > TimeSpan.Zero ? nextLookAfter + TimeSpan.FromMinutes(1) : VisitOverAfterRange.Least;
-
-    /// <summary>The bounds of the wait for a person who is busy.</summary>
-    public static AllowedRange<TimeSpan> WaitForPersonRange { get; } =
-        new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10));
 
     /// <summary>
     /// Shorter, and a photo that is read in the usual time comes too late. The most is for a slow model on a person's

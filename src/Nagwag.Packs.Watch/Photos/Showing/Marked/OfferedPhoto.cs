@@ -22,6 +22,9 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
     /// <summary>What it is found by for as long as it is kept, so nothing else holds on to its picture.</summary>
     public Guid Id { get; } = Guid.NewGuid();
 
+    /// <summary>Whether it stands on a page with others, where it is shown small.</summary>
+    public bool IsOnPage { get; init; }
+
     /// <summary>Whether a reader saw anybody in it.</summary>
     public bool ShowsSomebody => FewestPeople > 0 || Marks is { People: > 0 };
 
@@ -71,6 +74,8 @@ public sealed record OfferedPhoto(EyePhoto Photo, LabelledMarks? Marks = null,
         var how = (lacksPeople, boxed, things.Count) switch
         {
             (true, 0, _) => ShownPhoto.WithNobodyMarked,
+            // The finder's boxes promise nobody, so none round a person is nothing to tell.
+            (false, 0, 0) when Marks.AreFound => ShownPhoto.Shown,
             (false, 0, 0) when !isMarked || People is PeopleSeen.CannotTell => ShownPhoto.WithNoBox,
             (false, _, 0) => ShownPhoto.Shown,
             _ => ShownPhoto.WithSomethingUnmarked

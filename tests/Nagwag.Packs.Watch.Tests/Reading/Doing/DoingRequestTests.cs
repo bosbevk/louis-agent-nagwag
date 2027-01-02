@@ -41,15 +41,37 @@ public sealed class DoingRequestTests
         }));
     }
 
-    /// <summary>The two ways ask the same, but for the paragraph that says what is sent.</summary>
-    [Test]
-    public async Task TheTwoWays_DifferOnlyInWhatIsSaidToBeSent()
+    /// <summary>
+    /// A film strip is one picture, and the words before it say how many photos it really shows, which is the newest
+    /// and that they are half a second apart only where they are.
+    /// </summary>
+    [TestCase(true, "half a second apart")]
+    [TestCase(false, "a moment apart")]
+    public async Task AFilmStrip_IsOnePicture_ToldAsWhatItIs(bool isEven, string apart)
+    {
+        var ask = await SendAsync(Questions.About(5, DoingWay.FilmStrip) with { IsEveryHalfSecond = isEven });
+
+        Assert.That(ask.Messages[0].Text.Split("\n\n")[0].ReplaceLineEndings(" "), Is.EqualTo(
+            $"""
+            You get one picture: a film strip, the timeline of 5 photos of the same place, {apart}, each with its
+            number, date and time above it. Photo 1 is the oldest and photo 5 the newest.
+            """.ReplaceLineEndings(" ")));
+        Assert.That(ask.Shown(), Is.EqualTo(new[]
+        {
+            "The timeline", "image/jpeg FFD8FFE001FFD9", "Fill in the form about the small photos."
+        }));
+    }
+
+    /// <summary>The ways ask the same, but for the paragraph that says what is sent.</summary>
+    [TestCase(DoingWay.Separate)]
+    [TestCase(DoingWay.FilmStrip)]
+    public async Task TheWays_DifferOnlyInWhatIsSaidToBeSent(DoingWay way)
     {
         var collage = (await SendAsync(Questions.About(2))).Messages[0].Text.Split("\n\n");
-        var separate = (await SendAsync(Questions.About(2, DoingWay.Separate))).Messages[0].Text.Split("\n\n");
+        var other = (await SendAsync(Questions.About(2, way))).Messages[0].Text.Split("\n\n");
 
-        Assert.That(separate[0], Is.Not.EqualTo(collage[0]));
-        Assert.That(separate.Skip(1), Is.EqualTo(collage.Skip(1)));
+        Assert.That(other[0], Is.Not.EqualTo(collage[0]));
+        Assert.That(other.Skip(1), Is.EqualTo(collage.Skip(1)));
         Assert.That(collage, Has.Some.StartsWith("steps: at most 3 things"));
     }
 
@@ -80,8 +102,30 @@ public sealed class DoingRequestTests
         Assert.That(form, Does.Contain("\"only\"").And.Contain("\"animal\"").And.Contain("\"cannot_tell\""));
     }
 
-    /// <summary>A collage is one picture and one by one is one each; anything else is our own mistake.</summary>
+    /// <summary>
+    /// It lets a model write no more steps than it is asked for, and asks nothing of how people look, so a whole
+    /// answer is always a short one.
+    /// </summary>
+    [TestCase(1)]
+    [TestCase(3)]
+    public async Task TheForm_HoldsNoMoreThanIsAskedFor(int steps)
+    {
+        var model = PretendModel.Saying(Nothing);
+        await new PictureReader(model, ReadingLimits.Default, TimeProvider.System).ReadDoingAsync(
+            Questions.About(2), Questions.Room with { Steps = steps }, CancellationToken.None);
+
+        var ask = model.Asks.Single();
+        var fields = ((ChatResponseFormatJson)ask.Options!.ResponseFormat!).Schema!.Value.GetProperty("properties");
+        Assert.That(fields.GetProperty("steps").GetProperty("maxItems").GetInt32(), Is.EqualTo(steps));
+        Assert.That(fields.TryGetProperty("persons", out _), Is.False);
+        Assert.That(ask.Messages[0].Text, Does.Not.Contain("hair"));
+    }
+
+    /// <summary>
+    /// A collage or a film strip is one picture and one by one is one each; anything else is our own mistake.
+    /// </summary>
     [TestCase(DoingWay.Collage, 2)]
+    [TestCase(DoingWay.FilmStrip, 3)]
     [TestCase(DoingWay.Separate, 1)]
     public void PicturesThatDontFitTheWay_AreRefused_BeforeAnythingIsSent(DoingWay way, int pictures)
     {

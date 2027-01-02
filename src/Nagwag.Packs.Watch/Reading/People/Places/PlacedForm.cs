@@ -7,6 +7,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
 using Nagwag.Packs.Watch.Marks.Scales;
 using Nagwag.Packs.Watch.Messages.Marks;
+using Nagwag.Packs.Watch.Outside;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People.Comparing;
 using Nagwag.Packs.Watch.Reading.People.Kinds;
@@ -126,7 +127,7 @@ internal static class PlacedForm
             .DefaultIfEmpty(PersonPosture.CannotTell).First();
     }
 
-    /// <summary>The words by this name; none when there are none that can be read.</summary>
+    /// <summary>The words by this name, with nothing of origin; none when there are none that can be read.</summary>
     private static string? FindWords(JsonElement thing, string name)
     {
         if (thing.ValueKind is not JsonValueKind.Object || !thing.TryGetProperty(WireNameOf(name), out var words) ||
@@ -135,7 +136,7 @@ internal static class PlacedForm
 
         try
         {
-            return words.GetString();
+            return OriginWords.TakeOut(words.GetString()!);
         }
         // Half a letter is no word.
         catch (InvalidOperationException)

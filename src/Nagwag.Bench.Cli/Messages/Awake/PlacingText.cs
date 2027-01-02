@@ -8,11 +8,11 @@ namespace Nagwag.Bench.Cli.Messages.Awake;
 /// <seealso href="https://github.com/bosbevk/louis-agent/blob/main/src/docs/adr/0009-message-text-as-enum-templates.md">the framework's ADR 0009: message text as enum templates</seealso>
 public enum PlacingText
 {
-    [Description("There's a {Word}, I can't tell yet if {Doubt}.")]
+    [Description("There's a {Word}, I can't tell yet if I've seen them before.")]
     [Holes(typeof(NotPlacedHoles))]
     NotPlaced,
 
-    [Description("There's a {Word} {Where}, I can't tell yet if {Doubt}.")]
+    [Description("There's a {Word} {Where}, I can't tell yet if I've seen them before.")]
     [Holes(typeof(NotPlacedThereHoles))]
     NotPlacedThere,
 
@@ -27,28 +27,32 @@ public enum PlacingText
     [Holes(typeof(UnplacedHoles))]
     Unplaced,
 
-    [Description("it's {Names}")]
-    [Holes(typeof(TheirNamesHoles))]
-    ItIsThem,
-
-    [Description("I've seen them before")] SeenBefore,
-
-    [Description("It isn't {Names}.")]
-    [Holes(typeof(TheirNamesHoles))]
-    ItIsNotThem,
-
     [Description("I haven't seen them before.")]
     NotSeenBefore,
 
-    [Description("{Before} He's {Name} now.")]
-    [Holes(typeof(NowKnownHoles))]
-    HeIsNew,
+    [Description("the {Called}")]
+    [Holes(typeof(CalledHoles))]
+    The,
 
-    [Description("{Before} She's {Name} now.")]
-    [Holes(typeof(NowKnownHoles))]
-    SheIsNew,
+    [Description("the other {Called}")]
+    [Holes(typeof(CalledHoles))]
+    TheOther,
 
-    [Description("{Before} They're {Name} now.")]
-    [Holes(typeof(NowKnownHoles))]
-    TheyAreNew
+    [Description("another {Called}")]
+    [Holes(typeof(CalledHoles))]
+    Another,
+
+    [Description("{Word} in the {Clothes}")]
+    [Holes(typeof(WornHoles))]
+    InThe,
+
+    [Description("somebody")] Somebody,
+
+    [Description("somebody else")] SomebodyElse,
+
+    [Description("somebody from before")] SomebodyOfBefore,
+
+    [Description("them")] Them,
+
+    [Description("the other person")] TheOtherPerson
 }

@@ -190,7 +190,8 @@
         "kind": "record",
         "members": [
           "+Radar",
-          "+Heat"
+          "+Heat",
+          "+HeatMovements: new ones since the start"
         ]
       },
       {

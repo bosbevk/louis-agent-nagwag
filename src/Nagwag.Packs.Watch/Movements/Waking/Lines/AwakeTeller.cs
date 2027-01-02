@@ -3,6 +3,7 @@ using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Story;
+using Nagwag.Packs.Watch.Movements.Waking.Lines.Maybe;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
@@ -33,7 +34,7 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private readonly NameWall _names = new(parts.People);
 
     /// <summary>The short lines that say the watching goes on, which every line told here puts off.</summary>
-    public SignOfLifeWatch Signs { get; } = new(parts.Host, parts.Log, limits, clock, isQuiet);
+    public SignOfLifeWatch Signs { get; } = SignOfLifeWatch.Of(parts, limits, clock, isQuiet);
 
     /// <summary>What the person was told last; none when nothing was yet.</summary>
     public ToldBefore? Before { get; private set; }
@@ -43,6 +44,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
 
     /// <summary>Tells that the model's provider has no money left for the looking, and when it has again.</summary>
     public MoneyTeller Money => field ??= new MoneyTeller(parts, visit, clock, news => Tell(news, photo: null));
+
+    /// <summary>Tells of those who only may be there.</summary>
+    public MaybeTeller Maybe => field ??= new MaybeTeller(parts, clock, isQuiet, Tell);
 
     /// <summary>
     /// Tells who the first small copy of a new visit's photo shows, while the AI still looks at that photo. It only
@@ -175,9 +179,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
         Before = new ToldBefore(clock.GetUtcNow(), plain, doubts);
         Tell(new AwakeNews(movementAt, said, Why: null, HasPhoto: hasPhoto, Doubts: doubts, InFull: inFull,
             PhotoAt: end.Seen?.TakenAt)
-        { IsOlder = end.IsOlder }, hasPhoto ? offered : null);
+        { IsOlder = end.IsOlder, People = names }, hasPhoto ? offered : null);
         parts.Lines.Withdraw(moved);
-        NoteTold([.. names.Where(new NamesSaid(said).Has).Union(doubts?.Named ?? [])]);
+        NoteTold(Doubts.ListRead(names, said, doubts));
         parts.Log.Write(movementAt, AwakeLogMessage.Told);
     }
 
@@ -240,8 +244,9 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     /// <summary>Tells the person this, and with it which sensors and which kept photo it is about.</summary>
     public void Tell(AwakeNews news, OfferedPhoto? photo)
     {
-        Signs.NoteLine();
-        if (news.HasPhoto) news = news with { Asks = visit.TryAsk() };
+        Signs.NoteLine(news.PhotoAt);
+        // Nobody has to get up for a parked car, so only a photo with somebody in it is asked about.
+        if (photo is { } shown && IsAnybody(shown.People)) news = news with { Asks = visit.TryAsk() };
         parts.Host.Tell(news, new NewsOrigin(visit.WokenBy, photo?.Id));
         if (photo is not null) parts.Host.RecordTestLine(news, () => parts.Offered.Find(photo.Id) ?? photo);
     }
@@ -256,13 +261,14 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     private static bool IsAnybody(PeopleSeen people) => people is PeopleSeen.One or PeopleSeen.MoreThanOne;
 
     /// <summary>
-    /// The AI's answer as the person reads it: cleaned, with no name and no letter that nobody and nothing was given,
-    /// and cut to its bound, where it ends whole. When that leaves anything out, all of it comes beside it, with no
-    /// letter, since the photo has none for what the person didn't read.
+    /// The AI's answer as the person reads it: cleaned, with nothing of origin, no name and no letter that nobody and
+    /// nothing was given, and cut to its bound, where it ends whole. When that leaves anything out, all of it comes
+    /// beside it, with no letter, since the photo has none for what the person didn't read.
     /// </summary>
     private (string Said, string? InFull) MakeFitToTell(TurnEnd end, LabelledMarks marks)
     {
-        var whole = marks.TakeOutUnknown(_names.TakeOut(OutsideWords.Clean(end.Answer, int.MaxValue)));
+        var whole = marks.TakeOutUnknown(
+            _names.TakeOut(OriginWords.TakeOut(OutsideWords.Clean(end.Answer, int.MaxValue))));
         var said = CutTo(limits.AnswerLetters);
         return said.Length == whole.Trim().Length
             ? (said, null)
@@ -284,12 +290,12 @@ internal sealed class AwakeTeller(AwakeParts parts, VisitBook visit, WakeLimits 
     {
         // The sensors' line first, as it would have been had nobody been there to look.
         parts.Lines.GiveUp();
-        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why);
+        Signs.NoteFailed(Money.IsOutOfCredit ? NoLook.NoCredit : why, isKnown: !visit.IsFirstMiss(why));
         // Quiet first, so a reason nobody heard isn't counted as told.
-        if (!isWhoSaid && !isQuiet() && visit.TryTell(why))
+        if (!isWhoSaid && !isQuiet() && visit.FindTold(why) is { } told)
         {
             var tries = Signs.Sensors is SensorsNow.Notices;
-            Tell(new AwakeNews(movementAt, Said: null, why, eyeSaid) { TriesAgain = tries }, photo: null);
+            Tell(new AwakeNews(movementAt, Said: null, told, eyeSaid) { TriesAgain = tries }, photo: null);
         }
 
         parts.Log.Write(movementAt, why);

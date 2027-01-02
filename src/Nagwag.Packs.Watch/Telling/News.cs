@@ -31,6 +31,11 @@ public sealed record News(EyeNews Kind, DateTimeOffset When, News.Walk? Movement
     /// </summary>
     public bool IsAlso { get; init; }
 
+    /// <summary>
+    /// Whether the sensors said it in their very first reading, so it is news only when somebody or something is there.
+    /// </summary>
+    public bool IsFromTheStart { get; init; }
+
     /// <summary>Whether the caller shows the waiting message before this line.</summary>
     public bool ComesLast => Kind is EyeNews.ListeningEnded or EyeNews.AnotherEye;
 

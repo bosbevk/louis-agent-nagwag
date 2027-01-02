@@ -16,13 +16,14 @@ public sealed record PresenceLimits
     // A high longer than the lines' period meets a read, and a shorter one may still fall between two. The sighting is
     // held for four of the service's samples, so one that falls low again at once is still said at the next, even when
     // a sample is missed. The stuck bound is twice the longest high seen, a margin until a timed measurement replaces
-    // it, and a low lasts once it is ten reads long, well under the 1.85 s or more a working sensor was seen to stay
-    // low. The heat sensor is unheard once its line has gone unread for the same age the radar's frames get. The
-    // radar is quiet after about twenty reports missed, garbled after about a second of refusals, and back after
-    // about a second of good ones. Its no-one duration is the maker's default of 5 s until the radar's own setting
-    // is read back, and its line and frames may disagree for that and 3 s more. Its lost link is opened again inside
-    // the stale age the first time, so a short drop is healed before it is called quiet, and at most every 10 s,
-    // well inside a health refresh of half a minute; a link silent for three stale ages is dropped and opened afresh.
+    // it, and a low lasts once it is ten reads long, under half of the 2.18 s that was the shortest low a working
+    // sensor was timed at. The heat sensor is unheard once its line has gone unread for the same age the radar's
+    // frames get. The radar is quiet after about twenty reports missed, garbled after about a second of refusals, and
+    // back after about a second of good ones. Its no-one duration is the maker's default of 5 s until the radar's own
+    // setting is read back, and its line and frames may disagree for that and 3 s more. Its lost link is opened again
+    // inside the stale age the first time, so a short drop is healed before it is called quiet, and at most every
+    // 10 s, well inside a health refresh of half a minute; a link silent for three stale ages is dropped and opened
+    // afresh.
     // A line that fails every other read writes one line a minute to the log, where it would write five a second.
     public static PresenceLimits Provisional { get; } = new(
         linesPeriod: TimeSpan.FromMilliseconds(100), stuckHighBound: TimeSpan.FromSeconds(10),
@@ -142,7 +143,8 @@ public sealed record PresenceLimits
     public TimeSpan StuckHighBound { get; }
 
     /// <summary>
-    /// How long the heat sensor's line must read low without a break before that low counts against its being stuck.
+    /// How long the heat sensor's line must read low without a break before that low counts against its being stuck,
+    /// and makes the next high a new movement.
     /// </summary>
     public TimeSpan LastingLow { get; }
 

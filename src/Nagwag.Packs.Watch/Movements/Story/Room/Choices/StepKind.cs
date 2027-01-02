@@ -43,12 +43,39 @@ public enum StepKind
     /// <summary>One does something they weren't told of doing.</summary>
     Does,
 
+    /// <summary>One went another way than they were told of, by the person finder's boxes alone.</summary>
+    Went,
+
     /// <summary>The look counts more people than it could point out, and than the person was told of.</summary>
     MorePeople,
+
+    /// <summary>More people are there than are told of one by one, or many more than were told of.</summary>
+    Crowd,
+
+    /// <summary>All of such a crowd have gone.</summary>
+    AllGone,
+
+    /// <summary>Somebody may be there whom the look can't point out, or it couldn't count the people.</summary>
+    MayBeSomebody,
 
     /// <summary>Something stands open or changed.</summary>
     StandsOpen,
 
     /// <summary>Writing in the picture seems meant for whoever reads it.</summary>
-    WritingToYou
+    WritingToYou,
+
+    /// <summary>One has what looks like a weapon or a tool to break in with.</summary>
+    HasAWeapon,
+
+    /// <summary>One seems to try a gate, a door or a car.</summary>
+    TriesToGetIn,
+
+    /// <summary>One seems to climb a wall or a fence.</summary>
+    Climbs,
+
+    /// <summary>One seems to have a covered face, at night.</summary>
+    CoversTheirFace,
+
+    /// <summary>One is there for longer than a person set.</summary>
+    StaysLong
 }

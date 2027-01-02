@@ -26,11 +26,11 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
 {
     private const string AnthropicsHost = "api.anthropic.com";
 
-    /// <summary>Whether it can say where on a photo something is, which the marks need.</summary>
-    public bool GivesPlaces { get; init; } = true;
-
     /// <summary>How hard the agent thinks on it; none when nobody set that.</summary>
     public ThinkingEffort? Effort { get; init; }
+
+    /// <summary>How hard it thinks when it is woken; none if it never is, or when nobody set that.</summary>
+    public ThinkingEffort? WokenEffort { get; init; }
 
     /// <summary>
     /// The model these settings give this agent, with what these prices say of it. Where nobody looked for them, it is
@@ -42,7 +42,6 @@ public sealed record ChosenModel(string Name, string Where, PictureSight Sight, 
         return new ChosenModel(model.Model, FindPlace(model), ModelPictures.SightOf(settings, agent.Profile),
             prices is null || prices.Find(model.Model) is not null)
         {
-            GivesPlaces = ModelPictures.PlacesOf(settings, agent.Profile) is not null,
             Effort = agent.Effort
         };
     }

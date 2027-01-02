@@ -12,32 +12,20 @@ public enum SignUserText
     [Holes(typeof(WhoHoles))]
     Looked,
 
-    [Description("I looked: I see nobody.")]
-    NobodyThere,
-
     [Description("I looked: I can't tell from the photo whether anybody is there.")]
     Unclear,
 
     [Description("I still can't see. I'm trying again.")]
     CannotSee,
 
-    [Description("The sensors are quiet now. {Who} was still there at {At}.")]
-    [Holes(typeof(WhoAtHoles))]
-    QuietOne,
-
-    [Description("The sensors are quiet now. {Who} were still there at {At}.")]
-    [Holes(typeof(WhoAtHoles))]
-    QuietMany,
-
-    [Description("The sensors are quiet now. I saw nobody in the last photo, at {At}.")]
-    [Holes(typeof(PhotoAtHoles))]
-    QuietNobody,
-
-    [Description("somebody")]
-    Somebody,
+    [Description("It is quiet again. Nobody came back.")]
+    NobodyCameBack,
 
     [Description("more than one person")]
     More,
+
+    [Description("somebody")]
+    Somebody,
 
     [Description("on the left")]
     OnTheLeft,
@@ -50,5 +38,30 @@ public enum SignUserText
 
     [Description("{Name}, {Where}")]
     [Holes(typeof(PersonPlaceHoles))]
-    Placed
+    Placed,
+
+    [Description("This Eye doesn't take a photo every half second, or that is switched off on it. I go on with " +
+                 "single photos.")]
+    SinglesNotOffered,
+
+    [Description("The Eye's program is older than mine, so I can't read its photos of every half second. Update the " +
+                 "Eye. I go on with single photos.")]
+    SinglesOlderEye,
+
+    [Description("The Eye's camera is too warm for a photo every half second. I go on with single photos.")]
+    SinglesTooWarm,
+
+    [Description("The Eye can't tell how warm its camera is, so it takes no photo every half second. I go on with " +
+                 "single photos.")]
+    SinglesWarmthUnread,
+
+    [Description("The Eye doesn't allow a photo every half second now. I go on with single photos.")]
+    SinglesNotAllowed,
+
+    [Description("Only one sensor notices movement, and the 15 minutes of fast photos for this hour are used up. " +
+                 "I go on with single photos.")]
+    SinglesOneSensorUsedUp,
+
+    [Description("I can't get the Eye's photos of every half second. I go on with single photos.")]
+    SinglesEyeLost
 }

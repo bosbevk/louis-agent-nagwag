@@ -35,9 +35,18 @@ internal sealed class NewsSource(NoticingSensors listened, TimeProvider clock)
                     var walk = new News.Walk(movement.At);
                     if (_walks.Count == MostWalks) _walks.RemoveAt(0);
                     _walks.Add(walk);
-                    return [new News(Noticed(movement.By), movement.At, walk)];
+                    return
+                    [
+                        new News(Noticed(movement.By), movement.At, walk) { IsFromTheStart = movement.IsFromTheStart }
+                    ];
                 case Notice.Joined joined when joined.By is MotionSensor or Radar:
-                    return [new News(Noticed(joined.By), joined.MovementAt, WalkAt(joined.MovementAt))];
+                    return
+                    [
+                        new News(Noticed(joined.By), joined.MovementAt, WalkAt(joined.MovementAt))
+                        {
+                            IsFromTheStart = joined.IsFromTheStart
+                        }
+                    ];
                 case Notice.CantHear { EyeSilentSince: { } since }:
                     if (_away) return [];
                     _away = true;

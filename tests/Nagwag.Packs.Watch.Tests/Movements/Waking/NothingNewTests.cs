@@ -101,9 +101,9 @@ public sealed class NothingNewTests
         DateTimeOffset first = default, last = default;
         rig.Model = async (_, _) =>
         {
-            first = rig.MoveAfterSeconds(5, NoticingSensors.Radar);
-            rig.MoveAfterSeconds(10, NoticingSensors.MotionSensor);
-            last = rig.MoveAfterSeconds(10, NoticingSensors.Radar);
+            first = rig.MoveAfterSeconds(3, NoticingSensors.Radar);
+            rig.MoveAfterSeconds(3, NoticingSensors.MotionSensor);
+            last = rig.MoveAfterSeconds(3, NoticingSensors.Radar);
             rig.FindNothingNew(PeopleSeen.None);
             await rig.SayAsync("A man sits at the desk.");
         };
@@ -124,17 +124,18 @@ public sealed class NothingNewTests
         rig.Move();
         await rig.UntilWokenAsync(1);
         rig.FindNothingNew(people);
-        // The next look follows at once, so it is held until all have moved, or they fall into several looks. It is
-        // held inside the ask: an answer that isn't there yet would count the person as busy, and show the lines.
-        var room = new TaskCompletionSource<bool>();
-        rig.Person = _ =>
+        // The next look follows at once, so it is held until all have moved, or they fall into several looks.
+        var room = new TaskCompletionSource();
+        rig.BeforeTheEyeAnswers = () => room.Task;
+        // All within the ten seconds a line is held.
+        for (var movement = 0; movement < 25; movement++)
         {
-            room.Task.Wait(TimeSpan.FromSeconds(20));
-            return room.Task;
-        };
-        for (var movement = 0; movement < 25; movement++) rig.MoveAfterSeconds(4);
-        rig.Clock.Advance(TimeSpan.FromSeconds(30));
-        room.SetResult(true);
+            rig.Clock.Advance(TimeSpan.FromMilliseconds(300));
+            rig.Move();
+        }
+
+        rig.Clock.Advance(TimeSpan.FromSeconds(1));
+        room.SetResult();
         await rig.UntilWokenAsync(2);
         rig.Lines.GiveUp();
 

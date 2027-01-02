@@ -21,8 +21,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
                                # (FixedParts: its parts if fixed), each a CameraFrame with its PictureReading, or a
                                # CameraBusyException or CameraHeldBackException (HeldBack/), as a PictureRequest asks
                                # within its PictureLimits (Pictures/: PictureFocus, ViewArea, LensReach, Settings/,
-                               # Reported/), and judges its SceneLight; Presence/, Thermal/, Speech/ (SpeechSound, one
-                               # finished sound) and Lights/, each part's interface, the two sensors' readings (finite
+                               # Reported/), judges its SceneLight, and is held open (Open/); Presence/, Thermal/, Speech/
+                               # (SpeechSound, finished sound), Lights/, each part's interface, both sensors' readings (finite
                                # numbers only) and the lights' values, LightsOutput, LightsReading and LightsSample, with
                                # LightsReply in Lights/Reporting/; Measuring/, Measurement with MeasurementReply; Health/,
                                # each part's health, and in Health/Reporting/ the device's whole HealthReply, with its
@@ -37,8 +37,8 @@ src/Nagwag.Devices.Contract    # the device tools' names, their records, and an 
 src/Nagwag.Devices.Emulators   # the same tools with no hardware (part 2); today the pretend camera, PretendCamera, which
                                # aims at once, refuses past -35 to 35 on each axis (made without motors, every aim),
                                # takes the picture a test shows from Camera/Pictures, ten night pictures with their
-                               # manifest, and answers the scene's light a test sets; the pretend sensors and speaker,
-                               # in their own folders, the speaker keeping each SpeechSound as a PlayedSound, with
+                               # manifest, answers the light a test sets, and is held open (Opening/); the pretend sensors
+                               # and speaker, in their own folders, a speaker keeping each SpeechSound as a PlayedSound, with
                                # HeldSound; in Presence/ PretendRadarPort and PretendRadarConnection, the radar's frames
                                # as bytes, PretendRadarFrames, PretendSensorLine and PretendSensorLines, for the
                                # presence driver's ports; Events/PretendEventFlow, the board's word as a test sends it,
@@ -59,20 +59,20 @@ src/Nagwag.Devices.Drivers     # drivers that protect a device's hardware, each 
                                # System.Device.Gpio: GpioLines, GpioSensorLine, LinePull, and the two wires of the motors'
                                # switch, GpioHeartbeatLine and GpioSupplySense; Stopping/, BoundedRelease, a letting go
                                # waited for at most 2 s; Camera/, CameraDriver (CameraModuleState, CameraStanding,
-                               # PictureStamps, Notes/), MeasuredStills, Searching/ (another program at the camera);
+                               # PictureStamps, Notes/), MeasuredStills, Searching/ (another program), Taking/, Holding/;
                                # Camera/Hardware/, port ICameraHardware, one CameraStill a call, its proof and its
                                # closing, with CameraCause, CaptureFailedException, CameraLoss, SeenProgram, and in
                                # Rpicam/ adapter RpicamCameraHardware, one child of rpicam-still for each still, its
-                               # metadata after it, bounded, ended or kept by ChildReaper, Running/ (CameraPrograms,
-                               # VacancyCheck, ProgramWatch), with RpicamLimits, StillSettings, Arguments/StillArguments
-                               # and Arguments/SensorMode, child port IStillChild over ProcessStillChild, and in Output/
-                               # StderrTail, StillBytes, Output/CropReading, StillOutput, splitting at the JPEG's last
+                               # metadata after it, bounded; Children/ (ICameraChild, ChildReaper, which asks it to end or
+                               # kills it), Feed/ (RpicamFeedPort, one rpicam-vid kept open), Running/ (CameraPrograms,
+                               # VacancyCheck, ProgramWatch), RpicamLimits, FeedSettings, StillSettings, Arguments/, and in
+                               # Output/ StderrTail, StillBytes, CropReading, StillOutput, splitting at the JPEG's last
                                # end marker, and StillMetadata, reading time, lens, focus, its score and heat;
-                               # Camera/Feed/, on pretend hardware alone: FedCameraHardware, one still at rest, else one
+                               # Camera/Feed/, made with CameraFeed:KeepOpen: FedCameraHardware, one still at rest, else one
                                # program, checking itself every second, and one FeedReader, a caller given the first
                                # picture after its call or told it is busy; Camera/Hardware/Feed/, its port
-                               # ICameraFeedPort, ICameraFeed, FeedPicture and FeedLimits; Camera/Heat/, how warm it may
-                               # get, one photo in 10 s slowed, 10 min stopped: CameraHeat, HeatRule, HeatLimits,
+                               # ICameraFeedPort, ICameraFeed, FeedPicture, FeedLimits, Holding/; Camera/Heat/, how warm it
+                               # may get, one photo in 10 s slowed, 10 min stopped: CameraHeat, HeatRule, HeatLimits,
                                # Allowing/, Watch/ (HeatWatch, a look every 10 s, which CameraDriver starts and ends),
                                # Telling/, Power/ and SysfsCameraPower; InfraredLights/Hardware/, ILightsHardware,
                                # LightsLimits; InfraredLightsDriver (only a proposal for the Eye), with History/
@@ -155,7 +155,7 @@ tests/                         # one test project per project in src/ (.Integrat
                                # FailingHost, ScriptedRpicamStill, Nagwag.Bench.AlertEye, a pretend Eye held in an alert
                                # until Ctrl+C, and Nagwag.Bench.Checks, run by hand, paid but for a replay (Evals/ with
                                # Records/, Stops/, Replay/, Judging/ with Marks/, Trial/ and Runs/, Kept/, which reads a
-                               # run back, Typed/, Pretend/); the bench runner Nagwag.Devices.Drivers.IntegrationTests
+                               # run back, Typed/, Timing/, Warming/, Pretend/); the runner Nagwag.Devices.Drivers.IntegrationTests
                                # run as a program, shared parts in Bench/, rigs in Camera/Bench/, Pictures/Bench/ (the
                                # strip's) and Presence/Bench/, which references the device service; Clocks/ holds test
                                # clocks. More is in tests/README.md, the walls on hardware in rules/tests.md

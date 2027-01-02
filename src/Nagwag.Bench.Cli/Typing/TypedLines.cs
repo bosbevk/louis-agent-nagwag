@@ -1,4 +1,6 @@
 using LouisAgent.Core.Usage.Records;
+using Nagwag.Bench.Cli.ModelView.Claims.Finding;
+using Nagwag.Bench.Cli.Typing.Answering;
 using Nagwag.Bench.Cli.Typing.Words;
 using Nagwag.Packs.Watch.Health;
 
@@ -6,7 +8,8 @@ namespace Nagwag.Bench.Cli.Typing;
 
 /// <summary>
 /// The lines a person types, each looked at before the chat gets it. One for the AI gets what the watchman told before
-/// it. While the Eye is away none runs, and once another Eye answers than the one the chat opened with they end.
+/// it. While the Eye is away only a question about kept events goes on, and once another Eye answers than the one the
+/// chat opened with they end.
 /// </summary>
 /// <remarks>
 /// Decorator over the console's own reader. Every question, order and answer reaches the framework's chat through that
@@ -34,8 +37,8 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>What happens once, as the chat waits for its first line, so when it is open.</summary>
     public Action WhenFirstAsked { get; init; } = () => { };
 
-    /// <summary>Is told when the chat waits for a new line and when one came.</summary>
-    public ChatPause Pause { get; init; } = new();
+    /// <summary>Where the AI's answers are written; none for a single question.</summary>
+    public IAnswerPlace? Answers { get; init; }
 
     /// <summary>Whether the lines ended because another Eye answers now.</summary>
     public bool HasEnded { get; private set; }
@@ -62,19 +65,16 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
     /// <summary>Waits for what the person types next.</summary>
     private string? ReadTyped()
     {
-        if (!IsAtThePrompt) return typed.ReadLine();
+        if (!IsAtThePrompt)
+        {
+            var answer = typed.ReadLine();
+            Answers?.EndQuestion();
+            return answer;
+        }
 
         if (_wentOn) answers.ForgetOffer();
         _wentOn = false;
-        Pause.Begin();
-        try
-        {
-            return typed.ReadLine();
-        }
-        finally
-        {
-            Pause.End();
-        }
+        return typed.ReadLine();
     }
 
     /// <summary>Does what one of the program's own words says. The AI gets one only if it means nothing.</summary>
@@ -96,19 +96,32 @@ internal sealed class TypedLines(TextReader typed, HealthRead opening, Func<Task
         }
     }
 
-    /// <summary>Lets the line through only to the Eye the chat opened with.</summary>
+    /// <summary>
+    /// Lets the line through only to the Eye the chat opened with. While that one is away only a question about what is
+    /// kept on this computer goes on, and no tool that needs an Eye runs for it.
+    /// </summary>
     private string? PassOn(string line)
     {
+        // Before the look at the Eye, so no event comes between the question and its answer.
+        var isForTheAi = IsForTheAi(line);
+        if (isForTheAi) Answers?.BeginAnswer();
+
         // The chat's own read blocks its thread too, so there is nothing to await for.
         var now = readHealth().GetAwaiter().GetResult();
-        if (now.IsSameEyeAs(opening))
+        // One that was read at the opening and can't be now is only away. It may be back in a moment.
+        var isAway = opening.Health is not null && now.Health is null;
+        var isOfKept = isAway && isForTheAi && new AskedLine(line).IsOfKept && answers.TryKeepToEvents(only: true);
+        if (now.IsSameEyeAs(opening) || isOfKept)
         {
             _wentOn = true;
-            return IsForTheAi(line) ? answers.PutToldBefore(line) : line;
+            if (!isForTheAi) return line;
+
+            if (!isOfKept) answers.TryKeepToEvents(only: false);
+            return answers.PutToldBefore(line);
         }
 
-        // One that was read at the opening and can't be now is only away. It may be back in a moment.
-        if (opening.Health is not null && now.Health is null)
+        if (isForTheAi) Answers?.LeaveAnswer();
+        if (isAway)
         {
             answers.SayEyeIsAway();
             return Nothing;

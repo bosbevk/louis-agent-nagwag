@@ -28,6 +28,10 @@ public static partial class LocalTimes
         return local.ToString(pattern, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>This time in that zone with its day and whole date, to a tenth of a second.</summary>
+    public static string WriteWhole(DateTimeOffset when, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(when, zone)
+        .ToString("dddd d MMMM yyyy   HH:mm:ss.f", CultureInfo.InvariantCulture);
+
     /// <summary>
     /// These words with each time in UTC written as the person's own, to the minute, and with its date when that isn't
     /// today.

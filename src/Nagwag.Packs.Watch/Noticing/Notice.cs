@@ -7,12 +7,20 @@ internal abstract record Notice(NoticingSensors By)
     /// <summary>
     /// A sensor noticed something, first heard of at this time, or both did at once. Neither can tell who or what.
     /// </summary>
-    internal sealed record Movement(DateTimeOffset At, NoticingSensors By) : Notice(By);
+    internal sealed record Movement(DateTimeOffset At, NoticingSensors By) : Notice(By)
+    {
+        /// <summary>Whether it was there in each sensor's very first reading, so nobody knows when it began.</summary>
+        public bool IsFromTheStart { get; init; }
+    }
 
     /// <summary>
     /// The other sensor noticed something soon after a movement began, so it belongs to that one, and this is its time.
     /// </summary>
-    internal sealed record Joined(DateTimeOffset MovementAt, NoticingSensors By) : Notice(By);
+    internal sealed record Joined(DateTimeOffset MovementAt, NoticingSensors By) : Notice(By)
+    {
+        /// <summary>Whether it was there in this sensor's very first reading.</summary>
+        public bool IsFromTheStart { get; init; }
+    }
 
     /// <summary>The sensor hasn't been read since this time, so something may be missed.</summary>
     internal sealed record CantHear(DateTimeOffset Since, NoticingSensors By) : Notice(By)

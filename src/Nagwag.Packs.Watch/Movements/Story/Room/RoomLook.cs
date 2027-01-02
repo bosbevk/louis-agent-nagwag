@@ -1,6 +1,10 @@
+using Nagwag.Packs.Watch.Movements.Story.Room.Choices;
 using Nagwag.Packs.Watch.Marks;
 using Nagwag.Packs.Watch.Marks.Checking;
+using Nagwag.Packs.Watch.Movements.Story.Room.Doubts;
+using Nagwag.Packs.Watch.Movements.Story.Room.Maybe;
 using Nagwag.Packs.Watch.Movements.Story.Room.Members;
+using Nagwag.Packs.Watch.Movements.Story.Room.Members.Fixed;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Reading.Story;
 
@@ -22,6 +26,9 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
     /// <summary>Whether somebody who was there isn't in it, and isn't told of as gone yet.</summary>
     public bool MissesSomebody { get; init; }
 
+    /// <summary>The gates, doors and other fixed things that were opened or shut in this visit so far.</summary>
+    public IReadOnlyList<StandingTurn> Turned { get; init; } = [];
+
     /// <summary>
     /// Whether the animals and things in it are as they were in the look before, and nothing is out of sight that
     /// wasn't then.
@@ -35,6 +42,32 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
     /// </summary>
     public bool MayHoldAPerson => MarkKinds.MayMeanAPerson(Reading.CannotSee) ||
         Reading.Others.Any(one => MarkKinds.MayMeanAPerson($"{one.Name} {one.Does}"));
+
+    /// <summary>What the person was told of the visit before this look, the oldest first.</summary>
+    public IReadOnlyList<string> Told { get; init; } = [];
+
+    /// <summary>About how many people there are when they are too many to tell of one by one; none else.</summary>
+    public int? CrowdOf { get; init; }
+
+    /// <summary>Whether its people are told of as one, now or as they went, and only a warning names one.</summary>
+    public bool IsOfAll => CrowdOf is not null || Untold.Any(step => step.Kind is StepKind.AllGone);
+
+    /// <summary>How many people the verdict holds for sure and for maybe; none where no person finder looks.</summary>
+    internal CountedPeople? Counted { get; init; }
+
+    /// <summary>
+    /// Whether the look leaves it open if somebody is there. With a verdict that says it; without one the look couldn't
+    /// count them, counted more than it pointed out, lost a part, or speaks of what may be a person.
+    /// </summary>
+    public bool IsMaybe => Counted is { } counted
+        ? counted.Maybes > 0
+        : Reading.Count is null || Reading.MostPeople > Reading.Persons.Count || Reading.MayBeMore ||
+          MaybeSomebody.Find(Reading).Length > 0;
+
+    /// <summary>Whether these steps of it tell that somebody went, and nobody is left or still looked for.</summary>
+    internal bool SaysAllAreGone(IEnumerable<RoomStep> told) => People.Count == 0 && !MissesSomebody &&
+        told.Any(step => step is { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight }
+            or { Kind: StepKind.AllGone });
 
     /// <summary>
     /// Whether one of its kind was in this place in the look before. With no places nothing says it moved.

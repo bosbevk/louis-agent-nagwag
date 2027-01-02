@@ -10,8 +10,8 @@ using Nagwag.Packs.Watch.Reading.Efforts;
 namespace Nagwag.Bench.Cli.Awake;
 
 /// <summary>
-/// The AI that is woken: the Manager agent a second time, on the chat's model and with a conversation of its own that
-/// lasts as long as the chat. Its turns are nobody's in the records, since no person asked for them.
+/// The AI that is woken: the Manager agent a second time, on the chat's model and with a new conversation for
+/// every turn. Its turns are nobody's in the records, since no person asked for them.
 /// </summary>
 /// <param name="engines">
 /// Gives where the framework makes agents. It is asked at the first turn, since there is none before the chat is open.
@@ -22,19 +22,12 @@ namespace Nagwag.Bench.Cli.Awake;
 internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList<string> toolsets, WakeLimits limits,
     ReasoningEffort? effort)
 {
-    /// <summary>
-    /// How many turns one conversation holds. Each turn sends all of it again, so one that lasted all night would cost
-    /// more each time. What it said last goes with every turn anyway.
-    /// </summary>
-    private const int TurnsInOne = 24;
-
     /// <summary>What its costs are booked under, apart from the chat's.</summary>
     private readonly string _session = $"{AwakeIdentity.IdentityName}_{Guid.NewGuid():N}";
 
     private readonly AwakeIdentity _identity = new();
     private readonly LeastThinking _thinking = new(effort ?? limits.Thinking);
     private AgentEngine? _engine;
-    private Conversation? _conversation;
     private int _turns;
 
     /// <summary>A turn begins, and whatever the caller has a model asked from here on is counted for it.</summary>
@@ -48,9 +41,8 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
     public async Task TakeTurnAsync(string message, CancellationToken cancellationToken)
     {
         _engine ??= engines().GetOrCreate(toolsets, _identity.DefaultVoice);
-        var conversation = _conversation is { } last && _turns % TurnsInOne != 0 ? last : _engine.StartConversation();
-        // Gone on with only once this turn ended well: a broken one may leave a call without its answer.
-        _conversation = null;
+        // The message says what it told last, so a long night's turns never pile up in one conversation.
+        var conversation = _engine.StartConversation();
         _turns++;
 
         using var principal = TurnPrincipal.Use(null);
@@ -66,8 +58,6 @@ internal sealed class AwakeAgent(Func<AgentEngineFactory> engines, IReadOnlyList
             // The framework runs a reply's calls only once this loop asks for more, so none past the limit runs.
             if (calls > limits.ToolCalls) throw new InvalidOperationException();
         }
-
-        _conversation = conversation;
     }
 
     /// <summary>Books every request to a model under this turn, until the scope is let go.</summary>

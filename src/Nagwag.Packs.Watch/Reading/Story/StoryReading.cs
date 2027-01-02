@@ -1,4 +1,5 @@
 using Nagwag.Packs.Watch.Marks;
+using Nagwag.Packs.Watch.Reading.CloseUps;
 using Nagwag.Packs.Watch.Reading.Failures;
 using Nagwag.Packs.Watch.Reading.Form;
 using Nagwag.Packs.Watch.Reading.People;
@@ -20,11 +21,28 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// <summary>The places that can be drawn on the picture; none at all when the model wasn't asked for any.</summary>
     public PhotoMarks? Marks { get; init; }
 
+    /// <summary>
+    /// Whether the newest picture was taken before the camera settled on the light, so its colours may be wrong.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
+    /// <summary>Whether the person finder looked for vehicles in the picture too, and has none.</summary>
+    public bool FinderHasNoVehicle { get; init; }
+
+    /// <summary>What the model says of people beside its count.</summary>
+    public SecondOpinion Opinion { get; init; } = SecondOpinion.None;
+
     /// <summary>What was wrong with the form, each once. All the rest of it still counts.</summary>
     public IReadOnlyList<FormFault> Faults { get; init; } = [];
 
     /// <summary>The people by the model's own count or by its list, whichever says more.</summary>
     public int MostPeople => Math.Max(Count ?? 0, Persons.Count);
+
+    /// <summary>
+    /// Whether it counts more people than its own whole list has. With nobody on the list, or with an entry lost, the
+    /// count may still mean somebody.
+    /// </summary>
+    public bool CountsPastItsList => Persons.Count > 0 && Count > Persons.Count && !MayBeMore;
 
     /// <summary>
     /// Whether something may be there that isn't in it, since the answer broke off, a list is missing or an entry was
@@ -38,7 +56,7 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
     /// </summary>
     public StoryReading WithoutWords() => this with
     {
-        Persons = [.. Persons.Select(person => person with { Does = "", Holds = null })],
+        Persons = [.. Persons.Select(WithoutWords)],
         Others =
         [
             .. from other in Others
@@ -46,7 +64,8 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
                select other with { Name = "", Does = "" }
         ],
         Changed = "",
-        CannotSee = ""
+        CannotSee = "",
+        Opinion = Opinion with { What = "" }
     };
 
     /// <summary>The same as a look at one picture, which is what people are given their numbers by.</summary>
@@ -55,12 +74,23 @@ public sealed record StoryReading(int? Count, bool WritingToYou, IReadOnlyList<S
         IReadOnlyList<SeenLine> seen = Changed.Length == 0 ? [] : [new SeenLine(Changed, [1])];
         IReadOnlyList<string> cannotTell = CannotSee.Length == 0 ? [] : [CannotSee];
         var reading = new PictureReading(seen, cannotTell, CountForALook(), WritingToYou) { Faults = Faults };
-        return new LookReading(reading, [.. Persons.Select(person => person.Seen)]) { Marks = Marks };
+        return new LookReading(reading, [.. Persons.Select(person => person.Seen)])
+        {
+            Marks = Marks,
+            IsLightUnsettled = IsLightUnsettled
+        };
     }
 
     /// <summary>How many entries there are, for a log say, and nothing the model said.</summary>
     public override string ToString() =>
         $"{nameof(StoryReading)}, {Persons.Count} people and {Others.Count} others";
+
+    private static StoryPerson WithoutWords(StoryPerson person) => person with
+    {
+        Does = "",
+        Holds = null,
+        HoldsAtFirst = ""
+    };
 
     /// <summary>
     /// The count as a look has it. A look knows no number above one, so when the list is another length than such a

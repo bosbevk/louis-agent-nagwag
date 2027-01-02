@@ -17,6 +17,12 @@ public sealed record LookReading(PictureReading Reading, IReadOnlyList<Described
     /// </summary>
     public PhotoMarks? Marks { get; init; }
 
+    /// <summary>
+    /// Whether the picture was taken before the camera settled on the light, so its colours say nothing against
+    /// anybody.
+    /// </summary>
+    public bool IsLightUnsettled { get; init; }
+
     /// <summary>The people it shows by the form's own count or by the list, whichever says more.</summary>
     public PeopleSeen MostPeople => CountMost(Reading.People, Persons.Count);
 

@@ -26,6 +26,9 @@ public class TwoAgentsTests
     private const string LookingsKey = "marker-looking-key";
     private const string Said = "Man 1 sits at the desk.";
 
+    /// <summary>The same as the person reads it: by what he wears, with no number.</summary>
+    private const string SaidToThem = "The man in the black coat sits at the desk.";
+
     /// <summary>What the reader answers when the person asks what the camera sees.</summary>
     private const string View =
         """
@@ -61,7 +64,7 @@ public class TwoAgentsTests
             {
                 await MoveAsync(eye);
                 await UntilLinesAsync(woken, 1, "What it says");
-                Assert.That(woken.Lines[0], Does.Contain(Said));
+                Assert.That(woken.Lines[0], Does.Contain(SaidToThem));
             }
 
             var told = await chat.DescribeViewAsync(View);
@@ -174,6 +177,8 @@ public class TwoAgentsTests
         start.Environment[KeyVariable] = StandInKey;
         start.Environment["Agents__LookingAgent__Profile"] = "sonnet";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // A model elsewhere would stop the start for the photos, before its key is looked for.
+        start.Environment["Pictures__StayHere"] = "false";
 
         Assert.That(await RunToItsStopAsync(start), Does.Contain("Llm:Profiles:sonnet:ApiKey"));
     }
@@ -210,6 +215,8 @@ public class TwoAgentsTests
         start.Environment["Agents__LookingAgent__Effort"] = "low";
         start.Environment["Agents__ManagerAgent__Effort"] = "off";
         start.Environment["Pictures__GoToTheAi"] = "true";
+        // The start says where photos go only while they may leave.
+        start.Environment["Pictures__StayHere"] = "false";
         start.Environment["Pictures__LookByThemselves"] = "true";
         return start;
     }

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every spotter keeps, pretend or real, as checks a test project runs on its own spotter. It holds no tests of
+       its own and ships nowhere; a test project that has a spotter to check references it, since no test project
+       references another. It knows the watch pack alone, never a model. -->
+  <PropertyGroup>
+    <RootNamespace>Nagwag.Packs.Watch.Testing</RootNamespace>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nagwag.Packs.Watch\Nagwag.Packs.Watch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

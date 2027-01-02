@@ -82,6 +82,7 @@ public static class ToolActions
             DeviceTool.CameraSetTilt => DeviceAction.CameraSetTilt,
             DeviceTool.CameraCaptureFrame => DeviceAction.CameraCaptureFrame,
             DeviceTool.CameraCaptureAdjusted => DeviceAction.CameraCaptureAdjusted,
+            DeviceTool.CameraWatch => DeviceAction.CameraWatch,
             DeviceTool.MotionGetPresence => DeviceAction.MotionGetPresence,
             DeviceTool.ThermalGetHotspots => DeviceAction.ThermalGetHotspots,
             DeviceTool.AudioSpeak => DeviceAction.AudioSpeak,

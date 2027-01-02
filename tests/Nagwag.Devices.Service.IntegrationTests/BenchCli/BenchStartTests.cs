@@ -22,7 +22,7 @@ public class BenchStartTests
     private const string KeySetting = "Llm:Profiles:anthropic:ApiKey";
 
     /// <summary>What the chat writes just before it asks the model.</summary>
-    private const string ModelsTurn = "Assistant: ";
+    private const string ModelsTurn = "Orbi: ";
 
     /// <summary>Where a person reads how to start the pretend Eye.</summary>
     private const string StartThePretendEye =
@@ -156,7 +156,7 @@ public class BenchStartTests
     {
         const string left = "photo-20261223T201500Z-0123456789abcdef.jpg";
         const string held = "photo-20261223T201500Z-00000000000000aa.jpg";
-        var theirs = Path.Combine(_chat.Folder, "data", "louis-agent Eye", "bench-photos");
+        var theirs = Path.Combine(_chat.Folder, "louis-agent Eye", "bench-photos");
         var photos = Directory.CreateDirectory(theirs).FullName;
         await File.WriteAllTextAsync(Path.Combine(photos, left), "left behind");
         await File.WriteAllTextAsync(Path.Combine(photos, held), "still looked at");
@@ -251,7 +251,7 @@ public class BenchStartTests
 
     /// <summary>
     /// Where photos go is said before it asks for a question, with nothing set at all too: then it watches, and photos
-    /// go to the model of the settings, here at a closed address on this computer.
+    /// stay on this computer, where the model of the settings is here, at a closed address.
     /// </summary>
     [TestCase(null, true)]
     [TestCase("true", true)]
@@ -268,7 +268,7 @@ public class BenchStartTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(before.Contains("Photos go to claude-haiku-5-5 on this computer."), Is.EqualTo(said), before);
+            Assert.That(before.Contains("Photos are kept local."), Is.EqualTo(said), before);
             Assert.That(before.Contains("I'm watching. Your Eye is on."), Is.EqualTo(said), before);
         });
     }
@@ -331,7 +331,7 @@ public class BenchStartTests
         {
             Assert.That(written, Does.Match(@"\A=== louis-agent Eye Version .+ ===\r?\n"), log);
             Assert.That(written, Does.Contain("A security camera you can talk to. Still being built."));
-            Assert.That(written, Does.Contain("Runs on louis-agent 0.6.1"));
+            Assert.That(written, Does.Contain("Runs on louis-agent 0.7.0"));
             Assert.That(written, Does.Match(@"  Camera +ok +pretend\r?\n"));
             Assert.That(log, Does.Contain("[INFO]"));
             Assert.That(written, Does.Not.Contain("[INFO]"));

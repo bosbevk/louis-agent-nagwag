@@ -31,13 +31,16 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
     /// <param name="inFull">All the words, when those are only a part of them.</param>
     internal static Doubts? Find(IReadOnlyList<SeenPerson> people, string said, string? inFull)
     {
-        var (read, all) = (new NamesSaid(said), new NamesSaid(inFull ?? said));
+        var (read, all, isAlone) = (new NamesSaid(said), new NamesSaid(inFull ?? said), people.Count == 1);
         var tooSure = people.Where(person => person is { OnlyLooksAlike: true, IsStillHere: false }).Where(person =>
         {
-            var words = read.Has(person) ? read : all;
-            return words.Has(person) && !words.SaysLooksLike(person);
+            var words = IsRead(read, person) ? read : all;
+            // Of the only one in the photo the program never says "also", as if there were two.
+            var isMeant = IsRead(words, person) || (isAlone && person.IsUnsure);
+            return isMeant && !words.SaysLooksLike(person, isAlone);
         }).ToList();
-        var leftOut = people.Where(person => person.IsUnsure && !read.Has(person)).Except(tooSure).ToList();
+        var leftOut = people.Where(person => person.IsUnsure && !isAlone && !IsRead(read, person)).Except(tooSure)
+            .ToList();
         var own = people.Where(person => person.HasUntoldSentence).ToList();
         if (tooSure.Count + leftOut.Count + own.Count == 0) return null;
 
@@ -47,4 +50,25 @@ public sealed record Doubts(IReadOnlyList<SeenPerson> OnlyLooksLike, IReadOnlyLi
             WithOwnSentence = own
         };
     }
+
+    /// <summary>Whom of these people the person reads of in these words, or in what these doubts add to them.</summary>
+    /// <param name="people">The people in the photo.</param>
+    /// <param name="said">The words the person reads.</param>
+    /// <param name="doubts">What the program adds; none when the words need nothing.</param>
+    internal static IReadOnlyList<SeenPerson> ListRead(IReadOnlyList<SeenPerson> people, string said, Doubts? doubts)
+    {
+        var (read, isAlone) = (new NamesSaid(said), people.Count == 1);
+        return
+        [
+            .. people.Where(person => IsRead(read, person) ||
+                                      (person.IsUnsure && read.SaysLooksLike(person, isAlone)))
+                .Union(doubts?.Named ?? [])
+        ];
+    }
+
+    /// <summary>
+    /// Whether these words tell of this person. Clothes do for a name only where a doubt has to be told of somebody.
+    /// </summary>
+    private static bool IsRead(NamesSaid words, SeenPerson person) =>
+        words.Has(person) || (person.IsUnsure && words.HasInClothes(person));
 }

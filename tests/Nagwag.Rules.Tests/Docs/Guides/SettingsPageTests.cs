@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
+using Nagwag.Bench.Cli.Starting.Sections.Finding;
 using Nagwag.Bench.Cli.Starting.Sections.Keeping;
 using Nagwag.Bench.Cli.Starting.Sections.Reaching;
 using Nagwag.Devices.Contract.Ranges;
@@ -15,10 +16,14 @@ using Nagwag.Devices.Service.Speech;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Looking;
+using Nagwag.Packs.Watch.Movements.Story.Room.AtOnce;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Reading;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Stills.Fixed;
+using Nagwag.Packs.Watch.Spotting.Maybe;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Rules.Tests.Projects;
 
@@ -118,19 +123,38 @@ public sealed class SettingsPageTests
         ["Awake:StillLookingEvery"] = ReadFrom(WakeLimits.StillLookingEveryRange),
         ["Awake:StillTryingEvery"] = ReadFrom(WakeLimits.StillTryingEveryRange),
         ["Awake:VisitOverAfter"] = ReadFrom(WakeLimits.VisitOverAfterRange),
-        ["Awake:WaitForPerson"] = ReadFrom(WakeLimits.WaitForPersonRange),
         ["Awake:TurnTime"] = ReadFrom(WakeLimits.TurnTimeRange),
         ["Awake:WordsWithin"] = ReadFrom(WakeLimits.WordsWithinRange),
         ["Awake:FullLookEvery"] = ReadFrom(WakeLimits.FullLookEveryRange),
         ["Awake:SameStepAgainAfter"] = ReadFrom(WakeLimits.SameStepAgainAfterRange),
+        ["Awake:HandsEvery"] = ReadFrom(WakeLimits.HandsEveryRange),
         ["Awake:PhotoEvery"] = ReadFrom(WakeLimits.PhotoEveryRange),
         ["Awake:ToolCalls"] = ReadFrom(WakeLimits.ToolCallsRange),
         ["Awake:Looks"] = ReadFrom(WakeLimits.LooksInATurnRange),
         ["Awake:AnswerLetters"] = ReadFrom(WakeLimits.AnswerLettersRange),
         ["Awake:PhotosKept"] = ReadFrom(WakeLimits.PhotosKeptRange),
         ["Awake:PhotoBytes"] = ReadFrom(WakeLimits.PhotoBytesRange),
+        ["WarnAtOnce:StaysLongAfter"] = ReadFrom(AtOnceList.StaysLongAfterRange),
+        ["WarnAtOnce:NightFrom"] = ReadFrom(AtOnceList.NightFromRange),
+        ["WarnAtOnce:NightUntil"] = ReadFrom(AtOnceList.NightUntilRange),
         ["ModelPictures:gemma:PacketPhotos"] = ReadFrom(WakeLimits.PacketPhotosRange),
+        ["ModelPictures:gemma:PacketEarlierSide"] = ReadFrom(ReadingLimits.EarlierSideRange),
         ["ModelPictures:gemma:PacketAnswerTokens"] = ReadFrom(WakeLimits.PacketAnswerTokensRange),
+        ["Spotter:Threads"] = ReadFrom(SpotterRanges.Threads),
+        ["Spotter:Card"] = ReadFrom(SpotterRanges.Card),
+        ["Spotter:BoxScore"] = ReadFrom(SpotterRanges.BoxScore),
+        ["Spotter:LongestLook"] = ReadFrom(SpotterRanges.LongestLook),
+        ["Spotter:LookWaits"] = ReadFrom(SpotLimits.LookWaitsRange),
+        ["Spotter:CloseUps"] = ReadFrom(SpotLimits.CloseUpsRange),
+        ["Spotter:AnimalStaysFor"] = ReadFrom(FixedAnimalLimits.StaysForRange),
+        ["Spotter:AnimalPhotos"] = ReadFrom(FixedAnimalLimits.PhotosRange),
+        ["Spotter:AnimalOverlap"] = ReadFrom(FixedAnimalLimits.OverlapRange),
+        ["Spotter:AnimalForgottenAfter"] = ReadFrom(FixedAnimalLimits.ForgottenAfterRange),
+        ["MaybePerson:SettledAfter"] = ReadFrom(MaybeLimits.SettledAfterRange),
+        ["MaybePerson:RecheckEvery"] = ReadFrom(MaybeLimits.RecheckEveryRange),
+        ["MaybePerson:ToldAgainAfter"] = ReadFrom(MaybeLimits.ToldAgainAfterRange),
+        ["MaybePerson:LinesEvery"] = ReadFrom(MaybeLimits.LinesEveryRange),
+        ["ModelPictures:gemma:PacketsAtOnce"] = ReadFrom(WakeLimits.PacketsAtOnceRange),
         ["KeptPhotos:Days"] = ReadFrom(KeptPhotosRanges.Days),
         ["KeptPhotos:Gigabytes"] = ReadFrom(KeptPhotosRanges.Gigabytes),
         ["RememberedPeople:Most"] = ReadFrom(PeopleLimits.MostRange),

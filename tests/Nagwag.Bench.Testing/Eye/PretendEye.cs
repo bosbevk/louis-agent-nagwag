@@ -20,6 +20,7 @@ using Nagwag.Devices.Service.Health;
 using Nagwag.Devices.Service.Health.Noticed;
 using Nagwag.Devices.Service.Health.Reporting;
 using Nagwag.Devices.Service.Hosting;
+using Nagwag.Devices.Service.Settings.Connection;
 using Nagwag.Devices.Service.State;
 
 namespace Nagwag.Bench.Testing.Eye;
@@ -62,6 +63,9 @@ public sealed class PretendEye : IAsyncDisposable
     /// <summary>The bench's own switch for a picture while the camera watches, turned on.</summary>
     private const string PicturesInWatching = "--Bench:PicturesInWatching=True";
 
+    /// <summary>The settings that allow a photo every half second, off in the service's own file.</summary>
+    private static readonly string[] FastPhotos = ["--CameraFeed:KeepOpen=True", "--CameraFeed:FastPhotos=True"];
+
     /// <summary>What a radar that doesn't answer says of itself.</summary>
     private static readonly PartHealth BrokenRadar =
         new(DevicePart.Radar, PartCondition.Unavailable, PartReason.NoResponse);
@@ -74,17 +78,20 @@ public sealed class PretendEye : IAsyncDisposable
 
     /// <summary>An Eye put together and not started yet.</summary>
     private PretendEye(EyeScene? scene, bool keepsItsOwnLights, bool hasNoMotors, bool picturesInWatching,
-        TimeProvider clock, IPiThermometer? thermometer)
+        TimeProvider clock, IPiThermometer? thermometer, int? port, bool fastPhotos)
     {
         Scene = scene;
         _keepsItsOwnLights = keepsItsOwnLights;
-        Camera = new CountedCamera(hasNoMotors ? PretendCamera.WithoutMotors() : new PretendCamera());
+        var pretend = hasNoMotors ? PretendCamera.WithoutMotors() : new PretendCamera();
+        Camera = new CountedCamera(pretend);
         // Of a setting that stands there twice, .NET takes the last.
         string[] settings =
         [
             .. Settings,
             .. hasNoMotors ? [NoHead] : Array.Empty<string>(),
-            .. picturesInWatching ? [PicturesInWatching] : Array.Empty<string>()
+            .. picturesInWatching ? [PicturesInWatching] : Array.Empty<string>(),
+            .. fastPhotos ? FastPhotos : [],
+            .. port is { } own ? [$"--Connection:Port={own}"] : Array.Empty<string>()
         ];
 
         // Broken before the start: the Eye checks its parts then, and not again for half a minute.
@@ -101,7 +108,8 @@ public sealed class PretendEye : IAsyncDisposable
                 services.AddSingleton<IStartupFilter>(Calls);
                 if (thermometer is not null) services.AddSingleton(thermometer);
             }))
-            .WithCamera(Camera)
+            // The service opens only a camera it knows, so with fast photos nothing stands around the pretend one.
+            .WithCamera(fastPhotos ? pretend : Camera)
             .WithPresenceSensor(Presence)
             .WithSpeaker(Speaker);
         _service = (keepsItsOwnLights ? fitted : fitted.WithInfraredLights(_ => Lights)).Build();
@@ -156,12 +164,16 @@ public sealed class PretendEye : IAsyncDisposable
     /// </param>
     /// <param name="hasNoMotors">Whether it is an Eye without motors, whose camera can't turn.</param>
     /// <param name="picturesInWatching">Whether it takes a caller's picture while it only watches too.</param>
+    /// <param name="port">The port it listens on, such as a <see cref="Ports.FreePort"/>. With none it is 5100.</param>
+    /// <param name="fastPhotos">
+    /// Whether a program may have a photo every half second. Its camera then counts nothing, and has its own pictures.
+    /// </param>
     public static async Task<PretendEye> StartAsync(EyeScene? scene = null, bool keepsItsOwnLights = false,
         TimeProvider? clock = null, IPiThermometer? thermometer = null, bool hasNoMotors = false,
-        bool picturesInWatching = false)
+        bool picturesInWatching = false, int? port = null, bool fastPhotos = false)
     {
         var eye = new PretendEye(scene, keepsItsOwnLights, hasNoMotors, picturesInWatching,
-            clock ?? TimeProvider.System, thermometer);
+            clock ?? TimeProvider.System, thermometer, port, fastPhotos);
         try
         {
             await eye.StartServiceAsync();
@@ -243,7 +255,8 @@ public sealed class PretendEye : IAsyncDisposable
         }
         catch (IOException taken)
         {
-            Assert.Fail($"Port 5100 is taken: close your service or tunnel. {taken.Message}");
+            var port = _service.Services.GetRequiredService<IOptions<ConnectionOptions>>().Value.Port;
+            Assert.Fail($"Port {port} is taken: close your service or tunnel. {taken.Message}");
         }
 
         var listens = _service.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;

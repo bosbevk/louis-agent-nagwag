@@ -1,3 +1,5 @@
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
+
 namespace Nagwag.Packs.Watch.Photos.Showing.Marked;
 
 /// <summary>
@@ -25,6 +27,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     /// <summary>What the photo the person opened last is found by; none until they opened one.</summary>
     public Guid? LastId => Volatile.Read(ref _last)?.Id;
 
+    /// <summary>Whether several photos opened last, together, so none of them is "the last one".</summary>
+    internal bool HasSeveralOpen => Volatile.Read(ref _last) is { IsOfSeveral: true };
+
     /// <summary>The last opening and its original when the person's own still may be read again.</summary>
     internal (Guid? Id, EyePhoto? Original) LastOpened()
     {
@@ -45,9 +50,16 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
     public Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken) =>
         OpenAsync(id, findNow, cancellationToken, keepForQuestion: false);
 
-    /// <summary>Also keeps the original of a successfully opened on-demand still until the next opening.</summary>
+    /// <summary>Also keeps the original of a successfully opened photo until the next opening.</summary>
+    /// <param name="id">What the photo is found by.</param>
+    /// <param name="findNow">Gives it as it is now.</param>
+    /// <param name="cancellationToken">A person's stop.</param>
+    /// <param name="keepForQuestion">Whether the person may ask about it next.</param>
+    /// <param name="isOfThisChat">
+    /// Whether the Eye took it in this chat. One of an earlier day is never the newest there is.
+    /// </param>
     internal async Task<OpenedPhoto> OpenAsync(Guid id, Func<OfferedPhoto> findNow, CancellationToken cancellationToken,
-        bool keepForQuestion)
+        bool keepForQuestion, bool isOfThisChat = true)
     {
         var opening = new Opening(id);
         // Nothing opens over the photo they ask for now.
@@ -56,7 +68,7 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         try
         {
             var photo = findNow();
-            Newest.Note(photo);
+            if (isOfThisChat) Newest.Note(photo);
             var marked = await TryShowMarkedAsync(photo, cancellationToken);
             var whyNot = marked ? null : await screen.ShowAsync(photo.Photo, cancellationToken);
             if (whyNot is not null) return new OpenedPhoto(ShownPhoto.NotShown, WhyNot: whyNot);
@@ -69,6 +81,33 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         {
             opening.End(isBare);
         }
+    }
+
+    /// <summary>
+    /// Opens these together, each with its marks where it has any, or says no. Then the photo before them is still the
+    /// last.
+    /// </summary>
+    /// <param name="photos">The photos, each with what stands above it.</param>
+    /// <param name="stop">A person's stop.</param>
+    internal async Task<bool> TryOpenSeveralAsync(IReadOnlyList<(OfferedPhoto Photo, string Title)> photos,
+        CancellationToken stop)
+    {
+        // No marks follow over the photos they ask for now.
+        Volatile.Read(ref _last)?.Pass();
+        List<PagePhoto> page = [];
+        foreach (var (photo, title) in photos)
+        {
+            var plain = new PagePhoto(photo.Photo, title);
+            page.Add(await TryDrawAsync(photo with { IsOnPage = true }, stop) is { } marked
+                ? plain with { Marked = marked } : plain);
+        }
+
+        if (!await screen.TryShowSeveralAsync(page, stop)) return false;
+
+        var opening = new Opening(Guid.NewGuid()) { IsOfSeveral = true };
+        opening.End(isBare: false);
+        Interlocked.Exchange(ref _last, opening)?.Pass();
+        return true;
     }
 
     /// <summary>
@@ -107,20 +146,34 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
         }
     }
 
-    /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
-    private async Task<bool> TryShowMarkedAsync(OfferedPhoto photo, CancellationToken stop)
+    /// <summary>The copy with the marks; none when there is nothing to mark, or it fails or takes too long.</summary>
+    private async Task<byte[]?> TryDrawAsync(OfferedPhoto photo, CancellationToken stop)
     {
-        if (photo.Marks is not { All.Count: > 0 } || TryDraw(photo) is not { } drawing) return false;
+        if (photo.Marks is not { All.Count: > 0 } || TryDraw(photo) is not { } drawing) return null;
 
         try
         {
-            var marked = await drawing.WaitAsync(LongestDrawing, stop);
+            return await drawing.WaitAsync(LongestDrawing, stop);
+        }
+        catch (Exception) when (!stop.IsCancellationRequested)
+        {
+            // Whatever went wrong, the photo itself is still there to open.
+            return null;
+        }
+    }
+
+    /// <summary>Opens a copy with the marks, and says no when there is nothing to mark or it can't be.</summary>
+    private async Task<bool> TryShowMarkedAsync(OfferedPhoto photo, CancellationToken stop)
+    {
+        if (await TryDrawAsync(photo, stop) is not { } marked) return false;
+
+        try
+        {
             stop.ThrowIfCancellationRequested();
             return await screen.TryShowMarkedAsync(photo.Photo, marked, stop);
         }
         catch (Exception) when (!stop.IsCancellationRequested)
         {
-            // Whatever went wrong, the photo itself is still there to open.
             return false;
         }
     }
@@ -136,6 +189,9 @@ public sealed class PhotoOpener(IPhotoScreen screen, Func<OfferedPhoto, byte[]>?
 
         /// <summary>What that photo is found by.</summary>
         public Guid Id => id;
+
+        /// <summary>Whether it was of several photos together.</summary>
+        public bool IsOfSeveral { get; init; }
 
         /// <summary>The original, held only by this opening and never taken from its marked copy.</summary>
         public EyePhoto? Original

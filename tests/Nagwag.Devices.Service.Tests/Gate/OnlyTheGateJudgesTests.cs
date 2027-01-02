@@ -1,6 +1,7 @@
 using System.Reflection;
 using Nagwag.Devices.Contract.State;
 using Nagwag.Devices.Contract.Tools;
+using Nagwag.Devices.Service.FastPhotos;
 using Nagwag.Devices.Service.Gate;
 using Nagwag.Devices.Service.Gate.Actions;
 using Nagwag.Devices.Service.Hosting.Fitting;
@@ -10,10 +11,10 @@ using Nagwag.Devices.Service.Tests.Scanning;
 namespace Nagwag.Devices.Service.Tests.Gate;
 
 /// <summary>
-/// The gate stays the only judge of a call: in the service's compiled assembly, the permissions' check and the
-/// action's resolving are reached from the tool gate alone, so no tool or other part decides a call for itself, and
-/// Watching is opened for a picture in one place. A method reached by a name in a string, through GetMethod,
-/// CreateDelegate or UnsafeAccessor, is out of any instruction scan's reach.
+/// The gate stays the only judge of a call: in the service's compiled assembly, the permissions' check is reached from
+/// the gates and a watch's own conditions, and the action's resolving from the tool gate alone, so no tool decides a
+/// call for itself, and Watching is opened for a picture in one place. A method reached by a name in a string, through
+/// GetMethod, CreateDelegate or UnsafeAccessor, is out of any instruction scan's reach.
 /// </summary>
 public sealed class OnlyTheGateJudgesTests
 {
@@ -34,10 +35,13 @@ public sealed class OnlyTheGateJudgesTests
     /// <summary>The service's compiled assembly, the one the scan reads.</summary>
     private static readonly Assembly Service = typeof(ToolGate).Assembly;
 
-    /// <summary>Whether a state allows an action is asked by the tool gate alone.</summary>
+    /// <summary>
+    /// Whether a state allows an action is asked by the two gates, and by a watch before each photo nobody called for.
+    /// </summary>
     [Test]
-    public void ThePermissionsCheck_IsCalledFromTheGateAlone() =>
-        Assert.That(CallerScan.CallersOf(Service, Allows), Is.EqualTo(new[] { typeof(ToolGate) }));
+    public void ThePermissionsCheck_IsCalledFromTheGatesAndAWatchAlone() =>
+        Assert.That(CallerScan.CallersOf(Service, Allows),
+            Is.EquivalentTo(new[] { typeof(ToolGate), typeof(ReadGate), typeof(EyeConditions) }));
 
     /// <summary>What a call does is read by the tool gate alone.</summary>
     [Test]

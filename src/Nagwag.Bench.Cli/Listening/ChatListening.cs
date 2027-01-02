@@ -36,12 +36,10 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     private readonly CancellationTokenSource _end = new();
     private EventListening? _listening;
     private ToldLines? _told;
+    private AwakeHost? _awake;
 
     /// <summary>The AI that is woken for what the sensors notice; none while that switch is off.</summary>
     public AwakeAgent? Awake { get; init; }
-
-    /// <summary>Whether the chat waits for a line, which a turn of that AI waits for.</summary>
-    public ChatPause Pause { get; init; } = new();
 
     /// <summary>
     /// Starts it. It is called once the chat is open, since only then its log file is, and its tools accepted.
@@ -51,17 +49,20 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         if (SingleQuestion.IsIn(args) || _told is not null) return;
 
         // The words a person types are answered on an Eye with no sensor too.
-        _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>());
+        _told = new ToldLines(limits.Lines, show, sensors, TimeProvider.System, AgentLogging.For<ToldLines>())
+        {
+            IsAwake = Awake is not null,
+            AwaitsPhotos = Awake is not null && pack.Spotter is not null
+        };
         if (sensors is NoticingSensors.None) return;
 
-        var awake = Awake is null
+        _awake = Awake is null
             ? null
-            : new AwakeHost(Awake, Pause, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System,
-                pack.Notes)
+            : new AwakeHost(Awake, _told.Say, _told.SayBeside, _told.SayPassing, TimeProvider.System, pack.Notes)
             { RecordTestRead = pack.RecordTestRead };
         // The lines are there before the first ask, so nothing the Eye notices comes too early for them.
         _listening = pack.StartListening(opening, opensPhotos, limits.EventPhotos,
-            AgentLogging.For<LoggedListening>(), _told.Tell, sensors, awake, _told.Withdraw);
+            AgentLogging.For<LoggedListening>(), _told.Tell, sensors, _awake, _told.Withdraw);
     }
 
     /// <inheritdoc />
@@ -69,6 +70,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
     {
         // The photos first, so none opens under the answer.
         _listening?.SetQuiet(true);
+        _awake?.Hush();
         _told?.Quiet();
     }
 
@@ -96,6 +98,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
         if (which is WhichPhoto.OfSomebody) return false;
 
         told.SayBeside(MessageText.Format(TypedUserText.NoPhotoYet));
+        told.WaitUntilSaid();
         return true;
     }
 
@@ -106,6 +109,7 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
             TimeProvider.System);
         // A disk that hangs holds the photo back, and never the person.
         Task.Run(() => opening.OpenAsync(photo, _end.Token)).Wait(LongestWait);
+        told.WaitUntilSaid();
         return true;
     }
 
@@ -114,6 +118,13 @@ internal sealed class ChatListening(WatchPack pack, HealthRead opening, bool ope
 
     /// <inheritdoc />
     public string PutToldBefore(string line) => ToldNotesWords.PutBefore(pack.Notes.TakeNew(), line);
+
+    /// <inheritdoc />
+    public bool TryKeepToEvents(bool only)
+    {
+        pack.Notes.IsOfKeptAlone = only;
+        return true;
+    }
 
     /// <inheritdoc />
     public void ForgetOffer() => _told?.ForgetOffer();

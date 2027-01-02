@@ -11,5 +11,11 @@ public enum SignKind
     StillCannotSee,
 
     /// <summary>Every sensor went quiet after a look. That never says the place is empty.</summary>
-    SensorsQuiet
+    SensorsQuiet,
+
+    /// <summary>Somebody the person was told of stays where they are.</summary>
+    StillThere,
+
+    /// <summary>Everybody had gone, and nobody came back for a while.</summary>
+    QuietAgain
 }

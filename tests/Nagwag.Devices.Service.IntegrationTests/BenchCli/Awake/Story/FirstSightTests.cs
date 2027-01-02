@@ -24,6 +24,11 @@ public class FirstSightTests
 
     private const string Said = "Man 1 sits at the desk, hands behind his head. Nothing that needs you.";
 
+    /// <summary>
+    /// The same as the person reads it: by what he wears, with no number, and without that nothing needs them.
+    /// </summary>
+    private const string SaidToThem = "The man in the black coat sits at the desk, hands behind his head.";
+
     /// <summary>First sight comes first: the person reads who is there, then the AI's words, of one photo.</summary>
     [Test]
     public async Task WhoIsThere_IsReadAtFirstSight_BeforeTheAisOwnWords()
@@ -52,8 +57,8 @@ public class FirstSightTests
             TestContext.Out.WriteLine(
                 $"Movement to the sensors' line {sensors.TotalMilliseconds:0} ms, to who is there " +
                 $"{who.TotalMilliseconds:0} ms, to the AI's words {since.Elapsed.TotalMilliseconds:0} ms.");
-            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
-            Assert.That(woken.Lines[1], Does.EndWith(Said), "the first line has asked already");
+            Assert.That(woken.Lines[0], Does.Match(@"^\d\d:\d\d:\d\d  I see a man on the left\. ").And.EndsWith(Offer));
+            Assert.That(woken.Lines[1], Does.EndWith(SaidToThem), "the first line has asked already");
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1), "one photo for both");
             Assert.That(model.FirstSightRequests.All, Has.Count.EqualTo(1));
         });
@@ -86,7 +91,7 @@ public class FirstSightTests
         {
             await using var woken = await WokenChat.StartAsync(chat, eye);
             await MoveAsync(eye);
-            await UntilAsync(() => woken.Lines.Any(line => line.Contains(Said)), "What the AI says");
+            await UntilAsync(() => woken.Lines.Any(line => line.Contains(SaidToThem)), "What the AI says");
             var before = woken.Lines.Count;
             late.SetResult();
             // Time enough for a line that would be told.

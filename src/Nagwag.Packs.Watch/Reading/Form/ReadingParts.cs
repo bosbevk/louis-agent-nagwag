@@ -73,12 +73,14 @@ internal sealed class ReadingParts(JsonElement form, int pictures, FormRoom room
             : null;
     }
 
-    /// <summary>These words as a screen may show them, cut to their room; none when they say nothing.</summary>
+    /// <summary>
+    /// These words as a screen may show them, with nothing of origin and cut to their room; none when they say nothing.
+    /// </summary>
     private string? ReadWords(JsonElement said)
     {
         if (FindText(said) is not { } words) return null;
 
-        var clean = OutsideWords.Clean(words, room.Letters);
+        var clean = OutsideWords.Clean(OriginWords.TakeOut(OutsideWords.Clean(words, int.MaxValue)), room.Letters);
         if (string.IsNullOrWhiteSpace(clean)) return null;
 
         if (OutsideWords.CountLetters(words) > room.Letters) _faults.Add(FormFault.LineTooLong);

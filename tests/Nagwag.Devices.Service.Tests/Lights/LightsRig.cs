@@ -226,7 +226,7 @@ internal sealed class LightsRig : IAsyncDisposable
     {
         var tools = new LightsTools(Turn);
         var reading = new LightsResource(Driver, _calls);
-        var reads = new ReadGate(States, _factory.CreateLogger<ReadGate>());
+        var reads = new ReadGate(States, CallPermissions.Camera, _factory.CreateLogger<ReadGate>());
         _mcp = await InMemoryMcp.StartAsync(tools.ServerTools, [reading], filters: all =>
         {
             filters(all);

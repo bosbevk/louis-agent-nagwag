@@ -77,7 +77,8 @@ It needs an Eye to ask. The pretend one will do, started in another terminal wit
 when nothing answers on the Eye's address, the program opens the line itself, with Windows' own `ssh` and no window,
 and ends it as it ends, however it ends. A line or a pretend Eye that answers already is used and left alone. The ssh
 asks for no password and takes no key it doesn't know, so your key has to get you in by itself, and you connect by hand
-once first. If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
+once first. It also compresses what travels, so the photos, which come as text, are here sooner.
+If the line can't be opened, one line says why, and what ssh wrote goes to the log. A line that drops while
 you chat is opened again, with a longer wait each time. The `EyeLine` settings say whom it reaches and how long it
 takes; a blank `EyeLine:Host` opens no line. Only Windows does this; elsewhere you open the tunnel yourself. The code is
 in `Reaching/`.
@@ -113,7 +114,8 @@ user secrets, the environment's variables and the command line still count over 
 option and its file out of the arguments before the program looks at your question, wherever they stand. A relative
 name counts from the program's own folder. Named with no file, twice, or with one that isn't there, the start
 stops and says so, and a damaged one is told as any other settings file is. The five that ship name only
-each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. A key in one stops the start
+each agent's profile and, for the two whose Looking agent runs here, `Pictures:StayHere`. That one is on in the
+program's own settings too, so with one of the other three the chat doesn't start. A key in one stops the start
 too: any value that starts with `sk-`, and any under a name with a part that ends in `Key`, `Hash`, `Token`, `Secret`,
 `Password`, `Passphrase`, `Authorization` or `ConnectionString`, with an s or a number after it too, so `ApiKey2` and
 `Tokens:x` count. A blank passes, and so do a yes or no and a number under a name ending in `Tokens`, an answer's
@@ -211,11 +213,65 @@ Times are your own. The program writes an Eye's UTC time as your local one in ev
 reads it, so it names that one. The chat's history and the Eye's own answers stay in UTC. The folder `ModelView/` holds
 the one client that does this, between the chat and the model.
 
+That client also helps a small model with its calls. It may write one word where a tool takes a list, a list where one
+word goes, a choice in other letters, a number in quotes, or null. `MeantArguments` reads each by the tool's own schema,
+before you are asked for a yes, and leaves alone what could mean two things. When a tool of ours still breaks down,
+`BrokenCalls` gives the model one plain sentence, since it passes on what it reads, and the log has the fault. What the
+Eye says of its own faults stays as it is.
+
+Who is there now, how the Eye is and what was earlier are never made up. In the chat `ClaimGuardClient` passes an answer
+on a sentence at a time. When one says what a sensor notices, that the camera works or how warm it is, or that there is
+no record of something, and no tool told that since your message, that sentence and all behind it is held back. The
+program calls the tool in its place: the sensors, `ReadEyeHealth`, `FindEvents`, or `ShowKeptPhotos` with the words and
+the day from your own line. `FindEvents` gets the day too, and of your words only a vehicle or an animal you named, by
+the finder's word for it: "dog" for "the small white dogs". When your line names one, "I did not see
+it" counts as no record too, also where you asked nothing of earlier. The agent then answers from that. Where the
+sensors can't be read you get one sentence that says so.
+
+Claude signs each thought with all that stood before it, and refuses a request in which that is not the same any more. A
+yes the program said before the model thought is therefore sent back behind that thought, by `ThoughtsFirst`.
+
+"Look closer at their hands", "look again" and "what is in their hands?" go the same way: nothing is said before
+`AskToldPhoto` had the photo read for that question, or a new one was taken. So does "what was the man in the blue shirt
+holding yesterday?": `EarlierQuestion` knows a question about what somebody held, wore or did on an earlier day, and the
+program gives the tool that question and the day.
+
+Nobody is called "man 1" in an answer either. That number is the program's own, so `WornNamesClient` behind the guard
+writes "the man in the red jacket" in its place, with the same code as the watch's own lines. Somebody whose clothes the
+chat doesn't know is "the man" or "somebody".
+
+A question such as "anybody there now?", "how are you?", "what happened today?" or "show me all pics of the man in
+blue" goes further: no sentence goes on at all before such a tool has answered. That is needed because a small model in
+a long chat answers from what was said before, and doesn't look again. The guard knows plain English by its words, in
+the folder `ModelView/Claims/Finding/`. So a question or a sentence it doesn't know may pass, as one in Afrikaans does,
+and a question about how the radar works may cost a read. "I look when a sensor notices something" is how the Eye works
+and no reading, so that goes on.
+
+Words can have gone on before a sentence is held back, and an AI often begins its answer again once the tool has
+answered. `ReadWords` knows what you read since your message, and a sentence with the same words in the same order is
+left out the second time. One that says the same in other words isn't known as a repeat.
+
+The program also mends the answer itself. After a read of the sensors alone it takes out "yes", "no" and any sentence
+that says somebody or nobody is there, since a sensor can't know that. While the watch still counts somebody as there it
+adds who that was and when, such as "I last saw the woman in the blue dress at 07:29:10.", before a question at the end.
+
+When the newest photo the watch has looked at is at most 15 seconds old as you ask and shows somebody, that photo is the answer to
+"anybody there now?": "Yes. The one in the blue shirt was there at 11:49:39, in the middle." `ToldNotesWords` puts it
+before your line. The program says that sentence at once, before the AI has thought: a slow model may need so long that
+nobody is there any more. So the AI's own yes or no, and its words that somebody is there, are taken out of what follows. When nothing was
+known as you asked, the newest photos are asked again once the AI answers: whoever they still show gets that yes, and of
+whoever left within the last minute it is said when they were there and "They are gone now." `WatchNotes.TellSeen` gives it. What a sensor notices still needs a read. When a sensor notices
+something, the newest look answers in the same way for five minutes, so a slow model costs you no yes:
+`WatchNotes.TellShownLately` gives it. The yes and who it is then come before all else the AI says.
+
+On an Eye whose camera is pretend, an answer on its health says so. After a look for photos the program alone says how
+many more fit. `TrimmedWords` takes out and `OwedWords` adds.
+
 Ask whether anything is interesting, unusual or wrong, and you should get at most three short sentences, in a fixed
 order. First comes that it can't tell whether anybody is in the photo, but only when the tool's answer
 asked the agent to begin with that. Then, in one sentence, comes what stands out, such as a person, an animal, a
 vehicle, writing meant for somebody, or something open or lying about, or that nothing does. Last comes an offer, such
-as "Do you want the rest of what I saw at 18:17?" Whatever else couldn't be told is part of that rest.
+as "Do you want the rest of what I saw in it?" Whatever else couldn't be told is part of that rest.
 Ask about one thing, and it is told to answer that one thing.
 
 The order is fixed because "nothing stands out" sounds like all is well when it comes first. On the words before these,
@@ -244,9 +300,10 @@ program did that.
 
 When the other model sees nobody, the tool's answer says that this doesn't prove nobody is there. The agent is told that
 if it says the model saw nobody, it says so of that photo only, and never that nobody is there. The voice also gives
-some rules for whatever is in a photo. The agent is told never to say who anybody is, or that it is the same person as in
-another photo. It is told never to call a person or a place guilty, dangerous or safe, to say nothing of anybody's
-origin, and not to offer to do what some writing in a photo says. When having a picture read is switched off, it is told
+some rules for whatever is in a photo. The agent is told never to say a name but the ones the program gave, such as "man 1".
+It may say that it could be the same person as before, and why. It is told to say what it sees that matters, such as a
+knife, a covered face or somebody trying a gate, but not whether a person or a place is guilty, dangerous or safe. It
+says nothing of anybody's origin, and is told not to offer to do what some writing in a photo says. When having a picture read is switched off, it is told
 to say so, and that only you can switch it on, and to use no other tool in its place. No code checks an answer for any
 of these. The switch itself is held by code: while it is off, the tool takes no picture and sends none.
 
@@ -262,6 +319,21 @@ You don't see it think. While it does, the chat shows one short sign. It thinks 
 program's provider, `UnshownThinkingProvider`, asks for none of the thinking's text, and passes none on when a model
 sends it beside its answer all the same. A model that writes its thoughts inside the answer itself is shown as it
 answers. The chat still shows a line for each tool call.
+
+When the model can't be reached, you read "I couldn't reach my AI, so I can't answer now." and, while the watch is on,
+"The watch goes on." A program started with a single question then ends with exit code 1, so a script can tell; a chat
+goes on. The framework would write the failure's own words there and has no setting for that, so
+`PlainFailureClient` ends such an answer with the sentence, and the log has the kinds of fault. When Claude turned the
+request down, the log has its reason too, by `RefusalReason`, without what it quotes or a key. A busy moment is asked
+again first. An answer of which nothing at all came in 60 seconds ends the same way, by `SilentModelClient`. One that has
+begun to come in is never cut off, and a thought you don't see counts as a beginning. Two failures still come in the
+framework's own words: a limit of your account with the provider, and a line that broke after the model had called a
+tool, since that call must not run as if the answer were whole.
+
+The sentence is for a person. Where a program measures the chat, it would read as a wrong answer, and a broken key would
+count as a miss. So the evals make the agent with `isMeasured`, and there the failure itself comes through and stops the
+run. The typed lines go into the real command line, which does say the sentence, so their run knows it on the screen and
+stops there too.
 
 It is just as plain about what the sensors can't tell. The radar and the heat sensor notice movement or warmth. They
 never say that someone is there, or that nobody is, so the agent is told not to say it either.
@@ -305,8 +377,10 @@ The model sees each with `eye_` in front, the name the settings give the server.
 own pack: `ShowPhoto`, which takes a picture and opens it for you, `DescribeView`, which has that picture read as well,
 and `ReadEyeHealth`, which says how the Eye is. Where the watchman may be woken it gets two more, `ShowToldPhoto`, which
 opens the photo of something you were told, as section 14 tells, and `AskToldPhoto`, which has that photo read again for
-what you ask about the picture. One more is the framework's own, a clock
-called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
+what you ask about the picture. With `FindEvents` and `ReadEvent` it looks things up in the events kept on your PC, also
+those of before this chat, and `ShowKeptPhotos` opens photos of them for you, as [the photos of the
+watch](#the-photos-of-the-watch) tells. One more is the framework's own,
+a clock called `GetToday`. The Eye's other two, `camera_capture_adjusted` and the one that switches the infrared lights, never
 reach it, and asking for either by name anyway comes back as a tool that isn't found. The parts your Eye hasn't got yet
 take their tools out too, as told below.
 
@@ -413,21 +487,39 @@ names and a hash the framework worked out itself.
 The chat opens with a card. It gives the name people know the product by, louis-agent Eye, with the program's own
 version and build time beside it (section 1), what it is for, and the version of louis-agent it runs on. Nagwag is only the project's name, so the card doesn't use it. In a terminal with
 colours the card is a box with louis-agent's mark beside it. Send the output to a file and you get the same words as
-plain lines. Under the card stand a row about the Eye's camera and one for each of its two agents:
+plain lines. Under the card stand a row about the Eye's camera, one about RF-DETR, which finds people on the
+photos, and one for each of its two agents:
 
 ```
   Camera          ok                 pretend
-  Looking agent   claude-haiku-5-5   effort not set
-  Manager agent   claude-haiku-5-5   effort not set
+  RF-DETR         ok
+  Looking agent   claude-haiku-5-5
+  Manager agent   claude-haiku-5-5   effort low, chat medium
 ```
 
-An agent's row says which model it is on and the effort you wrote for it. The Looking agent's says `gets no photo`
-instead when no photo may go out, or its model can't see. In the camera's row the first word after the name is the health the Eye reports for it: `ok`, `degraded`, `unavailable`, `not_fitted` or
-`not_monitored`. The last says whether the camera is `real` or `pretend`, so a pretend camera that works never passes
-for a real one. A camera that isn't fitted, or that nobody watches, is never called real: the row ends after its health.
+An agent's row says which model it is on and how hard that thinks. The Manager agent's has the effort its requests
+really go out with: first the one it is woken with as the watchman, then your chat's where that is another. Without a
+watch it is the chat's alone, and where nobody set one and the model doesn't think by itself, as Gemma, the row ends
+after the model. The Looking agent's has the `Effort` you wrote for it, or nothing, and `gets no photo` instead when no
+photo may go out, or its model can't see. In the camera's row the first word after the name is the health the Eye
+reports for it: `ok`, `degraded`, `unavailable`, `not_fitted` or `not_monitored`. The last says whether the camera is
+`real` or `pretend`, so a pretend camera that works never passes for a real one. A camera that isn't fitted, or that
+nobody watches, is never called real: the row ends after its health.
 `ChatLook` makes the card and the row from the same health read as the lines below. When that read failed, says nothing
 of the camera, or says that the Eye can't see its camera now, there is no row at all, since a green `ok` would claim
 what nobody knows. The row is about the camera alone. For the rest of the Eye you need the lines under it.
+
+Before the chat opens the program starts RF-DETR and has it look at an empty picture once. Meanwhile you read
+`RF-DETR         starting`, and it doesn't listen to the sensors yet, so the first visitor is found as well as the next.
+A start gets a minute, since a busy PC makes it slow, and one that fails is tried again once. After that the chat opens
+all the same. The row then says `not working`, the chat says so too, and it is tried again as long as photos come.
+Ctrl+C ends the program while it waits, and so does typing `exit`. Any other line you type before the chat is there is
+lost. A chat that looks at no photo by itself, and a single question, wait for nothing and have no such row.
+`FinderWait` does the waiting.
+
+RF-DETR looks on the graphics card that `Spotter:Card` names. Where that card can't be used, the chat says once, when it
+opens, that it looks on the processor, with 2 pieces of the photo instead of 5. When the card stops later, the chat says
+that, and again when the card is back. The log has the cause, by the fault's name alone.
 
 A pretend Eye answers just like a real one. It says the camera turned, and nothing moved. The agent can't tell the two
 apart either, so the program tells you itself, before your first question:
@@ -436,7 +528,7 @@ apart either, so the program tells you itself, before your first question:
 I'm watching. Your Eye is on.
 Something is wrong with: radar.
 This is a pretend Eye.
-Photos go to claude-haiku-5-5 at Anthropic.
+Photos are kept local.
 ```
 
 It learns that from `nagwag://health`, the address where a device says how it is. `EyeHealthReader`, in
@@ -508,15 +600,20 @@ This chat is over. What you just typed was not run.
 ```
 
 An Eye that can't be read at all is something else. Its Wi-Fi may have dropped for a moment, and that is no reason to
-lose your chat. So the chat stays open and only the line you typed isn't run:
+lose your chat. So the chat stays open, and a line that needs the Eye isn't run:
 
 ```
 I can't hear the Eye right now, so what you typed didn't run, and a waiting question counts as no. Try it again in a moment.
 ```
 
-`TypedLines` then hands the framework's chat a blank line in place of yours. At the prompt the chat asks again for one,
-and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The next thing you
-type is looked at anew, and goes through if the same Eye is back.
+A question about what is kept on this computer, such as "what happened yesterday" or "show me all photos with a car", is
+answered all the same. `AskedLine` knows such a question by its words, in plain English alone. The model is then offered
+`FindEvents`, `ReadEvent` and `ShowKeptPhotos` and nothing else, and `AskBeforeActing` refuses every other tool but the
+clock, so nothing goes to any Eye. Once the Eye is back, your next line has all the tools again.
+
+For any other line `TypedLines` hands the framework's chat a blank line in place of yours. At the prompt the chat asks
+again for one, and at a yes-or-no question a blank line is a no. So a `y` typed while the Eye is away turns nothing. The
+next thing you type is looked at anew, and goes through if the same Eye is back.
 
 A chat that opened with an unread Eye never knew which one it had. It carries on only while the Eye stays unread, and
 once one answers it ends, with these words:
@@ -732,7 +829,8 @@ counts as none, since the folder you happen to be in would complete it. The prog
 
 A photo's name is ours, such as `photo-20261224T201500Z-0123456789abcdef.jpg`: the time in UTC and sixteen letters of
 chance. Nothing the Eye says is in it. A copy with the AI's marks is kept beside its photo, under the same name with
-`-marked` before `.jpg`, and comes and goes with it. A write that fails halfway, on a full disk for example, leaves no half photo behind.
+`-marked` before `.jpg`, and comes and goes with it. A page of several kept photos starts with `photos-` and ends in
+`.html`. A write that fails halfway, on a full disk for example, leaves no half photo behind.
 
 The photos go when the chat ends. A single question is over before your viewer has even opened the photo, so there it stays
 until you next start the program. So does one your viewer won't let go of, and one from a program that was cut off. If you
@@ -744,34 +842,235 @@ have the file to itself, and only if the name is one of ours. Anything else in t
 
 #### The photos of the watch
 
-What the woken AI looked at is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos` the
-moment it goes to the Looking agent, whether or not a reading comes of it. A photo you ask for is handed over the moment
+What the Eye took for the watch is kept longer, so you can look back at a night. The pack hands each photo to `KeptPhotos`
+the moment it comes in, before any AI looks at it. A photo you ask for is handed over the moment
 it is here, also when no model reads it and for a single question. The chat's own copy still goes at `exit`, and this one
 stays. With your consent off or in quiet the watch looks at nothing, so then only what you ask for is kept. They go in
 `Documents\louis-agent Eye\events` under your own user folder, or in the folder of `KeptPhotos:Folder`. Windows' own word
 for the documents isn't used, since that may lead to OneDrive.
 
-`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time, with `photo-1.jpg` and on as they were taken and
-`what-it-saw.json` beside them. That index names a photo just before its file is written, and gets the reading once there
-is one. A photo you asked for has `askedFor` there. Photo and index are each written under a name that ends in `.saving`
-and then renamed, the index only once it is on the disk itself. Each event's folder is made closed to other people by the
-storage's private folder. A disk that can't do that, such as exFAT, gets no photo and no empty folders. A second event in
-the same second gets `-2` after its name, and so does the rest of a visit past 500 photos.
+`EventFolder` writes one event: `2026-12-31\20-15-03`, by your local time. At its top you find only what you open first,
+`story.txt` and `scene.svg`, beside four folders. `photos` has `photo-1.jpg` and on as they were taken, `agents` has the
+files for the program and its agents, and `with-boxes` and `strips` are for the copies with boxes and the film strips.
+`EventPaths` alone knows where each file lies, so whoever writes, reads or clears one away asks it. An event of before
+has all its files together. It is known by where its index lies, stays as it is, and is found and cleared away as ever.
 
-Nothing of this may hold up a look. `KeptPhotos` only puts a photo in a queue of 32, and one worker writes beside the
-watch. A disk that fails or hangs costs those photos, and you hear once that not every photo can be kept. The log gets the
-kind of the fault alone, since its words may name a folder. The end of the program waits five seconds at most for what is
-still to be written.
+`StoryFile` writes the story anew with each line you read in the chat, each with its time and in order of time, so a
+line that was told late stands where it happened. A line the watch only kept for itself has `isAside` in the index and isn't in it. With no line at all the story says which sensor noticed the
+event, such as `20:17:50. The motion sensor noticed something. Nothing was written in the chat.` An event no sensor
+noticed, of a photo you asked for, has no story until there is a line. It is written after the photo, so on a full disk
+it takes no photo's room, and one that can't be written is tried again with the next photo.
 
-`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. Whole events go, the oldest first,
-past `KeptPhotos:Days` or over `KeptPhotos:Gigabytes`, and never the one being written. You may point the setting at a
-folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the index
-and the photos that index names. Only those count as room taken. It follows no link, and a day or an event it can't look
-into is left for a later time, while it goes on with the rest. Nothing is cleared while the program is closed.
+The index is `what-it-saw.json` in `agents`. It names a photo just before its file is written, and gets the reading once
+there is one. What RF-DETR found stands there too, under `found`, of every photo it looked at, also one that nobody read
+or whose reading failed. An empty list means that it looked and found nothing, and `null` that it hasn't looked yet.
+Such a find may come long after the photo, so `PhotoFiles` knows where each photo went and the find is written there,
+also in an event that is over by then. Many at once wait beside the queue of photos and push none of them out.
+
+The same picture may come in twice. An open camera answers an ask for a photo with one of the pictures that also wait in
+its queue of every half second, and the burst that begins after that ask reads them too. Within one event a picture with
+the same time is therefore kept once, and what is found, read or told of either copy stands beside it.
+
+The Looking agent gets a few photos together, and the reading itself stands only with the newest. So each photo it got,
+in such a set or alone, says under `looker` what the agent made of people in it: `nobody`, `person`, or `mismatch` when
+its answer contradicts itself. A photo it got more than once keeps the most that was seen. When the reading failed or the
+agent couldn't tell, nothing is written there, so `null` never means that nobody was there. Three more words stand beside
+it: `lookerWasUnsure` when the agent once answered that it couldn't tell, `lookerSawAnimal`, and
+`lookerSawMovingVehicle` for a vehicle that did more than stand there.
+
+With `KeptPhotos:OnlyPeopleCarsAnimals` at `true`, the program also works out why each photo stays. It does so once
+nothing was added to the event for a minute, and for every event when it ends. Under `stays` you then read `person`,
+`maybePerson`, `animal`, `movingVehicle`, `askedFor` or `notChecked`. `nothing` means that both RF-DETR and the Looking
+agent looked, and nothing in the photo keeps it. The log counts those for each event. When something more becomes known
+of a photo later, its event is judged again.
+
+The photos that nothing keeps are then put away. `PutAwayPhotos` first writes `putAwayAt` beside each of them in the
+index, and only then moves the files to `empty-photos\2026-12-31\20-15-03`, in the folder of all events and closed to
+other people like the rest. So when the program stops halfway, the index already says where each photo belongs, and doing
+it again finishes the move. The line stays in the index and no photo gets another number, so the story, the boxes and
+the search still fit. The search leaves a photo with `putAwayAt` out, and never calls it unreadable. An event with no
+photo left keeps its index. The copy with boxes of an empty photo is deleted, since it shows the same picture. A strip
+goes along once all its photos have gone. The reading says under `stripPhotos` which those are, and when one of them lies
+in another event or nowhere, the strip stays. A photo that turns out to have something on it after all comes back, as
+long as it is there.
+
+Each event says under `keepsOnlyFinds` whether the setting was on when it began, and without that none of its photos ever
+go. At the start of the program and each hour, `JudgedEvents` goes through the earlier events that have it. One that was
+never judged, since the program was stopped, is judged then, and a move that broke off is finished. It leaves an event
+alone until its last photo is ten minutes old, since another window of the program may still be writing it.
+
+`KeepRule` decides, and in doubt a photo stays. To count as checked, RF-DETR has to have gone through six places of it,
+the whole view and five pieces, as it does on the graphics card. The index has that number under `placesLooked`. On the
+processor it goes through three, so there a photo with nothing on it is `notChecked` and stays.
+
+People are weighed as the watch weighs them, by `PersonJudge`, but any box round a person counts, however low its score.
+So does what RF-DETR found too faint for a box, which the index has under `foundFaintPerson`. RF-DETR gives nothing below the lower of its two thresholds, so that is the weakest sign of
+somebody the program knows of. An animal counts from a score of 0.3, or when the Looking agent saw one. One that is part
+of the view, such as a tree that looks like a giraffe, isn't among RF-DETR's finds in the first place. A vehicle counts
+from 0.2, and only when it moves: `VehicleWays` holds its box against the photo before and the one after, and all others
+within two seconds. A parked car is at the same place on each of them, and keeps no photo. When a parked car isn't found
+on one of those photos, it looks as if it had gone, and then the photos round that stay too.
+
+The film strip the agent got is kept too, the very bytes that were sent, as `strip-12.jpg` in `strips` when photo 12 was
+its newest. The reading says under `stripFile` which one it read. A look that got its photos one by one had no strip, so
+it has none here. `EventCopies` writes them with a worker of its own, below everything else on the computer, so none
+takes a place in the queue of photos. The photos go first: with less than 1 GB free on the disk no strip is written, and
+with eight waiting the next is let go. Either is a line in the log and nothing in the chat. What a strip takes counts in
+`KeptPhotos:Gigabytes`, and it goes with its event, or before it when the photos need the room.
+
+`EventCopies` also draws the copies in `with-boxes`, each under its photo's own name. Only a photo with an answer that
+has something to draw gets one, so none with nobody on it, with a car too faint for a box, or that nobody looked at yet.
+It is the same picture that opens when you ask for that kept photo, since `KeptSight` draws both, so nobody is called
+"man 1" on it. It is drawn once its find is written, also when that comes long after the photo, and once more when a
+reading brings the clothes. While one waits, what becomes known later takes its place, and strips go first. A copy is for
+your eyes alone: no AI gets one, and the search, "all pics" and `story.txt` know only the plain photos. The same 1 GB
+stays free for the photos. At the end of the program three seconds are left for what waits, and a copy that isn't drawn
+by then isn't drawn later. The photo still opens with its boxes. An event of before gets none.
+
+The vehicles RF-DETR saw are apart from its other finds, under `foundVehicles`, each as "car", "truck" or what else it is,
+faint ones too. They are there to check afterwards what bore out a vehicle the model named, and a look for photos goes by those that are sure enough for a
+box. The other things it was fairly sure of, such as a backpack, a suitcase, a knife or a baseball bat, stand under
+`foundThings` with their box and score. Each has its box and name on an opened photo, and is never told of in the chat by
+itself. A photo you asked for has `askedFor` there.
+Photo and index are each
+written under a name that ends in `.saving` and then renamed, the index only once it is on the disk itself. Each event's
+folder is made closed to other people by the storage's private folder. A disk that can't do that, such as exFAT, gets no
+photo and no empty folders. A file that is half written lies in `agents`, never where you look. A second event in the
+same second gets `-2` after its name. A long visit stays in one folder, however many photos it has. The index is written
+again with each, which took about 23 milliseconds with 3,000 photos in it.
+
+Nothing of this may hold up a look. `KeptPhotos` puts a photo in a queue of 32, about 29 MB with photos of 0.9 MB, and one
+worker writes beside the watch. `KeepAsync` ends once the photo is on the disk, or with why it never will be. So whoever
+reads the Eye's queue can wait for a slow disk, up to five seconds, while the Eye holds the rest. A disk that fails or
+hangs for longer costs those photos, and you hear once that not every photo can be kept. The log gets the kind of the
+fault alone, since its words may name a folder.
+
+When a movement is over, `LossWords` writes a line for each reason photos of it were lost, such as "3 photos were lost: the
+network was away for 12 seconds." It looks like the chat's other lines about what is wrong, with a `!` and the time it is
+told in front, and it waits like them until you aren't typing. `NoteLost` puts
+the same in the event's index under `lost`, each with its reason, its number and its time. An event of which no photo
+came through has no folder, so then only the chat and the log have it.
+
+The index holds all that is known of the event, so you can ask about it later. Beside a photo's time stands what RF-DETR
+found, each with its kind, how sure it was and its place, and each reading in full: every person with their clothes,
+their hair, face and age as they look, what they do and hold and where they are, the animals and things, what it couldn't
+see, and each step of what happened with its times. `Told` has the lines you read, with the number of the
+photo they speak of. An event written before all this was kept is still read, and says what it hasn't got.
+
+A model may answer only once the next event has begun. What it says still goes to the photo it is about, in that photo's
+own event: the whole reading with the name of its strip, the line you read, in the index and in `story.txt`, and the
+boxes drawn anew with the clothes. `PhotoFiles` knows where each photo of this run went, so `OpenEvent` can open that
+earlier index again. A late scene joins the scenes of the event just before, and of one further back it is left out. A
+line that speaks of no photo goes by its time alone, so it is left out when it is from before the event that goes on. An
+event that was cleared away meanwhile gets nothing and doesn't come back.
+
+The chat's agent looks things up there with `FindEvents` and `ReadEvent`. `KeptEvents` does the reading, and it gives words
+alone. A photo goes by its number, and neither a file's name nor a path is given. It finds an event by looking through the
+folder and comparing names, so a name the agent gives never becomes a path, and it follows no link. Nothing there can be
+written or removed through it.
+
+Ask "what happened today?" and the agent looks before it answers: its prompt says that it keeps such a record, and that
+the chat holds only a part of it. When your line asks for the whole day and nothing more, the program answers it without
+the agent, so the order never depends on a model: `ChatTurn` has the day looked up, and gives you the short line that
+`BriefWords` made. That has the events in the order they happened, each with its time and who and what came, in fewer
+than 50 words. The newest is always in it, and when not all fit it says how many came before, and how many couldn't be
+read. In the answer nobody has a number, since "man 1" of one evening isn't "man 1" of another.
+
+An event ends once you were told that it is quiet again, and whoever comes after that is in an event of their own. Each
+event comes in one line: how many photos were kept, read and lost, and the most people on one of them. After that stands
+everybody who came in it, each once, with their clothes, what they did and when they were first and last seen, so a long
+event leaves out nobody.
+
+How often somebody passed is counted by the program, since a model that reads one photo after another gets it wrong.
+`Passes` goes by RF-DETR's boxes alone. One pass is one stretch in which somebody is in view, and it ends after more
+than five seconds with nobody found. Each has its times, where across the picture it began and ended, and which way it
+went, so somebody who turned round is one pass that went to the left and came back. A second box under 0.5 is nobody. With
+two people at once, or one photo alone, the way isn't told, since the boxes can't say whose way it was. The line never
+says that the passes were different people. It is worked out from the index each time, so an event of before has it too,
+as long as RF-DETR's finds were kept with it.
+
+That nobody was seen is only said when no photo was lost, and each was read and its people counted. Otherwise the line
+says "not known", and a search for events without people counts that event apart. Somebody who was seen always counts.
+
+Ask for "all photos of the one with the blue shirt" and the agent calls `ShowKeptPhotos`. `KeptPictures` compares its
+words with what was read on each kept photo, one person at a time, so a blue shirt on one and red shoes on another don't
+make a match. A garment goes by any of its everyday names, so "blue top" opens the blue shirt at once. A model calls the
+same garment a top on one photo and a dress on the next, so a top, a dress and a jumper of one colour open each other.
+The answer then ends with "I also opened what I had noted as a dress.", which the program adds. Trousers, shoes and
+coats stay apart.
+
+A model may call the same visitor a person on five photos and a woman on two. `KeptVisitors` therefore takes each
+visitor by the number the chat gave them, over all their photos of the event. Whoever was a woman on any of them fits
+"the woman in the blue top", and then every photo of them opens, also one where the shirt was read as a dress. Of
+somebody who was only ever a person nobody knows whether it is a man or a woman, so their clothes alone decide. What
+they held or did is of its own photo and finds no other.
+
+A model also calls one car a silver car, a black sedan and a silver sedan. So for a car, truck, bus, motorcycle, bicycle
+or animal `FoundThings` adds what RF-DETR found on the photo, as long as that is sure enough for a box. With a colour,
+as in "black car", the model's words of that vehicle have to fit as well. Where RF-DETR never looked, a sedan counts as
+a car by the model's word. Where it looked in vain the model's word counts for nothing, whether you ask for a car or a
+sedan, since a model may go on naming a car that has left.
+
+Asked for all photos with a car, a model may look only for "silver sedan", the one it remembers. `AskedSearch` then adds
+your own word to its search, so every car is found. A line that points at somebody, as in "all photos of that man", is
+left to the model. The answer never says that a car is parked, since one photo can't tell that from a car driving in.
+`ParkedCars` takes that word out of what the model reads, and keeps the rest, such as an open door.
+
+Ask for one time, as in "show me the person at 23:00:36", and the search is that one minute, the photo nearest to your
+second first. Words that fit there leave only the photos they fit. When they fit none, the photos of that minute open all
+the same, twelve at most, and the agent hears that your words didn't fit, so it doesn't say that this is who you meant.
+The same goes for a time of an hour or less with a beginning and an end. Only a time without any photo gives none.
+
+When nobody fits all of it over a longer time, say a woman wore the blue jacket and you asked for a guy, nothing opens.
+The agent tells you who it did find and when, and asks if you want to see that. Up to twelve that fit all open. Of more, `PhotoPick` takes
+twelve: the first of each half minute of an event, then the last of each, then those between, the newest half minutes
+first. Those between go by halves, the middle one before the quarters. Of a vehicle or an animal only one photo of every
+2.5 seconds or more is shown, also when fewer than twelve fit. What it leaves out is counted and the program tells you
+how many, and so are the photos never read in full and those that were lost, since neither can be found by words. One
+photo opens as any other does. Several open together on one page in your browser, oldest first, each under its own day
+and time. Either way `KeptSights` takes RF-DETR's boxes of that photo out of `what-it-saw.json`, and they are drawn on a
+copy, so the kept file never changes. On a page lines and letters are twice as large, since the photos stand small
+there. RF-DETR may have been too slow when a photo was taken, or never have looked, as in an older event. Then
+`LateLook` has it look as the photo opens, and what it finds is written into that event. After three seconds in all the
+photos open plain. A photo it found nothing on isn't looked at again. `PhotoPage` writes that page with the pictures
+inside it. Its own rules let it load nothing, and it stands in the private folder of section 11 and goes with the chat.
+The agent hears the list in words, never a picture. It is a match by what was read of the clothes and the rest, so
+photos of different events may show different people.
+
+The scene of each look is kept with the event, in three files that `SceneFiles` writes: `scene.svg` at the top, for you,
+and the other two in `agents`. `scene.json` has one entry a
+look, the oldest first: when, which photo, `sure` or `maybe`, and the scene as JSON and as text. It is there whatever
+forms the Manager agent gets. `scene-for-model.svg` is the newest look as the drawing a model may read, and `scene.svg`
+a picture of the event for you, on your own drawing of the place. Those two are written over at each look. A scene whose
+photo isn't in the folder is left out, and so is one of a photo that quiet came over while it was read.
+
+`ReadEvent` gives the scene of the newest look, as JSON, along with the event's words. It leaves the names of the photo
+files out. The simple drawing is given only when the agent asks for it, and `SimpleDrawing` first makes it anew from the
+figures, the ways and the lines of words, so no background, picture or address in that file gets through. No model ever
+gets `scene.svg`, and nothing here reads it. `PlainScene` refuses a scene or a drawing over 64 KB, or one with a text over
+1000 characters or with anything in it that looks like a picture, an address or a path. Windows won't replace a file while
+somebody reads it, so a look at the index or at a scene takes turns with the worker that writes them.
+
+The end of the program waits five seconds at most for what is still to be written.
+
+`EventShelf` clears away at the start, each hour, and before a photo that wouldn't fit. An event past `KeptPhotos:Days`
+goes whole. Over `KeptPhotos:Gigabytes` the photos stay longest: from the oldest event on, first its copies with boxes go
+and then its strips, until all fits. Only when no event that is over has any left do whole events go, the oldest first.
+A reading may then name a strip that is gone, and nothing needs that file. A copy that went isn't drawn again by itself,
+and the photo still opens with its boxes. The event being written loses nothing. You may point the setting at a
+folder of your own, so it touches only a folder named as ours are, with an index it can read, and in there only the files
+with names of ours: the index, the story, the scenes, and the photos, copies and strips by the numbers that index has.
+Only those count as room taken. The event's own folders go once they are empty. It follows no link, and leaves an event
+alone when one of its folders is a link. A day or an event it can't look into is left for a later time, while it goes on
+with the rest. Nothing is cleared while the program is closed.
+
+The empty photos go before any event, and before its copies and strips. Each is deleted 24 hours after it was put away,
+which its file's own time says, and when room is short they go earlier, the one put away longest ago first. In
+`empty-photos` too only files named as our photos and strips are, in folders named as ours are, count or go.
 
 An index that is damaged can't say which photos are ours. So such an event isn't counted, but photos of people don't stay
-for ever either: once it is past its days, the files named `photo-1.jpg` to `photo-500.jpg` go, with their `.saving` ones.
-The index and all else in it stay. A folder with no index at all is never touched.
+for ever either: once it is past its days, every file in it with a name of ours goes, half written ones too. In an event
+of before those are `photo-1.jpg` to `photo-500.jpg` and the scene files. The index and all else in it stay. A folder with no index at all is never touched.
 
 ### 12. What the camera sees
 
@@ -780,7 +1079,8 @@ as in section 10. Then that one picture goes to the AI, which fills in a small f
 the form's words. How that works, and what it does with an answer it can't use, is in
 [the watch pack](Nagwag.Packs.Watch.md#14-having-a-photo-read).
 
-The same answer says where everybody and everything is, when the model gives places. A copy with the marks then opens
+The same answer says where everybody and everything is, when the model gives places. With one that gives none, such as
+Gemma, the person finder's boxes round people, animals and vehicles are used. A copy with the marks then opens
 beside the photo, and the program prints "Here it is with the marks.", followed by what it couldn't point at. A photo from
 "take a picture" gets its marks the same way, where it may be read.
 
@@ -812,16 +1112,17 @@ This is on until you say no, and it means that a picture of your yard leaves you
 The setting is `Pictures:GoToTheAi`. With `false` there no picture is taken for the AI and none is sent. The tool stays,
 so the agent can tell you why it can't say what the camera sees. Anything that is neither `true` nor `false`, a blank
 too, stops the start in one line, since it may be a no you misspelt. `PictureConsent` reads it once, at the start, and no
-tool can change it. While it is on, the start says where your photos go, such as
-"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer". When the settings say
-that the model gives no places, one more line follows: "This model can't point at things on a photo."
+tool can change it. While it is on and photos may leave this computer, the start says where they go, such as
+"Photos go to claude-haiku-5-5 at Anthropic." A model on your own computer is "on this computer".
 
-`Pictures:StayHere` at `true` keeps photos to a model on this computer. The composition holds it where it makes the
+`Pictures:StayHere` keeps photos to a model on this computer. It is `true` as the program comes, and where nobody set it
+too. So a plain start stops, and so does one with `haiku-haiku.json`, `haiku-sonnet.json` or `gemma-haiku.json`, since
+their Looking agent runs at Anthropic. Haiku as the Manager agent still gets words, which hold no photo. The composition holds it where it makes the
 Looking agent's client: `PictureConsent.FindWhyNotTo` asks `ChosenModel.IsHere`, and with a model elsewhere no client is
 made. `FindWhyNoModel` asks the same before the Eye is asked anything, so you read a plain stop that names the setting
 and the profile. Here means `localhost`, `localhost.` or a loopback IP address, and no model that Ollama passes on to its
 cloud. The name `loopback` doesn't count. A server on `127.0.0.1` that passes on what it gets, such as a tunnel, can't
-be seen. The start then says "Photos stay on this PC." When something that counts over a settings file turns the switch
+be seen. The start then says "Photos are kept local." When something that counts over a settings file turns the switch
 off, `IsStayOverruled` finds it in the configuration's sources, and the start says so.
 
 ### Another model
@@ -861,7 +1162,9 @@ handed the Looking agent's client alone, each request counted as the chat's are.
 
 An effort of the Looking agent holds for each photo it reads, whoever asked for it, and gives the answer more room, since
 what a model thinks counts against it. How much more is an estimate, `ThinkingRoom`'s, that nobody has measured yet. An
-effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`. A model that
+effort of the Manager agent holds in your chat and in a woken turn, where it wins over `Awake:Thinking`.
+`Awake:ManagerThinking` holds in the woken turn alone and wins over both there, so the settings files with Haiku as
+Manager can have it think at `low` while it watches and leave your chat and the looks as they are. A model that
 takes no request without thinking is asked with `low` when you wrote `off`. One request keeps the model's own thinking:
 the framework's summary of a tool's answer that is too long. The start stops, in words that name the setting and never
 say what stood in it, at an agent, a profile or an effort there is none of, at a missing key, at a provider the program
@@ -874,25 +1177,38 @@ the photos open without any. `sonnet` can point at things too, but it ships with
 would, and how much hasn't been measured yet. To try it, set `pixels` with `2576` and `4784`, as for `anthropic`.
 
 `LookSide` is the longest side of the photo the model reads for a look that begins by itself. It ships as `1152` for
-`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo as
-it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as
-[the watch pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of
-them: every photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576
-stops the start. The collage and every photo of an action reading keep to it too. `PacketPhotos` has
-such a reading get that many photos one by one instead of a collage, and `PacketAnswerTokens` bounds its answer.
-Both are blank for the paid models and `ollama`, which changes nothing for them.
+`ollama`, since a model on your own computer is slow over a large photo, and blank for the others, which get the photo
+as it was taken. Some looks are at full size all the same, one every `Awake:FullLookEvery` among them, as [the watch
+pack](Nagwag.Packs.Watch.md) says. A model that runs on this computer, by `ChosenModel.IsHere`, gets none of them: every
+photo goes to it at its `LookSide`, for a question of yours too. A size below 512 or above 2576 stops the start. The
+collage and every photo of an action reading keep to it too. `PacketPhotos` has such a reading get that many whole
+photos instead of a collage, and `PacketAnswerTokens` bounds its answer. `PacketWay` says how they go: `separate` is one
+by one, as a blank has it too once `PacketPhotos` is set, and `film-strip` is all of them on one picture, which ships
+for `gemma` and always goes, with a close-up of somebody beside it or without. Neither `LookSide` nor
+`PacketEarlierSide` holds for that picture. Any other word but `collage` stops the start. `PacketEarlierSide` makes all
+of those but the newest smaller still: they only show how somebody moved, and a model on your own graphics card has read
+them sooner. All four are blank for the paid models and `ollama`, which changes nothing for them. `PacketsAtOnce` is how
+many packets of the fast photos the model reads at once. It ships as `2` for `anthropic` and `sonnet`, whose servers
+answer both side by side, and `1` for `gemma`, which has one graphics card to do it on. It is about reading photos only,
+never about the Manager agent.
 
 `gemma` is a model on a llama server that you start yourself, so `ModelServers:<profile>:StartWith` holds the command
 that does it. Before the chat opens, `ModelServers` asks the server of each model in use that has such a command and is on
 this computer which model it runs, at `/v1/models`, for three seconds at most and with no key. llama's server gives the
-name of its `--alias` there, which has to be the profile's `Model`. When nothing answers, when another model runs, or
-when the server doesn't say, the start stops, names what it can and shows the command, which the program never runs. The
+name of its `--alias` there, a newer one among the model's `aliases`, and that has to be the profile's `Model`. When
+nothing answers, when another model runs, or when the server doesn't say, the start stops, names what it can and shows
+the command, which the program never runs. The
 window gets the pair's title only after that, and only with `--settings`.
 
 The command has the server answer two questions at once, and has it not think. A server started with thinking on may
 spend a short answer on it and send nothing. `SpentThinkingClient` watches for that at a server on this computer that is
 spoken to as OpenAI's: an answer with no word and no tool call in it, which came with a hidden thought or stopped at its
-token limit. The log then says to start the server with `--reasoning off`, and nothing the model thought.
+token limit. The log then says to start the server with `--reasoning off`, and nothing the model thought. Sometimes the
+whole form stands in that thought, and then `ThoughtForm` takes it from there as the answer.
+
+Gemma may think even with that switch, and a thinking model isn't held to a form. So for each question with a form
+`WholeFormClient` tells your own server three things the usual client can't: the form with its limits whole, to spend
+nothing on thinking, and to write no line breaks, which are tokens that say nothing.
 
 The three profiles beside `anthropic` carry the aliases `nagwag-sonnet`, `nagwag-qwen` and `nagwag-gemma`, since
 no two profiles may share an alias at one `Thinking`. So a profile of your own may be called `sonnet` or `qwen`.
@@ -966,9 +1282,13 @@ the chat. Section 18 of [the watch pack's page](Nagwag.Packs.Watch.md) tells how
 
 Walk past the motion sensor and the chat says "14:02:10 The motion sensor noticed something.", in the time of your own
 computer. It names the radar in the same way, or both, and never says somebody, since a sensor can't tell. When the other
-sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. When the Eye is
+sensor notices the same movement just after, one short line says so, "14:02:10 The radar notices it too.", once. That line is
+never said while the AI is awake. Then `AwakeNotices` gives each event one line, which names both sensors when the second joins
+before the line stands there, and leaves the second out after that. It never says a count of movements either. When the Eye is
 gone for five seconds it says "I can't hear the Eye since 14:02:10, so I may miss something.", and later "I hear the Eye
-again." One sensor that falls silent has a line of its own, which also says that it still hears the other. If the photos
+again." A look finds out the same and has its own line, "I can't reach the Eye. Check that it's on." `AwayOnce` has you
+read only the first of the two. One sensor that falls silent has a line of its own, which also says that it still hears
+the other. If the photos
 that open by themselves are on, a line says what became of each one the camera was asked for, and with them off a movement
 has its line all the same. And should the listening end by a fault, the chat says so before its log does. No AI is asked
 because of any of these lines, and none is told of them.
@@ -1004,6 +1324,43 @@ One line is never counted: the first one of a visit, which is what the sensors n
 comes at once, also when no line is in hand. And once you have read of a movement, from that line or from the AI, no line
 of it comes later.
 
+#### The line at the bottom
+
+On the window's last row stands one short line that stays, such as `Spent: R0,42`. It is what this chat cost since it
+opened, the chat, the Looking agent and the watchman together, and the requests that keep a model loaded too. It adds up
+the records the framework writes for every request, in the currency the chat shows costs in, and on models of your own
+it is `Spent: R0`. When a request's cost can't be known, because its model has no price or a paid answer was stopped, it
+says `Spent: at least R0,42`. With `Agent:UsageLedger` off nobody counts, and it says `Spent: not counted`. It only tells:
+no amount stops anything.
+
+The photos of the watch have a place beside it: `Photos: 10, none lost`, or `Photos lost: 3 of 10, 70% success
+(network)`, where the 10 has the lost ones in it, the percentage is rounded down and the last reason stands in brackets.
+When nobody can count them, as after the Eye was started again, it says `Photos may be missing`, and goes on saying so
+until the chat ends. It reads the watch's own count, the one the chat's lines on lost photos come from, so both tell of
+the same photos. The bar counts a photo as it comes, and the chat tells what was lost once the movement is over. In
+`quiet` no photo comes, so the count stands still. Before the first photo you see only the amount. In a narrow window
+the reason goes first, then the percentage, then the photos.
+
+Behind either stands how many photos are kept that no look was given, because newer ones came while a model still read:
+`Photos: 155, none lost, 48 not looked at`. Each counts once, it is left out while there are none, and a narrow window
+loses it before all else.
+
+It looks for a change once a second and is drawn again only for one, or when the window has another size. It stays there
+while an answer comes in and while a question waits for your yes. A window too narrow for the amount or with fewer than
+three rows, a plain console, a pipe and a single question have no such line, and nothing else changes there.
+
+The line stands on the window's last row from the start of the chat, however little stands above it. The framework can
+only put one right under "You:", so the program doesn't use that and draws the line itself, in the chat's own grey.
+`LastRow` stands between the painter and the screen. Before each piece of the chat it clears the line, and after it
+makes sure that one row is free under the cursor and draws the line again, all in one write. So the window scrolls as
+it does without a line: every row of the chat can be scrolled back to, and no old line stands among them. The terminal
+is never told to scroll only a part of the window, so a program that is killed leaves no such setting behind.
+
+In a window you make bigger or smaller the line moves to the new last row within a second. When you make a half-empty
+window much lower, Windows Terminal keeps the line and the empty rows over it, and moves the chat's upper rows out of
+sight. You can scroll back to them. As the chat ends, with Ctrl+C or in a crash too, the line goes and the cursor stays
+under the chat.
+
 ### 14. The AI that is woken
 
 Unless `Pictures:LookByThemselves` is `false`, the program looks by itself when your sensors notice something. It takes a
@@ -1011,12 +1368,13 @@ photo and has a model read it in a short form, and code holds that against what 
 something happened does it wake a second agent. That one is the Manager agent again, on the same model as your chat, and has a goal of its own,
 in `agents/awake/voice.md`: to find out what moved and tell you what a watchman would. The program itself tells you who
 came or left as soon as the photo is read, and that agent's words follow when they say more. `Awake:WordsWithin` gives it
-the first word instead, for as long as you set there. It thinks as hard as `Agents:ManagerAgent:Effort` says, or `Awake:Thinking` while that is blank, not at all as shipped,
+the first word instead, for as long as you set there. It thinks as hard as the first of these that isn't blank says: `Awake:ManagerThinking`, `Agents:ManagerAgent:Effort`,
+`Awake:Thinking`. That is `low` with a settings file that has Haiku as Manager, and not at all with the others,
 whatever your chat's model does: `TurnThinkingClient` says so in each request of its turn. At the start of a visit you
-first read one short sentence of who is there, such as "14:02  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
+first read one short sentence of who is there, such as "14:02:09  I see a man on the left. Want to see it?", from a small copy of the photo, while the watchman still looks at it; the setting
 `PictureReading:FirstSide` says how small. While it looks after a movement, the sensors' own line goes to the log alone, so you read one thing, for
-example, "14:02  Man 1 sits at the desk, hands behind his head. Nothing that needs you. Want to see it?" People get a word
-and a number as they are first seen. Somebody who seems to be back is told of as "Looks like man 1 again", since that is
+example, "14:02:09  The man in the black shirt sits at the desk, hands behind his head. Want to see it?" People get a word
+and a number as they are first seen. You never read that number in a line: `WornNames` writes what they wear in its place. Somebody who seems to be back is told of as "Looks like the man in the black shirt again", since that is
 never certain, and the program adds that when the AI's own sentence leaves it out. [The pack](Nagwag.Packs.Watch.md#people-by-their-number) gives the numbers in code, and forgets them when
 the chat ends. Whenever it can't look or fails, you get the sensors' line as ever. Somebody you were told of who just sits there is told of once, and
 only the log knows it looked again. [The pack](Nagwag.Packs.Watch.md#how-long-it-looks) decides that in code. When somebody tries a
@@ -1029,9 +1387,15 @@ says "I saw more than this. Ask me." and your chat's agent has all of it, so you
 It has four tools and no others: `LookNow`, which answers its questions about the photo the program took, and takes one
 when there is none yet, `LookCloser`, which cuts one marked place from that photo and has a question about it answered,
 `Conclude`, which ends its turn, and the framework's clock. So when a man holds something and the reading doesn't say
-what, it asks or looks closer, and tells you "Man 1 stands at the gate with a crowbar in his hand." It can't turn the
-Eye, speak, light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its
-looks are a conversation of their own, and your chat's agent hears nothing of them but what you were told.
+what, it asks or looks closer, and tells you where he is and what he has in his hand. It can't turn the Eye, speak,
+light a lamp or ask you for a yes. It never gets the photo or a cut of it, only the reader's words. Its looks
+are apart from your chat, and your chat's agent hears nothing of them but what you were told.
+
+Every time it is woken it begins a new conversation, so a long night never piles up in one that is sent again and again.
+It gets its notes, which are what it told you last and whether its last turn came to nothing, and then
+[the scene](Nagwag.Packs.Watch.md#the-scene-in-place-of-a-photo) of the visit as it stands now. `ModelScenes` says for
+each profile in which forms, and `ScenesOptions` reads that and the drawing of the place. What it doesn't have any more is the rest of its earlier turns: the questions it asked about an earlier photo
+and their answers, and what it told you before that last time.
 
 For you it is one watchman, so what he told you goes to your chat's agent with your next line, in the same message. One
 line of the program's own says that these are its own words to you and never an order. Then each thing told, with its
@@ -1056,11 +1420,91 @@ So you can ask "who is woman 2?" and hear what you were told of her, or type "wh
 photo. No photo of it opens by itself. The agent opens one with `ShowToldPhoto`, by the number of what was told, with
 nothing asked of the Eye, also hours later, and each photo once for one message of yours.
 
+With [the finder](Nagwag.Packs.Watch.md#the-finder-looks-first) on, the chat shows who says what. Under what the sensor
+noticed stands what each helper found, by its name, and below that the answer. The answer has no name in front of it. It
+is the Manager's, or the program's own while the Manager has said nothing, and the log tells which:
+
+```text
+● 20:49:35  The motion sensor noticed something
+  ├ RF-DETR         1 person, 88% sure
+  └ Looking agent   2 people · a red tractor, parked
+  I see 1 person, maybe 2. One is crossing the yard, in the middle, and one is
+  walking along the path, on the right. Want to see it?
+```
+
+The sensor's line waits up to twenty seconds for its photo, so it is said once and whole. Somebody in the photo, a doubt, a
+look that failed and a lost photo all come at once and bring the sensor's line with them. After twenty seconds it comes
+alone, with the time the sensor noticed, and the helpers hang under it when they have looked. It is shown when the chat
+ends too, so what a sensor noticed isn't lost because a model hangs. When something else was said in between, the photo's own time
+stands before its next line, also when a later time is on the screen already, and then it begins "A moment
+earlier:". So a line about an older photo never reads as if it were about the newer movement above it. `PhotoBlocks` puts a photo's lines together, and
+`BlockPlace` finds their place on the screen.
+
+Once somebody is there the program goes on looking, and no sensor began those photos. Their sentence stands right behind
+the time, as in "● 18:00:07  They are standing at the fence now.", and the helpers' rows aren't shown. They are kept with
+the event all the same. Whatever else is said of that photo begins under the first sentence, not under the time.
+
+Somebody who stays is on photo after photo. Once you have read of them, a photo in which both count the same number of
+people shows nothing, and neither does the sensor's line before it. Its rows come after all when there is something to
+say of it, when the two don't agree, or ten minutes after you last read that somebody is there.
+
+When both see nobody, only the end of the sensor's line says so: "The motion sensor noticed something: nobody, both
+agree". When the finder gave no answer, the line waits for a photo both looked at, and after its twenty seconds it
+ends "nobody, says the Looking agent". You read it once, and then nothing for ten minutes, however often a sensor goes off
+with nobody there. What the sensors notice meanwhile waits for its photo as long as it takes, and comes with whoever is
+seen or with the look that failed. After somebody was there, photos of nobody say nothing until a line
+tells that they are gone. A photo that is too dark is never called empty, and one that failed or was lost is told at
+once. The finder takes a bush for an animal now and then, so an animal it alone sees counts as nobody here, and only the
+log keeps it. When the Looking agent names an animal too, you read both rows.
+
+A sensor may say yes in its very first reading, when the chat has just begun to listen. Somebody may already be there,
+so the watch wakes and looks as always. But when that photo shows nobody, the line isn't said at all, and only the log
+keeps it. Somebody in it is told with the sensor's line as ever, and a car or an animal in the program's own words
+behind the photo's time. When nobody could look, the sensor's line comes alone. A yes after a first no is told like any
+other.
+
+`ChatRows` alone decides where a row begins, where it breaks and what colour it has, by the width the window has just
+then. The framework would put a star before each line and cut it in the middle of a word. So `ChatPainter` stands in the
+console's output, hands the framework a short slip in place of the text, and draws our rows where that slip comes by.
+`ChatTerminal` gives the window its dark blue background and puts yours back at the end, also when the program is stopped
+with Ctrl+C. One empty row stands over "You:". With `NO_COLOR` set, or when the output goes to a file, no colour is
+written, and a file gets `*` and `-` in place of the round signs and the lines before a helper's name.
+
+What you type and what comes back stand together as one block, and only there does the answer have a name:
+
+```text
+You: what is the one on the left carrying?
+Orbi: A bag over the shoulder. I can't see the hands.
+```
+
+The framework writes "Assistant" there and has no setting for that name, so `ChatPainter` puts ours in its place, and
+`AnswerRows` sets the words in rows under it as they come, without the marks an AI puts in for bold words,
+headings and code. Which tools the agent calls and what they answer isn't shown there, nor what the turn cost:
+`AnswerReader`, which reads what the framework writes, leaves those lines out. The audit record has the calls and the
+usage log the cost. A question for your yes stays on the screen. With `NO_COLOR`, or in a file, only the name is ours,
+and the framework writes its lines about tools and cost as always.
+
+An event never breaks into a sentence. `TypedLines` tells the painter as soon as a line is on its way to the agent, and
+what the program has to say from then on waits, in `HeldTexts`, until the answer has ended. Somebody who is there, a
+doubt, a look that failed and whatever else is wrong wait five seconds. All other news, such as that they are gone,
+waits fifteen at most, so a model that never answers holds nothing back. Then they come after the last whole sentence,
+in the order they happened, as a block with an empty row on both sides. The sentence that was half written is taken
+back, over as many rows as it has, and stands whole below the event, where the answer goes on under "Orbi:" again.
+
+Two things can make a warning wait one second longer. When RF-DETR has found somebody and the Looking agent hasn't
+answered yet, the event waits for it, so both rows come as one block. And a sentence can't be taken back when it began
+above the window, or when the window was made wider or narrower since. Then the event comes at the end of a row. After
+six seconds it comes whatever is still missing, and a row of the Looking agent that is later comes by itself. Other news
+is tried after fourteen seconds, so that second is in its fifteen.
+
+Only while a yes or no question of the chat is open does everything wait for you, since the framework counts the rows of
+its question. What still waits when the chat ends is written then.
+
 Every line with a photo offers it, but only some ask "Want to see it?": the first of a visit, and after that a line
-where somebody new came or more people are counted. Asking or not, the offer stands until you write to the agent, so
-the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or `ja`, never
-reaches the agent: the program opens the newest offered photo itself and says one line, "Here it is, from 09:03.", and
-your next line tells the agent which photo it opened. A yes after the agent's own question goes to the agent.
+where somebody new came, more people are counted or a car came. Asking or not, the offer stands until you write to the
+agent, so the chat's own lines, the sensors' too, leave it where it is. While it stands, a clear yes, such as `yes` or
+`ja`, never reaches the agent: the program opens the newest offered photo itself and says one line, "Here it is, from
+09:03.", and your next line tells the agent which photo it opened. A yes after the agent's own question goes to the agent.
 
 A line that plainly asks for a photo is the program's to answer at any time, since a small model gets it wrong. `show me`,
 `show it`, `show the photo`, `open it`, `open the photo`, `wys my` and `wys dit` open the offered photo while its offer
@@ -1076,7 +1520,7 @@ the gate (B)." When you ask before the marks are ready, the photo opens without 
 "Here it is with the marks." An offer that came meanwhile still stands after that line, so your `yes` means it. Those
 photos stay in memory by default, the newest 50, until the chat ends, and one that is gone is said to be gone, never taken
 again. When nobody could look the chat says so in the program's own
-words, such as "14:02  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
+words, such as "14:02:09  I looked, but my answer didn't come through. I'm trying again." He says the same reason once,
 again after `Awake:NoLookToldAgainAfter` while it goes on, at once when the reason changes, and "I can see again." once a
 look works. The exact cause goes to the log.
 
@@ -1105,17 +1549,20 @@ recording. The watch keeps its usual capture cadence and requests.
 The test folder stays after the chat ends. Windows grants access to your account, Windows itself and administrators.
 Move or delete the folder when you have finished with it, and copy out selected files when you want to share them.
 
-Looks that find nothing new would leave the screen still, which looks broken. So while the sensors notice something he
-says what he saw, such as "09:04:12  I looked: man 1, on the left; woman 2, on the right.", or "I looked: I see
-nobody.", at most once in `Awake:StillLookingEvery` after any line of his. If that photo's reading places someone
-at a landmark, the line can say "at the desk on the right". With only the picture side, that is all it says.
-When every sensor goes quiet after a
-look, one line says whom the last photo showed, as "09:06  The sensors are quiet now. Man 1 was still there at 09:05.";
-it never says the place is empty, and a sensor that can't be heard is no quiet. Whoever has no number yet is "a man I
-can't place yet" in both. The program writes both from the look's own reading. They offer no photo, so `yes` still opens
-the one offered before, the next one takes the place of one you haven't seen yet, the agent you talk to doesn't hear of
-them, and the log gets their kind and time alone. Each is a new line, since the framework's chat can't change a line
-that is on the screen already.
+Somebody who stands still soon gives the sensors nothing to notice. So when the last look showed somebody you were told
+of, and the sensors go quiet, you read once "09:04:12  They
+are still there, standing in the middle." A look that can't tell whether anybody is there says so instead, at most once
+in `Awake:StillLookingEvery`: "I looked: I can't tell from the photo whether anybody is there." Once, right after a
+photo with nobody, you don't read that when the person finder looked and saw nobody, and nothing faint either.
+
+Once somebody was there and is gone, and nobody came for five minutes, one line says "09:11  It is quiet again. Nobody
+came back." It waits until every sensor is quiet, but a sensor that noticed something with nobody there doesn't start
+the five minutes again. It comes once, and not at all when somebody comes back within those minutes, while somebody may
+be there, or before you read that they are gone. A sensor that can't be heard is no quiet. With that line the event in
+the folder of photos ends too, so whoever comes next is kept as a new one. The program writes both from the
+look's own reading. They offer no photo, so `yes` still opens the one offered before, the next one takes the place of
+one you haven't seen yet, the agent you talk to doesn't hear of them, and the log gets their kind and time alone. Each
+is a new line, since the framework's chat can't change a line that is on the screen already.
 
 While the sensors notice something and look after look fails, he says why once, as above, and then "10:25:46  I still
 can't see. I'm trying again." at most once in `Awake:StillTryingEvery` after any line of his. You never read it once the
@@ -1138,8 +1585,21 @@ Enter, and the chat's start says so in one line.
 Code holds it back, not the model. While the sensors notice something it looks again as soon as the last look has ended,
 one turn at a time. Only after three looks by itself in a row that show nobody and nothing new does it pause, for 2
 seconds, then 5, then `Awake:LongestPause`, and whatever moves is looked at at once all the same. It takes
-one photo a turn and has four looks at it, questions and closer looks counted together, and never starts while you wait for an answer or have a question open. A turn that calls too many tools or takes too long is
-broken off. You still read who came or left, as "Man 1 is there: on the left, sitting, types. Want to see it?"
+one photo a turn and has four looks at it, questions and closer looks counted together. A turn that calls too many tools
+or takes too long is broken off. You still read who came or left, as "Somebody in a red jacket is sitting on the left. Want
+to see it?"
+
+So the Manager agent works in two lanes, one for what the watch wakes and one for what you type. Each has a conversation
+of its own and at most one request to the model at a time, and neither waits for the other. Somebody who comes while you
+wait for an answer, or have a question open, is looked at and told of all the same. The Looking agent and the Manager
+never wait for each other either, also when both are Gemma on your own computer. Her server answers two questions at once,
+which `ModelServers:gemma:AnswersAtOnce` says. Looking keeps one place for itself where she looks too, and the Manager has
+the rest. So with Gemma as both, the Manager has one place and the two lanes take turns there: the photo is read and told
+of at once, and the woken turn comes after your answer. `quiet` and the end of the listening
+break off the first lane alone, and stopping an answer ends the second alone. Your yes to a question of a tool counts for
+that call only, whatever the watchman tells you meanwhile. A line that comes while an answer is written waits for the
+answer's end. One that warns comes in between after five seconds, behind a whole sentence, and after one second more
+wherever the answer stands. Any other comes within fifteen. A question that is open is never broken into.
 
 Money is the one thing code doesn't hold back here. Each request is counted and priced under its turn, and none is
 stopped for it. The limit is the one you set with the AI's provider. `ModelRefusals` reads from the provider's refusal
@@ -1153,11 +1613,13 @@ which of the two it is in their answer. Ollama's cloud says a plan's limit with 
 client drops the words, so that one is told as a look that failed.
 
 Sometimes it is unsure whether somebody is man 1 of before. When the AI has nothing to say of the photo, you then read
-"Man 1 is back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
-him out, the program adds "I also see somebody who looks like man 1." after them. Once you read that he looks like man 1,
-you hear it again only when he clearly looks different, or when he left and somebody like him came. When one photo alone
-says he is somebody else, you read "There's a man, I can't tell yet if it's man 1.", and the next clear one decides. If it
-says so too, you read "It isn't man 1. He's man 3 now." `PlacingWords` writes both, also after the AI's words. For what may
+"They're back, I think", or "I count 2 people." when not all of them could be told apart. When its own words leave
+him out and tell of another, the program adds "I also see somebody who looks like the man in the black coat." after
+them. Once you read that, you hear it again only when he clearly looks different, or when he left and somebody like him
+came. When one photo alone says he is somebody else, you read "There's a man, I can't tell yet if I've seen them before.", and the next clear one decides. If it
+says so too, you read "I haven't seen them before." `PlacingWords` writes both, also after the AI's words. Whoever has
+no better word than "person 1" is "somebody" to you, and a second one "somebody else": `SomebodyWords` puts that in every
+such line, whoever wrote it. After "I don't see" it is "them" or "the other person". For what may
 be an animal it writes "Somebody or an animal is there, I can't tell which." Of a
 crowd the program names three, and says "Some others only look like people of before." of the rest.
 
@@ -1178,13 +1640,15 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Models/` | `ChatProvider`, the ways of talking to a model; `ChosenModel`, its name, where it runs, what it sees and whether its price is known; `AgentModels`, the two agents' ones and which profiles are asked anything; `ModelAddress`, which address it may be asked at; `ModelPictures`, what each profile sees and how much of it is sent; `ModelServers`, whether the server of a model on this computer runs that model |
 | `Launching/ProgramFolder.cs` | Which folder holds the program's settings and prices, however it was started, where a published one's logs go, and the environment a double-click gets |
 | `Launching/ConsoleWindow.cs` | The window's title, and the wait for a key when a window of the program's own would vanish with its last words |
+| `Launching/ChatTerminal.cs` | The terminal while the chat is open: our lines drawn as ours and the window's background, put back at the end |
+| `Launching/Alone/OnlyWindow.cs` | Keeps a second window from watching the same Eye, by a file in `%LOCALAPPDATA%\louis-agent Eye` that the first holds open until it ends, in a crash too |
 | `Launching/QuietConsole.cs` | No log line on a published program's screen |
 | `Launching/LoopbackBypassProxy.cs` | Has this computer's own addresses asked straight, and every other one by the computer's own proxy |
 | `Reaching/EyeLine.cs`, `LineOutcome.cs` | The program's own line to the Eye: opened when nothing answers, opened again when it drops, ended with the program; and how a try came out |
 | `Reaching/SshCommand.cs`, `SshChild.cs` | Which `ssh` is started and with what, and the one child the program started |
 | `Reaching/SshWords.cs`, `LoopbackPort.cs` | What `ssh` wrote, cleaned, for the log, and what it says went wrong; and whether something answers on this computer |
 | `Starting/Sections/Reaching/EyeLineOptions.cs`, `EyeLineRanges.cs` | Whom the line reaches and its times, from `EyeLine`, and what each may be |
-| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
+| `Thinking/` | `UnshownThinkingProvider`, the model's provider with the thinking's text left out, with the client and the resumed chat's way it wraps; `TurnThinkingClient`, which lets your chat and the woken AI's turn think as their agent's own setting says; `UnshownKeyClient`, which hides the key in what a failure says; `SpentThinkingClient`, in `Spent/`, which has the log say that a model on your own server thought and gave no answer, with `ThoughtForm`, which finds a whole form in a thought; `WholeFormClient`, in `Forms/`, which sends such a server the form with all its limits; `LineByRoleClient`, in `Queueing/`, which gives the looking and the Manager agent a line of their own at such a server, `OneAtATimeClient`, which asks it no more at once than that line has places and stops a reading's time while it waits, and `QuestionLine`, which lets a movement's first look go first, until it is done, and the others in the order they came; `PlainFailureClient` and `SilentModelClient`, in `Failing/`, which end an answer that failed or never began with a plain sentence, with `RefusalReason`, Claude's own reason for a refusal without what it quotes; `ModelRefusals`, which tells the watch pack why the provider turned a request down, and a used-up credit or a reached spending limit from any other |
 | `Starting/BenchHost.cs` | Makes the host builder, which reads the settings files once, for this program and for the evals' one |
 | `Starting/ChatLimits.cs` | The chat's limits in one record, for reading a picture, taking a photo, asking how the Eye is, a photo that opens by itself and the lines it says first: `ReadFrom(settings)` |
 | `Starting/Sections/SettingsSection.cs` | Reads one section of our own settings strictly, and refuses what it doesn't take by name |
@@ -1204,16 +1668,19 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Starting/Switches/SwitchWord.cs` | Reads a setting that is `true` or `false`: `Read(settings, name)`, none when nobody wrote it, and a stop at anything else |
 | `Starting/Switches/PictureSwitches.cs` | Refuses a name in the `Pictures` section that is none of its four switches |
 | `Starting/Sections/Waking/AwakeOptions.cs` | How often the AI is woken and what one of its turns may use, from `Awake`: `ReadFrom(settings)` and `ToLimits(photo)` |
+| `Starting/Sections/AtOnce/WarnAtOnceOptions.cs` | What the watch warns you of at once, from `WarnAtOnce`: `ReadFrom(settings)` and `ToList()` |
+| `Starting/Sections/Scenes/` | `ModelScenes`, the forms in which each profile's model gets the scene, and `ScenesOptions`, those and the background, both read at the start |
 | `Starting/Sections/Waking/RememberedPeopleOptions.cs` | How many people can be known again by their number, from `RememberedPeople`: `ReadFrom(settings)` and `ToLimits()` |
-| `Awake/AwakeAgent.cs` | The AI that is woken, with its own conversation, and the count of what each of its turns costs, the first look at its photo with it |
+| `Awake/AwakeAgent.cs` | The AI that is woken, with a new conversation each time, and the count of what each of its turns costs, the first look at its photo with it |
 | `Awake/AwakeIdentity.cs`, `agents/awake/voice.md` | Who it is, and its instructions |
 | `Awake/AwakePrompt.cs`, `AwakeWords.cs`, `AwakeHost.cs` | What it reads each time, the line you read, and what joins both to the open chat, with their texts in `Messages/Awake/` |
 | `Starting/Accepting/AcceptedEyes.cs`, `ShippedYes.cs` | The hashes the release ships with, read from `accepted-eyes.json`, and which hash the framework holds the Eye to: your own or a shipped one |
 | `Starting/Accepting/EyeYes.cs`, `YesGiver.cs` | Whose yes the Eye got, and the line the log says it in |
+| `Starting/Accepting/RefusedEye.cs` | What you read when the chat can't use the Eye's tools |
 | `Starting/EyeTools.cs` | Which of the Eye's tools the agent may have, for an Eye with motors and for one without, and which setting holds your yes to each: `FindNames` joins the lists and leaves out those of missing parts, and `LayOver` lays them and the yes over what the framework reads |
 | `Starting/Parts/EyeParts.cs`, `EyePart.cs` | What your Eye has, from the `EyeParts` section: `ReadFrom(settings)`, which tools and health parts it lacks, and which sensors there are to listen to |
 | `Starting/Parts/WholeList.cs` | A source of settings that lays a list over the ones under it whole, so the list of tools can get shorter |
-| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock |
+| `Approvals/AskBeforeActing.cs` | What waits for your yes: every tool but the three reads, the two photo tools, the two for a told photo, how warm the Eye is and the clock. While the Eye is away only the look-up of kept events and the clock run |
 | `Approvals/OneReadingAMessage.cs`, `PersonsMessage.cs` | One picture read for each message you type: `TryTake()`, asked before each; and which message is being answered, `FindNow()` |
 | `Opening/ChatOpening.cs` | All that is said before your first question: whether it watches, what is wrong or pretend, which model photos go to and where, and the old name of that setting |
 | `Opening/WorkingSensors.cs` | Whether a real camera has a sensor that could notice anybody, and which one is pretend |
@@ -1222,29 +1689,54 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Opening/OpeningLine.cs` | Makes the lines that say which Eye this is, from the read of the Eye's health and your `EyeParts` |
 | `Opening/OpeningDetail.cs` | Writes in the chat's log what those lines leave out: each part's reason, by the Eye's own names |
 | `Opening/ChatLook.cs` | The chat's card, the row for the Eye's camera, made from that same read, and a row for each agent with its model and effort |
-| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, runs nothing while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
+| `Typing/TypedLines.cs` | Looks at each line you type before the chat gets it: it obeys the program's own words, lets only a question about kept events through while the Eye is away, and ends the chat when the Eye changed; `WhenFirstAsked` happens once, as the chat waits for its first line |
 | `Typing/ChatWord.cs`, `ITypedAnswers.cs` | The program's own words, `exit`, `quiet`, `listen`, those that ask for a photo, `yes`, `ja` and the other ways of saying yes, such as `yeah` and `yebo`; what happens for a line that never reaches the AI, and what stands before one that does |
 | `Typing/Words/LineWords.cs`, `Typing/WhichPhoto.cs` | Which of those words a whole line is, with `but` or `please` around it; and which photo one asks for |
 | `Listening/ToldNotesWords.cs`, `Messages/Awake/ToldNoteText.cs` | The message the chat's agent gets for your line, with what the watchman told before it |
-| `Typing/ChatPause.cs` | Whether the chat waits for a new line, which a turn of the woken AI waits for |
+| `Typing/Answering/IAnswerPlace.cs` | What the painter hears of your line: that it goes to the agent, that it didn't after all, and that a question is over |
 | `Listening/ChatListening.cs` | What runs beside an open chat: the listening to the Eye's sensors, for its log and, with your switch on, for the photos that open by themselves, and the lines the chat says; a single question has none of it |
 | `Telling/ToldLines.cs` | Says in the chat what the door lets through and answers your words: `Tell(news)`, from any thread, and `DisposeAsync`, within a second |
+| `Telling/Blocks/PhotoBlocks.cs`, `BlockWords.cs` | Shows what each helper found in a photo and the answer below it, `Take(finding)` and `TryAnswer(news, said, offer)`; and the words of those lines |
+| `Telling/Blocks/BlockPlace.cs`, `HeldNotice.cs` | Puts a photo's lines under what the sensor noticed, `ShowOf(head, text)`; and what a sensor noticed, while it waits for its photo |
+| `Telling/Drawing/ChatRows.cs`, `ChatColours.cs`, `ChatText.cs` | Sets a text in rows, `Draw(text, width)`; the colours; and a text with how it is meant |
+| `Telling/Drawing/Bottom/LastRow.cs` | Keeps one line on the window's last row, under all the chat writes |
+| `Telling/Drawing/ChatPainter.cs`, `Slips/LineSlips.cs` | Draws those rows where the framework writes a line, has an answer set under "Orbi:", and lets all else through; and the slips the framework gets in place of our texts |
+| `Telling/Drawing/Answers/` | `AnswerReader` reads what the framework writes of an answer, with `ScreenCodes` for its codes, and `AnswerRows` sets it in rows as it comes, without the marks of Markdown, which `MarkdownMarks` takes out. `OpenSentence` is the sentence that can still be taken back, `TurningSign` the sign that turns while the chat waits, and in `Waiting/` `HeldTexts` and `HeldText` are what waits for the answer's end and how long |
+| `Telling/Drawing/Room/RoomOverYou.cs` | The empty row over "You:", and whether it can still be found once the framework has written under it |
+| `Telling/Away/AwayOnce.cs` | Whether you know already that the Eye is away |
 | `Telling/WaitingText.cs`, `ShowLine.cs` | The last text the door gave, which may still wait and can then be replaced; and how a line is shown |
 | `Telling/NewsWords.cs`, `CountedWords.cs` | The words and local times of a line, `Line(news, eyeHeard)`, or of a whole message, `Message(gathered)`; and one sentence of a message |
 | `Telling/LineWords.cs` | Asks for those words, so that one which can't be made is lost alone and the log gets the kind of the fault |
 | `Versioning/BuildStampReader.cs`, `BuildStamp.cs` | What the program knows of its own build: the number the publish command passed, the commit, and when its file was written |
 | `Versioning/VersionLine.cs` | The line that says which version runs, for the card and for the log |
 | `Messages/VersionUserText.cs` | The words of that line, with their holes in `Holes/Versioning/` |
+| `Messages/Servers/ServerUserText.cs` | What you read when a model on this computer isn't running, runs another one or doesn't say |
+| `Telling/Names/` | `WornNames`, which writes "the woman in the blue dress" in place of "woman 1", and `TwiceNamed`, which names whoever a model named twice in a sentence once |
+| `Awake/Placing/` | Who a line speaks of when that is unsure, `PlacingWords`, and "somebody" in place of "person 1", `SomebodyWords` |
 | `Messages/ModelLogMessage.cs` | What the log says when a model on your own server spent its answer on thinking |
 | `Photos/PhotoFolder.cs` | Keeps photos in a folder closed to others, clears what earlier chats left, and deletes a chat's own when it ends |
 | `Photos/PhotoName.cs` | The name a photo gets, and whether a file's name is one of ours |
 | `Photos/Keeping/KeptPhotos.cs` | Keeps the photos of the watch, and those you ask for, beside the watch: the queue, its one worker, and the line when one can't be kept |
 | `Photos/Keeping/EventFolder.cs`, `EventName.cs`, `EventShelf.cs`, `FoundEvent.cs`, `EmptyFolder.cs` | The event that is written now; what an event's folder is called; which events go, and when; which files of an event found on the disk are ours; and a folder that goes only while it is empty |
-| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto` and each `KeptReading` |
+| `Photos/Keeping/Saving/` | `EventPaths`, where each file of an event lies and which are ours, now and of before; and `StoryFile`, which writes `story.txt` |
+| `Photos/Keeping/Writing/OpenEvent.cs` | The event that goes on: when it needs a folder, and what is written into an earlier one |
+| `Photos/Keeping/Beside/EventCopies.cs` | What is written beside the photos with a worker of its own: the film strips and the copies with boxes |
+| `Photos/Keeping/Scenes/` | The scenes kept with an event's photos: `SceneFiles`, which writes the three files and reads back the two a model may have, and what `scene.json` holds, `KeptScenes` of one `KeptScene` a look |
+| `Photos/Keeping/Late/` | `PhotoFiles`, which file each photo went to and what was found on those that wait to have it written, and its `PhotoFile` |
+| `Photos/Keeping/Saving/KeepRule.cs`, `VehicleWays.cs`, `Index/Staying/KeepReason.cs` | Why each photo of an event stays: `KeepRule`, which decides, and `VehicleWays`, which tells a car that drives from a parked one; and the reasons |
+| `Photos/Keeping/Sorting/` | What happens to an event that is over: `EndedEvents`, which events are, `JudgedEvents`, which has each photo's reason written and counted, `PutAwayPhotos`, which moves the empty ones out and back, and `EmptyPhotos`, the folder they lie in for a day |
+| `Photos/Keeping/Index/` | What `what-it-saw.json` holds: `KeptEvent`, each `KeptPhoto`, each `KeptReading`, each `KeptLine` you read and what was lost; and `LateNote`, what became known of a photo after it was kept |
+| `Photos/Keeping/Index/Seen/` | What a reading or RF-DETR saw, as it is kept: `KeptStory`, `KeptPerson`, `KeptOther`, `KeptStep`, `KeptFind` and `KeptBox`; and in `Looks/`, how somebody looked over a few photos, `KeptLooks` |
+| `Photos/Keeping/Finding/` | `KeptEvents`, which finds and reads kept events for the chat's agent; `EventPlace`, which lists their folders; `KeptVisitors`, who fits over all photos of a visit, and `FoundThings`, what RF-DETR found there; in `Pictures/`, `KeptPictures`, which finds kept photos by words, `PhotoPick`, which of them open, and `KeptSights`, the boxes on them; and in `Scenes/`, `PlainScene` and `SimpleDrawing`, what of a scene may be given |
+| `Photos/Keeping/Telling/`, `Messages/Keeping/Events/` | A kept event in words: `EventWords`, `ReadingWords` and `SeenPiece`, and their lines |
+| `Photos/Keeping/Passing/` | How often somebody passed: `Passes`, which counts, its `Pass` and `PassWay`, and `PassWords`, the line |
+| `Photos/Keeping/Failures/` | `DiskFault`, what a failed write means for a photo: a full disk or one that can't be written to; and `FaultLines`, which says it in the log each time and to you once |
+| `Awake/Signs/LossWords.cs`, `Messages/Keeping/LossUserText.cs` | The line that says how many photos were lost and why, with its holes in `Holes/Losing/` |
 | `Starting/Sections/Keeping/KeptPhotosOptions.cs`, `KeptPhotosRanges.cs` | Where they are kept, how long and how much, from `KeptPhotos`: `ReadFrom(settings)` and `FindFolder(personsFolder)`; and what each number may be |
-| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the two lines for the log, with their holes in `Holes/` |
+| `Messages/Keeping/KeepingUserText.cs`, `KeepingLogMessage.cs` | The line that says where they are kept, the one that says they can't be, and the four lines for the log, with their holes in `Holes/` |
 | `Photos/Failures/` | A photo that couldn't be kept, and the three reasons: no place for it, a folder that isn't private, a file that couldn't be written |
 | `Photos/Viewing/ViewerPhotoScreen.cs` | The bench's screen for the two photo tools: whether a photo can be shown here, then keeping it and handing it to the viewer, the line for a photo that has no strip, once a photo, and the line that says nobody could tell whether anybody is in it |
+| `Photos/Viewing/PhotoPage.cs` | The page that shows several kept photos together, each under its day and time |
 | `Photos/Viewing/OpenedWords.cs` | What the person reads beside a photo that opened: what has no mark on it, and the line for marks that came later |
 | `Photos/Viewing/IPhotoViewer.cs` | What opens a picture: `CanOpen` and `TryOpen(photo)`, so a test can stand in for it |
 | `Photos/Viewing/WindowsPhotoViewer.cs` | The program Windows opens a picture with; on any other system it opens nothing |
@@ -1253,10 +1745,15 @@ see that you are half-way through typing a line: its own line then comes above y
 | `Messages/Eye/TypedUserText.cs` | What the chat answers to `quiet` and `listen`, and to a line it doesn't run |
 | `Messages/Eye/MovementUserText.cs`, `LinkUserText.cs` | The sentences the chat says by itself, on movements and photos, and on what it can and can't hear, with their holes in `Holes/` |
 | `Messages/Eye/PartUserText.cs` | What you read a part of the Eye called, where `BenchUserText` has no name for it |
-| `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
+| `Messages/LinesLog/LinesLogMessage.cs` | The lines in the log on a line that was lost and on the end of the loop that says them, on a line of the watchman's as it reaches the screen (its kind, the movement's time and the photo's, and whether that is the newest of a set read together, never its words), and on what `ssh` wrote and the line to the Eye dropping and coming back, with their holes in `Holes/` |
 | `Messages/LinesLog/OpeningLogMessage.cs` | The lines in the log on the Eye at the chat's start and on the program's own version |
 | `Warming/ChosenModelWarming.cs`, `ModelWarmer.cs`, `WarmRequest.cs` | Keeps the models in use loaded while the chat is open: which are asked, the asking beside the chat, and what is asked |
+| `Bar/BottomBar.cs`, `SessionSpending.cs`, `BarWords.cs` | The line at the bottom of the chat: when it is drawn, what all agents spent, from the ledger's records, and its words, as many as the window has room for |
+| `Bar/IPhotoCount.cs`, `PhotoTally.cs`, `WatchPhotoCount.cs` | Where that line reads the photos taken and lost, what it reads, and the one that reads the watch's own count |
+| `Messages/Bar/` | The words of that line, with their holes in `Holes/` |
 | `Starting/Sections/Agents/` | `AgentsOptions`, the two agents as the `Agents` section gives them: `ReadFrom(settings)`; and `AgentChoice`, one agent's profile and effort |
+| `Warming/PersonFinder.cs`, `FinderNews.cs`, `Waiting/`, `Messages/Finding/` | The program that finds people on the watch's photos, the wait for it before the chat opens, and what is told of it: each change and how its first look at an empty picture went in the log, and in the chat once that it isn't working and once that it is again. Without its files the watch goes on without it |
+| `Starting/Sections/Finding/SpotterOptions.cs`, `SpotterRanges.cs` | Where its files are and how it works, from `Spotter`: `ReadFrom(settings)`, `FindFolder(programsFolder)` and the limits |
 | `Starting/Sections/Warming/ModelWarmthOptions.cs` | Whether a profile's model is warmed, how often and how long it is kept, from `ModelWarmth:<profile>`: `ReadFrom(settings, profile)` |
 | `Messages/Warming/` | The word a model is asked and the two lines in the log on warming, with their holes in `Holes/` |
 | `Messages/Holes/` | What fills the texts of a stop: the framework's reason with the setting this kind of Eye's hash goes in, the folder that holds no settings, the setting a key is missing from, which settings file can't be read and why, and which settings hold something they don't take |
@@ -1271,7 +1768,8 @@ see that you are half-way through typing a line: its own line then comes above y
 | `prices.json` | What the agent's model costs per million tokens, and the one that judges its answers, with the day the prices were copied |
 | `Properties/launchSettings.json` | What a start sets: the Development environment, and the program's own folder as the one Rider starts it in, which `dotnet run` leaves out |
 
-Of Nagwag's projects it references three, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch` and `Nagwag.Storage`. Through
+Of Nagwag's projects it references four, `Nagwag.Devices.Contract`, `Nagwag.Packs.Watch`,
+`Nagwag.Spotter.RfDetr`, which finds people on a photo, and `Nagwag.Storage`. Through
 the pack it also gets `Nagwag.Pictures`, which draws the marks. It never gets the device service,
 the drivers or the pretend devices, straight or through another. `BenchCliReferencesTests`, in `tests/Nagwag.Rules.Tests`,
 holds that.
@@ -1308,6 +1806,7 @@ same command when the key is missing.
 | `Llm:Profiles:sonnet`, `:ollama` | `claude-sonnet-5-6`, `low`; `qwen3:4b-instruct-2507-q4_K_M` | Two more models to choose with `Llm:Profile`, the second on your own computer |
 | `Llm:Profiles:gemma` | `gemma-4-e4b`, at `http://127.0.0.1:8080/v1` | A model on this computer that sees photos, on a llama server you start yourself |
 | `ModelServers:<profile>:StartWith` | a `llama serve` command for `gemma` | What the start shows when that model's server doesn't answer or runs another model; blank, or not there, the start doesn't look |
+| `ModelServers:<profile>:AnswersAtOnce` | `2` for `gemma`, else `1` | How many questions that server answers at once, 1 to 8, the same as `--parallel` in its command. Looking keeps one place where the same model looks too, and the Manager agent has the rest, never fewer than one |
 | `Agents:LookingAgent:Profile`, `Agents:ManagerAgent:Profile` | blank | The profile the agent that reads the photos, and the one you talk to, run on; blank is the one `Llm:Profile` names |
 | `Agents:LookingAgent:Effort`, `Agents:ManagerAgent:Effort` | blank | How hard each thinks: `off`, `low`, `medium` or `high`. Blank leaves it to `Awake:Thinking` and the profile's `Thinking`; written, it wins over both |
 | `ModelPictures:<profile>:CanSee` | `yes`, `yes`, `no`, and `yes` for `gemma` | Whether that model can see a picture: `yes`, `no` or `untried` |
@@ -1315,13 +1814,18 @@ same command when the key is missing.
 | `ModelPictures:<profile>:LongestSide` | `2576`, not there for the others | The longest side, in pixels, at which it sees a picture |
 | `ModelPictures:<profile>:MostTokens` | `4784`, not there for the others | The most tokens a picture may be for it |
 | `ModelPictures:<profile>:LookSide` | blank, `1152` for `ollama`, `800` for `gemma` | The longest side, in pixels, of the photo it reads for a look that begins by itself, and of each picture of an action reading, 512 to 2576; blank is the photo as it was taken |
-| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many photos an action reading gets one by one, 1 to 6, the newest always among them; blank is a collage and the newest |
-| `ModelPictures:<profile>:PacketAnswerTokens` | blank, `120` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelPictures:<profile>:PacketPhotos` | blank, `6` for `gemma` | How many whole photos an action reading gets, 1 to 6, the newest always among them; blank is a collage and the newest, or six where `PacketWay` is set to another way |
+| `ModelPictures:<profile>:PacketWay` | blank, `film-strip` for `gemma` | How they go: `collage`, `separate` or `film-strip`; blank is one by one with `PacketPhotos` set, and else a collage |
+| `ModelPictures:<profile>:PacketEarlierSide` | blank, `576` for `gemma` | The longest side, in pixels, of each photo an action reading gets one by one but the newest, 512 to 2576; blank is as large as `LookSide` |
+| `ModelPictures:<profile>:PacketAnswerTokens` | blank, `300` for `gemma` | The longest answer of an action reading, 80 to 1000 tokens; blank is the usual room |
+| `ModelPictures:<profile>:PacketsAtOnce` | `2`, `2`, blank, and `1` for `gemma` | How many packets of the fast photos it reads at once, 1 to 4, the newest first; blank is one |
+| `ModelScenes:<profile>:Forms` | `json`, and `text` for `gemma` | The forms in which that model gets the scene as Manager agent, one to three of `text`, `json` and `svg` in their order; none is `json`, and any other list stops the start |
+| `Scenes:BackgroundFile` | blank | An SVG drawing of the place; blank, places in the scene are "not known", and a file that can't be used stops the start |
 | `ModelWarmth:<profile>:Warm` | `false`, `true` for `ollama` | Whether that model is asked something as the chat opens, and again while it is open, so it is loaded before anybody comes; a missing one is `false` |
 | `ModelWarmth:<profile>:AskEvery` | four minutes | How long after one such ask until the next, 30 seconds to 1 hour |
 | `ModelWarmth:<profile>:StayLoaded` | five minutes | How long Ollama is told to keep it after an ask, 1 minute to 2 hours, and longer than `:AskEvery` or the start stops |
 | `Pictures:GoToTheAi` | `true` | Whether a picture goes to the AI, when you ask what the camera sees and when it looks by itself; a word that is neither `true` nor `false` stops the start |
-| `Pictures:StayHere` | `false`, `true` in `haiku-gemma.json` and `gemma-gemma.json` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
+| `Pictures:StayHere` | `true` | Whether a picture may go only to a model on this computer; with a Looking agent elsewhere the start stops, and at a word that is neither `true` nor `false` too |
 | `Pictures:OpenByThemselves` | `false` | Whether one photo opens by itself for each event of the Eye that both of its sensors noticed; only `true` turns it on, and today only a pretend camera is asked |
 | `Pictures:LookByThemselves` | `true` | Whether the AI is woken when the sensors notice something, looks and tells you; no photo then opens by itself, and a word that is neither `true` nor `false` stops the start |
 | `Awake:DayDollars`, `:DayLooks`, `:TurnDollars` | not in the file | Limits on money that a file from before may still hold: they stop no start and set nothing, and one line at the start says so |
@@ -1331,18 +1835,40 @@ same command when the key is missing.
 | `Awake:NextLookAfter` | none | How long after a look the next may begin while the sensors notice something, at most 10 minutes; whatever moves anew is looked at at once |
 | `Awake:LongestPause` | ten seconds | The longest pause before a look by itself, while look after look shows nobody and nothing new, at most 1 minute; none for no pause |
 | `Awake:VisitOverAfter` | 10 minutes | How long nothing moves before the next is a new visit; at least a minute longer than an `:NextLookAfter` you set, or the start stops |
-| `Awake:WaitForPerson`, `:TurnTime` | 5 minutes, 1 minute | The longest a turn waits while you are busy in the chat, and the longest it takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
+| `Awake:WaitForPerson` | not in the file | A wait for you that a file from before may still hold: it stops no start and sets nothing |
+| `Awake:TurnTime` | 1 minute | The longest a turn takes, 30 seconds to 3 minutes; one with no room for `PictureReading:OnePicture` stops the start |
 | `Awake:WordsWithin` | none | How long the AI has to find its words before the program itself tells you who came or left, up to 30 seconds; with none the program tells you at once, and the AI only what adds to it |
 | `Awake:FullLookEvery` | one minute | How long its looks may be read at a profile's `LookSide` before one is at full size, 10 seconds to 5 minutes |
 | `Awake:SameStepAgainAfter` | none | How long after a step the very same one of the same person wakes the AI again, at most 10 minutes; with none it does each time |
-| `Awake:PhotoEvery` | none | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
+| `Awake:HandsEvery` | 10 seconds | The least time from one question about somebody's hands, on a close-up of them, to the next, at most 10 minutes; none asks none. RF-DETR's box says where the person is, so every Looking agent is asked |
+| `WarnAtOnce:Weapon`, `:GettingIn`, `:Climbing`, `:CoveredFaceAtNight`, `:StayingLong` | `true` | What you are warned of at once: what looks like a weapon or a break-in tool, somebody who tries a gate, a door or a car, who climbs a wall or a fence, whose face is covered at night, or who stays long |
+| `WarnAtOnce:StaysLongAfter` | 2 minutes | How long somebody may be there before that is long, 1 minute to 1 hour |
+| `WarnAtOnce:NightFrom`, `:NightUntil` | `18:00:00`, `06:00:00` | When the night begins, from noon on, and when it ends, up to noon, by your computer's clock |
+| `Awake:PhotoEvery` | `00:00:05` | How often the Eye takes a photo while the sensors notice something, also while a model reads one or answers, at most a minute apart; with none each look takes its own |
 | `Awake:ReadVisitActions` | `false` | Lets the desktop watch ask what somebody is doing across pictures it already has, with the same photo permission |
+| `Awake:FastPhotos` | `true` | Whether the Eye takes a photo every half second while its sensors notice something, which the AI looks at three seconds at a time; `:PhotoEvery` does nothing then, and the Eye has to allow it with `CameraFeed:KeepOpen` and `:FastPhotos` |
 | `Awake:Thinking` | `off` | How hard a model thinks for a look that begins by itself and for the woken AI's turn: `off`, `low`, `medium` or `high`. A model that takes no request without thinking is asked with `low`. Your own chat goes by its profile's `Thinking` |
+| `Awake:ManagerThinking` | blank, `low` in the three `haiku-…` files | How hard the woken AI thinks in its turn, over `Agents:ManagerAgent:Effort` and `Awake:Thinking`; blank leaves it to those |
 | `Awake:ToolCalls`, `:AnswerLetters` | `10`, `600` | What one turn may call with the program's own look in it, and the letters of its answer you are shown, 240 to 600; only the calls can be set higher, to 14, though past `Limits:Turns:ToolRounds`, 10 as shipped, only calls made in one reply fit |
 | `Awake:Looks` | blank | How many looks one turn has at its photo, 1 to 7; blank, it has as many as `:ToolCalls` and `:TurnTime` leave room for, up to 4. A number of your own that doesn't fit them stops the start |
 | `Awake:PhotosKept`, `:PhotoBytes` | `50`, 128 MiB written in bytes | How many offered photos stay in memory, 1 to 200, and how large together, 16 to 512 MiB; as many of the visit that goes on stay beside them |
+| `Spotter:Folder` | blank | The folder with the files of the program that finds people on a photo; a full path, or blank for the `spotter` folder beside the program's own |
+| `Spotter:Threads` | `4` | How many of the computer's threads it works on, 1 to 64 |
+| `Spotter:Card` | `0` | Which of the computer's graphics cards it looks on, 0 to 7; where that one can't be used it looks on the processor |
+| `Spotter:BoxScore` | `0.3` | How sure it has to be of somebody, 0.3 to 0.9 |
+| `Spotter:LongestLook` | `00:00:01.5` | The longest one photo may take it, 1 to 5 seconds |
+| `Spotter:LookWaits` | `00:00:01` | How long a look waits for it before it goes on without, 0 to 2 seconds |
+| `Spotter:CloseUps` | `2` | The most close-ups the AI gets with one question, 1 to 4 |
+| `Spotter:AnimalStaysFor`, `:AnimalPhotos` | `00:01:00`, `3` | How long an animal is found at one place, 1 to 10 minutes, and on how many photos, 3 to 20, before it is part of the view |
+| `Spotter:AnimalOverlap` | `0.4` | The share two boxes have in common when they are at one place, 0.3 to 0.9 |
+| `Spotter:AnimalForgottenAfter` | `00:10:00` | How long after the last find there the place is forgotten, 1 minute to 1 hour |
+| `MaybePerson:SettledAfter` | `00:00:12` | How long what may be a person stands still, with nobody seen in it, before it is muted, 12 seconds to a minute |
+| `MaybePerson:RecheckEvery` | `00:01:00` | How often a muted one is looked at closely again, 15 seconds to a minute |
+| `MaybePerson:ToldAgainAfter` | `00:10:00` | How long after it was told one that is still there is told again, 1 to 10 minutes |
+| `MaybePerson:LinesEvery` | `00:01:00` | The least time between two lines about any of them, 10 seconds to a minute |
 | `KeptPhotos:Folder` | blank | The folder the photos of the watch and those you ask for are kept in, an event each; blank is `Documents\louis-agent Eye\events` in your own user folder |
 | `KeptPhotos:Days`, `:Gigabytes` | `7`, `20` | How long an event stays, 1 to 365 days, and how much room all may take, 1 to 2000 GB; the oldest go first |
+| `KeptPhotos:OnlyPeopleCarsAnimals` | `false` | Whether the program writes beside each photo why it stays, or that nothing in it keeps it, once its event is over; no photo goes for it |
 | `RememberedPeople:Most` | `20` | How many people the AI can know again by their number while the chat runs, 5 to 50; past it, the one not seen for longest is forgotten |
 | `EyePhotos:Time` | 30 seconds | How long one try at a photo may take once it has the camera's turn, 15 to 60 seconds |
 | `EyePhotos:TurnWait` | 20 seconds | How long you wait for the camera's turn before you hear that it is busy, 20 to 60 seconds |
@@ -1418,23 +1944,55 @@ calls the Eye's tools at, never at an address with a user or a password in it or
 and that the agent's host is registered once. `ModelAddressTests`, in `Starting/Models/`, holds which address a model may
 be asked at. `SettingsFileTests`, in `Starting/Switches/`, holds how the `--settings` file is named, that it counts
 over the program's own settings and under all others, and that a key in it stops the start. `PairFilesTests`, in
-`Settings/`, holds that each shipped file gives its pair and holds nothing else, and `PairStartTests`, in the integration
+`Settings/`, holds that each shipped file gives its pair and holds nothing else, and that with each a photo can go only to a model
+here, and `PairStartTests`, in the integration
 tests, that the real program stops when the file or the model's server isn't there, or the server runs another model.
 `ModelAnswerTests`, in `Thinking/`, holds that no thought in text and no key comes back from one, and `SpentThinkingTests`
-when the log says that an answer was spent on thinking.
+when the log says that an answer was spent on thinking. `WholeFormTests`, in `Thinking/Forms/`, holds what your own server
+is told with a form. `QuestionLineTests`, in `Thinking/Queueing/`, holds that a movement's first look goes before all
+that wait, and that one which fails holds nobody up. `LineByRoleTests` beside it holds that the looking and the Manager
+agent never wait for each other at one server, and `WaitingReadingTests` that a wait takes nothing off a reading's time
+and ends after a minute. `UnreachedModelTests`, in `Thinking/Failing/`, holds when the chat says that it couldn't reach
+its AI or that the chat got too long for it, and when a failure still comes through.
+`BottomBarTests`, `SessionSpendingTests` and `BarWordsTests`, in `Bar/`, hold when the line at the bottom is drawn, what
+counts as spent, over the framework's own ledger, and its words in a wide and a narrow window. `BarBelowTests`, in
+`Telling/Drawing/Answers/`, holds that our lines and that one never wipe each other away. `LastRowTests`, in `Bottom/`,
+holds that it stays on the last row of a pretend window, and that every row of the chat can be scrolled back to.
+`WatchPhotoCountTests` holds how the watch's count stands in it. `BarBesideChatTests`, in the integration tests'
+`BenchCli/Awake/Fast/`, holds on a whole pretend Eye that the line and the chat tell the same numbers, that `quiet`
+stops both, and that the line waits for neither the disk nor a model. `RefusedEyeTests`, in `Starting/Accepting/`,
+holds what you read of a refused Eye.
 `ModelWarmerTests` and `ChosenModelWarmingTests`, in `Warming/`, hold when a model is asked to get ready, what that
 request holds and costs, and that one that doesn't answer disturbs nothing, on a stand-in inside the test.
+`PersonFinderTests` holds that the finder is loaded only where something looks, and that missing files cost one line in the
+log and one in the chat. `FinderWaitTests` holds that the chat waits for a slow start and a second try, opens without
+one that never starts, and lets you leave. `FinderNewsTests` holds that the chat says it once, and once when it works again.
+`SpotterOptionsTests`, in `Starting/Sections/Finding/`, holds what its settings take.
 `ModelWarmthOptionsTests`, in `Starting/Sections/Warming/`, holds which profiles ship warmed and what is refused, and
 `ModelWarmingTests`, in the integration tests' `BenchCli/Models/`, that the real program has its model loaded as it opens.
 `TurnThinkingTests` holds beside it that the woken AI thinks as `Awake:Thinking` says and your chat as its profile does,
-and that an effort of the Manager agent wins over both. `AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what
-each agent runs on, what blank means, and every stop, none of which says what was written. `TwoAgentsTests`, in the
-integration tests' `BenchCli/Models/`, gives each agent a model of its own and holds that every photo reaches the Looking
-agent's alone, that none goes with the switch off, and that each is asked under its own key.
+and that an effort of the Manager agent wins over both. `IconEffortTests`, in the integration tests'
+`BenchCli/Thinking/`, starts the program with each settings file that has Haiku as Manager, and reads the effort of a
+woken turn, a typed question and a look from what went over the wire, the first two open at once.
+`AgentsOptionsTests`, in `Starting/Sections/Agents/`, holds what each agent runs on, what blank means,
+and every stop, none of which says what was written. `TwoAgentsTests`, in the integration tests' `BenchCli/Models/`,
+gives each agent a model of its own and holds that every photo reaches the Looking agent's alone, that
+none goes with the switch off, and that each is asked under its own key.
+`ShippedPairsTests`, in `BenchCli/Privacy/` beside it, holds that the program stops before it asks the Eye anything where
+the Looking agent runs elsewhere, and that Haiku as the Manager agent is sent no picture. `ManagerSeesNoPhotoTests` and
+`EveryProfileTests`, there too, hold that the Manager agent gets
+words alone. The first goes through every way to a photo and searches each part of each request for a picture, a stretch
+of its bytes, an address on the Eye, the photos' folder and a file's name, and then has the Looking agent's model fail,
+refuse and be too slow. The second runs the real program with a local Looking agent and each profile of
+`appsettings.json` in turn as Manager agent, and reads what went over the wire. Both find the photo by the same search
+where it did go, and `LeakSearchTests`, in `Pictures/Leaks/`, holds that the search finds each of those where one is
+put. `SceneKeepsPhotosHereTests`, beside them, has Gemma look and Haiku or Gemma manage, wakes the Manager twice in one
+visit with the photo shown in between, and holds the same of the scene as JSON, as text and in all three forms.
 `AwakeAgentTests`, in `Awake/`, holds what is counted of a turn of the AI that is woken, on a scripted model: a request
 that is cut off hides nothing that is known, what was asked beside the turn is counted with it, and no request is held back
-whatever was spent. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that provider's
-refusals, and holds which of them mean that no money is left.
+whatever was spent. It holds too that each wake begins a new conversation, and that the watchman's own instructions and
+tools hold nothing of a photo. `ProviderRefusalTests`, in `Thinking/`, has each provider's own client answered with that
+provider's refusals, and holds which of them mean that no money is left.
 `LoopbackBypassProxyTests`, in `Launching/`, holds that this computer is asked straight. `ModelProvidersTests` and
 `ModelPricesTests`, in the integration tests' `BenchCli/Models/`, hold the same of the real program and of the prices at
 an address, on stand-ins on this computer.
@@ -1457,7 +2015,8 @@ stops the start, and that a file that turns wrong once it was read ends nothing.
 photo and the health too. For reading a picture it holds that each setting fills its own limit, that both ends of each
 range start and one step past either is refused, that nothing you wrote is repeated, and that the reader gives up after the
 time you set. `EventPhotosOptionsTests`, beside it, holds the same ends for the three times of a photo by itself,
-and `ChatLinesOptionsTests` for the four numbers of the chat's own lines.
+and `ChatLinesOptionsTests` for the four numbers of the chat's own lines. `WarnAtOnceOptionsTests` holds that each switch
+and number of the warnings reaches the watch, and that all are on when you set none.
 `SingleQuestionTests`, beside `BenchHostTests`, holds that no question and a blank one both count as a chat. `PictureConsentTests` holds
 that a picture may go to the AI until you say no, that any other word stops the start, that a no under the old name
 does too, and that a switch turned off over a file that keeps photos here is noticed. `PairFilesTests` holds what stops a
@@ -1501,20 +2060,43 @@ screen the test holds, blocks or breaks. The first holds that time alone brings 
 question is one text, that a sentence or a screen that breaks costs one line, that a screen that blocks holds up neither
 the news, nor your words, nor the end, and that the loop's own end is said. The second holds the answers to `quiet` and
 `listen`: that quiet never hides that nothing is heard, and that listen names what still can't be. `NewsWordsTests` holds
-every sentence to the letter.
+every sentence to the letter. `PhotoBlocksTests` plays an evening and holds its whole text at 80 columns, and
+`ChatRowsTests` and `ChatPainterTests` hold the columns, the colours and what reaches the terminal. `AnswerTests` writes
+an answer piece by piece as the framework does, and holds what stands under "Orbi:" and when an event comes.
+`WholeSentenceTests` holds that the event cuts no sentence and waits for the Looking agent, and `LongAnswerTests` that
+all other news comes within fifteen seconds, in order. `EveningTests` plays what the sensors noticed and the models
+answered through the watch's and the chat's own code, and holds all you read.
 
 `Awake/` holds the woken AI's words, both ways, and its instructions in a golden file. `OfferedPhotoTests` and
 `OfferLineTests` hold when `show me`, `show it`, `show him` and a yes, such as `ja` or `yeah`, go to the agent and when
-the program opens the photo itself. In `Photos/Keeping/`, `KeptPhotosTests` holds what an event on the disk looks like, who
-can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed write leaves nothing
-behind, and `EventShelfTests` what is cleared away and what
-never is. `OfferOpeningTests` holds its one line, and `ToldNotesWordsTests` holds the whole message the
-agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
+the program opens the photo itself. In `Photos/Keeping/`, `LateFindsTests` holds that each find
+and each whole answer stands with its photo however late it comes, `KeptPhotosTests` holds what an event on the disk
+looks like, who can open it, and that a disk that fails or hangs holds up no look, `EventFolderTests` that a failed
+write leaves nothing behind, that each file lies in its place and that a story costs no photo, and `EventShelfTests`
+what is cleared away and what never is. In `Passing/` there, `PassesTests` and `PassWordsTests` hold how passes are
+counted and told. In `Saving/` there, `EventPathsTests` holds where the files lie, now and in an event of before, and
+`StoryFileTests` what the story says. `KeepRuleTests` holds which photos stay and why. In `Sorting/`, `JudgedEventsTests`
+holds when that is written, and `PutAwayPhotosTests` what goes and what comes back, and that the next start finishes a
+move that broke off. In `Beside/`, `KeptStripsTests` holds that a strip is kept as
+it was sent and never costs a photo, and `BoxedCopiesTests` which photos have a copy with boxes, that it is what opens
+from the chat, and that a hundred of them hold up no photo and no strip. In
+`Finding/` there, `KeptEventsTests` holds that a kept event is found and read back whole, an older one too,
+and that it only says nobody was seen when that is known, and `KeptEventsPrivacyTests` that no photo, path or street behind
+the drawing goes with the words, that nothing outside the folder is read, and that nothing is written. `WrittenScenesTests` writes a scene as the watch does and looks it up
+again: the scene and its drawing come back whole, and a look-up costs no scene. `KeptBoxesTests` holds the boxes that
+kept photos open with and that their files stay as they were, and `KeptPicturesTests` which kept
+photos open for which words, and that no picture or path reaches the agent. `OfferOpeningTests` holds its one line, and
+`ToldNotesWordsTests` holds the whole message the agent gets. `ToldTests`, in the integration project, plays a chat that was told of somebody and then asks to be shown,
 with no picture asked of the Eye.
 `WokenAgentTests`, in `tests/Nagwag.Devices.Service.IntegrationTests`, plays whole turns with a pretend Eye and a
 scripted model: the exact tools, that no picture reaches it, that a sign's words stay in their frame, and that a turn
 past its bounds is broken off. `ListedSomebodyTests` beside it holds the name the person reads, the marks on the photo
-they open, and that somebody keeps their name on a photo the person then asks for. `FirstSightTests`, in `Story/` there,
+they open, and that somebody keeps their name on a photo the person then asks for. `TwoLanesTests`, in `Lanes/` there,
+holds what the two lanes may not do to each other: that a warning reaches the chat only with the next line and in its
+order, that ending one lane leaves the other, and that no warning answers a question. `LanesOfTheProgramTests` beside it
+holds in the real program that neither waits for the other, but where Gemma is both agents: there they take turns, and
+the photos are read and told of meanwhile.
+`FirstSightTests`, in `Story/` there,
 holds that who is there at first sight is read before the AI's words, and never after them.
 
 `PhotoFolderTests` and `PhotoNameTests`, in `Photos/`, hold what section 11 tells, in a temporary folder in place of
@@ -1563,8 +2145,8 @@ Four more of the `BenchStartTests` start the program with nothing wrong. One hol
 row, and that no ordinary log line is on the screen while the log file has them. One holds that the last thing it says
 before it asks for a question is which Eye this is, and that no photo opens by itself. One waits for that question, swaps
 the Eye for another on the same port and types an order, and then does it all again with `/tools`: each time the program
-ends, no model is asked and no tool is listed. The last holds what it says of where photos go, with
-nothing set at all too. Another starts it on the setting's old name, and on a word it can't read.
+ends, no model is asked and no tool is listed. The last holds what it says of where photos go, and that with
+nothing set at all they stay here. Another starts it on the setting's old name, and on a word it can't read.
 
 `EyeKindTests`, in `BenchCli/Opening/`, starts the program on each kind of Eye. A person who accepted both opens on an
 Eye with motors, one without and the first kind again, with no new question, and `/tools` lists the turns only where
@@ -1615,6 +2197,9 @@ still waits. And it holds what the framework does when a rule refuses a turn tha
 wins, and no order reaches the head. This program's own rule never refuses, so `RevocablePolicy` stands in for one that
 does. The pretend Eye they start rests an hour between the steps of its own sweep, so every order its camera gets came
 from the chat.
+
+`KeptWhileAwayTests`, in `BenchCli/Typing/`, closes the Eye under a real chat: the look-up of yesterday still runs, and a
+turn or a photo that the model asks for in the same message is refused.
 
 `TypedAnswerTests`, in `BenchCli/Typing/`, types the answer at the framework's own question, through `TypedLines`. It
 holds the question to the last letter, that `y` and `yes` turn the head once, in capitals too, and that a no, a blank
@@ -2063,6 +2648,98 @@ look says how many boxes it gave, how many seconds it took and how many tokens w
 read as part of it here, so take photos without one. It judges nothing, so exit code 0 only says that it came to the end.
 A paid model costs money, and the run stops by itself once it has spent $0.05. A model with no line in `prices.json` is
 stopped after its first answer, since nobody knows then what it costs.
+
+### A folder's photos, played as a visit
+
+You can also play kept photos through the watch itself, to see whom it finds in them and what the chat would have said.
+It starts no Eye. The person finder and the model are the real ones, with the settings of `gemma-gemma.json`, and the
+Manager is scripted: it reads its text and answers nothing. You say how many photos, whether each is a visit of its own
+(`apart`) or all are one long visit (`together`), which photos really have people in them, and where the results go:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- visits C:\some\photos 30 apart 5,6 C:\some\results
+```
+
+`VisitsRun` plays them in the order of their numbers. It refuses a model that isn't on this computer, so no photo leaves
+it, and it doesn't begin while the person finder can't look. It stops by itself after 10 minutes. The results folder gets
+one text file with each photo's verdict, the chat's lines and what the Manager read. The summary counts the photos with a
+sure person, a maybe, nobody and "can't tell", and names those where somebody was made up or missed. Which lines "tell of
+people" is judged by words alone, so read the lines themselves before you believe that part.
+
+### The made-up scenes, in words
+
+The Manager agent gets a scene in words in place of a photo. This trial measures what Haiku, or the Gemma on
+your own computer, makes of one. The first command writes out what would be sent and
+what Haiku would cost, and asks nothing. The next two ask, and the last two only count the kept answers again:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count gemma
+```
+
+There are twelve scenes in an invented farm yard, such as a man at the gate, a cat, a bakkie that is parked and nobody.
+Each goes out as it is and with "sure" and "maybe" swapped, as text, as JSON, as SVG and as all three, three times over:
+288 questions. It starts no Eye, and asks the model you name here, whatever model you chat with. Both get the same
+questions. Haiku thinks a little first, and Gemma doesn't, as when she is the Manager agent. She is asked by the profile
+`gemma`, and only at an address of this computer. The instructions are the shipped
+`agents/awake/voice.md` with the parts changed that speak of pictures, looking, names, the scene and how to say it. Those
+words are the trial's own, so a kept answer stays comparable when the watchman's change. For the same reason the trial's
+SVG has the yard behind the figures, which the program's own drawing for a model hasn't. The only tool is the real
+`Conclude`. `LookNow` isn't offered, since a question about a made-up photo has no answer.
+
+`AnswerCounter` counts by code: a maybe told as sure, a sure one told as a maybe, somebody or something that isn't there,
+clothes given to somebody whose clothes weren't seen, an id nobody has, and "took" or "stole". Words can fool it, so read
+the answers too. Apart from the faults it counts how often an answer tells what isn't, such as "nobody at the gate", how
+many words an answer has and how many have over 50. An answer that came as text and not as a call of `Conclude` is read
+from that text, also when the call was printed there, and is counted apart too. News without any words is counted as
+well. A scene is right when it ended as it may, had its words and had nothing wrong in two rounds of three.
+
+It stops by itself at 300 requests or $1, over every start together. Before each request it looks whether the most that
+one can cost still fits. A request that holds anything of a picture isn't sent, and one that fails isn't sent again by
+itself. Each answer is written to `evals/scenes/trial.jsonl` in the logs folder as it comes, or for Gemma to
+`trial-gemma.jsonl` beside it, so a second start asks only what is still open. The limits hold for each file by itself,
+and Gemma costs nothing. To begin anew, move that file away. The report counts every kept answer by the rules of now,
+and `scenes count` gives it without asking anything or changing the file.
+
+Which forms a model gets is a setting, `ModelScenes:<profile>:Forms`, and
+[the settings guide](../guides/the-settings.md#in-which-form-the-watchman-gets-a-scene) has the scenes each form got
+right. Whether two forms together do better, and which of them should stand first, is measured too. Any two of `text`, `json` and `svg` are a trial of their own, chosen by a
+last word, and the first one you name stands first. The first of these only shows it:
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask gemma json+svg
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json+svg
+```
+
+Each asks the same scenes in those two forms, 72 questions, and stops at 75 requests or $0.05. Its answers are in a file
+named for it, such as `trial-json-svg.jsonl`, or for Gemma `trial-gemma-json-svg.jsonl`, so the answers of the other
+trials are neither asked again nor touched.
+
+Without two forms named, `scenes count` also sets all of it side by side for one model. There is a table for the scenes
+right, the wrong endings, the maybes told as sure, the words, the seconds and the dollars. The form that stands first is
+down and the second across, and where the two are the same it is that form alone. A dash was never asked, and a star is
+still short of answers.
+
+How much a model thinks first can be measured too. Name one form and then an effort: `off`, `low`, `medium` or `high`.
+
+```
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes ask json off
+dotnet run --project tests/Nagwag.Bench.Checks -- scenes count json off
+```
+
+It asks the 72 questions of that form, with everything the same but the thinking, and stops at 75 requests or $0.05 as
+well. The effort means what it means in the program's settings: `off` is sent as the woken Manager's requests are with
+`Awake:Thinking` at `off`. The program asks a model that turns such a request down once more with `low`. The trial
+doesn't: it stops at the first one. The answers are in a file of their own, such as `trial-json-off.jsonl`. The model's
+usual effort, `low` for Haiku and `off` for Gemma, isn't taken here, since those answers are in the first trial's file.
+`scenes count json off` sets both side by side: the scenes right, the wrong endings, the maybes told as sure, the words,
+the seconds, the tokens written and the dollars.
 
 ### The lines typed into the real program
 

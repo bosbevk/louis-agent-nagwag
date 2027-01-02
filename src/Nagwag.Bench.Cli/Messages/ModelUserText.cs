@@ -32,9 +32,6 @@ public enum ModelUserText
     [Description("Nobody has tested how well it sees.")]
     SightUntried,
 
-    [Description("This model can't point at things on a photo.")]
-    CantPoint,
-
     [Description("{Model} can't see pictures, so none goes to it.")]
     [Holes(typeof(ModelHoles))]
     NoneGoes,
@@ -47,7 +44,9 @@ public enum ModelUserText
     [Holes(typeof(AgentEffortHoles))]
     AgentEffort,
 
-    [Description("effort not set")] NoEffort,
+    [Description("effort {Woken}, chat {Chat}")]
+    [Holes(typeof(TwoEffortsHoles))]
+    TwoEfforts,
 
     [Description("gets no photo")] GetsNoPhoto,
 

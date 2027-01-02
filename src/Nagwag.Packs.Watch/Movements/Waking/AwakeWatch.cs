@@ -55,9 +55,11 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
         _notices = new HeardNotices(clock);
         _visit = new VisitBook(limits, fitted, clock, parts.Lines.ShowHeld);
         _teller = new AwakeTeller(parts, _visit, limits, clock, () => _quiet.IsNow);
-        _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _quiet, _stop.Token);
-        _next = new NextLook(parts.CanLook, _teller, _follower, clock);
+        _follower = new VisitFollower(parts, _teller, _visit, limits, clock, _quiet, _notices, _stop.Token);
+        _follower.Action.News.Arrived = _notices.Nudge;
         _packets = new AwakePackets(parts, limits, clock, _quiet, _teller, _follower.Action, _stop.Token);
+        _next = new NextLook(parts, _teller, _follower, _visit, limits, () => _packets.IsReading, clock);
+        if (parts.Story?.Judge is { } judge) judge.Weighed = _notices.Nudge;
         if (parts.CanLook) parts.Lines.LookAfter();
         // On a thread of its own, so nothing a model or a tool does keeps the listening waiting.
         _watching = Task.Run(() => WatchAsync(_stop.Token), CancellationToken.None);
@@ -127,13 +129,18 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             while (!stop.IsCancellationRequested && !_anotherEye.Task.IsCompleted)
             {
                 TakeInNotices();
-                if (_visit.UntilDue() is { } wait && wait <= TimeSpan.Zero)
+                _teller.Maybe.TellDue();
+                _follower.TellPackets();
+                if (!_quiet.IsNow && _visit.MayLookSooner()) _next.SetTheLast();
+                if (_next.UntilDue() is { } wait && wait <= TimeSpan.Zero)
                 {
                     _looked = false;
                     await _teller.Signs.LookAsync(() => TryLookAsync(stop));
                     _next.SetAfter(_looked);
                 }
-                else if (!await _notices.WaitForMoreAsync(_visit.UntilDue(), stop))
+                // The sooner of the two, and none counts as the later one.
+                else if (!await _notices.WaitForMoreAsync(
+                    new[] { _next.UntilDue(), _teller.Maybe.UntilDue() }.Min(), stop))
                     return;
             }
         }
@@ -184,13 +191,7 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
             return;
         }
 
-        if (!await _parts.WaitForRoomAsync(_limits.WaitForPerson, stop))
-        {
-            _teller.TellSkipped(movementAt, NoLook.PersonBusy);
-            return;
-        }
-
-        // What moved during the waits belongs to this turn too, and quiet may have come in them.
+        // What moved during that read belongs to this turn too, and quiet may have come in it.
         TakeInNotices();
         if (_visit.UntilDue() is not { } due || due > TimeSpan.Zero) return;
         // With nothing to look with, one turn a visit says so, and another would say no more.
@@ -252,7 +253,12 @@ internal sealed class AwakeWatch : IEventHearer, IAsyncDisposable
     }
 
     /// <summary>Takes in what the sensors say now, which decides whether a look follows the one before.</summary>
-    public void Hear(SensorsNow now) => _packets.Hear(now);
+    public void Hear(SensorsNow now)
+    {
+        _packets.Hear(now);
+        // Once they are quiet the loop may owe whoever was there a last look.
+        if (now is SensorsNow.Nothing) _notices.Nudge();
+    }
 
     /// <summary>Another Eye's movements aren't this chat's.</summary>
     private void EndForAnotherEye()

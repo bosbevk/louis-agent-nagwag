@@ -20,7 +20,8 @@ public class ListedSomebodyTests
     /// Somebody the reader listed has a name. The person reads it in the AI's words, without a number it made up, or in
     /// the program's own sentence when the AI told nothing.
     /// </summary>
-    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.", "Man 1 sits at the desk. Man isn't there.")]
+    [TestCase("SomethingNew", "Man 1 sits at the desk. Man 7 isn't there.",
+        "The man in the black coat sits at the desk. Man isn't there.")]
     [TestCase("NothingNew", "", ManOneIsThere)]
     public async Task SomebodyListed_IsToldOfByTheirName(string finding, string said, string told)
     {
@@ -38,7 +39,7 @@ public class ListedSomebodyTests
 
             Assert.That(woken.Lines[0], Does.EndWith($"  {told} {Offer}"));
             Assert.That(string.Join('\n', model.Requests.All[1].Parts.Values),
-                Does.Contain("man 1, new, clothing coat, colour black, hat none, carries nothing"));
+                Does.Contain("man, black coat, no hat or cap").And.Contain("no thing seen in the hands"));
         });
     }
 
@@ -112,6 +113,36 @@ public class ListedSomebodyTests
             Assert.That(typed.Item2, Does.EndWith("show the person"));
             Assert.That(photos.Viewer.Given.Single().Jpeg, Is.EqualTo(Picture));
             Assert.That(eye.Camera.PicturesAsked, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// A knife that only the close-up of his hands shows is told of by the program, though the AI says nothing is new.
+    /// </summary>
+    [Test]
+    public async Task AKnifeInHisHands_IsToldAtOnce()
+    {
+        var night = await File.ReadAllBytesAsync(
+            RepositoryFolder.PathOf("src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg"));
+        await using var eye = await StartInAnAlertAsync(picture: night);
+        using var photos = new PretendPhotos();
+        var model = new ScriptedModel { Usage = Small };
+        model.AddWords(OneMan(box: "100,100,300,600"));
+        model.AddWords("""{"hands":"holds something","thing":"knife","bag":"not seen"}""");
+        model.AddReply(End("NothingNew", ""));
+        var settings = Switches();
+        settings[HandsEvery] = "00:00:10";
+
+        await BenchChat.RunAsync(model, settings, photos, async chat =>
+        {
+            await using var woken = await WokenChat.StartAsync(chat, eye);
+            await MoveAsync(eye);
+            const string told = "They have what looks like a weapon or a break-in tool: a knife.";
+            await UntilAsync(() => woken.Lines.Any(line => line.EndsWith($"  {told}", StringComparison.Ordinal)),
+                "The warning", () => string.Join(" | ", woken.Lines));
+            Assert.That(woken.Lines.Count(line => line.Contains("knife")), Is.EqualTo(1), "it is said once");
+
+            Assert.That(model.Requests.All[1].Parts["tools"], Is.Empty, "the close-up goes to the reader");
         });
     }
 

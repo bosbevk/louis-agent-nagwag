@@ -1,4 +1,5 @@
 using Nagwag.Bench.Cli.Photos;
+using Nagwag.Packs.Watch.Movements.Keeping;
 
 namespace Nagwag.Bench.Testing.Photos;
 
@@ -19,6 +20,12 @@ public sealed class PretendPhotos : IDisposable
 
     /// <summary>What they are opened with.</summary>
     public PretendViewer Viewer { get; } = new();
+
+    /// <summary>What keeps the photos of the watch; none keeps none.</summary>
+    public IPhotoKeeper? Keeper { get; init; }
+
+    /// <summary>The full path of the place they are kept in.</summary>
+    public string Place => _place;
 
     /// <summary>The full path of every file that is kept now.</summary>
     public IReadOnlyList<string> Kept => Directory.GetFiles(_place, "*", SearchOption.AllDirectories);

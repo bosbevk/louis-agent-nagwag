@@ -6,10 +6,14 @@ using Microsoft.Extensions.Logging;
 using Nagwag.Packs.Watch.Messages.AwakeLog;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes;
 using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Looks;
+using Nagwag.Packs.Watch.Messages.AwakeLog.Holes.Verdicts;
+using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story.Room;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Actions;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
 using Nagwag.Packs.Watch.Movements.Waking.Signs;
-using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets;
+using Nagwag.Packs.Watch.Movements.Waking.Timing;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Words;
 using Nagwag.Packs.Watch.Noticing.Logging;
@@ -24,6 +28,15 @@ namespace Nagwag.Packs.Watch.Movements.Waking;
 /// </summary>
 internal sealed class AwakeLog(ILogger log)
 {
+    /// <summary>The same log, for the bursts of photos and what was lost of them.</summary>
+    public BurstLog Bursts { get; } = new(log);
+
+    /// <summary>The same log, for the sets of photos that were read together.</summary>
+    public PhotoSetLog Sets { get; } = new(log);
+
+    /// <summary>The same log, for how long each step before a visit's first line took.</summary>
+    public FirstLineLog FirstLine { get; } = new(log);
+
     /// <summary>Writes how a turn ended that ran to its end.</summary>
     public void Write(DateTimeOffset movementAt, AwakeLogMessage outcome)
     {
@@ -38,6 +51,8 @@ internal sealed class AwakeLog(ILogger log)
         {
             SignKind.StillLooking => AwakeLogMessage.StillLooking,
             SignKind.StillCannotSee => AwakeLogMessage.StillCannotSee,
+            SignKind.StillThere => AwakeLogMessage.StillThere,
+            SignKind.QuietAgain => AwakeLogMessage.QuietAgain,
             _ => AwakeLogMessage.SensorsQuiet
         };
         var sign = new AwakeHoles(UtcLogTime.Write(at), MessageText.Template(message));
@@ -191,12 +206,20 @@ internal sealed class AwakeLog(ILogger log)
         Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.LetGoUnread, photos));
     }
 
-    /// <summary>Writes why a burst of stills ended and what it came to, in counts alone.</summary>
-    public void WriteBurst(DateTimeOffset photoAt, PacketEnd why, PacketTally tally)
+    /// <summary>Writes what was made of who is in a photo, in fixed words and counts alone.</summary>
+    public void WriteVerdict(DateTimeOffset photoAt, WatchVerdict made)
     {
-        var burst = new PacketBurstHoles(UtcLogTime.Write(photoAt), why.Wire(), tally.Stills, tally.Read, tally.Failed,
-            tally.DroppedPackets, tally.MissedCheckpoints, tally.NotLooked, tally.DetectorFailures);
-        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PacketBurst, burst));
+        var judged = new PhotoJudgedHoles(UtcLogTime.Write(photoAt),
+            made.Verdict?.Wire() ?? MessageText.Template(AwakeLogMessage.NoVerdict), made.Finder.Wire(),
+            made.Model.Wire(), made.Maybes, made.CloseUps, made.TooFaint);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.PhotoJudged, judged));
+    }
+
+    /// <summary>Writes that a description counts more people than it lists, in counts alone.</summary>
+    public void WriteCountLeftOut(DateTimeOffset photoAt, int counted, int listed)
+    {
+        var odd = new CountLeftOutHoles(UtcLogTime.Write(photoAt), counted, listed);
+        Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.CountLeftOut, odd));
     }
 
     /// <summary>The kinds of these steps, and whether each is one made again. Whom they are about stays out.</summary>
@@ -213,7 +236,7 @@ internal sealed class AwakeLog(ILogger log)
     public void WriteAnotherEye() => Guard(() => log.Log(LogLevel.Information, AwakeLogMessage.AnotherEye));
 
     /// <summary>Writes something, and takes whatever goes wrong with that.</summary>
-    private static void Guard(Action write)
+    internal static void Guard(Action write)
     {
         try
         {

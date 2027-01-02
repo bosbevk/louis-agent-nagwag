@@ -8,6 +8,7 @@ using Nagwag.Devices.Contract.Camera.Strip;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
+using Nagwag.Packs.Watch.Photos.Showing.Pages;
 
 namespace Nagwag.Bench.Cli.Photos.Viewing;
 
@@ -53,6 +54,15 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
     public Task<bool> TryShowMarkedAsync(EyePhoto photo, ReadOnlyMemory<byte> marked,
         CancellationToken cancellationToken) =>
         Task.FromResult(Show(photo, () => photos.KeepMarked(photo, marked), cancellationToken) is null);
+
+    /// <inheritdoc />
+    public Task<bool> TryShowSeveralAsync(IReadOnlyList<PagePhoto> several, CancellationToken cancellationToken)
+    {
+        var isOpen = WhyNot() is null &&
+                     Open(() => photos.KeepPage(PhotoPage.Write(several)), cancellationToken) is null;
+        if (IsInAnAnswer) Tell(isOpen ? TypedUserText.PhotosOnScreen : TypedUserText.PhotosNotShown);
+        return Task.FromResult(isOpen);
+    }
 
     /// <inheritdoc />
     public void ShowPeopleUnknown() => Tell(BenchUserText.PeopleUnknown);
@@ -105,7 +115,9 @@ internal sealed class ViewerPhotoScreen(PhotoFolder photos, IPhotoViewer viewer,
         var whyNot = Open(keep, stop);
         // Only a photo that really opened is in front of them.
         // Its copy with the marks may open after it, and once is enough.
-        if (whyNot is null && photo.Strip?.IsUnderThePhoto() is not true && _toldOfNoStrip.TryAdd(photo, this))
+        // Of a kept one nobody may have noted the strip that is there.
+        var lacksStrip = !photo.IsKept && photo.Strip?.IsUnderThePhoto() is not true;
+        if (whyNot is null && lacksStrip && _toldOfNoStrip.TryAdd(photo, this))
             Tell(MissingLineFor(photo.Strip?.Outcome));
         return whyNot;
     }

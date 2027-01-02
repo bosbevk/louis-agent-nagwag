@@ -1,5 +1,6 @@
 using LouisAgent.Abstractions.Guardrails.Frames;
 using Nagwag.Bench.Cli.Listening;
+using Nagwag.Bench.Cli.ModelView.Claims.Finding;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Noticing;
 
@@ -107,6 +108,29 @@ public sealed class ToldNotesWordsTests
             "Your newest look was at 19:00, and it is 19:04 now. What it saw was so then.\n\n" +
             $"What they write now:\n{Typed}"));
     }
+
+    /// <summary>
+    /// Who was there a moment ago stands before the line as the answer to a question about now, and is found again
+    /// there by what guards the answer.
+    /// </summary>
+    [Test]
+    public void WhoWasThereAMomentAgo_IsGivenAsTheAnswer()
+    {
+        const string seen = "The one in the blue shirt was there at 11:49:49, in the middle.";
+        var told = new NewNotes([], LeftOut: 0) { LookedAt = "11:49", Now = "11:49", SeenNow = seen };
+
+        var message = ToldNotesWords.PutBefore(told, "anybody there now?");
+
+        Assert.That(message, Does.Contain($"now: \"Yes. {seen}\" ").And.EndWith("\nanybody there now?"));
+        Assert.That(AskedLine.In(message).SeenNow, Is.EqualTo(seen));
+        Assert.That(AskedLine.In($"{seen}\nanybody there now?").SeenNow, Is.Empty);
+    }
+
+    /// <summary>That the Eye can't be heard goes with the line, so the AI says so of what needs it.</summary>
+    [Test]
+    public void AnEyeThatIsAway_IsToldWithTheLine() =>
+        Assert.That(ToldNotesWords.PutBefore(new NewNotes([], LeftOut: 0) { IsEyeAway = true }, "what happened today"),
+            Does.StartWith("The Eye can't be heard right now").And.EndWith("\nwhat happened today"));
 
     /// <summary>With nothing told the line goes on byte for byte.</summary>
     [Test]

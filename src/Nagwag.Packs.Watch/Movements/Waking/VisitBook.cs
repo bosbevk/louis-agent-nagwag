@@ -33,7 +33,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     private bool _hasAsked;
 
     /// <summary>Whether the last turn was for nothing that moved.</summary>
-    private bool _wasByItself;
+    public bool WasByItself { get; private set; }
 
     /// <summary>The most people the person was told of since a photo last showed nobody.</summary>
     private PeopleSeen _toldOf = PeopleSeen.None;
@@ -55,6 +55,9 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
 
     /// <summary>Whether this visit had no turn yet.</summary>
     public bool IsNew => _turns == 0;
+
+    /// <summary>Whether look after look showed nothing, so the looks by themselves pause.</summary>
+    public bool IsPausing => _empty.Pause > TimeSpan.Zero;
 
     /// <summary>Whether something moved that no turn took yet, beside a look that is due by itself.</summary>
     public bool HasMoved => _moved.Count > 0;
@@ -102,6 +105,15 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
+    /// <summary>
+    /// Whether the visit goes on with no look due but one that waits by itself, and no failure that has to rest first.
+    /// </summary>
+    public bool MayLookSooner()
+    {
+        if (IsOver()) End();
+        return !IsNew && _moved.Count == 0 && _rest is null;
+    }
+
     /// <summary>A turn begins now: gives every movement it is told of, none of which the next one hears.</summary>
     public IReadOnlyList<Moved> BeginTurn()
     {
@@ -110,7 +122,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
             ? [new Moved(own.At, _tookBy)]
             : [.. _moved];
         _turns++;
-        _wasByItself = _moved.Count == 0;
+        WasByItself = _moved.Count == 0;
         Skip();
         return moved;
     }
@@ -133,7 +145,7 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
     /// <param name="sawNothing">Whether that look showed nobody and nothing new.</param>
     public void StillNoticed(DateTimeOffset at, TimeSpan? afterAFailure, bool sawNothing = false)
     {
-        if (_wasByItself && sawNothing && afterAFailure is null) _empty.Note();
+        if (WasByItself && sawNothing && afterAFailure is null) _empty.Note();
         else _empty.Forget();
 
         var now = clock.GetTimestamp();
@@ -187,8 +199,14 @@ internal sealed class VisitBook(WakeLimits limits, NoticingSensors fitted, TimeP
         if (ShowsMore(people)) _toldOf = people;
     }
 
-    /// <summary>Whether the person is told why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
-    public bool TryTell(NoLook why) => _troubles.TryTell(why);
+    /// <summary>A photo came beside a turn, so the camera works.</summary>
+    public void NotePhoto() => _troubles.NotePhoto();
+
+    /// <summary>Whether this is one photo that didn't come, of which the person isn't told yet.</summary>
+    public bool IsFirstMiss(NoLook why) => _troubles.IsFirstMiss(why);
+
+    /// <summary>What the person is told of why nobody looked, as <see cref="TroubleBook"/> has it.</summary>
+    public NoLook? FindTold(NoLook why) => _troubles.FindTold(why);
 
     /// <summary>
     /// Whether this line, which offers a photo, asks the person if they want to see it: the first of a visit does, and

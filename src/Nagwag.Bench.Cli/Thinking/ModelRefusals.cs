@@ -33,6 +33,15 @@ internal static class ModelRefusals
         "organization_usage_limit_exceeded"
     ];
 
+    /// <summary>How llama's server, Claude and OpenAI say that a request is longer than the model takes.</summary>
+    private static readonly IReadOnlyList<string> TooLongWords =
+    [
+        "exceed_context_size_error",
+        "exceeds the available context size",
+        "prompt is too long",
+        "context_length_exceeded"
+    ];
+
     /// <summary>
     /// What this failure was. An account limit the framework named counts as credit used up. Ollama's client drops the
     /// words of a refusal for too many requests, so its cloud's used-up plan isn't told from a busy minute.
@@ -52,13 +61,14 @@ internal static class ModelRefusals
     private static ModelRefusal Of(HttpStatusCode status, string words) => status switch
     {
         HttpStatusCode.PaymentRequired => ModelRefusal.CreditUsedUp,
-        HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests when NamesNoMoney(words) =>
+        HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests when Names(NoMoneyWords, words) =>
             ModelRefusal.CreditUsedUp,
+        HttpStatusCode.BadRequest when Names(TooLongWords, words) => ModelRefusal.TooLong,
         HttpStatusCode.BadRequest => ModelRefusal.BadRequest,
         _ => ModelRefusal.Other
     };
 
-    /// <summary>Whether a provider's error says that there is no money for the request.</summary>
-    private static bool NamesNoMoney(string words) =>
-        NoMoneyWords.Any(one => words.Contains(one, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Whether a provider's error says one of these.</summary>
+    private static bool Names(IReadOnlyList<string> reasons, string words) =>
+        reasons.Any(one => words.Contains(one, StringComparison.OrdinalIgnoreCase));
 }

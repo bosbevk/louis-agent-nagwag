@@ -27,6 +27,9 @@ internal sealed class VisitPhotos(int most, long mostBytes, Func<EyePhoto, bool>
     private int _numbers;
     private int _readTo;
 
+    /// <summary>Hears of photos that no model reads any more; left out, nobody does.</summary>
+    public Action<IEnumerable<EyePhoto>>? WhenUnread { get; set; }
+
     /// <summary>How many photos of the visit were let go and never read.</summary>
     public int LetGoUnread { get; private set; }
 
@@ -38,6 +41,7 @@ internal sealed class VisitPhotos(int most, long mostBytes, Func<EyePhoto, bool>
         lock (_gate)
         {
             var unread = LetGoUnread + _photos.Count(kept => !kept.IsRead);
+            TellUnread(_photos);
             _photos.Clear();
             (_numbers, _readTo, LetGoUnread, LastWithSomebody) = (0, 0, 0, null);
             return unread;
@@ -89,6 +93,7 @@ internal sealed class VisitPhotos(int most, long mostBytes, Func<EyePhoto, bool>
 
             _photos[at] = _photos[at] with { IsRead = true };
             var skipped = Math.Max(0, _photos[at].Photo.Number - _readTo - 1);
+            TellUnread(_photos.Take(at));
             _readTo = Math.Max(_readTo, _photos[at].Photo.Number);
             return skipped;
         }
@@ -159,9 +164,16 @@ internal sealed class VisitPhotos(int most, long mostBytes, Func<EyePhoto, bool>
             untold.Remove(oldest);
             _photos.Remove(oldest);
             bytes -= oldest.Photo.Photo.Jpeg.Length;
-            if (!oldest.IsRead) LetGoUnread++;
+            if (oldest.IsRead) continue;
+
+            LetGoUnread++;
+            TellUnread([oldest]);
         }
     }
+
+    /// <summary>Nobody reads those of these any more that weren't read by now.</summary>
+    private void TellUnread(IEnumerable<Kept> photos) =>
+        WhenUnread?.Invoke(photos.Where(kept => !kept.IsRead).Select(kept => kept.Photo.Photo));
 
     /// <summary>One of them, with when it was asked for and came.</summary>
     private sealed record Kept(VisitPhoto Photo, DateTimeOffset AskedAt, long CameAt, bool IsRead = false);

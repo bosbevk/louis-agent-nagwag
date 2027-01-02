@@ -36,21 +36,21 @@ public sealed class SecondPhotoTests
     }
 
     /// <summary>
-    /// Clothes that look otherwise too don't make him new after one picture, and once he was in doubt, a reader that
-    /// can't tell leaves him man 1.
+    /// Other shoes, a hat and a bag don't make him new after one picture, and once he was in doubt, a reader that can't
+    /// tell leaves him man 1. Another top, in its garment and its colour, makes him new at once.
     /// </summary>
-    [Test]
-    public void InOtherClothes_HeWaitsToo()
+    [TestCase("man hoodie green beanie shoes bag", "man ?", "man 1?")]
+    [TestCase("man overall green beanie shoes bag", "man 3", "man 3?")]
+    public void InOtherClothes_HeWaits_UnlessHisTopIsAnother(string other, params string[] expected)
     {
         var people = new PeopleInThisChat(PeopleLimits.Default);
         Descriptions.Show(people, $"{Him} ?", $"{Her} ?");
         Descriptions.Show(people, $"{Her} 2");
-        const string other = "man overall green beanie shoes bag";
 
         var labels = new[] { "else", "?" }
             .Select(match => Descriptions.TellDoubt(Descriptions.Show(people, $"{other} {match}", $"{Her} 2")[0]));
 
-        Assert.That(labels, Is.EqualTo(new[] { "man ?", "man 1?" }));
+        Assert.That(labels, Is.EqualTo(expected));
     }
 
     /// <summary>

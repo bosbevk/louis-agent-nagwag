@@ -46,19 +46,86 @@ public sealed class EventFolderTests : IDisposable
     public void APhotoThatCantBeSaved_LeavesNothing_AndTakesNoFilesPlace()
     {
         var folder = Create();
-        var theirs = Path.Combine(folder.Path, "photo-1.jpg");
+        var theirs = Path.Combine(folder.Path, "photos", "photo-1.jpg");
         File.WriteAllText(theirs, "mine");
 
-        Assert.Throws<IOException>(() => folder.Add(new EyePhoto(new byte[] { 1, 2 }, ""), During));
+        Assert.Throws<IOException>(() => folder.Add(Photo(1), During));
 
         Assert.Multiple(() =>
         {
             Assert.That(File.ReadAllText(theirs), Is.EqualTo("mine"));
-            Assert.That(Directory.GetFiles(folder.Path).Select(Path.GetFileName),
-                Is.EquivalentTo(new[] { "photo-1.jpg", "what-it-saw.json" }));
-            Assert.That(KeptEvent.Read(folder.Path)!.Photos, Is.Empty);
+            Assert.That(FilesIn(folder), Is.EqualTo(new[] { "agents/what-it-saw.json", "photos/photo-1.jpg" }),
+                "the story takes no room before the photo has it");
+            Assert.That(KeptEvent.Read(Path.Combine(folder.Path, "agents"))!.Photos, Is.Empty);
         });
     }
+
+    /// <summary>
+    /// At the top of an event lie only its story and its drawing, beside four folders, and the story grows with each
+    /// line the person reads.
+    /// </summary>
+    [Test]
+    public void EachFile_LiesInItsPlace()
+    {
+        var folder = Create();
+        folder.Add(Photo(1), During);
+        folder.KeepScene(new PhotoScene(1, Began, false, "{}", "text", "model", "person"));
+        var before = File.ReadAllText(Path.Combine(folder.Path, "story.txt"));
+        folder.NoteTold(new KeptLine(Began.AddSeconds(2), "A man is at the gate.", null, null), capture: 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FilesIn(folder), Is.EqualTo(new[]
+            {
+                "agents/scene-for-model.svg", "agents/scene.json", "agents/what-it-saw.json", "photos/photo-1.jpg",
+                "scene.svg", "story.txt"
+            }));
+            Assert.That(Directory.GetDirectories(folder.Path).Select(Path.GetFileName),
+                Is.EquivalentTo(new[] { "with-boxes", "strips", "photos", "agents" }));
+            Assert.That(before, Does.StartWith("20:15:03. The radar noticed something."));
+            Assert.That(File.ReadAllText(Path.Combine(folder.Path, "story.txt")),
+                Is.EqualTo($"20:15:05  A man is at the gate.{Environment.NewLine}"));
+        });
+    }
+
+    /// <summary>A story that can't be written costs no photo, and is written with a later one.</summary>
+    [Test]
+    public void AStoryThatCantBeWritten_CostsNoPhoto()
+    {
+        var folder = Create();
+        var story = Path.Combine(folder.Path, "story.txt");
+        // No file can take the place of a folder.
+        Directory.CreateDirectory(story);
+        folder.Add(Photo(1), During);
+        folder.NoteTold(new KeptLine(Began, "A man is at the gate.", null, null), capture: 1);
+        Directory.Delete(story);
+        folder.Add(Photo(2), During);
+
+        Assert.That(FilesIn(folder), Does.Contain("photos/photo-1.jpg").And.Contain("photos/photo-2.jpg"));
+        Assert.That(File.ReadAllText(story), Does.Contain("A man is at the gate."));
+    }
+
+    /// <summary>However long an event goes on, it has one folder, unless somebody takes that away.</summary>
+    [Test]
+    public void ALongEvent_StaysInOneFolder()
+    {
+        var folder = Create();
+        for (var number = 1; number <= 501; number++) folder.Add(Photo(number), During);
+
+        Assert.That(File.Exists(Path.Combine(folder.Path, "photos", "photo-501.jpg")), Is.True);
+        Assert.That(folder.IsOver, Is.False);
+
+        Directory.Delete(Path.Combine(folder.Path, "photos"), recursive: true);
+        Assert.That(folder.IsOver, Is.True);
+    }
+
+    private static EyePhoto Photo(long number) => new(new byte[] { 1, 2 }, "") { CaptureSequence = number };
+
+    private static string[] FilesIn(EventFolder folder) =>
+    [
+        .. Directory.GetFiles(folder.Path, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(folder.Path, file).Replace('\\', '/')).Order(StringComparer.Ordinal)
+    ];
 
     private EventFolder Create(Action<string>? makePrivate = null) => EventFolder.Create(_root,
         new KeptEvent(Began, NoticingSensors.Radar, "looker", "manager", []), new TwoHoursAhead(Began), makePrivate);

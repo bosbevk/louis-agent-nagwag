@@ -17,10 +17,13 @@ public sealed record PictureQuestion
 
     private PictureQuestion(string words) => _words = words;
 
-    /// <summary>The question in these words, cleaned and cut to its room; none when they ask nothing.</summary>
+    /// <summary>
+    /// The question in these words, cleaned, never of origin and cut to its room; none when they ask nothing.
+    /// </summary>
     public static PictureQuestion? From(string? words, ReadingLimits limits)
     {
-        var clean = OutsideWords.Clean(words ?? "", limits.Told.Letters).Trim();
+        var free = OriginWords.TakeOut(OutsideWords.Clean(words ?? "", int.MaxValue));
+        var clean = OutsideWords.Clean(free, limits.Told.Letters).Trim();
         return clean.Any(char.IsLetterOrDigit) ? new PictureQuestion(clean) : null;
     }
 
@@ -30,6 +33,10 @@ public sealed record PictureQuestion
         var source = new OutsideSource(OutsideSourceKind.AgentAnswer, Asker);
         return new OutsideText(source, _words).Framed();
     }
+
+    /// <summary>What this answer says, with the question when the answer is a "yes" that means nothing alone.</summary>
+    internal string TellWith(string answer) =>
+        answer.TrimStart().StartsWith("yes", StringComparison.OrdinalIgnoreCase) ? $"{answer}. {_words}" : answer;
 
     /// <summary>That it is a question, for a log say, and none of its words.</summary>
     public override string ToString() => nameof(PictureQuestion);

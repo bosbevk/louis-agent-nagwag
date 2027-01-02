@@ -257,6 +257,7 @@ and wait. **Only the limit decides.** One scene is one start.
 | One scene's eight presence cases | under 1 minute, or up to 2 with a silent radar | 7 minutes |
 | The camera's thirteen cases | 1 to 3 minutes | 13 minutes |
 | The strip under a folder of photos (`BenchStripTests`) | 18 s for ten photos, 51 s for 43 | 8 minutes |
+| The camera held open (`BenchOpenCameraTests`), one light | the minutes you asked for | those minutes and 3 more |
 | Any other number of cases | not worked out | 60 s, plus 45 s for each presence case and 55 s for each camera case, rounded up to whole minutes |
 
 The normal lengths are estimates but for the strip's, the only one timed on the Pi.
@@ -276,6 +277,116 @@ timeout 7m bash -c 'while [ "$(systemctl show -p SubState --value nagwag-eye-run
 
 `0` means the runner ended: go on with [the teardown](#when-the-runner-ended-by-itself). `124` means the limit has
 passed: [stop it by hand](#when-you-have-to-stop-it-by-hand).
+
+## Hold the camera open
+
+Two cases open the camera and keep it open, `HeldOpen_InTheLight` and `HeldOpen_InTheDark`, at two pictures a second.
+They are Ignored unless you say for how long, from 10 to 60 whole minutes. They need Louis's word that day, and somebody
+beside the Eye all the time. **None of this has run on the Pi yet.**
+
+Set the light yourself, since the case can't. One light is one start, in a new folder. Take one of these filters:
+
+```bash
+filter='Category=Bench&FullyQualifiedName~BenchOpenCameraTests.HeldOpen_InTheLight'
+filter='Category=Bench&FullyQualifiedName~BenchOpenCameraTests.HeldOpen_InTheDark'
+```
+
+Then use the start command [above](#start-it) with one more line beside the other `--setenv`s:
+
+```bash
+  --setenv=NAGWAG_BENCH_HOLD_MINUTES=10 \
+```
+
+No picture is kept. If you want some, add `--setenv=NAGWAG_BENCH_KEEP_PICTURES=yes` too. Then one a minute goes to
+`pictures/` in the run's folder, which is first closed to everybody but its owner.
+
+The camera opens twice: once for the driver's proof, and once for the hold. The driver's own heat limits hold all the
+while, and 48 °C for the camera or 70 °C for the Pi closes an open camera. Then the case reads Inconclusive, "it grew too
+warm", and its numbers so far are kept. Don't start again before it has cooled for ten minutes.
+
+These rows come in `measurements.csv` under the case's own name. The first four come every 30 seconds.
+
+| Instrument | What it says |
+|---|---|
+| `pictures so far` | How many pictures the hold has given by then |
+| `camera`, `Pi beside the camera` | How warm each chip is, in °C |
+| `handles` | How many files, pipes and sockets the runner has open |
+| `MemAvailable`, `VmRSS` | These stand under `pi-vitals`, once a minute: the free memory, and that of the runner and of `rpicam-vid` |
+| `handles`, `MemAvailable` and `runner memory`, each `at the start` and `at the end` | The same before the camera is opened, and after it was closed |
+| `held`, `pictures`, `longest gap` | The minutes from the first picture to the last, how many came beside how many should have, and the longest wait between two |
+| `lightest picture`, `usual picture`, `heaviest picture` | How many bytes they weighed |
+| `first picture after`, `light settled after` | How long both took from the moment the program was started. An empty one never came |
+| `minutes to 45 C`, `47 C` and `48 C` | When the camera first was that warm. An empty one never was |
+| `closing 1 killed`, `closing 2 killed` | How each program ended, the proof's first: `0` by itself, `1` killed, empty when nobody saw it go |
+
+What you want to see: a longest gap well under 2000 ms, since a camera that is quiet for 2 seconds counts as lost, every
+closing `0`, and as many handles at the end as at the start, but for a few. In the last ten minutes of an hour at least
+1,080 pictures came. A `1` at a closing is a finding, though the case passes.
+
+### The whole run of the open camera, in order
+
+Do these on one day, each with its own folder and teardown, and stop at the first that surprises you.
+
+1. Ten minutes in the light, and then ten in the dark.
+2. An hour in the light, only once both of those stayed under 48 °C.
+3. The service, killed while the camera's program can't answer.
+4. The service, frozen for a short time.
+5. The heat rule, with a lower limit.
+
+**For 3 and 4 the service runs, not the runner.** Start it by
+[Start the Eye on the Pi](../../../docs/guides/start-the-eye-on-the-pi.md), with the real camera and pretend sensors, and
+add `--CameraFeed:KeepOpen=true` to its start line. The service opens the camera only for its proof at the start, for a
+few seconds. So the lines below wait for that opening, and you paste them in a second window before you start the
+service. Each needs the same user as the service, and `ps` must list no `rpicam-vid` before you begin.
+
+**Killed while its program can't answer.** The camera's program is stopped, so it can't be asked to end, and then the
+service is killed. Do it three times:
+
+```bash
+timeout 60 bash -c '
+  until vid=$(pgrep -x rpicam-vid); do sleep 0.05; done
+  service=$(ps -o ppid= -p "$vid" | tr -d " ")
+  kill -STOP "$vid"; kill -9 "$service"; sleep 10
+  ps -C rpicam-vid -o pid,ppid,stat,args'
+```
+
+It should print the heading alone: Linux ends the camera's program with its parent. An `rpicam-vid` still there is a
+finding, and the camera is still on. End it with `kill -9` and its number, and see that it is gone. Then start the
+service again, and see that it gets its first picture.
+
+**Frozen for a short time.** While the service stands still, nobody reads how warm the camera is, and nothing of ours
+ends the camera's program. So stay beside it, and never make it longer than these 30 seconds. The lines let it go again
+by themselves:
+
+```bash
+timeout 120 bash -c '
+  until vid=$(pgrep -x rpicam-vid); do sleep 0.05; done
+  service=$(ps -o ppid= -p "$vid" | tr -d " ")
+  trap "kill -CONT $service" EXIT
+  kill -STOP "$service"; sleep 30
+  ps -C rpicam-vid -o pid,ppid,stat,etime,args'
+```
+
+It should list the one `rpicam-vid`, which shows that a frozen service leaves it running. Look again ten seconds after
+that. The service must have closed it, and be back by itself or say in its log why not. If the window closes before the
+30 seconds are over, type `pkill -CONT -f Nagwag.Devices.Service`.
+
+The service writes no line for a camera's program it had to kill, so the count of those comes from the runner alone.
+
+**The heat rule with a lower limit.** No setting reaches the heat limits, so this takes a build of its own. It is the
+one publish from loose changes, from a scratch copy of the repository that you delete afterwards. In its `HeatLimits.cs`
+lower the camera's three numbers in `Highest`, and never raise one:
+
+- **While the camera is open.** An open camera closes at `Warm`. Read how warm it was after two minutes of the ten in
+  the light, and set `Warm` to that, `Stop` 1 higher and `Back` 2 lower. The hold must end by itself at about two
+  minutes, as Inconclusive.
+- **While the light still settles.** Set `Warm` 1 below the first `camera` row of that start, `Stop` 1 higher and `Back`
+  2 lower. The first picture that says how warm it is must close the camera, though its light hasn't settled. That is
+  the proof's own picture, so nothing is held open, the rows about the hold's pictures are missing, and the case is
+  never Passed.
+
+After each, `ps -C rpicam-vid` lists none. Copy that build into a folder of its own on the Pi, `runner-lower-limit`, and
+delete it once both are done.
 
 ## Tear it down
 
@@ -366,10 +477,11 @@ Do this only once the limit has passed, except in S9, the start that is stopped 
 below). The order matters, because some of it can only be read while the runner still runs.
 
 **1. Keep what it looks like now.** Run the commands of steps 2 and 3 above while it is still running. An
-`rpicam-still` listed now is no finding, since the run hasn't ended.
+`rpicam-still` or `rpicam-vid` listed now is no finding, since the run hasn't ended.
 
 **2. Stop it.** For an ordinary stop by hand, wait first, 10 s at most, until `ps -C rpicam-still` lists none, and then
-stop. S9 is the one start that doesn't wait, since it stops during a still on purpose.
+stop. Two starts don't wait: S9, since it stops during a still on purpose, and a camera that is held open, since its
+`rpicam-vid` runs until the hold is over.
 
 ```bash
 sudo systemctl stop nagwag-eye-runner
@@ -381,7 +493,7 @@ The runner ends at once, with no clean-up of ours, and systemd kills what it had
 **3. See that nothing still holds a part.**
 
 ```bash
-ps -C rpicam-still -o pid,ppid,stat,args
+ps -C rpicam-still,rpicam-vid -o pid,ppid,stat,args
 sudo lsof /dev/gpiomem /dev/gpiochip0 /dev/ttyS0 /dev/media* /dev/video*
 ```
 
@@ -514,7 +626,8 @@ Then, on the laptop, once the teardown is done:
 scp -r nagwag-eye@nagwag-eye.local:/home/nagwag-eye/nagwag-bench/<yyyy-MM-dd>-<slug> <a folder on the PC>
 ```
 
-**No camera picture is kept** but by `BenchStripTests`, which keeps the photos you gave it, with their strip. A still
+**No camera picture is kept** but by `BenchStripTests`, which keeps the photos you gave it, with their strip, and by a
+camera that is held open, one a minute, when the start asked for them. A still
 goes to the check that asked for it, and nowhere else. No camera's alarm is built
 yet, and the runner builds none. So "the camera's alarm relies on no reader" (and on no LED, button or microphone) holds
 in the runner only because there is no alarm here. No bench run proves it; the alarm's own plan does.

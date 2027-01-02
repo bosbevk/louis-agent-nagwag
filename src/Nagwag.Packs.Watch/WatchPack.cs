@@ -8,24 +8,33 @@ using Nagwag.Packs.Watch.Movements;
 using Nagwag.Packs.Watch.Movements.Hearing;
 using Nagwag.Packs.Watch.Movements.Holding;
 using Nagwag.Packs.Watch.Movements.Keeping;
+using Nagwag.Packs.Watch.Movements.Keeping.Finding.Tools;
 using Nagwag.Packs.Watch.Movements.Logging;
 using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Waking;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Packets.Streamed;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Looks;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging.Newest;
 using Nagwag.Packs.Watch.Movements.Waking.Offering;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Told;
 using Nagwag.Packs.Watch.Movements.Waking.Told.Asking;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Movements.Waking.Turns.Closer;
+using Nagwag.Packs.Watch.Movements.Waking.Turns.Looks;
 using Nagwag.Packs.Watch.Noticing;
 using Nagwag.Packs.Watch.Noticing.Logging;
 using Nagwag.Packs.Watch.People;
 using Nagwag.Packs.Watch.Photos;
 using Nagwag.Packs.Watch.Photos.Describing;
+using Nagwag.Packs.Watch.Photos.Losing;
 using Nagwag.Packs.Watch.Photos.Showing;
 using Nagwag.Packs.Watch.Photos.Showing.Marked;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Reading.Failures;
+using Nagwag.Packs.Watch.Reading.People;
+using Nagwag.Packs.Watch.Spotting;
+using Nagwag.Packs.Watch.Spotting.Sharing;
 using Nagwag.Packs.Watch.Telling;
 using Nagwag.Packs.Watch.Telling.Sources;
 
@@ -56,6 +65,9 @@ public sealed class WatchPack : IAgentPack
     /// </summary>
     public const string Told = "told";
 
+    /// <summary>The toolset that looks things up in the kept events. The AI that is woken never gets it.</summary>
+    public const string Events = "events";
+
     /// <summary>The toolset the AI that is woken for a movement ends its turn with.</summary>
     public const string Ending = "ending";
 
@@ -71,15 +83,6 @@ public sealed class WatchPack : IAgentPack
     /// <summary>The tool it looks closer at one place of that picture with, by that name.</summary>
     public const string CloserTool = nameof(LookCloserTools.LookCloser);
 
-    /// <summary>The guide that tells an agent its Eye can't turn.</summary>
-    private const string CantTurnGuide = "eye-that-cant-turn";
-
-    /// <summary>The guide that tells an agent it is the watchman who told what stands in the chat.</summary>
-    private const string ToldGuide = "told-photos";
-
-    /// <summary>The same guide where it can't look by itself, such as when no picture may go to a model.</summary>
-    private const string ToldGuideWithNoWatch = "told-photos-no-watch";
-
     /// <summary>
     /// The prompts built into this pack, one source for the whole process: once the framework has read a process's
     /// prompts, it refuses a source it hasn't seen.
@@ -93,7 +96,7 @@ public sealed class WatchPack : IAgentPack
     private readonly WakeLimits _waking;
 
     /// <summary>The turn of the AI that is woken for a movement, which its own tools write in.</summary>
-    private readonly AwakeTurn _turn = new();
+    private readonly AwakeTurn _turn;
 
     /// <summary>Everybody who was given a number since the chat opened.</summary>
     private readonly PeopleInThisChat _people;
@@ -108,6 +111,7 @@ public sealed class WatchPack : IAgentPack
 
     /// <summary>What looks after a movement, asked from a tool's own thread; none until the listening began.</summary>
     private volatile AwakeWatch? _watch;
+    private readonly bool _watches;
 
     /// <summary>The tools for this Eye.</summary>
     /// <param name="eye">Where the Eye answers, or none when the settings name no Eye.</param>
@@ -144,67 +148,47 @@ public sealed class WatchPack : IAgentPack
         Func<Exception, ModelRefusal>? refusalOf = null)
     {
         (_eye, _screen, _healthLimits, _waking, _refusalOf) = (eye, screen, healthLimits, waking, refusalOf);
+        _watches = watches;
         var photographer = _photographer = new EyePhotographer(eye, limits);
         _people = new PeopleInThisChat(waking.People);
+        _turn = new AwakeTurn { Readings = new ReadingTurns(waking.PacketsAtOnce) };
         _opener = new PhotoOpener(screen);
         AwakeToolsets = !wakes ? [] : readingModel is null ? [Ending] : [Ending, Looking];
         _passed = new PassedPhotos(_opener.Newest) { OverAfter = waking.VisitOverAfter };
         _makeReader = () => PictureReader.For(readingModel, readingLimits, sight, refusalOf);
+        var keepForQuestion = wakes && readingModel is not null && sight != PictureSight.No;
+        var asked = new AskedPhotoTools(photographer, screen, tryTakeReading, _people, sight, _opener)
+        { MakeReader = _makeReader, MakeCheck = CheckWith };
         PackToolset[] all =
         [
-            new PackToolset(Photos, "Takes a photo with the Eye and shows it to the person",
-                Skill: hasNoMotors ? CantTurnGuide : null, MissingSettings: _ => [],
-                CreateTools: _ =>
-                [
-                    new PhotoTools(photographer, screen,
-                        new PhotoReading(_makeReader(), screen, tryTakeReading, _people, sight), _opener)
-                    {
-                        KeepForQuestion = wakes && readingModel is not null && sight != PictureSight.No
-                    }
-                ],
-                ToolTypes: [typeof(PhotoTools)]),
-            new PackToolset(View, "Takes a photo with the Eye, shows it to the person and says what it shows",
-                Skill: null, MissingSettings: _ => [],
-                CreateTools: _ =>
-                [
-                    new ViewTools(photographer, screen, _makeReader(), tryTakeReading, _people, sight, _opener)
-                ],
-                ToolTypes: [typeof(ViewTools)]),
-            new PackToolset(Health, "Says how the Eye is", Skill: null, MissingSettings: _ => [],
-                CreateTools: _ =>
-                [
-                    new HealthTools(eye, healthLimits, isMissing ?? (_ => false),
-                        () => watches && _watch is { } watch ? watch.Condition : WatchCondition.Off)
-                ],
-                ToolTypes: [typeof(HealthTools)]),
-            new PackToolset(Told, "Opens, or reads again, the photo of something the watchman told the person",
-                Skill: (wakes, watches) switch
-                {
-                    (false, _) => null,
-                    (_, true) => ToldGuide,
-                    _ => ToldGuideWithNoWatch
-                }, MissingSettings: _ => [],
-                CreateTools: _ => !wakes ? [] : AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(),
-                    tryTakeReading, sight, _opener),
-                ToolTypes: wakes ? [typeof(ToldPhotoTools), typeof(AskToldPhotoTools)] : []),
-            new PackToolset(Ending, "Ends a turn the AI was woken for", Skill: null, MissingSettings: _ => [],
-                CreateTools: _ => [new EndingTools(_turn)], ToolTypes: [typeof(EndingTools)]),
-            new PackToolset(Looking, "Takes a photo nobody asked for and says what it shows", Skill: null,
-                MissingSettings: _ => [],
-                CreateTools: _ =>
-                {
-                    var reader = _makeReader()!;
-                    return
-                    [
-                        new LookTools(_turn, photographer, reader, waking.Photo, _people, NoteRead)
-                            { Passed = _passed },
-                        new LookCloserTools(_turn, reader, recordTestRead: NoteRead)
-                    ];
-                },
-                ToolTypes: [typeof(LookTools), typeof(LookCloserTools)])
+            WatchToolsets.Photos(() => asked.MakeShowing(keepForQuestion), hasNoMotors),
+            WatchToolsets.View(asked.MakeDescribing),
+            WatchToolsets.Health(() => new HealthTools(eye, healthLimits, isMissing ?? (_ => false),
+                () => Watching)),
+            WatchToolsets.Told(() => AskToldPhotoTools.MakeSet(Notes, findMessage, _makeReader(), tryTakeReading,
+                sight, _opener, isChecked: Spotter is not null), wakes, watches),
+            EventTools.MakeSet(Events, () => _passed.Keeper, _opener, findMessage, keepForQuestion,
+                TimeProvider.System, () => Spotter?.Spotter),
+            WatchToolsets.Ending(_turn),
+            WatchToolsets.Looking(MakeLooking)
         ];
         // The framework puts every toolset there is before its first model, so one that isn't wanted isn't there.
         Toolsets = [.. all.Where(set => set.Name is not (Ending or Looking) || AwakeToolsets.Contains(set.Name))];
+
+        /// <summary>What the woken AI looks with. There is always a reader where it may look at all.</summary>
+        IReadOnlyList<object> MakeLooking()
+        {
+            var reader = _makeReader()!;
+            var look = new LookTools(_turn, photographer, reader, waking.Photo, _people, NoteRead)
+            {
+                Passed = _passed,
+                Check = CheckWith(reader)
+            };
+            return
+            [
+                look, new LookCloserTools(_turn, reader, recordTestRead: NoteRead) { IsChecked = Spotter is not null }
+            ];
+        }
     }
 
     /// <summary>Where the Eye's words of a refused photo go, since no person and no AI reads them.</summary>
@@ -213,11 +197,23 @@ public sealed class WatchPack : IAgentPack
     /// <summary>Where the person explicitly asked the host to record evidence of watch reads in this chat.</summary>
     public Action<WatchPhotoRead>? RecordTestRead { get; init; }
 
+    /// <summary>What finds people before a model looks, where photos may go to one. The program lets it go.</summary>
+    public FittedSpotter? Spotter { get; init => field = SharedSpotter.Of(value); }
+
     /// <summary>What keeps the photos the watch looks at and those a person asks for; none keeps none.</summary>
     public IPhotoKeeper? PhotoKeeper { init => _passed.KeepWith(value, _photographer); }
 
+    /// <summary>How the photos of this chat's watch fared so far. Any thread may ask at any time.</summary>
+    public PhotoCount PhotoCount => _passed.Count;
+
     /// <summary>The photos a program opens by itself when the person plainly asks for one.</summary>
     public PhotosAtHand AtHand => new(_opener, () => Notes.Photos, AwakeToolsets.Contains(Looking));
+
+    /// <summary>Whether the program looks by itself as things are now. Any thread may ask at any time.</summary>
+    public WatchCondition Watching => _watches && _watch is { } watch ? watch.Condition : WatchCondition.Off;
+
+    /// <summary>Those the chat knows by their looks, each with their number. Any thread may ask at any time.</summary>
+    public IReadOnlyList<ListedPerson> People => _people.List();
 
     /// <inheritdoc />
     public string Name => PackName;
@@ -289,6 +285,7 @@ public sealed class WatchPack : IAgentPack
             ? null
             : StartWaking(opening, listened, log, awake,
                 lines ?? new MovementLines(_ => { }, TimeProvider.System));
+        _passed.FindWith(Spotter);
         // The AI hears each notice last, so the person has the sensor's own line first.
         var heard = new HeardEvents(waking is null ? makeHearers(listened) : [.. makeHearers(listened), waking], log);
         var byItself = opensPhotos && waking is null ? StartPhotos(opening, photos, log, heard) : null;
@@ -302,7 +299,8 @@ public sealed class WatchPack : IAgentPack
             waking?.Hear(now);
         });
         return new EventListening(listening, byItself, heard.HearAnotherEye, waking,
-            waking is null ? lines : null);
+            waking is null ? lines : null,
+            () => new BurstLog(log).WriteRest(_passed.Finder?.EndMovement()));
     }
 
     /// <summary>The local input for opted-in desktop simulations with a pretend camera.</summary>
@@ -329,10 +327,18 @@ public sealed class WatchPack : IAgentPack
         // Its turns are counted, so its lock lets it look again at somebody whose event had a photo.
         var parts = new AwakeParts(host, _turn, LockFor(opening, opensByItself: false), offered,
             CanLook: AwakeToolsets.Contains(Looking), new AwakeLog(log), lines, _people, RefusalOf: _refusalOf)
+            .WithSpotter(Spotter, PacketInput, _waking)
             .WithReaders(_makeReader(), _photographer, _waking, NoteRead, _passed);
-        (Notes.Photos, Notes.Story) = (offered, () => parts.Story?.Newest);
-        return parts with { PacketInput = PacketInput };
+        (Notes.Photos, Notes.Story, Notes.Keeper) = (offered, () => parts.Story?.Newest, _passed.Keeper);
+        Notes.Found = () => FoundNow.In(parts.Story, at => Notes.TimeOfStill(at));
+        return parts;
     }
+
+    /// <summary>What holds the people in a tool's photo against the finder; none without a finder or reader.</summary>
+    private AskedPhotoCheck? CheckWith(PictureReader? reader) => reader is not null && Spotter is { } finder
+        ? new AskedPhotoCheck(finder, reader, () => _photographer.Log, TimeProvider.System)
+        { NoteFound = read => _passed.NoteRead(read) }
+        : null;
 
     /// <summary>What a photo that nobody asked for goes through.</summary>
     private PhotoLock LockFor(HealthRead opening, bool opensByItself) =>
@@ -343,11 +349,13 @@ public sealed class WatchPack : IAgentPack
     {
         var written = new PhotoLog(log);
         return EventPhotos.Start(
-            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop),
+            (guard, stop) => _photographer.TakeByItselfAsync(photos.UntilAsked, photos.Try, guard, stop,
+                isOfTheWatch: false),
             _screen, LockFor(opening, opensByItself: true), use =>
             {
                 heard.Hear(use);
                 written.Write(use);
-            }, written, photos, TimeProvider.System, _opener.Newest);
+            }, written, photos, TimeProvider.System, _opener.Newest,
+            photo => _passed.Finder?.Add(photo, isNews: false));
     }
 }

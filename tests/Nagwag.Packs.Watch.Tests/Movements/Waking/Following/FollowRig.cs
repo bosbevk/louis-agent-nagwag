@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Marks.Scales;
@@ -6,9 +7,11 @@ using Nagwag.Packs.Watch.Movements.Recording;
 using Nagwag.Packs.Watch.Movements.Story;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following;
+using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Taking.Packets.Presence;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
 using Nagwag.Packs.Watch.Photos;
+using Nagwag.Packs.Watch.Photos.Streaming;
 using Nagwag.Packs.Watch.Reading;
 using Nagwag.Packs.Watch.Tests.Movements.Waking.Looks;
 using Nagwag.Packs.Watch.Tests.Photos.Asking;
@@ -35,6 +38,7 @@ internal sealed class FollowRig : IAsyncDisposable
     private const string APicture = "src/Nagwag.Devices.Emulators/Camera/Pictures/night-001.jpg";
 
     private Func<Task<ChatResponse>> _answer = () => LookRig.Reply(Nobody);
+    private Func<Task<ChatResponse>>? _count;
 
     /// <summary>A visit nothing moved in yet, in which the AI finds nothing new until a test says otherwise.</summary>
     /// <param name="wordsWithin">How many seconds the program waits for the AI's words; left out, none.</param>
@@ -49,13 +53,20 @@ internal sealed class FollowRig : IAsyncDisposable
     /// <param name="useReaderClock">Whether the reader's deadline follows the clock the test advances.</param>
     /// <param name="recordTestRead">Where the test recorder receives watch evidence, if enabled.</param>
     /// <param name="effort">How hard a person has the reader think; left out, nobody said.</param>
+    /// <param name="judge">What has a person finder look first; left out, the reader looks alone.</param>
+    /// <param name="stream">Makes the Eye's queue of photos every half second; left out, the Eye has none.</param>
     public FollowRig(int wordsWithin = 0, Func<Task<ChatResponse>>? firstWord = null, WakeLimits? most = null,
         int? lookSide = null, bool realPhoto = false, bool givesPlaces = false, PictureSight sight = PictureSight.Yes,
         bool useReaderClock = false, Action<WatchPhotoRead>? recordTestRead = null,
-        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null)
+        DesktopPacketInput? packetInput = null, HealthRead? opening = null, ReasoningEffort? effort = null,
+        Func<AwakeRig, PhotoJudge>? judge = null, Func<AwakeRig, StreamSource>? stream = null)
     {
-        Reader = new PretendModel(_ => _answer());
-        var limits = (most ?? WakeLimits.Default) with { WordsWithin = TimeSpan.FromSeconds(wordsWithin) };
+        Reader = new PretendModel(_ => _answer()) { Counts = () => _count?.Invoke() ?? CountTheAnswerAsync() };
+        // Its answers are whole looks, so no hands are asked about unless a test's own limits say so.
+        var limits = (most ?? WakeLimits.Default with { HandsEvery = TimeSpan.Zero }) with
+        {
+            WordsWithin = TimeSpan.FromSeconds(wordsWithin)
+        };
         Func<AwakeRig, FirstLook>? first = firstWord is null
             ? null
             : rig => new FirstLook(new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock),
@@ -69,6 +80,8 @@ internal sealed class FollowRig : IAsyncDisposable
             if (firstWord is not null || lookSide is not null || realPhoto || givesPlaces)
                 Camera.Still = File.ReadAllBytes(RepositoryFolder.PathOf(APicture));
             var photographer = new EyePhotographer(Camera.OpenAsync, PhotoLimits.Default, rig.Clock);
+            // As in the program, each photo is stored as it comes in.
+            rig.Passed.KeepWith(rig.Passed.Keeper, photographer);
             var reading = ReadingLimits.Default with
             {
                 Effort = effort,
@@ -77,12 +90,16 @@ internal sealed class FollowRig : IAsyncDisposable
             };
             var reader = new PictureReader(Reader, reading, useReaderClock ? rig.Clock : TimeProvider.System, sight,
                 refusalOf: AwakeRig.RefusalOf);
+            var made = judge?.Invoke(rig);
+            rig.Passed.Finder = made?.Photos;
             return Story = new StoryLook(rig.Turn, photographer, reader, rig.Limits, rig.People, rig.Clock)
             {
                 RecordTestRead = recordTestRead,
+                Judge = made,
+                Found = rig.TellFinding,
                 Passed = rig.Passed
             };
-        }, packetInput: packetInput);
+        }, packetInput: packetInput, stream: stream);
         End(Finding.NothingNew, "");
     }
 
@@ -111,21 +128,45 @@ internal sealed class FollowRig : IAsyncDisposable
 
     /// <summary>A man who does this. In a second picture he is the one on the list with this number.</summary>
     public static string AMan(string does = "types", string posture = "sitting", int? like = null,
-        string spot = "left", string holds = "") =>
-        Picture(Somebody("man", "hoodie", does, posture, like, spot, holds));
+        string spot = "left", string holds = "", string clothing = "hoodie", string colour = "black") =>
+        Picture(Somebody("man", clothing, does, posture, like, spot, holds, colour));
 
     /// <summary>A man and a woman, who in a second picture have these numbers on the list.</summary>
     public static string TwoPeople(int? man = null, int? woman = null) => Picture(
         Somebody("man", "hoodie", "types", "sitting", man, "left"),
         Somebody("woman", "dress", "reads", "sitting", woman, "right"));
 
+    /// <summary>One man, whom the reader wrote down twice.</summary>
+    public static string TwoAlike()
+    {
+        var man = Somebody("man", "hoodie", "types", "sitting", null, "left");
+        return Picture(man, man);
+    }
+
+    /// <summary>One person who walks, written down in a dress and again in a shirt, where they do this.</summary>
+    public static string OneDressedTwice(string second) => Picture(
+        Somebody("person", "dress", "walks", "walking", null, "left", colour: "blue"),
+        Somebody("person", "shirt", second, "walking", null, "left", colour: "blue"));
+
     /// <summary>The man of <see cref="AMan"/> at his typing, and beside him another in other clothes.</summary>
     public static string TwoMen() => Picture(
         Somebody("man", "hoodie", "types", "sitting", 1, "left"),
         Somebody("man", "jacket", "waits", "standing", null, "right", colour: "red"));
 
+    /// <summary>A woman in a jacket of this colour, by the number the reader gives her.</summary>
+    public static string InAJacket(string colour, string does, string posture, string spot, int? like = 1,
+        string hat = "none", string shoes = "shoes") =>
+        Picture(Somebody("woman", "jacket", does, posture, like, spot, colour: colour, hat: hat, shoes: shoes));
+
     /// <summary>From now on the reader answers this.</summary>
     public void Show(string reading) => _answer = () => LookRig.Reply(reading);
+
+    /// <summary>
+    /// From now on the reader answers this when it is asked only who is there. Until then that agrees with its full
+    /// description.
+    /// </summary>
+    public void ShowCount(int people, string what = "", string seen = "clear") => _count = () =>
+        LookRig.Reply($$"""{"seen":"{{seen}}","what":"{{what}}","people":{{people}}}""");
 
     /// <summary>The reader answers these, one to a look, and never answers after the last.</summary>
     public void ShowInTurn(params Func<Task<string>>[] readings)
@@ -144,6 +185,9 @@ internal sealed class FollowRig : IAsyncDisposable
         await sign;
         return await LookRig.Reply(reading);
     };
+
+    /// <summary>From now on the reader answers what this gives each time it is asked.</summary>
+    public void ShowBy(Func<Task<string>> reading) => _answer = async () => await LookRig.Reply(await reading());
 
     /// <summary>From now on the reader's model fails with this.</summary>
     public void Fail(Exception failure) => _answer = () => Task.FromException<ChatResponse>(failure);
@@ -177,17 +221,28 @@ internal sealed class FollowRig : IAsyncDisposable
         Rig.Clock.Advance(wait);
     }
 
+    /// <summary>
+    /// Lets this wait for the next photo pass, and waits until one more came than these of the visit so far.
+    /// </summary>
+    public async Task PassThePaceAsync(TimeSpan pace, int photos)
+    {
+        await Rig.UntilAsync(() => Story.Photos.ListLast(100).Count >= photos && Rig.Clock.Runs(pace),
+            $"The wait for photo {photos + 1}");
+        Rig.Clock.Advance(pace);
+        await Rig.UntilAsync(() => Story.Photos.ListLast(100).Count > photos, $"Photo {photos + 1}");
+    }
+
     /// <summary>Lets it go.</summary>
     public ValueTask DisposeAsync() => Rig.DisposeAsync();
 
     /// <summary>One person of a picture, as the reader gives them.</summary>
     private static string Somebody(string kind, string clothing, string does, string posture, int? like,
-        string spot, string holds = "", string colour = "black") =>
+        string spot, string holds = "", string colour = "black", string hat = "none", string shoes = "boots") =>
         $$"""
           {"kind":"{{kind}}","match":"{{(like is null ? "somebody_else" : "on_the_list")}}",
            "like":{{like?.ToString() ?? "null"}},"spot":"{{spot}}","posture":"{{posture}}",
            "box":[100,300,300,900],"does":"{{does}}","holds":"{{holds}}","clothing":"{{clothing}}",
-           "colour":"{{colour}}","hat":"none","shoes":"boots"}
+           "colour":"{{colour}}","hat":"{{hat}}","shoes":"{{shoes}}"}
           """;
 
     /// <summary>A picture that shows these people and nothing else.</summary>
@@ -196,6 +251,20 @@ internal sealed class FollowRig : IAsyncDisposable
           {"people":{{persons.Length}},"writing_to_you":false,"persons":[{{string.Join(',', persons)}}],"others":[],
            "changed":"","cannot_see":""}
           """;
+
+    /// <summary>The short answer that agrees with the full one, and is as unusable when that one is.</summary>
+    private async Task<ChatResponse> CountTheAnswerAsync()
+    {
+        var answer = await _answer();
+        if (!answer.Text.StartsWith('{')) return answer;
+
+        using var form = JsonDocument.Parse(answer.Text);
+        var people = form.RootElement.GetProperty("people");
+        var isDark = people.ValueKind is JsonValueKind.Null;
+        return await LookRig.Reply(isDark
+            ? """{"seen":"too dark","what":"","people":0}"""
+            : $$"""{"seen":"clear","what":"","people":{{people.GetInt32()}}}""");
+    }
 
     /// <summary>How many looks ended with this in the log.</summary>
     public int CountEnds(string end) =>
