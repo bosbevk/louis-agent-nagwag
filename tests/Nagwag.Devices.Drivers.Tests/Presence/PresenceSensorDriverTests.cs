@@ -330,7 +330,8 @@ public sealed class PresenceSensorDriverTests
         var before = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
         _bench.Pir.HoldReads();
 
-        // The tick runs the loops on the thread that moves the clock, so that thread blocks, in the held read.
+        // A loop that waits for the tick runs on the thread that moves the clock, which then blocks in the held read.
+        // One that only gets to its wait after the tick reads on its own thread, and the tick is over before that read.
         var ticking = Task.Run(() => _bench.Clock.Advance(LinesPeriod));
         await LightsBench.EventuallyAsync(() => _bench.Pir.HeldReads == 1);
         _bench.Clock.Advance(HeatLineStaleAge);
@@ -338,10 +339,10 @@ public sealed class PresenceSensorDriverTests
         var unheard = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
         _bench.Pir.LetGo();
         await ticking.WaitAsync(LightsBench.Wait);
-        var back = (await _bench.Driver.CheckHealthAsync(CancellationToken.None))[1];
+        await LightsBench.EventuallyAsync(() => _bench.HeatHealth == HeatOk);
 
-        Assert.That((before, onset?.Part, onset?.Reason, unheard, back),
-            Is.EqualTo((HeatOk, DevicePart.HeatSensor, PartReason.NoResponse, HeatUnheard, HeatOk)));
+        Assert.That((before, onset?.Part, onset?.Reason, unheard),
+            Is.EqualTo((HeatOk, DevicePart.HeatSensor, PartReason.NoResponse, HeatUnheard)));
     }
 
     /// <summary>
