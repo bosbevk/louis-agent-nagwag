@@ -105,17 +105,38 @@ jobs:
         run: dotnet build Nagwag.slnx --no-restore
 
       # The unit tests only: a test that starts a process or binds a real socket carries the Integration category
-      # and is left out.
+      # and is left out. They take about three minutes. Each test step has a time limit well past its own, and a test
+      # that says nothing for five minutes ends its run and is named, so a hang costs minutes and not hours. No dump is
+      # kept of it, since one could fill the disk.
       - name: Unit tests
-        run: dotnet test Nagwag.slnx --no-build --filter "Category!=Integration"
+        timeout-minutes: 15
+        run: >-
+          dotnet test Nagwag.slnx --no-build --filter "Category!=Integration"
+          --blame-hang-timeout 5m --blame-hang-dump-type none
 
       # The device service's integration tests, named one project at a time, since each needs nothing the runner
       # lacks: they start a program built beside them and read how it ends, and bind real loopback sockets, offline.
+      # They take about 21 minutes. Each test is named as it ends, and every half minute a line says how much memory and
+      # disk is left, how many processes there are and which three are the largest, in kB, so a machine that runs out
+      # of something shows it while it still answers.
       - name: Device service integration tests
-        run: dotnet test tests/Nagwag.Devices.Service.IntegrationTests --no-build
+        timeout-minutes: 40
+        run: |
+          while true; do
+            echo "$(date -u +%T) left: $(free -m | awk '/^Mem:/ { print $7 }') MB memory," \
+              "$(df -m --output=avail / | tail -1 | tr -d ' ') MB disk; $(ps -e --no-headers | wc -l) processes," \
+              "largest: $(ps -eo rss,comm --no-headers --sort=-rss | head -3 | xargs)"
+            sleep 30 > /dev/null 2>&1
+          done &
+          trap "kill $!" EXIT
+          dotnet test tests/Nagwag.Devices.Service.IntegrationTests --no-build \
+            --logger "console;verbosity=normal" --blame-hang-timeout 5m --blame-hang-dump-type none
 
       # The drivers' integration tests: the camera's adapter starts the stand-in for its still utility, a program built
       # beside them, as a real child, and must bound, drain, kill and reap it. Offline, and nothing the runner lacks. A
-      # test in the Bench category drives a real part on the Pi bench, so it is left out here.
+      # test in the Bench category drives a real part on the Pi bench, so it is left out here. They take a minute.
       - name: Drivers integration tests
-        run: dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests --no-build --filter "Category!=Bench"
+        timeout-minutes: 10
+        run: >-
+          dotnet test tests/Nagwag.Devices.Drivers.IntegrationTests --no-build --filter "Category!=Bench"
+          --logger "console;verbosity=normal" --blame-hang-timeout 5m --blame-hang-dump-type none
