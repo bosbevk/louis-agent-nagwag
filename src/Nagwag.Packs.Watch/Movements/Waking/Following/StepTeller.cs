@@ -289,8 +289,13 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         last.Note(steps, plain);
         (_said, _read) = ($"{_said} {words}", $"{_read} {plain}");
         room.NoteTold(look.InRoom with { Untold = steps }, words, clock.GetUtcNow());
+        NoteRead(steps);
         parts.Log.Write(movementAt, AwakeLogMessage.ToldSteps);
     }
+
+    /// <summary>After the person read that nobody is left, no old maybe of the same people comes behind it.</summary>
+    private void NoteRead(List<RoomStep> told) => parts.Story?.Judge?.Maybes.NoteRead(look.InRoom.People.Count,
+        look.InRoom.SaysAllAreGone(told) ? look.InRoom.At : null);
 
     /// <summary>
     /// The person read these words of the AI's. They count as told of every step, but for one that has to be told of a
@@ -310,5 +315,6 @@ internal sealed class StepTeller(AwakeParts parts, AwakeTeller teller, VisitBook
         _told.UnionWith(read);
         last.Note(words.Said, look.InRoom);
         room.NoteTold(look.InRoom with { Untold = read }, words.Said, clock.GetUtcNow());
+        NoteRead(read);
     }
 }

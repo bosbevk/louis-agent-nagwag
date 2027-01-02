@@ -197,6 +197,33 @@ public sealed class MaybePeopleTests
         Assert.That(TellAll(), Is.EqualTo("Maybe a person was there, on the left. I no longer see it."));
     }
 
+    /// <summary>
+    /// The person read that the one who was there is gone. Whoever may have been that one, in an older photo or in the
+    /// very one that told it, is no news any more. A second one in that photo, or one in a newer photo, still is.
+    /// </summary>
+    [TestCase(1, 5, "")]
+    [TestCase(1, 20, "")]
+    [TestCase(2, 5, "Maybe a person was there, on the left. I no longer see it. " +
+                    "Maybe a person was there, on the right. I no longer see it.")]
+    [TestCase(1, 30, "Maybe a person was there, on the left. I no longer see it.")]
+    public void AnOldMaybe_IsNoNews_OnceAllAreToldAsGone(int inThePhoto, int second, string told)
+    {
+        FoundPerson[] found = [Bush, Bush with { Area = new ViewArea(0.8, 0.3, 0.1, 0.4), Track = 2 }];
+        foreach (var isToldFirst in new[] { true, false })
+        {
+            Begin();
+            // They read of one person in a look that was too slow to be taken in here.
+            _people.NoteRead(people: 1, allGoneAt: null);
+            _people.Take(At(second, Maybe(found[..inThePhoto])));
+            if (isToldFirst) _people.NoteRead(people: 0, At(20, Nobody()).Photo.TakenAt);
+            _people.Take(At(40, Nobody()));
+            _people.Take(At(41, Nobody()));
+            if (!isToldFirst) _people.NoteRead(people: 0, At(20, Nobody()).Photo.TakenAt);
+
+            Assert.That((_people.HasWaiting, TellAll()), Is.EqualTo((told.Length > 0, told)), $"{isToldFirst}");
+        }
+    }
+
     /// <summary>An answer that says nothing at all changes nothing.</summary>
     [Test]
     public void NoVerdict_ChangesNothing()
@@ -227,6 +254,15 @@ public sealed class MaybePeopleTests
 
     private string TellAll() =>
         string.Join(' ', new[] { _people.TakeSure()?.Words, _people.TakeWaiting()?.Words }.OfType<string>());
+
+    /// <summary>The same of a photo that was taken so many seconds after eight in the evening.</summary>
+    private static WeighedLook At(int second, WeighedLook look) => look with
+    {
+        Photo = new EyePhoto(new byte[1], "")
+        {
+            TakenAt = new DateTimeOffset(2026, 12, 31, 20, 0, second, TimeSpan.Zero)
+        }
+    };
 
     private static WeighedLook Maybe(params FoundPerson[] found) =>
         Look(PersonVerdict.Maybe, ModelSaid.Nobody, counted: 0, sure: 0, found);

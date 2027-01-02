@@ -2414,8 +2414,10 @@ Where it says less, you read "I count 1 person."
 
 Somebody who only may be there is kept by `MaybePeople`, and `MaybeTeller` tells of them: "Maybe a person, on the left.
 I'm still looking.", and later that it is a person or can't be seen any more. It says at most one such line a minute,
-and that a maybe is a person after all never waits. A maybe that is new wakes the Manager, as [how long it
-looks](#how-long-it-looks) says.
+and that a maybe is a person after all never waits. Once you read that everybody is gone, a maybe from that photo
+or an older one that still waits for its minute is dropped, since it may well be one of them. You still read of it when
+its photo had more people than you were told of, or is newer than that. A maybe that is new wakes the Manager, as
+[how long it looks](#how-long-it-looks) says.
 
 Each answer also goes to the program as a `HelperFinding`, with who found it and in which photo, so a screen can show who
 says what.

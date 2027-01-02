@@ -186,6 +186,9 @@ internal sealed class FollowRig : IAsyncDisposable
         return await LookRig.Reply(reading);
     };
 
+    /// <summary>From now on the reader answers what this gives each time it is asked.</summary>
+    public void ShowBy(Func<Task<string>> reading) => _answer = async () => await LookRig.Reply(await reading());
+
     /// <summary>From now on the reader's model fails with this.</summary>
     public void Fail(Exception failure) => _answer = () => Task.FromException<ChatResponse>(failure);
 

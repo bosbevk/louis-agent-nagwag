@@ -64,6 +64,11 @@ public sealed record RoomLook(DateTimeOffset At, StoryReading Reading, IReadOnly
         : Reading.Count is null || Reading.MostPeople > Reading.Persons.Count || Reading.MayBeMore ||
           MaybeSomebody.Find(Reading).Length > 0;
 
+    /// <summary>Whether these steps of it tell that somebody went, and nobody is left or still looked for.</summary>
+    internal bool SaysAllAreGone(IEnumerable<RoomStep> told) => People.Count == 0 && !MissesSomebody &&
+        told.Any(step => step is { IsOfAPerson: true, Kind: StepKind.Left or StepKind.LostSight }
+            or { Kind: StepKind.AllGone });
+
     /// <summary>
     /// Whether one of its kind was in this place in the look before. With no places nothing says it moved.
     /// </summary>

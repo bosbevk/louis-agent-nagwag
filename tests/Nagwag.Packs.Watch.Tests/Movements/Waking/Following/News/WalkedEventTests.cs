@@ -1,4 +1,5 @@
 using Nagwag.Devices.Contract.Camera.Pictures;
+using Nagwag.Packs.Watch.Health;
 using Nagwag.Packs.Watch.Movements.Waking;
 using Nagwag.Packs.Watch.Movements.Waking.Following.Judging;
 using Nagwag.Packs.Watch.Movements.Waking.Turns;
@@ -37,26 +38,54 @@ public sealed class WalkedEventTests
     private double _second;
     private bool _isQuiet;
 
-    /// <summary>Each walk reaches the chat once, and who walked out isn't said to have gone unseen.</summary>
-    [Test]
-    public async Task EachWalk_IsToldOnce()
+    /// <summary>The event begins anew, and nobody was told anything.</summary>
+    [SetUp]
+    public void Begin()
     {
+        _told.Clear();
+        (_second, _isQuiet) = (0, false);
+    }
+
+    /// <summary>
+    /// Each walk reaches the chat once, and who walked out isn't said to have gone unseen. However slowly the first
+    /// photos were read, nothing of who may have been there comes behind the line that they are gone.
+    /// </summary>
+    /// <param name="firstReadAt">When the model first answers about the photos of every half second.</param>
+    [TestCase(4)]
+    [TestCase(15)]
+    public async Task EachWalk_IsToldOnce(double firstReadAt)
+    {
+        var (halfSecond, second, lastPause, bursts) = (TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1), 0, 0);
         PretendSpotter finder = null!;
+        StillBook book = null!;
         await using var rig = new StreamRig(judge: awake =>
         {
             finder = new PretendSpotter(awake.Clock) { Boxes = Find() };
-            var book = new StillBook(finder, new LocalTracker(new TrackLimits(), awake.Clock));
+            book = new StillBook(finder, new LocalTracker(new TrackLimits(), awake.Clock));
             return new PhotoJudge(book, SpotLimits.Default, new AwakeLog(awake.Log), awake.Clock);
         });
-        rig.Follow.Show(FollowRig.AMan());
+        var (isFirstRead, shown) = (new TaskCompletionSource(), FollowRig.AMan());
+        rig.Follow.Show(shown);
         await rig.MoveAsync();
 
+        rig.Follow.ShowAfter(isFirstRead.Task, shown);
+        await PassAsync(until: firstReadAt);
+        isFirstRead.SetResult();
+        // The next such line comes a minute after this one, so the clock waits until the first set is weighed.
+        await UntilToldAsync("Maybe a person");
         await PassAsync(until: 26);
-        await LookAsync(FollowRig.AMan(like: 1, spot: "middle"), readAt: 35, aiEndsAt: 38, quietAt: 33.5);
+        await LookAsync(FollowRig.AMan(like: 1, spot: "middle"), readAt: 35, aiEndsAt: 38, quietAt: 33.5,
+            tells: "they are back");
         var walkedOut = Lines();
         await PassAsync(until: 48);
-        await LookAsync(FollowRig.InAJacket("red", "waits", "standing", "middle", like: null), 61, 68, quietAt: 60.5);
-        await LookAsync(FollowRig.Nobody, readAt: 74, aiEndsAt: 76, quietAt: 69);
+        await LookAsync(FollowRig.InAJacket("red", "waits", "standing", "middle", like: null), 61, 68, quietAt: 60.5,
+            tells: "red jacket");
+        await LookAsync(FollowRig.Nobody, readAt: 74, aiEndsAt: 76, quietAt: 69, tells: "didn't see which way");
+        // Long enough for any maybe that still waits for its minute. Then the watch tells all it has, and ends.
+        await PassAsync(until: 140);
+        rig.Follow.Rig.Watch.HearTheEnd();
+        await rig.Follow.Rig.UntilAsync(() => rig.Follow.Rig.Watch.Condition is WatchCondition.Off, "The end");
+        NoteTold();
 
         TestContext.Out.WriteLine(string.Join('\n', _told));
         Assert.Multiple(() =>
@@ -69,17 +98,28 @@ public sealed class WalkedEventTests
             Assert.That(Lines()[^1], Is.EqualTo("They are gone. I didn't see which way they went."));
         });
 
-        // A look at the photo of now, which is read and weighed as late as it was.
-        async Task LookAsync(string reading, double readAt, double aiEndsAt, double quietAt)
+        // A look at the photo of now, which is read and weighed as late as it was, and the last that is told by then.
+        async Task LookAsync(string reading, double readAt, double aiEndsAt, double quietAt, string tells)
         {
             var (isRead, hasEnded) = (new TaskCompletionSource(), new TaskCompletionSource());
-            rig.Follow.ShowAfter(isRead.Task, reading);
+            var (isOfIt, before) = (false, shown);
+            // The last looks after the movement before may still go on. They end at once, or this one would wait.
+            rig.Follow.ShowBy(async () =>
+            {
+                if (!IsOfIt()) return before;
+
+                await isRead.Task;
+                return reading;
+            });
             rig.Follow.Rig.Model = async (_, stop) =>
             {
-                await hasEnded.Task.WaitAsync(stop);
+                if (isOfIt) await hasEnded.Task.WaitAsync(stop);
                 rig.Follow.Rig.Turn.TryConclude(Finding.NothingNew, "", stop);
             };
             finder.Boxes = Find();
+            // A movement gets fast photos of its own only once those of the one before are over, and read.
+            if (_isQuiet) bursts++;
+            await rig.Follow.Rig.UntilAsync(() => rig.Ends.Count == bursts, "Their end");
             rig.Follow.Rig.Watch.Hear(SensorsNow.Notices);
             rig.Follow.Rig.MoveAfterSeconds(0);
             await rig.Follow.Rig.UntilAsync(() => rig.Follow.Story.Pace.Burst is not null, "The photos");
@@ -91,12 +131,23 @@ public sealed class WalkedEventTests
             await PassAsync(until: aiEndsAt);
             if (quietAt > readAt) GoQuiet();
             hasEnded.SetResult();
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            await UntilToldAsync(tells);
+            shown = reading;
+
+            // Once a look of this movement is asked about, every later one is too.
+            bool IsOfIt() => isOfIt |= rig.Follow.Story.Pace.Burst is not null;
+        }
+
+        async Task UntilToldAsync(string words)
+        {
+            await rig.Follow.Rig.UntilAsync(() => rig.Follow.Steps.Any(line => line?.Contains(words) is true), words);
             NoteTold();
         }
 
         void GoQuiet()
         {
+            // The pause that runs now is the first of three.
+            lastPause = rig.Follow.Rig.Clock.CountSet(second) + 2;
             rig.Follow.Rig.Watch.Hear(SensorsNow.Nothing);
             _isQuiet = true;
         }
@@ -106,11 +157,24 @@ public sealed class WalkedEventTests
             for (; _second < until; _second += 0.5)
             {
                 finder.Boxes = Find();
+                var (clock, takenAt) = (rig.Follow.Rig.Clock, rig.Follow.Rig.Clock.GetUtcNow());
                 if (_isQuiet)
-                    rig.Follow.Rig.Clock.Advance(TimeSpan.FromMilliseconds(500));
+                {
+                    // The photos end once the sensors were asked three times and the queue has no more, so the clock
+                    // waits until both wait for it.
+                    await rig.Follow.Rig.UntilAsync(() => rig.Follow.Story.Pace.Burst is null ||
+                            (clock.Runs(halfSecond) && (clock.Runs(second) || clock.CountSet(second) >= lastPause)),
+                        "The next pause");
+                    clock.Advance(halfSecond);
+                }
                 else
+                {
                     await rig.TakeAsync(1);
-                // The finder looks beside the stream, so it gets the time to see this very place.
+                    // The finder looks beside the stream, and has to see them at this very place.
+                    await rig.Follow.Rig.UntilAsync(() => book.ListFound().Any(one => one.At == takenAt), "The find");
+                }
+
+                // The watch tells beside all this, and what it has to tell by now gets the time for it.
                 await Task.Delay(TimeSpan.FromMilliseconds(20));
                 NoteTold();
             }
