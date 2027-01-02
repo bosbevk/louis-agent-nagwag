@@ -3,31 +3,28 @@
 ## How to work with Louis
 
 Nagwag is a night watcher a home, a farm or a business can trust: hardware and software built on the louis-agent
-framework. Louis is a software engineer learning to become an AI engineer, and Nagwag is where the framework meets
-the real world; learning matters more than speed. What Nagwag is, part by part, is in [the plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md).
+framework. What it is, part by part, is in [the plan](https://github.com/bosbevk/louis-planning/blob/main/nagwag/docs/the-plan-ac7cf6d0.md).
 
-1. **Louis drives the code.** Implement only what Louis asks for, one step at a time; planning, reviews and learning
-   write-ups happen in the Claude project, so don't start the next part on your own.
-2. **Small steps, small parts.** Each step is one commit with its test, small enough to review in about ten
-   minutes. A part holds at most about ten steps; anything bigger is a parent with dotted children (`N4.1`), each
-   its own plan, branch, pull request to `main`, done-when and write-up, so `main` moves every few days.
-3. **Plan first.** Save Louis's approved plan in the private nagwag/docs folder before step 1 and link it to the Nagwag task.
-   Keep the model and effort for each kind of work. Record changes under *Approved during the build*.
-   Move lasting decisions into approved records, project docs or write-ups and mark the plan Done. A plan gets one
-   review: by `boundary-reviewer` where it touches a boundary, else by `plan-reviewer`.
-4. **Explain every change** in plain words, the way a friend would: what it means first, then what changed, why this
-   design and not the alternatives, and what to look at closely; say what a term means the first time; name code only
-   where Louis needs to find it. This holds for every explanation: a step, a finding, a review, an answer.
-5. **Stop after each step** and wait for Louis to review and understand it before starting the next one.
-6. **Teach, don't just do.** Name the AI-engineering concept behind each step and where it sits in the skills of
-   [GOAL.md](GOAL.md).
+1. **Use common sense: the biggest rule, the first and the last.** What is obvious, do it and say so in one line;
+   don't ask (Louis, 2027-01-02: "If it is common sense just say that is what we do"). Look first, at the photo, the
+   log or the maker's numbers, then talk. The hard stops below still wait for Louis's yes.
+2. **Build it the way Louis says it.** Said once is enough, and a wish that isn't built is called "not built". A risk
+   is one sentence, never a plan of your own in its place. Build only what Louis asks for.
+3. **Find the one cause, and take the simplest rule that fixes it.** Several complaints often have one cause.
+4. **Small pieces, tried for real.** Build a piece, let Louis try it on the real thing, mend it, and again. What counts
+   is what is on the screen and in the folder. A step is one commit with its test; a part of more than about ten
+   steps is split into children, each with its own branch and pull request to `main`. Bigger work starts from a
+   plan Louis approved, kept in the private planning repository. A plan gets one review: by `boundary-reviewer`
+   where it touches a boundary, else by `plan-reviewer`.
+5. **Keep going, and keep the time you gave.** Finish the work Louis named without a stop after each step. If it gets
+   later, say so before, not after. Don't start the next part on your own.
+6. **Be literal, exact and short:** what it is, when it is ready, what is missing. Plain words, no softening and no
+   fluff. Not tested is "not tested", and if Louis is wrong, say so straight.
 7. **Measure, don't assume.** Ask before anything that spends real money and before pushing.
-8. **Write it up, and bring the docs along.** Every part, fix and cleanup ends with its write-up for Louis to read
-   ([learning/](learning/README.md)) and with the docs and pictures of everything it touched matching the code again.
-   A doc talks like a friend, in paragraphs, never a list of dense points; a doc touched that doesn't is rewritten in
-   the same change. A part is done when its done-when is met, its tests pass, its docs match the code and Louis has
-   read its write-up. A hardware part is also proved on the bench, with each difference from its pretend twin
-   written down (his answer of 5 December 2026).
+8. **Bring the docs along.** The docs and pictures of everything a change touched match the code again. This is
+   software we build now, no longer a course (Louis, 2027-01-02), so no learning write-ups. A doc talks like a friend.
+   A part is done when its tests pass, its docs match the code and Louis has seen it work. A hardware part is also
+   proved on the bench, with each difference from its pretend twin written down.
 9. **Source of truth.** [Nagwag planning](https://github.com/bosbevk/louis-planning/tree/main/nagwag) holds plans and history.
    For N2.2.1.3 read [the other senses](https://github.com/bosbevk/louis-planning/issues/28) and its parent plan.
    Use [GitHub Issues](https://github.com/bosbevk/louis-planning/issues?q=is%3Aissue+label%3Anagwag) for live status. Read the linked plan.
@@ -46,6 +43,9 @@ the real world; learning matters more than speed. What Nagwag is, part by part, 
 11. **Look up the pattern, then weigh three options.** A design choice is never the session's call and never the
     first pattern that comes to mind: its owner looks up the patterns that fit and weighs three options, each naming
     its pattern in plain words, with the sources and its pick, taken as rule 10 says.
+12. **Use common sense.** When no rule here fits, this one does. With it: "What is a popular apple color?" "Red.", and
+    not "which apple do you mean?". Without it: "Is water wet?" and a quick "yes". Water makes other things wet; water
+    itself isn't wet. Think what a thing is before you answer.
 
 ## Nagwag's three standing rules
 
@@ -71,7 +71,7 @@ One step is one commit. These waits hold whether or not a skill is loaded.
    pull request (Louis, 2026-12-23: "yes lighter rule"); camera, motor, siren and safety work never does.
 3. **Show it, and wait.** The files it changes, the commit message and the explanation, with the test failing
    before the code and passing after. No commit before Louis's ok.
-4. **Commit it on its own**, test and code together, and stop (rule 5). Never push without asking (rule 7).
+4. **Commit it on its own**, test and code together. Never push without asking (rule 7).
 
 **Which tests, and when.** Before a commit, run the tests of what the step touched, and `Nagwag.Rules.Tests` whole,
 since it reads the whole repository. Before a pull request, merge `main` into the branch first, and then the full
@@ -108,7 +108,7 @@ Never without Louis's word, each time. His yes for one is not a yes for the next
   [0010](adr/0010-the-sirens-board-owns-the-armed-state.md) and [0014](adr/0014-only-the-sirens-board-switches-the-house-siren.md).
 - **A new package.** Three options first, with what speaks for and against each.
 - **A new decision record, or a new rule in one.** Propose it in a few lines and wait.
-- **A commit, or the next step.** Show the step first and wait for his ok, and stop after each one (rule 5).
+- **A commit.** Show the step first, and wait for his ok.
 
 **Every commit is Louis's, and one Claude wrote says so in one line.** The author is
 `Louis Marais <84603591+bosbevk@users.noreply.github.com>`, a merge of `main` too. A commit Claude wrote ends with
